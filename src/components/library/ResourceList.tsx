@@ -1,0 +1,243 @@
+import { useState, useEffect } from "react";
+import { Download, Eye, Calendar, User, FileText, Search } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import ResourcePreview from "./ResourcePreview";
+import type { ClassLevel, ResourceType } from "@/lib/constants";
+
+interface Resource {
+  id: string;
+  title: string;
+  class_level: string;
+  resource_type: string;
+  subject: string;
+  source_name: string;
+  file_path: string;
+  file_type: string;
+  file_size: number;
+  thumbnail_path: string;
+  created_at: string;
+  download_count: number;
+}
+
+interface ResourceListProps {
+  classLevel: ClassLevel;
+  resourceType: ResourceType;
+  subject: string;
+  searchQuery: string;
+}
+
+const ResourceList = ({ classLevel, resourceType, subject, searchQuery }: ResourceListProps) => {
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchResources();
+  }, [classLevel, resourceType, subject, searchQuery]);
+
+  const fetchResources = async () => {
+    setLoading(true);
+    try {
+      let query = supabase
+        .from('resources')
+        .select('*')
+        .eq('class_level', classLevel)
+        .eq('resource_type', resourceType)
+        .eq('subject', subject)
+        .order('created_at', { ascending: false });
+
+      if (searchQuery.trim()) {
+        query = query.ilike('title', `%${searchQuery}%`);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        throw error;
+      }
+
+      setResources(data || []);
+    } catch (error) {
+      console.error('Error fetching resources:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load resources. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownload = async (resource: Resource) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('library-resources')
+        .download(resource.file_path);
+
+      if (error) {
+        throw error;
+      }
+
+      // Create download link
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = resource.title;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      // Update download count
+      await supabase
+        .from('resources')
+        .update({ download_count: resource.download_count + 1 })
+        .eq('id', resource.id);
+
+      // Update local state
+      setResources(prev => 
+        prev.map(r => 
+          r.id === resource.id 
+            ? { ...r, download_count: r.download_count + 1 }
+            : r
+        )
+      );
+
+      toast({
+        title: "Downloaded",
+        description: `${resource.title} has been downloaded.`,
+      });
+    } catch (error) {
+      console.error('Error downloading resource:', error);
+      toast({
+        title: "Download Error",
+        description: "Failed to download the resource. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  if (selectedResource) {
+    return (
+      <ResourcePreview
+        resource={selectedResource}
+        onClose={() => setSelectedResource(null)}
+        onDownload={() => handleDownload(selectedResource)}
+      />
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <span className="ml-2 text-muted-foreground">Loading resources...</span>
+      </div>
+    );
+  }
+
+  if (resources.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <Search className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+        <h3 className="text-xl font-medium text-muted-foreground mb-2">
+          {searchQuery ? "No matching resources found" : "No resources available"}
+        </h3>
+        <p className="text-muted-foreground">
+          {searchQuery 
+            ? `No resources found matching "${searchQuery}"`
+            : `Be the first to upload resources for ${subject}`
+          }
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-medium text-foreground">
+          {resources.length} resource{resources.length !== 1 ? 's' : ''} found
+        </h3>
+      </div>
+
+      <div className="grid gap-6">
+        {resources.map((resource) => (
+          <Card key={resource.id} className="hover:shadow-lg transition-shadow">
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <CardTitle className="text-lg">{resource.title}</CardTitle>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Calendar className="h-4 w-4" />
+                    <span>Uploaded {formatDate(resource.created_at)}</span>
+                    {resource.source_name && (
+                      <>
+                        <span>•</span>
+                        <User className="h-4 w-4" />
+                        <span>{resource.source_name}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  <Badge variant="outline">
+                    {resource.file_type?.toUpperCase() || 'FILE'}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {formatFileSize(resource.file_size || 0)}
+                  </span>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Download className="h-4 w-4" />
+                  <span>{resource.download_count} downloads</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedResource(resource)}
+                  >
+                    <Eye className="h-4 w-4 mr-2" />
+                    Preview
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => handleDownload(resource)}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default ResourceList;

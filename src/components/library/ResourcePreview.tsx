@@ -1,0 +1,223 @@
+import { useState, useEffect } from "react";
+import { X, Download, ChevronLeft, ChevronRight, FileText, Image as ImageIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+
+interface Resource {
+  id: string;
+  title: string;
+  class_level: string;
+  resource_type: string;
+  subject: string;
+  source_name: string;
+  file_path: string;
+  file_type: string;
+  file_size: number;
+  created_at: string;
+  download_count: number;
+}
+
+interface ResourcePreviewProps {
+  resource: Resource;
+  onClose: () => void;
+  onDownload: () => void;
+}
+
+const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps) => {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadPreview();
+  }, [resource]);
+
+  const loadPreview = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const { data, error: downloadError } = await supabase.storage
+        .from('library-resources')
+        .createSignedUrl(resource.file_path, 3600); // 1 hour expiry
+
+      if (downloadError) {
+        throw downloadError;
+      }
+
+      setPreviewUrl(data.signedUrl);
+    } catch (err) {
+      console.error('Preview loading error:', err);
+      setError('Failed to load preview');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isImageFile = (fileType: string) => {
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileType?.toLowerCase() || '');
+  };
+
+  const isPdfFile = (fileType: string) => {
+    return fileType?.toLowerCase() === 'pdf';
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const renderPreviewContent = () => {
+    if (loading) {
+      return (
+        <div className="flex items-center justify-center h-96 bg-muted/10 rounded-lg">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <span className="ml-2 text-muted-foreground">Loading preview...</span>
+        </div>
+      );
+    }
+
+    if (error || !previewUrl) {
+      return (
+        <div className="flex flex-col items-center justify-center h-96 bg-muted/10 rounded-lg">
+          <FileText className="h-16 w-16 text-muted-foreground mb-4" />
+          <p className="text-muted-foreground mb-2">Preview not available</p>
+          <p className="text-sm text-muted-foreground">
+            {error || 'This file type cannot be previewed'}
+          </p>
+          <Button onClick={onDownload} className="mt-4">
+            <Download className="h-4 w-4 mr-2" />
+            Download to View
+          </Button>
+        </div>
+      );
+    }
+
+    if (isImageFile(resource.file_type)) {
+      return (
+        <div className="flex justify-center bg-muted/10 rounded-lg p-4">
+          <img 
+            src={previewUrl} 
+            alt={resource.title}
+            className="max-h-96 max-w-full object-contain rounded"
+            onError={() => setError('Failed to load image')}
+          />
+        </div>
+      );
+    }
+
+    if (isPdfFile(resource.file_type)) {
+      return (
+        <div className="h-96 bg-muted/10 rounded-lg">
+          <iframe 
+            src={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+            className="w-full h-full rounded-lg"
+            title={resource.title}
+          />
+        </div>
+      );
+    }
+
+    // For other file types, show download option
+    return (
+      <div className="flex flex-col items-center justify-center h-96 bg-muted/10 rounded-lg">
+        <FileText className="h-16 w-16 text-muted-foreground mb-4" />
+        <p className="text-muted-foreground mb-2">Preview not available for this file type</p>
+        <p className="text-sm text-muted-foreground mb-4">
+          {resource.file_type?.toUpperCase()} files cannot be previewed in browser
+        </p>
+        <Button onClick={onDownload}>
+          <Download className="h-4 w-4 mr-2" />
+          Download to View
+        </Button>
+      </div>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 bg-background z-50 overflow-auto">
+      <div className="min-h-screen p-4">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <Card className="mb-4">
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <CardTitle className="text-2xl">{resource.title}</CardTitle>
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span>Class: {resource.class_level.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+                    <span>•</span>
+                    <span>Type: {resource.resource_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+                    {resource.subject && (
+                      <>
+                        <span>•</span>
+                        <span>Subject: {resource.subject}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span>Uploaded: {formatDate(resource.created_at)}</span>
+                    {resource.source_name && (
+                      <>
+                        <span>•</span>
+                        <span>Source: {resource.source_name}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">
+                    {resource.file_type?.toUpperCase() || 'FILE'}
+                  </Badge>
+                  <span className="text-sm text-muted-foreground">
+                    {formatFileSize(resource.file_size || 0)}
+                  </span>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {/* Preview Content */}
+          <Card className="mb-4">
+            <CardContent className="p-6">
+              {renderPreviewContent()}
+            </CardContent>
+          </Card>
+
+          {/* Action Buttons */}
+          <div className="flex justify-between items-center">
+            <Button variant="outline" onClick={onClose}>
+              <X className="h-4 w-4 mr-2" />
+              Close Preview
+            </Button>
+            
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">
+                {resource.download_count} downloads
+              </span>
+              <Button onClick={onDownload}>
+                <Download className="h-4 w-4 mr-2" />
+                Download
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ResourcePreview;

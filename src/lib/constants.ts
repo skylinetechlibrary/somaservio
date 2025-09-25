@@ -1,0 +1,60 @@
+export const CLASS_LEVELS = [
+  { id: 'baby_class', name: 'Baby Class', order: 1 },
+  { id: 'middle_class', name: 'Middle Class', order: 2 },
+  { id: 'top_class', name: 'Top Class', order: 3 },
+  { id: 'primary_one', name: 'Primary One', order: 4 },
+  { id: 'primary_two', name: 'Primary Two', order: 5 },
+  { id: 'primary_three', name: 'Primary Three', order: 6 },
+  { id: 'primary_four', name: 'Primary Four', order: 7 },
+  { id: 'primary_five', name: 'Primary Five', order: 8 },
+  { id: 'primary_six', name: 'Primary Six', order: 9 },
+  { id: 'primary_seven', name: 'Primary Seven', order: 10 },
+  { id: 'senior_one', name: 'Senior One', order: 11 },
+  { id: 'senior_two', name: 'Senior Two', order: 12 },
+  { id: 'senior_three', name: 'Senior Three', order: 13 },
+  { id: 'senior_four', name: 'Senior Four', order: 14 },
+  { id: 'senior_five', name: 'Senior Five', order: 15 },
+  { id: 'senior_six', name: 'Senior Six', order: 16 },
+] as const;
+
+export const RESOURCE_TYPES = [
+  { id: 'lesson_notes', name: 'Lesson Notes' },
+  { id: 'schemes_of_work', name: 'Schemes of Work' },
+  { id: 'past_papers', name: 'Past Papers' },
+  { id: 'work_books', name: 'Work Books' },
+  { id: 'curriculum', name: 'Curriculum' },
+  { id: 'uneb_reports', name: 'UNEB Reports' },
+  { id: 'uneb_timetables', name: 'UNEB Timetables' },
+  { id: 'reading_books', name: 'Reading Books' },
+] as const;
+
+export const SUBJECTS_BY_CLASS = {
+  // Early years subjects
+  baby_class: ['Play Activities', 'Songs', 'Stories'],
+  middle_class: ['Play Activities', 'Songs', 'Stories'],
+  top_class: ['Play Activities', 'Songs', 'Stories'],
+  
+  // Primary 1-3 subjects
+  primary_one: ['English', 'Math', 'Literacy One', 'Literacy Two', 'Science', 'SST', 'Luganda', 'Lusoga', 'Luo', 'Acholi', 'Kiswahili', 'ICT', 'R.E', 'IRE', 'Music', 'Others'],
+  primary_two: ['English', 'Math', 'Literacy One', 'Literacy Two', 'Science', 'SST', 'Luganda', 'Lusoga', 'Luo', 'Acholi', 'Kiswahili', 'ICT', 'R.E', 'IRE', 'Music', 'Others'],
+  primary_three: ['English', 'Math', 'Literacy One', 'Literacy Two', 'Science', 'SST', 'Luganda', 'Lusoga', 'Luo', 'Acholi', 'Kiswahili', 'ICT', 'R.E', 'IRE', 'Music', 'Others'],
+  
+  // Primary 4-7 subjects
+  primary_four: ['English', 'Math', 'Science', 'SST', 'CRE', 'IRE', 'Kiswahili', 'ICT'],
+  primary_five: ['English', 'Math', 'Science', 'SST', 'CRE', 'IRE', 'Kiswahili', 'ICT'],
+  primary_six: ['English', 'Math', 'Science', 'SST', 'CRE', 'IRE', 'Kiswahili', 'ICT'],
+  primary_seven: ['English', 'Math', 'Science', 'SST', 'CRE', 'IRE', 'Kiswahili', 'ICT'],
+  
+  // Senior 1-4 subjects
+  senior_one: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
+  senior_two: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
+  senior_three: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
+  senior_four: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
+  
+  // Senior 5-6 subjects (advanced level)
+  senior_five: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
+  senior_six: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
+} as const;
+
+export type ClassLevel = keyof typeof SUBJECTS_BY_CLASS;
+export type ResourceType = typeof RESOURCE_TYPES[number]['id'];

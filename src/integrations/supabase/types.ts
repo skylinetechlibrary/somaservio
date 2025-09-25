@@ -14,7 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      resources: {
+        Row: {
+          class_level: Database["public"]["Enums"]["class_level"]
+          created_at: string
+          download_count: number | null
+          file_path: string
+          file_size: number | null
+          file_type: string | null
+          id: string
+          resource_type: Database["public"]["Enums"]["resource_type"]
+          source_name: string | null
+          subject: string | null
+          thumbnail_path: string | null
+          title: string
+          updated_at: string
+          uploader_id: string | null
+        }
+        Insert: {
+          class_level: Database["public"]["Enums"]["class_level"]
+          created_at?: string
+          download_count?: number | null
+          file_path: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          resource_type: Database["public"]["Enums"]["resource_type"]
+          source_name?: string | null
+          subject?: string | null
+          thumbnail_path?: string | null
+          title: string
+          updated_at?: string
+          uploader_id?: string | null
+        }
+        Update: {
+          class_level?: Database["public"]["Enums"]["class_level"]
+          created_at?: string
+          download_count?: number | null
+          file_path?: string
+          file_size?: number | null
+          file_type?: string | null
+          id?: string
+          resource_type?: Database["public"]["Enums"]["resource_type"]
+          source_name?: string | null
+          subject?: string | null
+          thumbnail_path?: string | null
+          title?: string
+          updated_at?: string
+          uploader_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +73,32 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      class_level:
+        | "baby_class"
+        | "middle_class"
+        | "top_class"
+        | "primary_one"
+        | "primary_two"
+        | "primary_three"
+        | "primary_four"
+        | "primary_five"
+        | "primary_six"
+        | "primary_seven"
+        | "senior_one"
+        | "senior_two"
+        | "senior_three"
+        | "senior_four"
+        | "senior_five"
+        | "senior_six"
+      resource_type:
+        | "lesson_notes"
+        | "schemes_of_work"
+        | "past_papers"
+        | "work_books"
+        | "curriculum"
+        | "uneb_reports"
+        | "uneb_timetables"
+        | "reading_books"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +225,35 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      class_level: [
+        "baby_class",
+        "middle_class",
+        "top_class",
+        "primary_one",
+        "primary_two",
+        "primary_three",
+        "primary_four",
+        "primary_five",
+        "primary_six",
+        "primary_seven",
+        "senior_one",
+        "senior_two",
+        "senior_three",
+        "senior_four",
+        "senior_five",
+        "senior_six",
+      ],
+      resource_type: [
+        "lesson_notes",
+        "schemes_of_work",
+        "past_papers",
+        "work_books",
+        "curriculum",
+        "uneb_reports",
+        "uneb_timetables",
+        "reading_books",
+      ],
+    },
   },
 } as const
