@@ -239,7 +239,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
             {/* File Upload */}
             <div className="space-y-2">
               <Label htmlFor="file">File *</Label>
-              <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
+              <div className="relative border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
                 <div className="text-center">
                   {selectedFile ? (
                     <div className="flex items-center justify-center gap-2 text-sm">
