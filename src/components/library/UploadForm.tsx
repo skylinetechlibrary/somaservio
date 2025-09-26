@@ -66,22 +66,10 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     setUploading(true);
 
     try {
-      // Get current user
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      
-      if (userError || !user) {
-        toast({
-          title: "Authentication Required",
-          description: "You must be logged in to upload resources.",
-          variant: "destructive",
-        });
-        return;
-      }
-
       // Create unique file path
       const fileExt = selectedFile.name.split('.').pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const filePath = `${user.id}/${fileName}`;
+      const filePath = `resources/${fileName}`;
 
       // Upload file to storage
       const { error: uploadError } = await supabase.storage
@@ -104,7 +92,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           file_path: filePath,
           file_type: fileExt,
           file_size: selectedFile.size,
-          uploader_id: user.id,
+          uploader_id: null, // No authentication required
         });
 
       if (dbError) {

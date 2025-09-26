@@ -1,6 +1,5 @@
 import Index from "./pages/Index";
 import Library from "./pages/Library";
-import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
 export const navItems = [
@@ -13,11 +12,6 @@ export const navItems = [
     title: "Library",
     to: "/library",
     page: <Library />,
-  },
-  {
-    title: "Auth",
-    to: "/auth",
-    page: <Auth />,
   },
   {
     title: "NotFound",
