@@ -1,11 +1,64 @@
 import { Link } from "react-router-dom";
-import { BookOpen, Upload, Search, Users, GraduationCap } from "lucide-react";
+import { BookOpen, Upload, Search, Users, GraduationCap, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      toast({
+        title: "Signed Out",
+        description: "You have been successfully signed out.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to sign out. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      {/* Navigation Header */}
+      <nav className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-6 w-6 text-primary" />
+              <span className="font-semibold text-primary">Educational Library</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <Link to="/library">
+                <Button variant="ghost">Browse Library</Button>
+              </Link>
+              {user ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <User className="h-4 w-4" />
+                    {user.email}
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                    <LogOut className="h-4 w-4 mr-1" />
+                    Sign Out
+                  </Button>
+                </div>
+              ) : (
+                <Link to="/auth">
+                  <Button>Sign In</Button>
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </nav>
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
         <div className="container mx-auto px-4 py-20">
@@ -133,12 +186,28 @@ const Index = () => {
 
           {/* Call to Action */}
           <div className="text-center">
-            <Link to="/library">
-              <Button size="lg" className="text-lg px-8 py-6">
-                <BookOpen className="h-5 w-5 mr-2" />
-                Start Exploring Resources
-              </Button>
-            </Link>
+            {user ? (
+              <Link to="/library">
+                <Button size="lg" className="text-lg px-8 py-6">
+                  <BookOpen className="h-5 w-5 mr-2" />
+                  Start Exploring Resources
+                </Button>
+              </Link>
+            ) : (
+              <div className="space-x-4">
+                <Link to="/auth">
+                  <Button size="lg" variant="outline" className="text-lg px-8 py-6">
+                    Sign In to Upload
+                  </Button>
+                </Link>
+                <Link to="/library">
+                  <Button size="lg" className="text-lg px-8 py-6">
+                    <BookOpen className="h-5 w-5 mr-2" />
+                    Browse Resources
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </section>
