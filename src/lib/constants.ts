@@ -1,20 +1,38 @@
+export const EDUCATION_LEVELS = [
+  { id: 'early_years', name: 'Early Years/Nursery Level' },
+  { id: 'primary', name: 'Primary Level' },
+  { id: 'secondary', name: 'Secondary Level' },
+] as const;
+
+export const CLASS_LEVELS_BY_EDUCATION = {
+  early_years: [
+    { id: 'baby_class', name: 'Baby Class', order: 1 },
+    { id: 'middle_class', name: 'Middle Class', order: 2 },
+    { id: 'top_class', name: 'Top Class', order: 3 },
+  ],
+  primary: [
+    { id: 'primary_one', name: 'Primary One', order: 4 },
+    { id: 'primary_two', name: 'Primary Two', order: 5 },
+    { id: 'primary_three', name: 'Primary Three', order: 6 },
+    { id: 'primary_four', name: 'Primary Four', order: 7 },
+    { id: 'primary_five', name: 'Primary Five', order: 8 },
+    { id: 'primary_six', name: 'Primary Six', order: 9 },
+    { id: 'primary_seven', name: 'Primary Seven', order: 10 },
+  ],
+  secondary: [
+    { id: 'senior_one', name: 'Senior One', order: 11 },
+    { id: 'senior_two', name: 'Senior Two', order: 12 },
+    { id: 'senior_three', name: 'Senior Three', order: 13 },
+    { id: 'senior_four', name: 'Senior Four', order: 14 },
+    { id: 'senior_five', name: 'Senior Five', order: 15 },
+    { id: 'senior_six', name: 'Senior Six', order: 16 },
+  ],
+} as const;
+
 export const CLASS_LEVELS = [
-  { id: 'baby_class', name: 'Baby Class', order: 1 },
-  { id: 'middle_class', name: 'Middle Class', order: 2 },
-  { id: 'top_class', name: 'Top Class', order: 3 },
-  { id: 'primary_one', name: 'Primary One', order: 4 },
-  { id: 'primary_two', name: 'Primary Two', order: 5 },
-  { id: 'primary_three', name: 'Primary Three', order: 6 },
-  { id: 'primary_four', name: 'Primary Four', order: 7 },
-  { id: 'primary_five', name: 'Primary Five', order: 8 },
-  { id: 'primary_six', name: 'Primary Six', order: 9 },
-  { id: 'primary_seven', name: 'Primary Seven', order: 10 },
-  { id: 'senior_one', name: 'Senior One', order: 11 },
-  { id: 'senior_two', name: 'Senior Two', order: 12 },
-  { id: 'senior_three', name: 'Senior Three', order: 13 },
-  { id: 'senior_four', name: 'Senior Four', order: 14 },
-  { id: 'senior_five', name: 'Senior Five', order: 15 },
-  { id: 'senior_six', name: 'Senior Six', order: 16 },
+  ...CLASS_LEVELS_BY_EDUCATION.early_years,
+  ...CLASS_LEVELS_BY_EDUCATION.primary,
+  ...CLASS_LEVELS_BY_EDUCATION.secondary,
 ] as const;
 
 export const RESOURCE_TYPES = [
@@ -56,5 +74,6 @@ export const SUBJECTS_BY_CLASS = {
   senior_six: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
 } as const;
 
+export type EducationLevel = typeof EDUCATION_LEVELS[number]['id'];
 export type ClassLevel = keyof typeof SUBJECTS_BY_CLASS;
 export type ResourceType = typeof RESOURCE_TYPES[number]['id'];

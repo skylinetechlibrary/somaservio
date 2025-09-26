@@ -19,6 +19,7 @@ export type Database = {
           class_level: Database["public"]["Enums"]["class_level"]
           created_at: string
           download_count: number | null
+          education_level: string | null
           file_path: string
           file_size: number | null
           file_type: string | null
@@ -35,6 +36,7 @@ export type Database = {
           class_level: Database["public"]["Enums"]["class_level"]
           created_at?: string
           download_count?: number | null
+          education_level?: string | null
           file_path: string
           file_size?: number | null
           file_type?: string | null
@@ -51,6 +53,7 @@ export type Database = {
           class_level?: Database["public"]["Enums"]["class_level"]
           created_at?: string
           download_count?: number | null
+          education_level?: string | null
           file_path?: string
           file_size?: number | null
           file_type?: string | null

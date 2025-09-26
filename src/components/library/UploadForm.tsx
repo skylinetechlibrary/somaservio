@@ -7,8 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { CLASS_LEVELS, RESOURCE_TYPES, SUBJECTS_BY_CLASS } from "@/lib/constants";
-import type { ClassLevel, ResourceType } from "@/lib/constants";
+import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, SUBJECTS_BY_CLASS } from "@/lib/constants";
+import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 
 interface UploadFormProps {
   onClose: () => void;
@@ -16,6 +16,7 @@ interface UploadFormProps {
 
 const UploadForm = ({ onClose }: UploadFormProps) => {
   const [formData, setFormData] = useState({
+    education_level: '' as EducationLevel | '',
     class_level: '' as ClassLevel | '',
     resource_type: '' as ResourceType | '',
     subject: '',
@@ -30,7 +31,8 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     setFormData(prev => ({
       ...prev,
       [field]: value,
-      // Reset subject when class changes
+      // Reset dependent fields when parent changes
+      ...(field === 'education_level' && { class_level: '', subject: '' }),
       ...(field === 'class_level' && { subject: '' })
     }));
   };
@@ -54,7 +56,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedFile || !formData.class_level || !formData.resource_type || !formData.title) {
+    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields and select a file.",
@@ -85,6 +87,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
         .from('resources')
         .insert({
           title: formData.title,
+          education_level: formData.education_level,
           class_level: formData.class_level,
           resource_type: formData.resource_type,
           subject: formData.subject || null,
@@ -121,6 +124,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     }
   };
 
+  const availableClassLevels = formData.education_level ? CLASS_LEVELS_BY_EDUCATION[formData.education_level] || [] : [];
   const availableSubjects = formData.class_level ? SUBJECTS_BY_CLASS[formData.class_level] || [] : [];
 
   return (
@@ -139,25 +143,47 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Class Level */}
+            {/* Education Level */}
             <div className="space-y-2">
-              <Label htmlFor="class_level">Class Level *</Label>
+              <Label htmlFor="education_level">Education Level *</Label>
               <Select
-                value={formData.class_level}
-                onValueChange={(value) => handleInputChange('class_level', value)}
+                value={formData.education_level}
+                onValueChange={(value) => handleInputChange('education_level', value)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select class level" />
+                  <SelectValue placeholder="Select education level" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CLASS_LEVELS.map((classLevel) => (
-                    <SelectItem key={classLevel.id} value={classLevel.id}>
-                      {classLevel.name}
+                  {EDUCATION_LEVELS.map((educationLevel) => (
+                    <SelectItem key={educationLevel.id} value={educationLevel.id}>
+                      {educationLevel.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Class Level */}
+            {availableClassLevels.length > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="class_level">Class Level *</Label>
+                <Select
+                  value={formData.class_level}
+                  onValueChange={(value) => handleInputChange('class_level', value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select class level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableClassLevels.map((classLevel) => (
+                      <SelectItem key={classLevel.id} value={classLevel.id}>
+                        {classLevel.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             {/* Resource Type */}
             <div className="space-y-2">
