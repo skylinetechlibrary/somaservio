@@ -7,8 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, SUBJECTS_BY_CLASS } from "@/lib/constants";
-import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
+import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, SUBJECTS_BY_CLASS, TERMS } from "@/lib/constants";
+import type { EducationLevel, ClassLevel, ResourceType, Term } from "@/lib/constants";
 
 interface UploadFormProps {
   onClose: () => void;
@@ -20,6 +20,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     class_level: '' as ClassLevel | '',
     resource_type: '' as ResourceType | '',
     subject: '',
+    term: '' as Term | '',
     source_name: '',
     title: '',
   });
@@ -56,7 +57,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title) {
+    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title || !formData.term) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields and select a file.",
@@ -91,6 +92,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           class_level: formData.class_level,
           resource_type: formData.resource_type,
           subject: formData.subject || null,
+          term: formData.term,
           source_name: formData.source_name || null,
           file_path: filePath,
           file_type: fileExt,
@@ -226,6 +228,26 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
                 </Select>
               </div>
             )}
+
+            {/* Term */}
+            <div className="space-y-2">
+              <Label htmlFor="term">Term *</Label>
+              <Select
+                value={formData.term}
+                onValueChange={(value) => handleInputChange('term', value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select term" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TERMS.map((term) => (
+                    <SelectItem key={term.id} value={term.id}>
+                      {term.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
             {/* Source Name */}
             <div className="space-y-2">

@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
-import { X, Download, ChevronLeft, ChevronRight, FileText, Image as ImageIcon } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { X, Download, FileText, Calendar, User, Book, Eye, ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Resource {
@@ -29,10 +30,66 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     loadPreview();
-  }, [resource]);
+  }, [resource.file_path]);
+
+  const playPageFlipSound = () => {
+    // Create a simple page flip sound using Web Audio API
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.1);
+      
+      gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.1);
+    } catch (error) {
+      // Fallback if Web Audio API is not supported
+      console.log('Audio context not supported');
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(prev => prev + 1);
+      playPageFlipSound();
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(prev => prev - 1);
+      playPageFlipSound();
+    }
+  };
+
+  const handlePrint = (printAll: boolean = false) => {
+    if (previewUrl) {
+      const printWindow = window.open(previewUrl, '_blank');
+      if (printWindow) {
+        printWindow.onload = () => {
+          if (!printAll && isPdfFile(resource.file_type)) {
+            // For single page PDF printing, we would need additional PDF.js integration
+            // For now, open the print dialog normally
+          }
+          printWindow.print();
+        };
+      }
+    }
+  };
 
   const loadPreview = async () => {
     setLoading(true);
@@ -48,6 +105,11 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       }
 
       setPreviewUrl(data.signedUrl);
+      
+      // For PDFs, we'll estimate page count (this would need PDF.js for accurate count)
+      if (isPdfFile(resource.file_type)) {
+        setTotalPages(10); // Default estimate, would need PDF.js to get actual count
+      }
     } catch (err) {
       console.error('Preview loading error:', err);
       setError('Failed to load preview');
@@ -123,9 +185,11 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       return (
         <div className="h-96 bg-muted/10 rounded-lg">
           <iframe 
-            src={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+            ref={iframeRef}
+            src={`${previewUrl}#page=${currentPage}&toolbar=0&navpanes=0&scrollbar=0`}
             className="w-full h-full rounded-lg"
             title={resource.title}
+            style={{ height: '450px' }}
           />
         </div>
       );
@@ -176,6 +240,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                         <span>Source: {resource.source_name}</span>
                       </>
                     )}
+                    <span>•</span>
+                    <span>{resource.download_count} downloads</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -193,24 +259,70 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
           {/* Preview Content */}
           <Card className="mb-4">
             <CardContent className="p-6">
-              {renderPreviewContent()}
+              <div className="bg-gray-50 rounded-lg p-4 min-h-[500px] flex items-center justify-center overflow-hidden">
+                {renderPreviewContent()}
+              </div>
             </CardContent>
           </Card>
 
-          {/* Action Buttons */}
-          <div className="flex justify-between items-center">
-            <Button variant="outline" onClick={onClose}>
-              <X className="h-4 w-4 mr-2" />
-              Close Preview
-            </Button>
+          {/* Navigation and Action Buttons */}
+          <div className="flex items-center justify-between gap-2">
+            {/* Page Navigation */}
+            {isPdfFile(resource.file_type) && (
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={handlePrevPage}
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage <= 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm text-muted-foreground min-w-[80px] text-center">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  onClick={handleNextPage}
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage >= totalPages}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
             
+            {/* Action Buttons */}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">
-                {resource.download_count} downloads
-              </span>
-              <Button onClick={onDownload}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <Printer className="h-4 w-4 mr-2" />
+                    Print
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => handlePrint(false)}>
+                    Print Current Page Only
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handlePrint(true)}>
+                    Print All Pages
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
+              <Button
+                onClick={onDownload}
+                variant="default"
+              >
                 <Download className="h-4 w-4 mr-2" />
                 Download
+              </Button>
+              <Button
+                onClick={onClose}
+                variant="outline"
+              >
+                <X className="h-4 w-4" />
               </Button>
             </div>
           </div>

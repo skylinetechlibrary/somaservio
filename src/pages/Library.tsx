@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import ClassSelection from "@/components/library/ClassSelection";
 import ResourceTypeSelection from "@/components/library/ResourceTypeSelection";
 import SubjectSelection from "@/components/library/SubjectSelection";
+import TermSelection from "@/components/library/TermSelection";
 import ResourceList from "@/components/library/ResourceList";
 import UploadForm from "@/components/library/UploadForm";
 import { CLASS_LEVELS } from "@/lib/constants";
@@ -14,11 +15,14 @@ const Library = () => {
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleBack = () => {
-    if (selectedSubject) {
+    if (selectedTerm) {
+      setSelectedTerm(null);
+    } else if (selectedSubject) {
       setSelectedSubject(null);
     } else if (selectedResourceType) {
       setSelectedResourceType(null);
@@ -31,13 +35,20 @@ const Library = () => {
     setSelectedClass(null);
     setSelectedResourceType(null);
     setSelectedSubject(null);
+    setSelectedTerm(null);
   };
 
   const getTitle = () => {
+    if (selectedTerm && selectedSubject && selectedClass && selectedResourceType) {
+      const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
+      const resourceTypeName = selectedResourceType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      const termName = selectedTerm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      return `${className} - ${resourceTypeName} - ${selectedSubject} - ${termName}`;
+    }
     if (selectedSubject && selectedClass && selectedResourceType) {
       const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
       const resourceTypeName = selectedResourceType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      return `${className} - ${resourceTypeName} - ${selectedSubject}`;
+      return `${className} - ${resourceTypeName} - ${selectedSubject} - Select Term`;
     }
     if (selectedResourceType && selectedClass) {
       const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
@@ -80,7 +91,7 @@ const Library = () => {
       <header className="bg-primary text-primary-foreground p-4 shadow-lg">
         <div className="container mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            {(selectedClass || selectedResourceType || selectedSubject) && (
+            {(selectedClass || selectedResourceType || selectedSubject || selectedTerm) && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -95,7 +106,7 @@ const Library = () => {
             <h1 className="text-xl font-bold">{getTitle()}</h1>
           </div>
           <div className="flex items-center gap-4">
-            {selectedSubject && (
+            {selectedTerm && (
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-foreground/60" />
                 <Input
@@ -138,11 +149,21 @@ const Library = () => {
           />
         )}
         
-        {selectedClass && selectedResourceType && selectedSubject && (
+        {selectedClass && selectedResourceType && selectedSubject && !selectedTerm && (
+          <TermSelection
+            classLevel={selectedClass}
+            resourceType={selectedResourceType}
+            subject={selectedSubject}
+            onSelectTerm={setSelectedTerm}
+          />
+        )}
+        
+        {selectedClass && selectedResourceType && selectedSubject && selectedTerm && (
           <ResourceList
             classLevel={selectedClass}
             resourceType={selectedResourceType}
             subject={selectedSubject}
+            term={selectedTerm}
             searchQuery={searchQuery}
           />
         )}

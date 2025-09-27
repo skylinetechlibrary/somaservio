@@ -46,6 +46,12 @@ export const RESOURCE_TYPES = [
   { id: 'reading_books', name: 'Reading Books' },
 ] as const;
 
+export const TERMS = [
+  { id: 'term_1', name: 'Term 1' },
+  { id: 'term_2', name: 'Term 2' },
+  { id: 'term_3', name: 'Term 3' },
+] as const;
+
 export const SUBJECTS_BY_CLASS = {
   // Early years subjects
   baby_class: ['Play Activities', 'Songs', 'Stories'],
@@ -77,3 +83,4 @@ export const SUBJECTS_BY_CLASS = {
 export type EducationLevel = typeof EDUCATION_LEVELS[number]['id'];
 export type ClassLevel = keyof typeof SUBJECTS_BY_CLASS;
 export type ResourceType = typeof RESOURCE_TYPES[number]['id'];
+export type Term = typeof TERMS[number]['id'];

@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { Download, Eye, Calendar, User, FileText, Search } from "lucide-react";
+import { Download, Eye, Calendar, User, FileText, Search, Share2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import ResourcePreview from "./ResourcePreview";
+import ResourceShare from "./ResourceShare";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
@@ -14,6 +15,7 @@ interface Resource {
   class_level: string;
   resource_type: string;
   subject: string;
+  term: string;
   source_name: string;
   file_path: string;
   file_type: string;
@@ -27,10 +29,11 @@ interface ResourceListProps {
   classLevel: ClassLevel;
   resourceType: ResourceType;
   subject: string;
+  term: string;
   searchQuery: string;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, searchQuery }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
@@ -38,7 +41,7 @@ const ResourceList = ({ classLevel, resourceType, subject, searchQuery }: Resour
 
   useEffect(() => {
     fetchResources();
-  }, [classLevel, resourceType, subject, searchQuery]);
+  }, [classLevel, resourceType, subject, term, searchQuery]);
 
   const fetchResources = async () => {
     setLoading(true);
@@ -49,6 +52,7 @@ const ResourceList = ({ classLevel, resourceType, subject, searchQuery }: Resour
         .eq('class_level', classLevel)
         .eq('resource_type', resourceType)
         .eq('subject', subject)
+        .eq('term', term)
         .order('created_at', { ascending: false });
 
       if (searchQuery.trim()) {
@@ -223,6 +227,7 @@ const ResourceList = ({ classLevel, resourceType, subject, searchQuery }: Resour
                     <Eye className="h-4 w-4 mr-2" />
                     Preview
                   </Button>
+                  <ResourceShare resource={resource} />
                   <Button
                     size="sm"
                     onClick={() => handleDownload(resource)}

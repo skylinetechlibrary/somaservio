@@ -1,5 +1,7 @@
+import { useState, useEffect } from "react";
 import { BookOpen, Calculator, Globe, Beaker, Music, Palette } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
 import { SUBJECTS_BY_CLASS } from "@/lib/constants";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
@@ -9,8 +11,46 @@ interface SubjectSelectionProps {
   onSelectSubject: (subject: string) => void;
 }
 
-const SubjectSelection = ({ classLevel, onSelectSubject }: SubjectSelectionProps) => {
+const SubjectSelection = ({ classLevel, resourceType, onSelectSubject }: SubjectSelectionProps) => {
   const subjects = SUBJECTS_BY_CLASS[classLevel] || [];
+  const [subjectCounts, setSubjectCounts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchSubjectCounts();
+  }, [classLevel, resourceType]);
+
+  const fetchSubjectCounts = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('resources')
+        .select('subject')
+        .eq('class_level', classLevel)
+        .eq('resource_type', resourceType);
+
+      if (error) {
+        throw error;
+      }
+
+      const counts: Record<string, number> = {};
+      subjects.forEach(subject => {
+        counts[subject] = 0;
+      });
+
+      data?.forEach(resource => {
+        if (resource.subject && counts.hasOwnProperty(resource.subject)) {
+          counts[resource.subject]++;
+        }
+      });
+
+      setSubjectCounts(counts);
+    } catch (error) {
+      console.error('Error fetching subject counts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getSubjectIcon = (subject: string) => {
     const lowerSubject = subject.toLowerCase();
@@ -73,9 +113,16 @@ const SubjectSelection = ({ classLevel, onSelectSubject }: SubjectSelectionProps
             onClick={() => onSelectSubject(subject)}
           >
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                {getSubjectIcon(subject)}
-                <span className="text-center flex-1">{subject}</span>
+              <CardTitle className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  {getSubjectIcon(subject)}
+                  <span>{subject}</span>
+                </div>
+                {!loading && (
+                  <span className="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
+                    {subjectCounts[subject] || 0}
+                  </span>
+                )}
               </CardTitle>
             </CardHeader>
           </Card>

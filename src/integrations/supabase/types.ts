@@ -27,6 +27,7 @@ export type Database = {
           resource_type: Database["public"]["Enums"]["resource_type"]
           source_name: string | null
           subject: string | null
+          term: string | null
           thumbnail_path: string | null
           title: string
           updated_at: string
@@ -44,6 +45,7 @@ export type Database = {
           resource_type: Database["public"]["Enums"]["resource_type"]
           source_name?: string | null
           subject?: string | null
+          term?: string | null
           thumbnail_path?: string | null
           title: string
           updated_at?: string
@@ -61,6 +63,7 @@ export type Database = {
           resource_type?: Database["public"]["Enums"]["resource_type"]
           source_name?: string | null
           subject?: string | null
+          term?: string | null
           thumbnail_path?: string | null
           title?: string
           updated_at?: string
