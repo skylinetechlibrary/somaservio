@@ -23,7 +23,7 @@ const Index = () => {
       </nav>
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground bg-gray-200">
-        <div className="container md:py-20 mx-0 my-0 px-0 py-0 bg-gray-100">
+        <div className="container md:py-20 mx-0 my-0 px-0 py-0 bg-slate-500">
           <div className="text-center px-0 my-[3px] py-[9px] bg-gray-50 rounded-md mx-0">
             <img src={somaLogo} alt="SOMA" className="h-24w-22 md:h-24 md:w-24 mx-auto mb-6" />
             <h1 className="text-3xl mb-6 text-blue-700 font-bold md:text-5xl">SOMA Educational Library</h1>
@@ -39,7 +39,7 @@ const Index = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 mx-0">
+      <section className="py-20 mx-0 bg-slate-500">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold mb-4">Everything You Need for Education</h2>
