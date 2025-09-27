@@ -23,7 +23,7 @@ const Index = () => {
       </nav>
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
-        <div className="container px-4 md:py-20 mx-0 my-0 py-0 bg-white">
+        <div className="container md:py-20 mx-0 my-0 bg-white px-0 py-0">
           <div className="text-center mx-[221px] px-0 my-[3px] py-[9px] bg-gray-50 rounded-md">
             <img src={somaLogo} alt="SOMA" className="h-20 w-20 md:h-24 md:w-24 mx-auto mb-6" />
             <h1 className="text-3xl md:text-5xl font-bold mb-6 text-gray-900">SOMA Educational Library</h1>
