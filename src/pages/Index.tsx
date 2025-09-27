@@ -3,10 +3,8 @@ import { BookOpen, Upload, Search, Users, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import somaLogo from "@/assets/soma-logo.png";
-
 const Index = () => {
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       {/* Navigation Header */}
       <nav className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="container mx-auto px-4 py-4">
@@ -25,16 +23,16 @@ const Index = () => {
       </nav>
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
-        <div className="container mx-auto px-4 py-12 md:py-20">
-          <div className="text-center">
+        <div className="container px-4 md:py-20 bg-cyan-700 mx-0 my-0 py-0">
+          <div className="text-center mx-[221px] px-0 my-[3px] py-[9px] bg-gray-50 rounded-md">
             <img src={somaLogo} alt="SOMA" className="h-20 w-20 md:h-24 md:w-24 mx-auto mb-6" />
-            <h1 className="text-3xl md:text-5xl font-bold mb-6">SOMA Educational Library</h1>
-            <p className="text-xl mb-8 max-w-2xl mx-auto">
+            <h1 className="text-3xl md:text-5xl font-bold mb-6 text-gray-900">SOMA Educational Library</h1>
+            <p className="text-xl mb-8 max-w-2xl mx-auto text-purple-500">
               Access and share educational resources for all class levels. From Baby Class to Senior Six - 
               find lesson notes, past papers, curriculum materials, and more.
             </p>
             <Link to="/library">
-              <Button size="lg" variant="secondary" className="text-lg px-8 py-6">
+              <Button size="lg" variant="secondary" className="text-lg px-8 py-6 rounded-xl text-gray-800 bg-amber-400 hover:bg-amber-300">
                 <BookOpen className="h-5 w-5 mr-2" />
                 Enter Library
               </Button>
@@ -159,8 +157,6 @@ const Index = () => {
           </div>
         </div>
       </section>
-    </div>
-  );
+    </div>;
 };
-
 export default Index;
