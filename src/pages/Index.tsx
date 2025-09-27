@@ -25,7 +25,7 @@ const Index = () => {
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground bg-gray-200">
         <div className="container md:py-20 mx-0 my-0 px-0 py-0 bg-gray-100">
           <div className="text-center mx-[221px] px-0 my-[3px] py-[9px] bg-gray-50 rounded-md">
-            <img src={somaLogo} alt="SOMA" className="h-21 w-21 md:h-25 md:w-25 mx-auto mb-6" />
+            <img src={somaLogo} alt="SOMA" className="h-21 w-21 md:h-23 md:w-23 mx-auto mb-6" />
             <h1 className="text-3xl md:text-5xl font-bold mb-6 text-gray-900">SOMA Educational Library</h1>
             <p className="text-xl mb-8 max-w-2xl mx-auto text-purple-500">
               Access and share educational resources for all class levels. From Baby Class to Senior Six - 
