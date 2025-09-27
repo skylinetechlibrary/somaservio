@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, BookOpen, Upload, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useIsMobile } from "@/hooks/use-mobile";
 import ClassSelection from "@/components/library/ClassSelection";
 import ResourceTypeSelection from "@/components/library/ResourceTypeSelection";
 import SubjectSelection from "@/components/library/SubjectSelection";
@@ -10,6 +11,7 @@ import ResourceList from "@/components/library/ResourceList";
 import UploadForm from "@/components/library/UploadForm";
 import { CLASS_LEVELS } from "@/lib/constants";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
+import somaLogo from "@/assets/soma-logo.png";
 
 const Library = () => {
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
@@ -18,6 +20,7 @@ const Library = () => {
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const isMobile = useIsMobile();
 
   const handleBack = () => {
     if (selectedTerm) {
@@ -43,40 +46,59 @@ const Library = () => {
       const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
       const resourceTypeName = selectedResourceType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
       const termName = selectedTerm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      
+      if (isMobile) {
+        // Shorter format for mobile
+        return `${className?.split(' ')[0]} ${className?.split(' ')[1] || ''} - ${selectedSubject} - ${termName}`;
+      }
       return `${className} - ${resourceTypeName} - ${selectedSubject} - ${termName}`;
     }
     if (selectedSubject && selectedClass && selectedResourceType) {
       const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
       const resourceTypeName = selectedResourceType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      
+      if (isMobile) {
+        return `${className?.split(' ')[0]} ${className?.split(' ')[1] || ''} - ${selectedSubject}`;
+      }
       return `${className} - ${resourceTypeName} - ${selectedSubject} - Select Term`;
     }
     if (selectedResourceType && selectedClass) {
       const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
+      if (isMobile) {
+        return `${className?.split(' ')[0]} ${className?.split(' ')[1] || ''}`;
+      }
       return `${className} - Select Subject`;
     }
     if (selectedClass) {
       const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
+      if (isMobile) {
+        return className?.split(' ')[0] + ' ' + (className?.split(' ')[1] || '');
+      }
       return `${className} - Select Resource Type`;
     }
-    return "Educational Library";
+    return isMobile ? "SOMA Library" : "SOMA Educational Library";
   };
 
   if (showUpload) {
     return (
       <div className="min-h-screen bg-background">
         <header className="bg-primary text-primary-foreground p-4 shadow-lg">
-          <div className="container mx-auto flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowUpload(false)}
-              className="text-primary-foreground hover:bg-primary-foreground/10"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Library
-            </Button>
-            <BookOpen className="h-6 w-6" />
-            <h1 className="text-xl font-bold">Upload Resource</h1>
+          <div className="container mx-auto">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowUpload(false)}
+                  className="text-primary-foreground hover:bg-primary-foreground/10"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back
+                </Button>
+                <img src={somaLogo} alt="SOMA" className="h-6 w-6" />
+                <h1 className={`font-bold ${isMobile ? 'text-lg' : 'text-xl'}`}>Upload Resource</h1>
+              </div>
+            </div>
           </div>
         </header>
         <main className="container mx-auto p-6">
@@ -89,43 +111,53 @@ const Library = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-primary text-primary-foreground p-4 shadow-lg">
-        <div className="container mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {(selectedClass || selectedResourceType || selectedSubject || selectedTerm) && (
+        <div className="container mx-auto">
+          {/* Main header row */}
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              {(selectedClass || selectedResourceType || selectedSubject || selectedTerm) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleBack}
+                  className="text-primary-foreground hover:bg-primary-foreground/10 flex-shrink-0"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-1" />
+                  {isMobile ? '' : 'Back'}
+                </Button>
+              )}
+              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0" />
+              <h1 className={`font-bold truncate ${isMobile ? 'text-sm' : 'text-xl'}`}>
+                {getTitle()}
+              </h1>
+            </div>
+          </div>
+          
+          {/* Controls row - stack on mobile */}
+          {(selectedTerm || !isMobile) && (
+            <div className={`flex items-center gap-3 ${isMobile ? 'flex-col space-y-2' : 'justify-end'}`}>
+              {selectedTerm && (
+                <div className={`relative ${isMobile ? 'w-full' : ''}`}>
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-foreground/60" />
+                  <Input
+                    placeholder="Search resources..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className={`pl-10 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/60 ${isMobile ? 'w-full' : ''}`}
+                  />
+                </div>
+              )}
               <Button
-                variant="ghost"
+                onClick={() => setShowUpload(true)}
+                variant="secondary"
                 size="sm"
-                onClick={handleBack}
-                className="text-primary-foreground hover:bg-primary-foreground/10"
+                className={isMobile ? 'w-full' : ''}
               >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Resource
               </Button>
-            )}
-            <BookOpen className="h-6 w-6" />
-            <h1 className="text-xl font-bold">{getTitle()}</h1>
-          </div>
-          <div className="flex items-center gap-4">
-            {selectedTerm && (
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-foreground/60" />
-                <Input
-                  placeholder="Search resources..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/60"
-                />
-              </div>
-            )}
-            <Button
-              onClick={() => setShowUpload(true)}
-              variant="secondary"
-              size="sm"
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Resource
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
       </header>
 

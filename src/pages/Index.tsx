@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Upload, Search, Users, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import somaLogo from "@/assets/soma-logo.png";
 
 const Index = () => {
   return (
@@ -10,9 +11,9 @@ const Index = () => {
       <nav className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-6 w-6 text-primary" />
-              <span className="font-semibold text-primary">Educational Library</span>
+            <div className="flex items-center gap-3">
+              <img src={somaLogo} alt="SOMA" className="h-8 w-8" />
+              <span className="font-semibold text-primary">SOMA Educational Library</span>
             </div>
             <div className="flex items-center gap-4">
               <Link to="/library">
@@ -24,10 +25,10 @@ const Index = () => {
       </nav>
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
-        <div className="container mx-auto px-4 py-20">
+        <div className="container mx-auto px-4 py-12 md:py-20">
           <div className="text-center">
-            <BookOpen className="h-16 w-16 mx-auto mb-6" />
-            <h1 className="text-5xl font-bold mb-6">Educational Library</h1>
+            <img src={somaLogo} alt="SOMA" className="h-20 w-20 md:h-24 md:w-24 mx-auto mb-6" />
+            <h1 className="text-3xl md:text-5xl font-bold mb-6">SOMA Educational Library</h1>
             <p className="text-xl mb-8 max-w-2xl mx-auto">
               Access and share educational resources for all class levels. From Baby Class to Senior Six - 
               find lesson notes, past papers, curriculum materials, and more.
