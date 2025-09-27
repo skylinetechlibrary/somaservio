@@ -27,7 +27,7 @@ const Index = () => {
           <div className="text-center px-0 my-[3px] py-[9px] bg-gray-50 rounded-md mx-0">
             <img src={somaLogo} alt="SOMA" className="h-24w-22 md:h-24 md:w-24 mx-auto mb-6" />
             <h1 className="text-3xl md:text-5xl font-bold mb-6 text-gray-900">SOMA Educational Library</h1>
-            <p className="mb-8 max-w-2xl mx-auto text-purple-500 text-base">Access and share educational resources for all class levels. From Baby Class to Senior Six - find lesson notes, past papers and more.</p>
+            <p className="text-xl mb-8 max-w-2xl mx-auto text-purple-500">Access and share educational resources for all class levels. From Baby Class to Senior Six - find lesson notes, past papers and more.</p>
             <Link to="/library">
               <Button size="lg" variant="secondary" className="text-lg px-8 py-6 rounded-xl text-gray-800 bg-amber-400 hover:bg-amber-300">
                 <BookOpen className="h-5 w-5 mr-2" />
@@ -43,7 +43,7 @@ const Index = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold mb-4 text-white">Everything You Need for Education</h2>
-            <p className="max-w-2xl mx-auto text-black font-bold text-xl">
+            <p className="text-xl max-w-2xl mx-auto text-black font-bold">
               A comprehensive digital library designed specifically for Ugandan schools and educators
             </p>
           </div>
