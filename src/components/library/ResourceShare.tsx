@@ -3,6 +3,8 @@ import { Share2, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
+import somaLogo from "@/assets/soma-logo.png";
 
 // Social media icons (using simple Unicode symbols for now)
 const socialPlatforms = [
@@ -61,6 +63,7 @@ const ResourceShare = ({ resource }: ResourceShareProps) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const generateResourceLink = () => {
     const baseUrl = window.location.origin;
@@ -108,27 +111,32 @@ const ResourceShare = ({ resource }: ResourceShareProps) => {
         </Button>
       </PopoverTrigger>
       <PopoverContent 
-        className="w-80 p-4 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2" 
+        className={`${isMobile ? 'w-72' : 'w-80'} p-4 animate-in fade-in-0 zoom-in-95 slide-in-from-top-2`}
         align="center"
         sideOffset={8}
       >
         <div className="space-y-4">
-          <div>
-            <h4 className="font-medium text-sm mb-1">Share Resource</h4>
-            <p className="text-xs text-muted-foreground">{resource.title}</p>
+          <div className="flex items-center gap-3">
+            <img src={somaLogo} alt="SOMA" className="w-8 h-8" />
+            <div className="flex-1 min-w-0">
+              <h4 className="font-medium text-sm mb-1">Share Resource</h4>
+              <p className="text-xs text-muted-foreground truncate">{resource.title}</p>
+            </div>
           </div>
           
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid ${isMobile ? 'grid-cols-2' : 'grid-cols-3'} gap-2`}>
             {socialPlatforms.map((platform) => (
               <Button
                 key={platform.name}
                 variant="ghost"
                 size="sm"
-                className={`flex flex-col items-center gap-1 h-16 ${platform.color} transition-colors`}
+                className={`flex flex-col items-center gap-1 ${isMobile ? 'h-14' : 'h-16'} ${platform.color} transition-colors`}
                 onClick={() => handleSocialShare(platform)}
               >
-                <span className="text-lg">{platform.icon}</span>
-                <span className="text-xs">{platform.name}</span>
+                <span className={isMobile ? 'text-base' : 'text-lg'}>{platform.icon}</span>
+                <span className={`${isMobile ? 'text-xs' : 'text-xs'} text-center leading-tight`}>
+                  {platform.name}
+                </span>
               </Button>
             ))}
           </div>
