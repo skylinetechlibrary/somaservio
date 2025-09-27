@@ -48,7 +48,7 @@ const ClassSelection = ({
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {classes.map(classLevel => <Card key={classLevel.id} className={`cursor-pointer transition-all duration-200 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
-            <CardHeader className="pb-3 bg-blue-500 rounded-lg">
+            <CardHeader className="pb-3 rounded-none bg-sky-200">
               <CardTitle className="flex items-center gap-3 text-lg font-semibold">
                 {getClassIcon(classLevel.id)}
                 {classLevel.name}
