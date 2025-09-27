@@ -39,7 +39,7 @@ const Index = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 mx-0">
+      <section className="py-20 mx-0 bg-slate-400">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold mb-4">Everything You Need for Education</h2>
