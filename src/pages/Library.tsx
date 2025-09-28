@@ -11,7 +11,7 @@ import ResourceList from "@/components/library/ResourceList";
 import UploadForm from "@/components/library/UploadForm";
 import { CLASS_LEVELS } from "@/lib/constants";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
-import somaLogo from "@/assets/soma-logo.png";
+import somaLogo from "@/assets/soma-logo-new.png";
 
 const Library = () => {
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
@@ -82,7 +82,7 @@ const Library = () => {
   if (showUpload) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="bg-primary text-primary-foreground p-4 shadow-lg">
+        <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
           <div className="container mx-auto">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
@@ -90,13 +90,13 @@ const Library = () => {
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowUpload(false)}
-                  className="text-primary-foreground hover:bg-primary-foreground/10"
+                  className="text-white hover:bg-white/10"
                 >
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <img src={somaLogo} alt="SOMA" className="h-6 w-6 bg-white rounded-lg p-1" />
-                <h1 className={`font-bold ${isMobile ? 'text-lg' : 'text-xl'}`}>Upload Resource</h1>
+                <img src={somaLogo} alt="SOMA" className="h-6 w-6 bg-white rounded-full border border-muted shadow-sm" />
+                <h1 className={`font-bold text-white drop-shadow-sm ${isMobile ? 'text-lg' : 'text-xl'}`}>Upload Resource</h1>
               </div>
             </div>
           </div>
@@ -110,7 +110,7 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-primary text-primary-foreground p-4 shadow-lg">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
         <div className="container mx-auto">
           {/* Main header row */}
           <div className="flex items-center justify-between mb-2">
@@ -120,14 +120,14 @@ const Library = () => {
                   variant="ghost"
                   size="sm"
                   onClick={handleBack}
-                  className="text-primary-foreground hover:bg-primary-foreground/10 flex-shrink-0"
+                  className="text-white hover:bg-white/10 flex-shrink-0"
                 >
                   <ArrowLeft className="h-4 w-4 mr-1" />
                   {isMobile ? '' : 'Back'}
                 </Button>
               )}
-              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-white rounded-lg p-1" />
-              <h1 className={`font-bold truncate ${isMobile ? 'text-sm' : 'text-xl'}`}>
+              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-white rounded-full border border-muted shadow-sm" />
+              <h1 className={`font-bold truncate text-white drop-shadow-sm ${isMobile ? 'text-sm' : 'text-xl'}`}>
                 {getTitle()}
               </h1>
             </div>

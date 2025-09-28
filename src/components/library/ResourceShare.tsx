@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
-import somaLogo from "@/assets/soma-logo.png";
+import somaLogo from "@/assets/soma-logo-new.png";
 
 // Social media icons (using simple Unicode symbols for now)
 const socialPlatforms = [
@@ -117,7 +117,7 @@ const ResourceShare = ({ resource }: ResourceShareProps) => {
       >
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <img src={somaLogo} alt="SOMA" className="w-8 h-8 bg-white rounded-xl p-1" />
+            <img src={somaLogo} alt="SOMA" className="w-10 h-10 bg-white rounded-full border border-muted shadow-sm" />
             <div className="flex-1 min-w-0">
               <h4 className="font-medium text-sm mb-1">Share Resource</h4>
               <p className="text-xs text-muted-foreground truncate">{resource.title}</p>
