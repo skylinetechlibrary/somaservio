@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GlobalWorkerOptions, getDocument, PDFDocumentProxy } from "pdfjs-dist";
+// Use the bundled ESM worker from pdfjs-dist via Vite asset URL (v5+)
+// @ts-ignore - Vite will transform this to a URL string
+import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
-// Use CDN worker URL to avoid Vite build issues
-GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.js`;
+GlobalWorkerOptions.workerSrc = workerSrc as any;
 
 interface PdfMobileViewerProps {
   url: string;
@@ -14,6 +16,7 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
+  const renderTaskRef = useRef<any>(null);
   const [loading, setLoading] = useState(true);
 
   // Load the PDF document when URL changes
@@ -40,7 +43,9 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
 
     return () => {
       cancelled = true;
+      try { renderTaskRef.current?.cancel?.(); } catch {}
       try { pdfRef.current?.destroy(); } catch {}
+      renderTaskRef.current = null;
       pdfRef.current = null;
     };
   }, [url]);
@@ -64,9 +69,9 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
       const containerWidth = containerRef.current.clientWidth || window.innerWidth;
       const containerHeight = containerRef.current.clientHeight || window.innerHeight;
 
-      const viewport = pdfPage.getViewport({ scale: 1 });
-      const scale = containerWidth / viewport.width; // fit to width
-      const scaledViewport = pdfPage.getViewport({ scale });
+      const baseViewport = pdfPage.getViewport({ scale: 1 });
+      const fitWidthScale = containerWidth / baseViewport.width;
+      const scaledViewport = pdfPage.getViewport({ scale: fitWidthScale });
 
       const canvas = canvasRef.current;
       const context = canvas.getContext("2d");
@@ -75,14 +80,30 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
       // Ensure we don't exceed container height to avoid overflow on small screens
       const targetHeight = Math.min(scaledViewport.height, containerHeight);
       const heightScale = targetHeight / scaledViewport.height;
-      const finalViewport = pdfPage.getViewport({ scale: scale * heightScale });
+      const finalViewport = pdfPage.getViewport({ scale: fitWidthScale * heightScale });
 
-      canvas.width = Math.floor(finalViewport.width);
-      canvas.height = Math.floor(finalViewport.height);
-      canvas.style.width = `${canvas.width}px`;
-      canvas.style.height = `${canvas.height}px`;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssWidth = Math.floor(finalViewport.width);
+      const cssHeight = Math.floor(finalViewport.height);
 
-      await (pdfPage as any).render({ canvasContext: context, viewport: finalViewport } as any).promise;
+      // Set canvas size (CSS and internal pixel size)
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssHeight}px`;
+      canvas.width = Math.floor(cssWidth * dpr);
+      canvas.height = Math.floor(cssHeight * dpr);
+
+      // Reset and paint white background
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      // Apply device pixel ratio transform
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Cancel any in-flight render before starting a new one
+      try { renderTaskRef.current?.cancel?.(); } catch {}
+      renderTaskRef.current = (pdfPage as any).render({ canvasContext: context, viewport: finalViewport } as any);
+      await (renderTaskRef.current as any).promise;
     } catch (err) {
       console.error("PDF render error", err);
     }
