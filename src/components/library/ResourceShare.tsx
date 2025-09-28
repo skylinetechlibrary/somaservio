@@ -117,7 +117,7 @@ const ResourceShare = ({ resource }: ResourceShareProps) => {
       >
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <img src={somaLogo} alt="SOMA" className="w-8 h-8 rounded-xl" />
+            <img src={somaLogo} alt="SOMA" className="w-8 h-8 bg-white rounded-xl p-1" />
             <div className="flex-1 min-w-0">
               <h4 className="font-medium text-sm mb-1">Share Resource</h4>
               <p className="text-xs text-muted-foreground truncate">{resource.title}</p>

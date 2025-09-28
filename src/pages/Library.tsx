@@ -95,7 +95,7 @@ const Library = () => {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <img src={somaLogo} alt="SOMA" className="h-6 w-6 rounded-lg" />
+                <img src={somaLogo} alt="SOMA" className="h-6 w-6 bg-white rounded-lg p-1" />
                 <h1 className={`font-bold ${isMobile ? 'text-lg' : 'text-xl'}`}>Upload Resource</h1>
               </div>
             </div>
@@ -126,7 +126,7 @@ const Library = () => {
                   {isMobile ? '' : 'Back'}
                 </Button>
               )}
-              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 rounded-lg" />
+              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-white rounded-lg p-1" />
               <h1 className={`font-bold truncate ${isMobile ? 'text-sm' : 'text-xl'}`}>
                 {getTitle()}
               </h1>
