@@ -10,7 +10,7 @@ const Index = () => {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <img src={somaLogo} alt="SOMA" className="h-8 w-8" />
+              <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-white rounded-lg p-1" />
               <span className="font-semibold text-primary">SOMA Educational Library</span>
             </div>
             <div className="flex items-center gap-4">
@@ -25,7 +25,7 @@ const Index = () => {
       <section className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground bg-gray-200">
         <div className="container md:py-20 mx-0 my-0 px-0 py-0 bg-slate-500">
           <div className="text-center bg-gray-50 rounded-md py-[10px] px-0 my-[5px] mx-0">
-            <img src={somaLogo} alt="SOMA" className="h-24w-22 md:h-24 md:w-24 mx-auto mb-6" />
+            <img src={somaLogo} alt="SOMA" className="h-24 w-24 md:h-24 md:w-24 mx-auto mb-6 bg-white rounded-lg p-2" />
             <h1 className="text-3xl mb-6 text-blue-700 font-bold md:text-5xl">SOMA Educational Library</h1>
             <p className="text-xl mb-8 max-w-2xl mx-auto text-purple-500">Access and share educational resources for all class levels. From Baby Class to Senior Six - find lesson notes, past papers and more.</p>
             <Link to="/library">
