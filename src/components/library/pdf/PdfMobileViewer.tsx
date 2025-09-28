@@ -1,11 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GlobalWorkerOptions, getDocument, PDFDocumentProxy } from "pdfjs-dist";
-// Use the bundled worker from pdfjs-dist via Vite asset URL to ensure version match
-// Vite will transform this to an accessible URL at build time
-// @ts-ignore - Vite query suffix
-import workerSrc from "pdfjs-dist/build/pdf.worker.min.js?url";
 
-GlobalWorkerOptions.workerSrc = workerSrc as any;
+// Use CDN worker URL to avoid Vite build issues
+GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.js`;
 
 interface PdfMobileViewerProps {
   url: string;
