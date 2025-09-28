@@ -66,17 +66,17 @@ const TermSelection = ({ classLevel, resourceType, subject, onSelectTerm }: Term
         {TERMS.map((term) => (
           <Card
             key={term.id}
-            className="cursor-pointer transition-all duration-200 border-blue-200 hover:border-blue-300 hover:bg-blue-50"
+            className="cursor-pointer transition-all duration-300 transform hover:scale-105 border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant"
             onClick={() => onSelectTerm(term.id)}
           >
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center justify-between text-sm">
+            <CardHeader className="pb-2 bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
+              <CardTitle className="flex items-center justify-between text-sm text-foreground">
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-6 w-6" />
+                  <Calendar className="h-6 w-6 text-primary" />
                   <span>{term.name}</span>
                 </div>
                 {!loading && (
-                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">
+                  <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">
                     {termCounts[term.id] || 0} resources
                   </span>
                 )}

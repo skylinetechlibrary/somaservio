@@ -185,11 +185,11 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
 
       <div className="grid gap-6">
         {resources.map((resource) => (
-          <Card key={resource.id} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
+          <Card key={resource.id} className="shadow-card hover:shadow-elegant transition-all duration-300 border-border/50">
+            <CardHeader className="bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
               <div className="flex items-start justify-between">
                 <div className="space-y-2">
-                  <CardTitle className="text-lg">{resource.title}</CardTitle>
+                  <CardTitle className="text-lg text-foreground">{resource.title}</CardTitle>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4" />
                     <span>Uploaded {formatDate(resource.created_at)}</span>
@@ -203,7 +203,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-2">
-                  <Badge variant="outline">
+                  <Badge variant="outline" className="border-primary/30 text-primary">
                     {resource.file_type?.toUpperCase() || 'FILE'}
                   </Badge>
                   <span className="text-xs text-muted-foreground">
@@ -212,7 +212,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Download className="h-4 w-4" />
@@ -229,6 +229,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
                   </Button>
                   <ResourceShare resource={resource} />
                   <Button
+                    variant="secondary"
                     size="sm"
                     onClick={() => handleDownload(resource)}
                   >

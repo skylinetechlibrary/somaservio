@@ -75,27 +75,27 @@ const SubjectSelection = ({ classLevel, resourceType, onSelectSubject }: Subject
   const getSubjectColor = (subject: string) => {
     const lowerSubject = subject.toLowerCase();
     if (lowerSubject.includes('math')) {
-      return "border-blue-200 hover:border-blue-300 hover:bg-blue-50";
+      return "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant";
     }
     if (lowerSubject.includes('science') || lowerSubject.includes('biology') || lowerSubject.includes('chemistry') || lowerSubject.includes('physics')) {
-      return "border-green-200 hover:border-green-300 hover:bg-green-50";
+      return "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant";
     }
     if (lowerSubject.includes('english') || lowerSubject.includes('literacy')) {
-      return "border-purple-200 hover:border-purple-300 hover:bg-purple-50";
+      return "border-accent/30 hover:border-accent hover:bg-accent/5 shadow-card hover:shadow-elegant";
     }
     if (lowerSubject.includes('geography') || lowerSubject.includes('history') || lowerSubject.includes('sst')) {
-      return "border-orange-200 hover:border-orange-300 hover:bg-orange-50";
+      return "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant";
     }
     if (lowerSubject.includes('music') || lowerSubject.includes('songs')) {
-      return "border-pink-200 hover:border-pink-300 hover:bg-pink-50";
+      return "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant";
     }
     if (lowerSubject.includes('art') || lowerSubject.includes('fine')) {
-      return "border-red-200 hover:border-red-300 hover:bg-red-50";
+      return "border-accent/30 hover:border-accent hover:bg-accent/5 shadow-card hover:shadow-elegant";
     }
     if (lowerSubject.includes('luganda') || lowerSubject.includes('lusoga') || lowerSubject.includes('luo') || lowerSubject.includes('acholi')) {
-      return "border-yellow-200 hover:border-yellow-300 hover:bg-yellow-50";
+      return "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant";
     }
-    return "border-gray-200 hover:border-gray-300 hover:bg-gray-50";
+    return "border-border hover:border-border/60 hover:bg-muted/20 shadow-card hover:shadow-elegant";
   };
 
   return (
@@ -109,17 +109,17 @@ const SubjectSelection = ({ classLevel, resourceType, onSelectSubject }: Subject
         {subjects.map((subject) => (
           <Card
             key={subject}
-            className={`cursor-pointer transition-all duration-200 ${getSubjectColor(subject)}`}
+            className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getSubjectColor(subject)}`}
             onClick={() => onSelectSubject(subject)}
           >
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center justify-between text-sm">
+            <CardHeader className="pb-2 bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
+              <CardTitle className="flex items-center justify-between text-sm text-foreground">
                 <div className="flex items-center gap-2">
                   {getSubjectIcon(subject)}
                   <span>{subject}</span>
                 </div>
                 {!loading && (
-                  <span className="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded-full">
+                  <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">
                     {subjectCounts[subject] || 0}
                   </span>
                 )}

@@ -57,16 +57,16 @@ const ResourceTypeSelection = ({ onSelectResourceType }: ResourceTypeSelectionPr
 
   const getResourceTypeColor = (typeId: string) => {
     const colors = {
-      lesson_notes: "border-green-200 hover:border-green-300 hover:bg-green-50",
-      schemes_of_work: "border-blue-200 hover:border-blue-300 hover:bg-blue-50",
-      past_papers: "border-orange-200 hover:border-orange-300 hover:bg-orange-50",
-      work_books: "border-purple-200 hover:border-purple-300 hover:bg-purple-50",
-      curriculum: "border-red-200 hover:border-red-300 hover:bg-red-50",
-      uneb_reports: "border-yellow-200 hover:border-yellow-300 hover:bg-yellow-50",
-      uneb_timetables: "border-indigo-200 hover:border-indigo-300 hover:bg-indigo-50",
-      reading_books: "border-pink-200 hover:border-pink-300 hover:bg-pink-50",
+      lesson_notes: "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant",
+      schemes_of_work: "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant", 
+      past_papers: "border-accent/30 hover:border-accent hover:bg-accent/5 shadow-card hover:shadow-elegant",
+      work_books: "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant",
+      curriculum: "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant",
+      uneb_reports: "border-accent/30 hover:border-accent hover:bg-accent/5 shadow-card hover:shadow-elegant",
+      uneb_timetables: "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant",
+      reading_books: "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant",
     };
-    return colors[typeId as keyof typeof colors] || "border-gray-200 hover:border-gray-300 hover:bg-gray-50";
+    return colors[typeId as keyof typeof colors] || "border-border hover:border-border/60 hover:bg-muted/20 shadow-card hover:shadow-elegant";
   };
 
   return (
@@ -80,16 +80,16 @@ const ResourceTypeSelection = ({ onSelectResourceType }: ResourceTypeSelectionPr
         {RESOURCE_TYPES.map((resourceType) => (
           <Card
             key={resourceType.id}
-            className={`cursor-pointer transition-all duration-200 ${getResourceTypeColor(resourceType.id)}`}
+            className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getResourceTypeColor(resourceType.id)}`}
             onClick={() => onSelectResourceType(resourceType.id as ResourceType)}
           >
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-3 text-lg">
+            <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
+              <CardTitle className="flex items-center gap-3 text-lg text-foreground">
                 {getResourceTypeIcon(resourceType.id)}
                 {resourceType.name}
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-4">
               <p className="text-sm text-muted-foreground">
                 {getResourceTypeDescription(resourceType.id)}
               </p>

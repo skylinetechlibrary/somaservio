@@ -19,12 +19,12 @@ const ClassSelection = ({
   };
   const getClassColor = (classId: string) => {
     if (classId.includes('baby') || classId.includes('middle') || classId.includes('top')) {
-      return "border-pink-200 hover:border-pink-300 hover:bg-pink-50";
+      return "border-secondary/30 hover:border-secondary hover:bg-secondary/5 shadow-card hover:shadow-elegant";
     }
     if (classId.includes('primary')) {
-      return "border-blue-200 hover:border-blue-300 hover:bg-blue-50";
+      return "border-accent/30 hover:border-accent hover:bg-accent/5 shadow-card hover:shadow-elegant";
     }
-    return "border-purple-200 hover:border-purple-300 hover:bg-purple-50";
+    return "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant";
   };
   const groupClasses = () => {
     const earlyYears = CLASS_LEVELS.filter(c => c.id === 'baby_class' || c.id === 'middle_class' || c.id === 'top_class');
@@ -41,21 +41,21 @@ const ClassSelection = ({
     primary,
     secondary
   } = groupClasses();
-  const renderClassGroup = (title: string, classes: Array<typeof CLASS_LEVELS[number]>, icon: React.ReactNode) => <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-4">
+  const renderClassGroup = (title: string, classes: Array<typeof CLASS_LEVELS[number]>, icon: React.ReactNode) => <div className="space-y-6">
+      <div className="flex items-center gap-3 mb-6">
         {icon}
         <h2 className="text-2xl font-bold text-foreground">{title}</h2>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {classes.map(classLevel => <Card key={classLevel.id} className={`cursor-pointer transition-all duration-200 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
-            <CardHeader className="pb-3 rounded-none bg-sky-200">
-              <CardTitle className="flex items-center gap-3 text-lg font-semibold">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {classes.map(classLevel => <Card key={classLevel.id} className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
+            <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/20 rounded-t-lg">
+              <CardTitle className="flex items-center gap-3 text-lg font-semibold text-foreground">
                 {getClassIcon(classLevel.id)}
                 {classLevel.name}
               </CardTitle>
             </CardHeader>
-            <CardContent className="bg-teal-400">
-              <p className="text-sm text-black">
+            <CardContent className="pt-4">
+              <p className="text-sm text-muted-foreground">
                 View resources for {classLevel.name.toLowerCase()}
               </p>
             </CardContent>
@@ -68,9 +68,9 @@ const ClassSelection = ({
         <p className="text-xl text-muted-foreground">Select a class to browse resources</p>
       </div>
 
-      {renderClassGroup("Early Years", earlyYears, <Baby className="h-6 w-6 text-pink-600" />)}
-      {renderClassGroup("Primary School", primary, <School className="h-6 w-6 text-blue-600" />)}
-      {renderClassGroup("Secondary School", secondary, <GraduationCap className="h-6 w-6 text-purple-600" />)}
+      {renderClassGroup("Early Years", earlyYears, <Baby className="h-6 w-6 text-secondary" />)}
+      {renderClassGroup("Primary School", primary, <School className="h-6 w-6 text-accent" />)}
+      {renderClassGroup("Secondary School", secondary, <GraduationCap className="h-6 w-6 text-primary" />)}
     </div>;
 };
 export default ClassSelection;

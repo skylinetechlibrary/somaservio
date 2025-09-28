@@ -8,89 +8,111 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
+    /* Professional color scheme based on SOMA logo colors */
     --background: 0 0% 98%;
-    --foreground: 0 0% 10%;
+    --foreground: 0 0% 5%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 0 0% 5%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 0 0% 5%;
 
-    --primary: 0 0% 10%;
+    /* Primary: Professional Black from logo */
+    --primary: 0 0% 5%;
     --primary-foreground: 0 0% 98%;
 
-    --secondary: 45 85% 58%;
-    --secondary-foreground: 0 0% 10%;
+    /* Secondary: Rich Gold from logo */
+    --secondary: 48 88% 60%;
+    --secondary-foreground: 0 0% 5%;
 
-    --muted: 0 0% 95%;
-    --muted-foreground: 0 0% 45%;
-
-    --accent: 0 65% 48%;
+    /* Accent: Deep Red from logo */
+    --accent: 0 75% 45%;
     --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* Muted tones for subtle elements */
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 40%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    /* Destructive remains functional red */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
 
-    --radius: 0.5rem;
+    /* Borders and inputs with subtle warmth */
+    --border: 45 20% 88%;
+    --input: 45 20% 88%;
+    --ring: 48 88% 60%;
 
+    --radius: 0.75rem;
+
+    /* Sidebar using logo colors */
     --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
+    --sidebar-foreground: 0 0% 15%;
+    --sidebar-primary: 0 0% 5%;
     --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 48 88% 95%;
+    --sidebar-accent-foreground: 0 0% 5%;
+    --sidebar-border: 45 20% 88%;
+    --sidebar-ring: 48 88% 60%;
 
-    --sidebar-accent: 240 4.8% 95.9%;
+    /* Professional gradients using logo colors */
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 5%), hsl(48 88% 35%));
+    --gradient-hero: linear-gradient(135deg, hsl(0 0% 5%) 0%, hsl(48 88% 60%) 50%, hsl(0 75% 45%) 100%);
+    --gradient-card: linear-gradient(135deg, hsl(48 88% 95%), hsl(0 0% 100%));
 
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* Professional shadows */
+    --shadow-elegant: 0 10px 30px -10px hsl(0 0% 5% / 0.15);
+    --shadow-card: 0 4px 20px -4px hsl(0 0% 5% / 0.1);
   }
 
   .dark {
     --background: 0 0% 8%;
     --foreground: 0 0% 95%;
 
-    --card: 0 0% 12%;
+    --card: 0 0% 10%;
     --card-foreground: 0 0% 95%;
 
-    --popover: 0 0% 12%;
+    --popover: 0 0% 10%;
     --popover-foreground: 0 0% 95%;
 
-    --primary: 45 85% 58%;
-    --primary-foreground: 0 0% 10%;
+    /* Primary: Bright Gold for dark theme */
+    --primary: 48 88% 65%;
+    --primary-foreground: 0 0% 5%;
 
+    /* Secondary: Dark background with gold accent */
     --secondary: 0 0% 15%;
-    --secondary-foreground: 45 85% 58%;
+    --secondary-foreground: 48 88% 65%;
 
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 65%;
-
-    --accent: 0 65% 48%;
+    /* Accent: Bright Red for dark theme */
+    --accent: 0 75% 55%;
     --accent-foreground: 0 0% 95%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 60%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 95%;
+
+    --border: 0 0% 20%;
+    --input: 0 0% 20%;
+    --ring: 48 88% 65%;
+
+    --sidebar-background: 0 0% 5%;
+    --sidebar-foreground: 0 0% 90%;
+    --sidebar-primary: 48 88% 65%;
+    --sidebar-primary-foreground: 0 0% 5%;
+    --sidebar-accent: 0 0% 15%;
+    --sidebar-accent-foreground: 0 0% 90%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 48 88% 65%;
+
+    /* Dark theme gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 5%), hsl(48 88% 40%));
+    --gradient-hero: linear-gradient(135deg, hsl(0 0% 5%) 0%, hsl(48 88% 40%) 50%, hsl(0 75% 35%) 100%);
+    --gradient-card: linear-gradient(135deg, hsl(0 0% 12%), hsl(0 0% 15%));
+
+    --shadow-elegant: 0 10px 30px -10px hsl(0 0% 0% / 0.3);
+    --shadow-card: 0 4px 20px -4px hsl(0 0% 0% / 0.2);
   }
 }
 
