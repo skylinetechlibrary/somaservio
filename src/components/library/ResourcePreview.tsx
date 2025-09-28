@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
+import PdfMobileViewer from "@/components/library/pdf/PdfMobileViewer";
 
 interface Resource {
   id: string;
@@ -110,7 +111,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       
       // For PDFs, we'll estimate page count (this would need PDF.js for accurate count)
       if (isPdfFile(resource.file_type)) {
-        setTotalPages(10); // Default estimate, would need PDF.js to get actual count
+        setTotalPages(1);
       }
     } catch (err) {
       console.error('Preview loading error:', err);
@@ -145,8 +146,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   };
 
   const renderPreviewContent = () => {
-    const previewHeight = isMobile ? "calc(100vh - 200px)" : "70vh";
-    const minHeight = isMobile ? "calc(100vh - 200px)" : "500px";
+    const previewHeight = isMobile ? "calc(100vh - 140px)" : "75vh";
+    const minHeight = isMobile ? "calc(100vh - 140px)" : "560px";
     
     if (loading) {
       return (
@@ -189,14 +190,17 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     if (isPdfFile(resource.file_type)) {
       return (
         <div className="bg-muted/10 rounded-lg relative" style={{ height: previewHeight, minHeight }}>
-          <iframe 
-            ref={iframeRef}
-            src={`${previewUrl}#page=${currentPage}&toolbar=0&navpanes=0&scrollbar=0&zoom=page-fit`}
-            className="w-full h-full rounded-lg"
-            title={resource.title}
-          />
+          {isMobile ? (
+            <PdfMobileViewer url={previewUrl} page={currentPage} onPageCount={(n) => setTotalPages(n)} />
+          ) : (
+            <iframe 
+              ref={iframeRef}
+              src={`${previewUrl}#page=${currentPage}&toolbar=0&navpanes=0&scrollbar=0&zoom=page-fit`}
+              className="w-full h-full rounded-lg"
+              title={resource.title}
+            />
+          )}
           
-          {/* Mobile Navigation Overlay */}
           {isMobile && (
             <>
               <Button
