@@ -37,7 +37,7 @@ export default function Videos() {
   const [videos, setVideos] = useState<Video[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [filters, setFilters] = useState({ level: '', class: '', subject: '' });
+  const [filters, setFilters] = useState({ level: 'all', class: 'all', subject: 'all' });
   const [newVideo, setNewVideo] = useState({
     title: '',
     level: '',
@@ -57,9 +57,9 @@ export default function Videos() {
   const loadVideos = async () => {
     let query = supabase.from('videos').select('*');
 
-    if (filters.level) query = query.eq('level', filters.level);
-    if (filters.class) query = query.eq('class', filters.class);
-    if (filters.subject) query = query.eq('subject', filters.subject);
+    if (filters.level && filters.level !== 'all') query = query.eq('level', filters.level);
+    if (filters.class && filters.class !== 'all') query = query.eq('class', filters.class);
+    if (filters.subject && filters.subject !== 'all') query = query.eq('subject', filters.subject);
 
     const { data, error } = await query.order('created_at', { ascending: false });
 
@@ -244,12 +244,12 @@ export default function Videos() {
 
       <div className="max-w-7xl mx-auto p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <Select value={filters.level} onValueChange={(v) => setFilters({ ...filters, level: v, class: '', subject: '' })}>
+          <Select value={filters.level} onValueChange={(v) => setFilters({ ...filters, level: v, class: 'all', subject: 'all' })}>
             <SelectTrigger>
               <SelectValue placeholder="Filter by level" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Levels</SelectItem>
+              <SelectItem value="all">All Levels</SelectItem>
               {EDUCATION_LEVELS.map((level) => (
                 <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>
               ))}
@@ -260,7 +260,7 @@ export default function Videos() {
               <SelectValue placeholder="Filter by class" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Classes</SelectItem>
+              <SelectItem value="all">All Classes</SelectItem>
               {(CLASS_LEVELS_BY_EDUCATION[filters.level as keyof typeof CLASS_LEVELS_BY_EDUCATION] || []).map((cls) => (
                 <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
               ))}
@@ -271,7 +271,7 @@ export default function Videos() {
               <SelectValue placeholder="Filter by subject" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Subjects</SelectItem>
+              <SelectItem value="all">All Subjects</SelectItem>
               {(SUBJECTS_BY_CLASS[filters.class as keyof typeof SUBJECTS_BY_CLASS] || []).map((subj) => (
                 <SelectItem key={subj} value={subj}>{subj}</SelectItem>
               ))}
