@@ -1,1 +1,10 @@
 project_id = "ektkqvtsneldsgwuoapm"
+
+[functions.auth-signup]
+verify_jwt = false
+
+[functions.auth-login]
+verify_jwt = false
+
+[functions.increment-video-views]
+verify_jwt = false
