@@ -14,6 +14,8 @@ import { ArrowLeft, Play, Eye } from 'lucide-react';
 import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
 import somaLogo from '@/assets/soma-logo-new.png';
 
+// Video lessons component with filtering and embed support
+
 interface Video {
   id: string;
   title: string;
