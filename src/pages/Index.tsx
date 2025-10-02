@@ -14,8 +14,17 @@ const Index = () => {
               <span className="font-semibold text-white drop-shadow-md">SOMA Educational Library</span>
             </div>
             <div className="flex items-center gap-4">
+              <Link to="/jobs">
+                <Button variant="ghost" className="text-white hover:bg-white/10">Jobs</Button>
+              </Link>
+              <Link to="/videos">
+                <Button variant="ghost" className="text-white hover:bg-white/10">Videos</Button>
+              </Link>
               <Link to="/library">
                 <Button variant="secondary" className="shadow-md">Browse Library</Button>
+              </Link>
+              <Link to="/auth">
+                <Button variant="secondary" className="shadow-md">Login</Button>
               </Link>
             </div>
           </div>

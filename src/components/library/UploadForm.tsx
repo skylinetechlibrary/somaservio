@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Upload, X, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,12 +9,16 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, SUBJECTS_BY_CLASS, TERMS } from "@/lib/constants";
 import type { EducationLevel, ClassLevel, ResourceType, Term } from "@/lib/constants";
+import { useNavigate } from "react-router-dom";
 
 interface UploadFormProps {
   onClose: () => void;
 }
 
 const UploadForm = ({ onClose }: UploadFormProps) => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<any>(null);
+  const [checking, setChecking] = useState(true);
   const [formData, setFormData] = useState({
     education_level: '' as EducationLevel | '',
     class_level: '' as ClassLevel | '',
@@ -27,6 +31,33 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    checkUser();
+  }, []);
+
+  const checkUser = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      toast({
+        title: "Authentication Required",
+        description: "Please login to upload resources.",
+        variant: "destructive",
+      });
+      navigate("/auth");
+      return;
+    }
+    setUser(session.user);
+    setChecking(false);
+  };
+
+  if (checking) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
@@ -97,7 +128,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           file_path: filePath,
           file_type: fileExt,
           file_size: selectedFile.size,
-          uploader_id: null, // No authentication required
+          uploader_id: user.id,
         });
 
       if (dbError) {

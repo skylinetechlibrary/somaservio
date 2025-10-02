@@ -80,6 +80,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
 
   const handleDownload = async (resource: Resource) => {
     try {
+      // Check if user is logged in
+      const { data: { session } } = await supabase.auth.getSession();
+      
       const { data, error } = await supabase.storage
         .from('library-resources')
         .download(resource.file_path);
@@ -103,6 +106,14 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         .from('resources')
         .update({ download_count: resource.download_count + 1 })
         .eq('id', resource.id);
+
+      // Track download if user is logged in
+      if (session?.user) {
+        await supabase.from('downloads').insert({
+          user_id: session.user.id,
+          resource_id: resource.id,
+        });
+      }
 
       // Update local state
       setResources(prev => 
