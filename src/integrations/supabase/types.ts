@@ -14,89 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      downloads: {
-        Row: {
-          downloaded_at: string | null
-          id: string
-          resource_id: string | null
-          user_id: string | null
-        }
-        Insert: {
-          downloaded_at?: string | null
-          id?: string
-          resource_id?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          downloaded_at?: string | null
-          id?: string
-          resource_id?: string | null
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "downloads_resource_id_fkey"
-            columns: ["resource_id"]
-            isOneToOne: false
-            referencedRelation: "resources"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "downloads_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      jobs: {
-        Row: {
-          contact: string | null
-          created_at: string | null
-          expires_at: string | null
-          id: string
-          is_active: boolean | null
-          job_description: string | null
-          job_title: string
-          location: string | null
-          salary_scale: string | null
-          user_id: string
-        }
-        Insert: {
-          contact?: string | null
-          created_at?: string | null
-          expires_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          job_description?: string | null
-          job_title: string
-          location?: string | null
-          salary_scale?: string | null
-          user_id: string
-        }
-        Update: {
-          contact?: string | null
-          created_at?: string | null
-          expires_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          job_description?: string | null
-          job_title?: string
-          location?: string | null
-          salary_scale?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "jobs_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       resources: {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
@@ -114,7 +31,6 @@ export type Database = {
           thumbnail_path: string | null
           title: string
           updated_at: string
-          uploaded_by_user_id: string | null
           uploader_id: string | null
         }
         Insert: {
@@ -133,7 +49,6 @@ export type Database = {
           thumbnail_path?: string | null
           title: string
           updated_at?: string
-          uploaded_by_user_id?: string | null
           uploader_id?: string | null
         }
         Update: {
@@ -152,125 +67,9 @@ export type Database = {
           thumbnail_path?: string | null
           title?: string
           updated_at?: string
-          uploaded_by_user_id?: string | null
           uploader_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "resources_uploaded_by_user_id_fkey"
-            columns: ["uploaded_by_user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      users: {
-        Row: {
-          avatar_url: string | null
-          created_at: string | null
-          email: string
-          first_name: string | null
-          id: string
-          last_name: string | null
-          password_hash: string
-          qualification: string | null
-          school_or_workplace: string | null
-          subject: string | null
-          teaching_experience: string | null
-          title_at_work: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          avatar_url?: string | null
-          created_at?: string | null
-          email: string
-          first_name?: string | null
-          id?: string
-          last_name?: string | null
-          password_hash: string
-          qualification?: string | null
-          school_or_workplace?: string | null
-          subject?: string | null
-          teaching_experience?: string | null
-          title_at_work?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          avatar_url?: string | null
-          created_at?: string | null
-          email?: string
-          first_name?: string | null
-          id?: string
-          last_name?: string | null
-          password_hash?: string
-          qualification?: string | null
-          school_or_workplace?: string | null
-          subject?: string | null
-          teaching_experience?: string | null
-          title_at_work?: string | null
-          updated_at?: string | null
-        }
         Relationships: []
-      }
-      videos: {
-        Row: {
-          class: string | null
-          contact: string | null
-          created_at: string | null
-          description: string | null
-          downloads_count: number | null
-          id: string
-          level: string | null
-          subject: string | null
-          subtopic: string | null
-          title: string
-          topic: string | null
-          user_id: string
-          video_url: string
-          views_count: number | null
-        }
-        Insert: {
-          class?: string | null
-          contact?: string | null
-          created_at?: string | null
-          description?: string | null
-          downloads_count?: number | null
-          id?: string
-          level?: string | null
-          subject?: string | null
-          subtopic?: string | null
-          title: string
-          topic?: string | null
-          user_id: string
-          video_url: string
-          views_count?: number | null
-        }
-        Update: {
-          class?: string | null
-          contact?: string | null
-          created_at?: string | null
-          description?: string | null
-          downloads_count?: number | null
-          id?: string
-          level?: string | null
-          subject?: string | null
-          subtopic?: string | null
-          title?: string
-          topic?: string | null
-          user_id?: string
-          video_url?: string
-          views_count?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "videos_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
       }
     }
     Views: {
