@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
@@ -37,7 +38,18 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [user, setUser] = useState<any>(null);
   const { toast } = useToast();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    checkUser();
+  }, []);
+
+  const checkUser = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    setUser(session?.user || null);
+  };
 
   useEffect(() => {
     fetchResources();
@@ -79,10 +91,17 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   };
 
   const handleDownload = async (resource: Resource) => {
+    if (!user) {
+      toast({
+        title: "Login Required",
+        description: "Please login to download resources.",
+        variant: "destructive",
+      });
+      navigate("/auth");
+      return;
+    }
+
     try {
-      // Check if user is logged in
-      const { data: { session } } = await supabase.auth.getSession();
-      
       const { data, error } = await supabase.storage
         .from('library-resources')
         .download(resource.file_path);
@@ -107,13 +126,11 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         .update({ download_count: resource.download_count + 1 })
         .eq('id', resource.id);
 
-      // Track download if user is logged in
-      if (session?.user) {
-        await supabase.from('downloads').insert({
-          user_id: session.user.id,
-          resource_id: resource.id,
-        });
-      }
+      // Track download
+      await supabase.from('downloads').insert({
+        user_id: user.id,
+        resource_id: resource.id,
+      });
 
       // Update local state
       setResources(prev => 
@@ -148,6 +165,19 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
+  };
+
+  const handlePreview = (resource: Resource) => {
+    if (!user) {
+      toast({
+        title: "Login Required",
+        description: "Please login to view resources.",
+        variant: "destructive",
+      });
+      navigate("/auth");
+      return;
+    }
+    setSelectedResource(resource);
   };
 
   if (selectedResource) {
@@ -233,7 +263,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setSelectedResource(resource)}
+                    onClick={() => handlePreview(resource)}
                   >
                     <Eye className="h-4 w-4 mr-2" />
                     Preview

@@ -218,6 +218,7 @@ export type Database = {
           level: string | null
           subject: string | null
           subtopic: string | null
+          thumbnail_url: string | null
           title: string
           topic: string | null
           user_id: string | null
@@ -234,6 +235,7 @@ export type Database = {
           level?: string | null
           subject?: string | null
           subtopic?: string | null
+          thumbnail_url?: string | null
           title: string
           topic?: string | null
           user_id?: string | null
@@ -250,6 +252,7 @@ export type Database = {
           level?: string | null
           subject?: string | null
           subtopic?: string | null
+          thumbnail_url?: string | null
           title?: string
           topic?: string | null
           user_id?: string | null

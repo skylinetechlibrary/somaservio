@@ -47,7 +47,6 @@ const Jobs = () => {
       setJobs(data || []);
     } catch (error) {
       console.error("Error fetching jobs:", error);
-      toast.error("Failed to load jobs");
     } finally {
       setLoading(false);
     }
@@ -169,7 +168,7 @@ const Jobs = () => {
           <Card>
             <CardContent className="p-12 text-center">
               <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground">No jobs posted yet. Be the first to post!</p>
+              <p className="text-muted-foreground">No jobs available yet. Be the first to post!</p>
             </CardContent>
           </Card>
         ) : (
