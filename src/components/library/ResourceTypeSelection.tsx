@@ -8,7 +8,18 @@ interface ResourceTypeSelectionProps {
   onSelectResourceType: (resourceType: ResourceType) => void;
 }
 
-const ResourceTypeSelection = ({ onSelectResourceType }: ResourceTypeSelectionProps) => {
+const ResourceTypeSelection = ({ classLevel, onSelectResourceType }: ResourceTypeSelectionProps) => {
+  // UNEB reports and timetables only for Primary 7, Senior 4, Senior 6
+  const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
+  const showUnebResources = unebClasses.includes(classLevel);
+  
+  const filteredResourceTypes = RESOURCE_TYPES.filter(resourceType => {
+    if (resourceType.id === 'uneb_reports' || resourceType.id === 'uneb_timetables') {
+      return showUnebResources;
+    }
+    return true;
+  });
+
   const getResourceTypeIcon = (typeId: string) => {
     switch (typeId) {
       case 'lesson_notes':
@@ -77,7 +88,7 @@ const ResourceTypeSelection = ({ onSelectResourceType }: ResourceTypeSelectionPr
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {RESOURCE_TYPES.map((resourceType) => (
+        {filteredResourceTypes.map((resourceType) => (
           <Card
             key={resourceType.id}
             className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getResourceTypeColor(resourceType.id)}`}

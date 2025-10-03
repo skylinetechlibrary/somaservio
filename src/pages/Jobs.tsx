@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Briefcase, MapPin, DollarSign, User } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
+import Navigation from "@/components/Navigation";
 
 const Jobs = () => {
   const navigate = useNavigate();
@@ -161,7 +162,7 @@ const Jobs = () => {
         </div>
       </header>
 
-      <main className="container mx-auto p-6">
+      <main className="container mx-auto p-6 pb-24 md:pb-6">
         {loading ? (
           <div className="text-center">Loading jobs...</div>
         ) : jobs.length === 0 ? (
@@ -214,6 +215,8 @@ const Jobs = () => {
           </div>
         )}
       </main>
+      
+      <Navigation />
     </div>
   );
 };

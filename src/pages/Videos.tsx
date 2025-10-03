@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { ArrowLeft, Play, Eye, Download } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
+import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS, type ClassLevel } from "@/lib/constants";
+import Navigation from "@/components/Navigation";
 
 const Videos = () => {
   const navigate = useNavigate();
@@ -33,6 +35,17 @@ const Videos = () => {
     contact: "",
     video_url: "",
   });
+
+  const getClassesForLevel = (levelId: string) => {
+    if (levelId === 'early_years') return CLASS_LEVELS_BY_EDUCATION.early_years;
+    if (levelId === 'primary') return CLASS_LEVELS_BY_EDUCATION.primary;
+    if (levelId === 'secondary') return CLASS_LEVELS_BY_EDUCATION.secondary;
+    return [];
+  };
+
+  const getSubjectsForClass = (classId: string) => {
+    return SUBJECTS_BY_CLASS[classId as ClassLevel] || [];
+  };
 
   useEffect(() => {
     checkUser();
@@ -217,34 +230,60 @@ const Videos = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="level">Level</Label>
-                    <Select value={formData.level} onValueChange={(value) => setFormData({ ...formData, level: value })}>
+                    <Select 
+                      value={formData.level} 
+                      onValueChange={(value) => setFormData({ ...formData, level: value, class: "", subject: "" })}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Select level" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="primary">Primary</SelectItem>
-                        <SelectItem value="secondary">Secondary</SelectItem>
-                        <SelectItem value="early_years">Early Years</SelectItem>
+                        {EDUCATION_LEVELS.map((level) => (
+                          <SelectItem key={level.id} value={level.id}>
+                            {level.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="class">Class</Label>
-                    <Input
-                      id="class"
-                      value={formData.class}
-                      onChange={(e) => setFormData({ ...formData, class: e.target.value })}
-                      placeholder="e.g., P1, S3"
-                    />
+                    <Select 
+                      value={formData.class} 
+                      onValueChange={(value) => setFormData({ ...formData, class: value, subject: "" })}
+                      disabled={!formData.level}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getClassesForLevel(formData.level).map((classItem) => (
+                          <SelectItem key={classItem.id} value={classItem.id}>
+                            {classItem.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="subject">Subject</Label>
-                  <Input
-                    id="subject"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  />
+                  <Select 
+                    value={formData.subject} 
+                    onValueChange={(value) => setFormData({ ...formData, subject: value })}
+                    disabled={!formData.class}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getSubjectsForClass(formData.class).map((subject) => (
+                        <SelectItem key={subject} value={subject}>
+                          {subject}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="description">Description *</Label>
@@ -301,7 +340,7 @@ const Videos = () => {
         </div>
       </header>
 
-      <main className="container mx-auto p-6">
+      <main className="container mx-auto p-6 pb-24 md:pb-6">
         {loading ? (
           <div className="text-center">Loading videos...</div>
         ) : videos.length === 0 ? (
@@ -402,6 +441,8 @@ const Videos = () => {
           </DialogContent>
         </Dialog>
       )}
+      
+      <Navigation />
     </div>
   );
 };

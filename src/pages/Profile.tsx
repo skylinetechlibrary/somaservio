@@ -7,10 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon, Eye, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import Navigation from "@/components/Navigation";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -21,6 +23,8 @@ const Profile = () => {
   const [downloads, setDownloads] = useState<any[]>([]);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
+  const [viewingResource, setViewingResource] = useState<any>(null);
+  const [editingResource, setEditingResource] = useState<any>(null);
 
   useEffect(() => {
     checkUser();
@@ -159,6 +163,45 @@ const Profile = () => {
       fetchVideos(user.id);
     } catch (error: any) {
       toast.error(error.message || "Failed to delete video");
+    }
+  };
+
+  const handleViewResource = async (resourceId: string) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from("library-resources")
+        .createSignedUrl(uploads.find(u => u.id === resourceId)?.file_path, 3600);
+      
+      if (error) throw error;
+      if (data?.signedUrl) {
+        window.open(data.signedUrl, '_blank');
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to view resource");
+    }
+  };
+
+  const handleEditResource = (resource: any) => {
+    setEditingResource(resource);
+  };
+
+  const handleSaveResourceEdit = async () => {
+    if (!editingResource) return;
+
+    try {
+      const { error } = await supabase
+        .from("resources")
+        .update({
+          title: editingResource.title,
+        })
+        .eq("id", editingResource.id);
+
+      if (error) throw error;
+      toast.success("Resource updated successfully!");
+      setEditingResource(null);
+      fetchUploads(user.id);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update resource");
     }
   };
 
@@ -306,9 +349,17 @@ const Profile = () => {
 
           <TabsContent value="uploads">
             <Card>
-              <CardHeader>
-                <CardTitle>Your Uploads</CardTitle>
-                <CardDescription>Resources you have uploaded</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Your Uploads</CardTitle>
+                  <CardDescription>Resources you have uploaded</CardDescription>
+                </div>
+                <Link to="/library">
+                  <Button size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Upload Resource
+                  </Button>
+                </Link>
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
@@ -317,14 +368,20 @@ const Profile = () => {
                   <div className="space-y-2">
                     {uploads.map((upload) => (
                       <div key={upload.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div>
+                        <div className="flex-1">
                           <p className="font-medium">{upload.title}</p>
                           <p className="text-sm text-muted-foreground">
                             Uploaded: {new Date(upload.created_at).toLocaleDateString()}
                           </p>
                         </div>
                         <div className="flex gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteResource(upload.id)}>
+                          <Button variant="ghost" size="icon" onClick={() => handleViewResource(upload.id)} title="View">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleEditResource(upload)} title="Edit">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteResource(upload.id)} title="Delete">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -338,9 +395,17 @@ const Profile = () => {
 
           <TabsContent value="videos">
             <Card>
-              <CardHeader>
-                <CardTitle>Your Videos</CardTitle>
-                <CardDescription>Video lessons you have uploaded</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Your Videos</CardTitle>
+                  <CardDescription>Video lessons you have uploaded</CardDescription>
+                </div>
+                <Link to="/videos">
+                  <Button size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Upload Video
+                  </Button>
+                </Link>
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
@@ -349,15 +414,20 @@ const Profile = () => {
                   <div className="space-y-2">
                     {videos.map((video) => (
                       <div key={video.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div>
+                        <div className="flex-1">
                           <p className="font-medium">{video.title}</p>
                           <p className="text-sm text-muted-foreground">
                             Views: {video.views_count} | Downloads: {video.downloads_count}
                           </p>
                         </div>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteVideo(video.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => window.open(video.video_url, '_blank')} title="View">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteVideo(video.id)} title="Delete">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -367,6 +437,33 @@ const Profile = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* Edit Resource Dialog */}
+      {editingResource && (
+        <Dialog open={!!editingResource} onOpenChange={() => setEditingResource(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Resource</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-title">Title</Label>
+                <Input
+                  id="edit-title"
+                  value={editingResource.title}
+                  onChange={(e) => setEditingResource({ ...editingResource, title: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" onClick={() => setEditingResource(null)}>Cancel</Button>
+                <Button onClick={handleSaveResourceEdit}>Save Changes</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      <Navigation />
     </div>
   );
 };

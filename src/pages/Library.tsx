@@ -12,6 +12,8 @@ import UploadForm from "@/components/library/UploadForm";
 import { CLASS_LEVELS } from "@/lib/constants";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
+import Navigation from "@/components/Navigation";
+import { Link } from "react-router-dom";
 
 const Library = () => {
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
@@ -115,7 +117,7 @@ const Library = () => {
           {/* Main header row */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3 flex-1 min-w-0">
-              {(selectedClass || selectedResourceType || selectedSubject || selectedTerm) && (
+              {(selectedClass || selectedResourceType || selectedSubject || selectedTerm) ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -125,6 +127,17 @@ const Library = () => {
                   <ArrowLeft className="h-4 w-4 mr-1" />
                   {isMobile ? '' : 'Back'}
                 </Button>
+              ) : (
+                <Link to="/">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-white hover:bg-white/10 flex-shrink-0"
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-1" />
+                    {isMobile ? '' : 'Home'}
+                  </Button>
+                </Link>
               )}
               <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-white rounded-full border border-muted shadow-sm" />
               <h1 className={`font-bold truncate text-white drop-shadow-sm ${isMobile ? 'text-sm' : 'text-xl'}`}>
@@ -161,7 +174,7 @@ const Library = () => {
         </div>
       </header>
 
-      <main className="container mx-auto p-6">
+      <main className="container mx-auto p-6 pb-24 md:pb-6">
         {!selectedClass && (
           <ClassSelection onSelectClass={setSelectedClass} />
         )}
@@ -200,6 +213,8 @@ const Library = () => {
           />
         )}
       </main>
+      
+      <Navigation />
     </div>
   );
 };
