@@ -39,13 +39,38 @@ const Jobs = () => {
 
   const fetchJobs = async () => {
     try {
-      const { data, error } = await supabase
+      // Fetch jobs first without relying on implicit FK relationships
+      const { data: jobsData, error: jobsError } = await supabase
         .from("jobs")
-        .select("*, profiles!jobs_user_id_fkey(first_name, last_name, school_or_workplace, qualification)")
+        .select("*")
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
-      setJobs(data || []);
+      if (jobsError) throw jobsError;
+
+      const jobsList = jobsData || [];
+      const userIds = Array.from(new Set(jobsList.map((j: any) => j.user_id).filter(Boolean)));
+
+      // Fetch related profiles explicitly and merge on the client
+      let profilesById: Record<string, any> = {};
+      if (userIds.length > 0) {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name, school_or_workplace, qualification")
+          .in("id", userIds);
+
+        if (profilesError) throw profilesError;
+        profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
+          acc[p.id] = p;
+          return acc;
+        }, {});
+      }
+
+      const merged = jobsList.map((j: any) => ({
+        ...j,
+        profiles: profilesById[j.user_id] || null,
+      }));
+
+      setJobs(merged);
     } catch (error) {
       console.error("Error fetching jobs:", error);
     } finally {
