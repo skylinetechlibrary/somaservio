@@ -7,15 +7,18 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon, Eye, Plus } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon, Eye, Plus, Moon, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { useTheme } from "next-themes";
 import Navigation from "@/components/Navigation";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -250,6 +253,30 @@ const Profile = () => {
                 <CardDescription>Update your profile information</CardDescription>
               </CardHeader>
               <CardContent>
+                <div className="mb-6 p-4 border rounded-lg bg-card">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      {theme === "dark" ? (
+                        <Moon className="h-5 w-5 text-foreground" />
+                      ) : (
+                        <Sun className="h-5 w-5 text-foreground" />
+                      )}
+                      <div>
+                        <Label htmlFor="theme-toggle" className="font-medium">
+                          Dark Mode
+                        </Label>
+                        <p className="text-sm text-muted-foreground">
+                          Toggle between light and dark theme
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      id="theme-toggle"
+                      checked={theme === "dark"}
+                      onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                    />
+                  </div>
+                </div>
                 <form onSubmit={handleSaveProfile} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
