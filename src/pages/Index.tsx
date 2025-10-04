@@ -9,6 +9,7 @@ const Index = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [isExamBoard, setIsExamBoard] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     checkUser();
@@ -19,13 +20,14 @@ const Index = () => {
     setUser(session?.user || null);
     
     if (session?.user) {
-      // Check if user is an exam board
+      // Check user roles
       const { data: roles } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', session.user.id);
       
       setIsExamBoard(roles?.some(r => r.role === 'exam_board') || false);
+      setIsAdmin(roles?.some(r => r.role === 'admin') || false);
     }
   };
 
@@ -62,6 +64,17 @@ const Index = () => {
 
         {/* Navigation Buttons */}
         <div className="w-full max-w-2xl space-y-4">
+          {isAdmin && (
+            <Link to="/admin-dashboard" className="block">
+              <Button 
+                className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-red-600 to-red-700 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
+              >
+                <UserIcon className="h-6 w-6 mr-2" />
+                Admin Dashboard
+              </Button>
+            </Link>
+          )}
+          
           {isExamBoard && (
             <Link to="/exam-board-dashboard" className="block">
               <Button 
