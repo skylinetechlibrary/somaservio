@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
+import AdvancedFilters, { FilterOptions } from "./AdvancedFilters";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
@@ -39,11 +40,14 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   const [loading, setLoading] = useState(true);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [user, setUser] = useState<any>(null);
+  const [filters, setFilters] = useState<FilterOptions>({});
+  const [examBoards, setExamBoards] = useState<{ id: string; board_name: string }[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
 
   useEffect(() => {
     checkUser();
+    loadExamBoards();
   }, []);
 
   const checkUser = async () => {
@@ -51,9 +55,20 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
     setUser(session?.user || null);
   };
 
+  const loadExamBoards = async () => {
+    const { data } = await supabase
+      .from('exam_boards')
+      .select('id, board_name')
+      .eq('is_verified', true);
+    
+    if (data) {
+      setExamBoards(data);
+    }
+  };
+
   useEffect(() => {
     fetchResources();
-  }, [classLevel, resourceType, subject, term, searchQuery]);
+  }, [classLevel, resourceType, subject, term, searchQuery, filters]);
 
   const fetchResources = async () => {
     setLoading(true);
@@ -65,10 +80,61 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         .eq('resource_type', resourceType)
         .eq('subject', subject)
         .eq('term', term)
-        .order('created_at', { ascending: false });
+        .eq('status', 'approved');
 
       if (searchQuery.trim()) {
         query = query.ilike('title', `%${searchQuery}%`);
+      }
+
+      // Apply advanced filters
+      if (filters.fileType) {
+        query = query.eq('file_type', filters.fileType);
+      }
+
+      if (filters.examBoardId) {
+        query = query.eq('exam_board_id', filters.examBoardId);
+      }
+
+      if (filters.dateRange) {
+        const now = new Date();
+        let startDate = new Date();
+        
+        switch (filters.dateRange) {
+          case 'today':
+            startDate.setHours(0, 0, 0, 0);
+            break;
+          case 'week':
+            startDate.setDate(now.getDate() - 7);
+            break;
+          case 'month':
+            startDate.setDate(now.getDate() - 30);
+            break;
+          case 'year':
+            startDate.setFullYear(now.getFullYear() - 1);
+            break;
+        }
+        
+        if (filters.dateRange !== 'all') {
+          query = query.gte('created_at', startDate.toISOString());
+        }
+      }
+
+      // Apply sorting
+      switch (filters.sortBy) {
+        case 'oldest':
+          query = query.order('created_at', { ascending: true });
+          break;
+        case 'most_downloaded':
+          query = query.order('download_count', { ascending: false });
+          break;
+        case 'title_asc':
+          query = query.order('title', { ascending: true });
+          break;
+        case 'title_desc':
+          query = query.order('title', { ascending: false });
+          break;
+        default:
+          query = query.order('created_at', { ascending: false });
       }
 
       const { data, error } = await query;
@@ -218,10 +284,16 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-medium text-foreground">
-          {resources.length} resource{resources.length !== 1 ? 's' : ''} found
-        </h3>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-medium text-foreground">
+            {resources.length} resource{resources.length !== 1 ? 's' : ''} found
+          </h3>
+        </div>
+        <AdvancedFilters 
+          onFiltersChange={setFilters}
+          examBoards={examBoards}
+        />
       </div>
 
       <div className="grid gap-6">

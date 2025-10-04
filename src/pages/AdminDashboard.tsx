@@ -8,9 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, CheckCircle, XCircle, Clock, ArrowLeft, FileText, Eye } from "lucide-react";
+import { Shield, CheckCircle, XCircle, Clock, ArrowLeft, FileText, Eye, TrendingUp } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import ResourceAnalytics from "@/components/admin/ResourceAnalytics";
 
 interface Resource {
   id: string;
@@ -38,9 +40,11 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [resources, setResources] = useState<Resource[]>([]);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [selectedResources, setSelectedResources] = useState<Set<string>>(new Set());
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [bulkMode, setBulkMode] = useState(false);
 
   useEffect(() => {
     checkAccess();
@@ -183,6 +187,110 @@ const AdminDashboard = () => {
     setShowRejectDialog(true);
   };
 
+  const toggleResourceSelection = (resourceId: string) => {
+    const newSelected = new Set(selectedResources);
+    if (newSelected.has(resourceId)) {
+      newSelected.delete(resourceId);
+    } else {
+      newSelected.add(resourceId);
+    }
+    setSelectedResources(newSelected);
+  };
+
+  const selectAllPending = (checked: boolean) => {
+    if (checked) {
+      const pendingIds = resources
+        .filter(r => r.status === 'pending')
+        .map(r => r.id);
+      setSelectedResources(new Set(pendingIds));
+    } else {
+      setSelectedResources(new Set());
+    }
+  };
+
+  const handleBulkApprove = async () => {
+    if (selectedResources.size === 0) return;
+
+    setProcessing(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    const updates = Array.from(selectedResources).map(id =>
+      supabase
+        .from('resources')
+        .update({
+          status: 'approved',
+          reviewed_by: session?.user.id,
+          reviewed_at: new Date().toISOString(),
+          rejection_reason: null,
+        })
+        .eq('id', id)
+    );
+
+    try {
+      await Promise.all(updates);
+      toast({
+        title: "Bulk Approval Complete",
+        description: `${selectedResources.size} resources have been approved.`,
+      });
+      setSelectedResources(new Set());
+      setBulkMode(false);
+      loadResources();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Some resources failed to approve.",
+        variant: "destructive",
+      });
+    }
+    setProcessing(false);
+  };
+
+  const handleBulkReject = async () => {
+    if (selectedResources.size === 0 || !rejectionReason.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please provide a reason for rejection.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setProcessing(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    const updates = Array.from(selectedResources).map(id =>
+      supabase
+        .from('resources')
+        .update({
+          status: 'rejected',
+          reviewed_by: session?.user.id,
+          reviewed_at: new Date().toISOString(),
+          rejection_reason: rejectionReason,
+        })
+        .eq('id', id)
+    );
+
+    try {
+      await Promise.all(updates);
+      toast({
+        title: "Bulk Rejection Complete",
+        description: `${selectedResources.size} resources have been rejected.`,
+      });
+      setSelectedResources(new Set());
+      setBulkMode(false);
+      setShowRejectDialog(false);
+      setRejectionReason("");
+      loadResources();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Some resources failed to reject.",
+        variant: "destructive",
+      });
+    }
+    setProcessing(false);
+  };
+
   const viewFile = async (filePath: string) => {
     const { data } = await supabase.storage
       .from('library-resources')
@@ -219,18 +327,26 @@ const AdminDashboard = () => {
     <Card key={resource.id}>
       <CardHeader>
         <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <CardTitle className="text-lg mb-2">{resource.title}</CardTitle>
-            <CardDescription>
-              {resource.description || "No description provided"}
-            </CardDescription>
-            {resource.exam_boards && (
-              <div className="mt-2 text-sm">
-                <span className="text-muted-foreground">Submitted by: </span>
-                <span className="font-medium">{resource.exam_boards.board_name}</span>
-                <span className="text-muted-foreground"> ({resource.exam_boards.contact_email})</span>
-              </div>
+          <div className="flex items-center gap-3 flex-1">
+            {bulkMode && resource.status === 'pending' && (
+              <Checkbox
+                checked={selectedResources.has(resource.id)}
+                onCheckedChange={() => toggleResourceSelection(resource.id)}
+              />
             )}
+            <div className="flex-1">
+              <CardTitle className="text-lg mb-2">{resource.title}</CardTitle>
+              <CardDescription>
+                {resource.description || "No description provided"}
+              </CardDescription>
+              {resource.exam_boards && (
+                <div className="mt-2 text-sm">
+                  <span className="text-muted-foreground">Submitted by: </span>
+                  <span className="font-medium">{resource.exam_boards.board_name}</span>
+                  <span className="text-muted-foreground"> ({resource.exam_boards.contact_email})</span>
+                </div>
+              )}
+            </div>
           </div>
           {getStatusBadge(resource.status)}
         </div>
@@ -352,8 +468,12 @@ const AdminDashboard = () => {
       </header>
 
       <main className="container mx-auto p-6 pb-24 md:pb-6">
-        <Tabs defaultValue="pending" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
+        <Tabs defaultValue="analytics" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 mb-6">
+            <TabsTrigger value="analytics">
+              <TrendingUp className="h-4 w-4 mr-2" />
+              Analytics
+            </TabsTrigger>
             <TabsTrigger value="pending">
               Pending ({pendingResources.length})
             </TabsTrigger>
@@ -364,6 +484,10 @@ const AdminDashboard = () => {
               Rejected ({rejectedResources.length})
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="analytics">
+            <ResourceAnalytics />
+          </TabsContent>
 
           <TabsContent value="pending">
             {pendingResources.length === 0 ? (
@@ -377,8 +501,60 @@ const AdminDashboard = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4">
-                {pendingResources.map(renderResourceCard)}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <Button
+                      variant={bulkMode ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => {
+                        setBulkMode(!bulkMode);
+                        setSelectedResources(new Set());
+                      }}
+                    >
+                      {bulkMode ? "Exit Bulk Mode" : "Bulk Actions"}
+                    </Button>
+                    {bulkMode && (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            checked={selectedResources.size === pendingResources.length && pendingResources.length > 0}
+                            onCheckedChange={selectAllPending}
+                          />
+                          <Label className="text-sm">Select All</Label>
+                        </div>
+                        {selectedResources.size > 0 && (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={handleBulkApprove}
+                              disabled={processing}
+                              className="bg-green-600 hover:bg-green-700"
+                            >
+                              <CheckCircle className="h-4 w-4 mr-2" />
+                              Approve {selectedResources.size}
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedResource(null);
+                                setShowRejectDialog(true);
+                              }}
+                              disabled={processing}
+                            >
+                              <XCircle className="h-4 w-4 mr-2" />
+                              Reject {selectedResources.size}
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="grid gap-4">
+                  {pendingResources.map(renderResourceCard)}
+                </div>
               </div>
             )}
           </TabsContent>
@@ -424,9 +600,12 @@ const AdminDashboard = () => {
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reject Resource</DialogTitle>
+            <DialogTitle>Reject Resource{selectedResources.size > 0 ? 's' : ''}</DialogTitle>
             <DialogDescription>
-              Please provide a reason for rejecting this resource. This will be shared with the exam board.
+              {selectedResources.size > 0 
+                ? `Please provide a reason for rejecting ${selectedResources.size} resource(s). This will be shared with the exam board(s).`
+                : "Please provide a reason for rejecting this resource. This will be shared with the exam board."
+              }
             </DialogDescription>
           </DialogHeader>
           
@@ -458,10 +637,15 @@ const AdminDashboard = () => {
             </Button>
             <Button
               variant="destructive"
-              onClick={handleReject}
+              onClick={selectedResources.size > 0 ? handleBulkReject : handleReject}
               disabled={processing || !rejectionReason.trim()}
             >
-              {processing ? "Rejecting..." : "Reject Resource"}
+              {processing 
+                ? "Rejecting..." 
+                : selectedResources.size > 0 
+                  ? `Reject ${selectedResources.size} Resource${selectedResources.size > 1 ? 's' : ''}` 
+                  : "Reject Resource"
+              }
             </Button>
           </DialogFooter>
         </DialogContent>
