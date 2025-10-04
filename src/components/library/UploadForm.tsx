@@ -3,6 +3,7 @@ import { Upload, X, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +19,8 @@ interface UploadFormProps {
 const UploadForm = ({ onClose }: UploadFormProps) => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
+  const [examBoardId, setExamBoardId] = useState<string | null>(null);
+  const [isExamBoard, setIsExamBoard] = useState(false);
   const [checking, setChecking] = useState(true);
   const [formData, setFormData] = useState({
     education_level: '' as EducationLevel | '',
@@ -27,6 +30,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     term: '' as Term | '',
     source_name: '',
     title: '',
+    description: '',
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -47,6 +51,27 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
       navigate("/auth");
       return;
     }
+    
+    // Check if user is an exam board
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', session.user.id);
+    
+    const hasExamBoardRole = roles?.some(r => r.role === 'exam_board');
+    setIsExamBoard(hasExamBoardRole || false);
+    
+    // Get exam board ID if user is an exam board
+    if (hasExamBoardRole) {
+      const { data: examBoard } = await supabase
+        .from('exam_boards')
+        .select('id')
+        .eq('user_id', session.user.id)
+        .single();
+      
+      setExamBoardId(examBoard?.id || null);
+    }
+    
     setUser(session.user);
     setChecking(false);
   };
@@ -119,6 +144,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
         .from('resources')
         .insert({
           title: formData.title,
+          description: formData.description || null,
           education_level: formData.education_level,
           class_level: formData.class_level,
           resource_type: formData.resource_type,
@@ -129,6 +155,8 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           file_type: fileExt,
           file_size: selectedFile.size,
           uploader_id: user.id,
+          exam_board_id: examBoardId,
+          status: isExamBoard ? 'pending' : 'approved',
         });
 
       if (dbError) {
@@ -141,7 +169,9 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
 
       toast({
         title: "Upload Successful",
-        description: `${formData.title} has been uploaded successfully.`,
+        description: isExamBoard 
+          ? `${formData.title} has been submitted and is pending admin approval.`
+          : `${formData.title} has been uploaded successfully.`,
       });
 
       onClose();
@@ -300,6 +330,18 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
                 onChange={(e) => handleInputChange('title', e.target.value)}
                 placeholder="Enter a descriptive title for the resource"
                 required
+              />
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+                placeholder="Provide a brief description of the resource (optional)"
+                rows={3}
               />
             </div>
 

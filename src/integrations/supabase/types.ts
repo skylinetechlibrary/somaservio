@@ -161,14 +161,20 @@ export type Database = {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
           created_at: string
+          description: string | null
           download_count: number | null
           education_level: string | null
+          exam_board_id: string | null
           file_path: string
           file_size: number | null
           file_type: string | null
           id: string
+          rejection_reason: string | null
           resource_type: Database["public"]["Enums"]["resource_type"]
+          reviewed_at: string | null
+          reviewed_by: string | null
           source_name: string | null
+          status: string | null
           subject: string | null
           term: string | null
           thumbnail_path: string | null
@@ -180,14 +186,20 @@ export type Database = {
         Insert: {
           class_level: Database["public"]["Enums"]["class_level"]
           created_at?: string
+          description?: string | null
           download_count?: number | null
           education_level?: string | null
+          exam_board_id?: string | null
           file_path: string
           file_size?: number | null
           file_type?: string | null
           id?: string
+          rejection_reason?: string | null
           resource_type: Database["public"]["Enums"]["resource_type"]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           source_name?: string | null
+          status?: string | null
           subject?: string | null
           term?: string | null
           thumbnail_path?: string | null
@@ -199,14 +211,20 @@ export type Database = {
         Update: {
           class_level?: Database["public"]["Enums"]["class_level"]
           created_at?: string
+          description?: string | null
           download_count?: number | null
           education_level?: string | null
+          exam_board_id?: string | null
           file_path?: string
           file_size?: number | null
           file_type?: string | null
           id?: string
+          rejection_reason?: string | null
           resource_type?: Database["public"]["Enums"]["resource_type"]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           source_name?: string | null
+          status?: string | null
           subject?: string | null
           term?: string | null
           thumbnail_path?: string | null
@@ -215,7 +233,15 @@ export type Database = {
           uploaded_by_user_id?: string | null
           uploader_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "resources_exam_board_id_fkey"
+            columns: ["exam_board_id"]
+            isOneToOne: false
+            referencedRelation: "exam_boards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 const Index = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
+  const [isExamBoard, setIsExamBoard] = useState(false);
 
   useEffect(() => {
     checkUser();
@@ -16,6 +17,16 @@ const Index = () => {
   const checkUser = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     setUser(session?.user || null);
+    
+    if (session?.user) {
+      // Check if user is an exam board
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', session.user.id);
+      
+      setIsExamBoard(roles?.some(r => r.role === 'exam_board') || false);
+    }
   };
 
   return (
@@ -51,6 +62,17 @@ const Index = () => {
 
         {/* Navigation Buttons */}
         <div className="w-full max-w-2xl space-y-4">
+          {isExamBoard && (
+            <Link to="/exam-board-dashboard" className="block">
+              <Button 
+                className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-primary to-secondary text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
+              >
+                <BookOpen className="h-6 w-6 mr-2" />
+                Exam Board Dashboard
+              </Button>
+            </Link>
+          )}
+          
           <Link to="/library" className="block">
             <Button 
               variant="secondary" 
