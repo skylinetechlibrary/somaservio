@@ -82,6 +82,137 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_orders: {
+        Row: {
+          created_at: string | null
+          delivery_address: string | null
+          exam_board_id: string
+          exam_id: string
+          id: string
+          order_type: Database["public"]["Enums"]["exam_type"]
+          phone_number: string | null
+          price: number
+          status: Database["public"]["Enums"]["order_status"] | null
+          updated_at: string | null
+          user_email: string
+          user_id: string
+          user_name: string
+        }
+        Insert: {
+          created_at?: string | null
+          delivery_address?: string | null
+          exam_board_id: string
+          exam_id: string
+          id?: string
+          order_type: Database["public"]["Enums"]["exam_type"]
+          phone_number?: string | null
+          price: number
+          status?: Database["public"]["Enums"]["order_status"] | null
+          updated_at?: string | null
+          user_email: string
+          user_id: string
+          user_name: string
+        }
+        Update: {
+          created_at?: string | null
+          delivery_address?: string | null
+          exam_board_id?: string
+          exam_id?: string
+          id?: string
+          order_type?: Database["public"]["Enums"]["exam_type"]
+          phone_number?: string | null
+          price?: number
+          status?: Database["public"]["Enums"]["order_status"] | null
+          updated_at?: string | null
+          user_email?: string
+          user_id?: string
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_orders_exam_board_id_fkey"
+            columns: ["exam_board_id"]
+            isOneToOne: false
+            referencedRelation: "exam_boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_orders_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exams: {
+        Row: {
+          class: string
+          created_at: string | null
+          description: string | null
+          exam_board_id: string
+          exam_type: Database["public"]["Enums"]["exam_type"]
+          file_path: string | null
+          file_size: number | null
+          id: string
+          is_active: boolean | null
+          level: string
+          order_count: number | null
+          price: number
+          subject: string
+          thumbnail_path: string | null
+          title: string
+          updated_at: string | null
+          view_count: number | null
+        }
+        Insert: {
+          class: string
+          created_at?: string | null
+          description?: string | null
+          exam_board_id: string
+          exam_type: Database["public"]["Enums"]["exam_type"]
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          is_active?: boolean | null
+          level: string
+          order_count?: number | null
+          price?: number
+          subject: string
+          thumbnail_path?: string | null
+          title: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          class?: string
+          created_at?: string | null
+          description?: string | null
+          exam_board_id?: string
+          exam_type?: Database["public"]["Enums"]["exam_type"]
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          is_active?: boolean | null
+          level?: string
+          order_count?: number | null
+          price?: number
+          subject?: string
+          thumbnail_path?: string | null
+          title?: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exams_exam_board_id_fkey"
+            columns: ["exam_board_id"]
+            isOneToOne: false
+            referencedRelation: "exam_boards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           contact: string | null
@@ -386,6 +517,8 @@ export type Database = {
         | "senior_four"
         | "senior_five"
         | "senior_six"
+      exam_type: "softcopy" | "hardcopy"
+      order_status: "pending" | "processing" | "completed" | "cancelled"
       resource_type:
         | "lesson_notes"
         | "schemes_of_work"
@@ -541,6 +674,8 @@ export const Constants = {
         "senior_five",
         "senior_six",
       ],
+      exam_type: ["softcopy", "hardcopy"],
+      order_status: ["pending", "processing", "completed", "cancelled"],
       resource_type: [
         "lesson_notes",
         "schemes_of_work",
