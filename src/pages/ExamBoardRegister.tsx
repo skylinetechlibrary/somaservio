@@ -72,6 +72,13 @@ const ExamBoardRegister = () => {
       if (signUpError) throw signUpError;
       if (!authData.user) throw new Error("User creation failed");
 
+      // If email confirmation is required, no session is returned
+      if (!authData.session) {
+        toast.success("Account created! Please verify your email, then sign in to complete your board profile.");
+        navigate("/auth");
+        return;
+      }
+
       // Upload logo if provided
       let logoUrl = null;
       if (logoFile) {
