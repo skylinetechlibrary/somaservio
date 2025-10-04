@@ -57,27 +57,20 @@ const ExamBoardRegister = () => {
     setLoading(true);
 
     try {
-      // Sign up the user
+      // Sign up the user with exam_board role in metadata
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
           emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            role: 'exam_board',
+          },
         },
       });
 
       if (signUpError) throw signUpError;
       if (!authData.user) throw new Error("User creation failed");
-
-      // Assign exam_board role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({
-          user_id: authData.user.id,
-          role: "exam_board",
-        });
-
-      if (roleError) throw roleError;
 
       // Upload logo if provided
       let logoUrl = null;
