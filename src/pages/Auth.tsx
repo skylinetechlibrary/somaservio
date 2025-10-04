@@ -7,9 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Building2, User } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Textarea } from "@/components/ui/textarea";
 import somaLogo from "@/assets/soma-logo-new.png";
 
 const Auth = () => {
@@ -21,13 +20,6 @@ const Auth = () => {
   const [signupPassword, setSignupPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [accountType, setAccountType] = useState<"user" | "exam_board">("user");
-  
-  // Exam board specific fields
-  const [boardName, setBoardName] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [description, setDescription] = useState("");
-  const [logoFile, setLogoFile] = useState<File | null>(null);
 
   useEffect(() => {
     // Check if user is already logged in
@@ -70,12 +62,6 @@ const Auth = () => {
     setLoading(true);
 
     try {
-      if (accountType === "exam_board" && !boardName) {
-        toast.error("Board name is required for exam board accounts");
-        setLoading(false);
-        return;
-      }
-
       const { data, error } = await supabase.auth.signUp({
         email: signupEmail,
         password: signupPassword,
@@ -83,7 +69,7 @@ const Auth = () => {
           data: {
             first_name: firstName,
             last_name: lastName,
-            account_type: accountType,
+            role: "user",
           },
           emailRedirectTo: `${window.location.origin}/profile`,
         },
@@ -92,49 +78,6 @@ const Auth = () => {
       if (error) throw error;
 
       if (data.user) {
-        // Assign the appropriate role
-        const { error: roleError } = await supabase
-          .from("user_roles")
-          .insert({ user_id: data.user.id, role: accountType });
-
-        if (roleError) throw roleError;
-
-        // If exam board, create exam board profile
-        if (accountType === "exam_board") {
-          let logoUrl = null;
-
-          // Upload logo if provided
-          if (logoFile) {
-            const fileExt = logoFile.name.split(".").pop();
-            const fileName = `${data.user.id}/${Date.now()}.${fileExt}`;
-            
-            const { error: uploadError } = await supabase.storage
-              .from("exam-board-logos")
-              .upload(fileName, logoFile);
-
-            if (uploadError) throw uploadError;
-
-            const { data: urlData } = supabase.storage
-              .from("exam-board-logos")
-              .getPublicUrl(fileName);
-
-            logoUrl = urlData.publicUrl;
-          }
-
-          const { error: boardError } = await supabase
-            .from("exam_boards")
-            .insert({
-              user_id: data.user.id,
-              board_name: boardName,
-              contact_email: signupEmail,
-              contact_phone: contactPhone,
-              description: description,
-              logo_url: logoUrl,
-            });
-
-          if (boardError) throw boardError;
-        }
-
         toast.success("Account created successfully! Please check your email to verify.");
       }
     } catch (error: any) {
@@ -202,132 +145,58 @@ const Auth = () => {
               </TabsContent>
 
               <TabsContent value="signup">
-                <div className="space-y-6">
-                  <div>
-                    <Label className="text-base mb-3 block">Account Type</Label>
-                    <div className="grid grid-cols-2 gap-4">
-                      <Button
-                        type="button"
-                        variant={accountType === "user" ? "default" : "outline"}
-                        className="h-auto py-4 flex flex-col items-center gap-2"
-                        onClick={() => setAccountType("user")}
-                      >
-                        <User className="h-6 w-6" />
-                        <span>Regular User</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant={accountType === "exam_board" ? "default" : "outline"}
-                        className="h-auto py-4 flex flex-col items-center gap-2"
-                        onClick={() => setAccountType("exam_board")}
-                      >
-                        <Building2 className="h-6 w-6" />
-                        <span>Exam Board</span>
-                      </Button>
+                <form onSubmit={handleSignup} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="first-name">First Name</Label>
+                      <Input
+                        id="first-name"
+                        type="text"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="last-name">Last Name</Label>
+                      <Input
+                        id="last-name"
+                        type="text"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        required
+                      />
                     </div>
                   </div>
 
-                  <form onSubmit={handleSignup} className="space-y-4">
-                    {accountType === "exam_board" && (
-                      <div className="space-y-2">
-                        <Label htmlFor="boardName">Exam Board Name *</Label>
-                        <Input
-                          id="boardName"
-                          type="text"
-                          placeholder="e.g., National Exam Board"
-                          value={boardName}
-                          onChange={(e) => setBoardName(e.target.value)}
-                          required
-                        />
-                      </div>
-                    )}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-email">Email</Label>
+                    <Input
+                      id="signup-email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={signupEmail}
+                      onChange={(e) => setSignupEmail(e.target.value)}
+                      required
+                    />
+                  </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="first-name">First Name</Label>
-                        <Input
-                          id="first-name"
-                          type="text"
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="last-name">Last Name</Label>
-                        <Input
-                          id="last-name"
-                          type="text"
-                          value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-password">Password</Label>
+                    <Input
+                      id="signup-password"
+                      type="password"
+                      value={signupPassword}
+                      onChange={(e) => setSignupPassword(e.target.value)}
+                      required
+                      minLength={6}
+                    />
+                  </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-email">{accountType === "exam_board" ? "Contact Email" : "Email"}</Label>
-                      <Input
-                        id="signup-email"
-                        type="email"
-                        placeholder="you@example.com"
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-
-                    {accountType === "exam_board" && (
-                      <>
-                        <div className="space-y-2">
-                          <Label htmlFor="contactPhone">Contact Phone</Label>
-                          <Input
-                            id="contactPhone"
-                            type="tel"
-                            placeholder="+256 700 000000"
-                            value={contactPhone}
-                            onChange={(e) => setContactPhone(e.target.value)}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="description">Description</Label>
-                          <Textarea
-                            id="description"
-                            placeholder="Brief description of your exam board..."
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            rows={3}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="logo">Board Logo (Optional)</Label>
-                          <Input
-                            id="logo"
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                          />
-                        </div>
-                      </>
-                    )}
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">Password</Label>
-                      <Input
-                        id="signup-password"
-                        type="password"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        required
-                        minLength={6}
-                      />
-                    </div>
-
-                    <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? "Loading..." : "Sign Up"}
-                    </Button>
-                  </form>
-                </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? "Loading..." : "Sign Up"}
+                  </Button>
+                </form>
               </TabsContent>
             </Tabs>
           </CardContent>
