@@ -163,6 +163,7 @@ export type Database = {
           created_at: string
           description: string | null
           download_count: number | null
+          download_limit: number | null
           education_level: string | null
           exam_board_id: string | null
           file_path: string
@@ -188,6 +189,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           download_count?: number | null
+          download_limit?: number | null
           education_level?: string | null
           exam_board_id?: string | null
           file_path: string
@@ -213,6 +215,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           download_count?: number | null
+          download_limit?: number | null
           education_level?: string | null
           exam_board_id?: string | null
           file_path?: string
@@ -352,6 +355,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_download_resource: {
+        Args: { _resource_id: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

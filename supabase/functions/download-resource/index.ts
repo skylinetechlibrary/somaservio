@@ -1,0 +1,185 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
+import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib@1.17.1";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
+    );
+
+    // Get user
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { resourceId } = await req.json();
+
+    if (!resourceId) {
+      return new Response(
+        JSON.stringify({ error: 'Resource ID is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if user can download (download limit)
+    const { data: canDownload, error: limitError } = await supabaseClient
+      .rpc('can_download_resource', { _user_id: user.id, _resource_id: resourceId });
+
+    if (limitError) {
+      console.error('Error checking download limit:', limitError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to check download limits' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!canDownload) {
+      return new Response(
+        JSON.stringify({ error: 'Download limit reached for this resource' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Get resource details
+    const { data: resource, error: resourceError } = await supabaseClient
+      .from('resources')
+      .select('*, profiles(first_name, last_name)')
+      .eq('id', resourceId)
+      .single();
+
+    if (resourceError || !resource) {
+      return new Response(
+        JSON.stringify({ error: 'Resource not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Get user profile
+    const { data: profile, error: profileError } = await supabaseClient
+      .from('profiles')
+      .select('first_name, last_name')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError) {
+      console.error('Error fetching profile:', profileError);
+    }
+
+    // Download file from storage
+    const { data: fileData, error: downloadError } = await supabaseClient.storage
+      .from('library-resources')
+      .download(resource.file_path);
+
+    if (downloadError || !fileData) {
+      console.error('Error downloading file:', downloadError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to download file' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let finalFileData = fileData;
+
+    // Only watermark PDFs
+    if (resource.file_type === 'application/pdf' || resource.file_path.toLowerCase().endsWith('.pdf')) {
+      try {
+        const arrayBuffer = await fileData.arrayBuffer();
+        const pdfDoc = await PDFDocument.load(arrayBuffer);
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+        // Watermark text
+        const userName = profile 
+          ? `${profile.first_name} ${profile.last_name}` 
+          : user.email;
+        const downloadDate = new Date().toLocaleString();
+        const watermarkText = `Downloaded by: ${userName}\nDate: ${downloadDate}\nLicensed to: ${user.email}`;
+
+        // Add watermark to each page
+        const pages = pdfDoc.getPages();
+        for (const page of pages) {
+          const { width, height } = page.getSize();
+          const fontSize = 10;
+          const textLines = watermarkText.split('\n');
+
+          // Add watermark in bottom right corner
+          let yOffset = 30;
+          for (let i = textLines.length - 1; i >= 0; i--) {
+            const text = textLines[i];
+            const textWidth = font.widthOfTextAtSize(text, fontSize);
+            page.drawText(text, {
+              x: width - textWidth - 20,
+              y: yOffset,
+              size: fontSize,
+              font: font,
+              color: rgb(0.5, 0.5, 0.5),
+              opacity: 0.7,
+            });
+            yOffset += fontSize + 2;
+          }
+
+          // Add diagonal watermark in center
+          page.drawText(`Licensed to ${userName}`, {
+            x: width / 2 - 100,
+            y: height / 2,
+            size: 40,
+            font: font,
+            color: rgb(0.9, 0.9, 0.9),
+            opacity: 0.1,
+            rotate: degrees(45),
+          });
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        finalFileData = new Blob([pdfBytes], { type: 'application/pdf' });
+      } catch (error) {
+        console.error('Error watermarking PDF:', error);
+        // Continue with original file if watermarking fails
+      }
+    }
+
+    // Record download
+    await supabaseClient
+      .from('downloads')
+      .insert({
+        resource_id: resourceId,
+        user_id: user.id,
+      });
+
+    // Update download count
+    await supabaseClient
+      .from('resources')
+      .update({ download_count: (resource.download_count || 0) + 1 })
+      .eq('id', resourceId);
+
+    // Return the file
+    return new Response(finalFileData, {
+      headers: {
+        ...corsHeaders,
+        'Content-Type': resource.file_type || 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${resource.title}"`,
+      },
+    });
+  } catch (error) {
+    console.error('Error in download-resource function:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

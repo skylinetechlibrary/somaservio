@@ -168,16 +168,27 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
     }
 
     try {
-      const { data, error } = await supabase.storage
-        .from('library-resources')
-        .download(resource.file_path);
+      // Call the edge function for watermarked download
+      const { data, error } = await supabase.functions.invoke('download-resource', {
+        body: { resourceId: resource.id }
+      });
 
       if (error) {
+        // Check for specific error messages
+        if (error.message?.includes('Download limit reached')) {
+          toast({
+            title: "Download Limit Reached",
+            description: "You have reached the maximum number of downloads for this resource.",
+            variant: "destructive",
+          });
+          return;
+        }
         throw error;
       }
 
-      // Create download link
-      const url = URL.createObjectURL(data);
+      // Create blob from response and download
+      const blob = new Blob([data], { type: resource.file_type || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = resource.title;
@@ -185,18 +196,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-
-      // Update download count
-      await supabase
-        .from('resources')
-        .update({ download_count: resource.download_count + 1 })
-        .eq('id', resource.id);
-
-      // Track download
-      await supabase.from('downloads').insert({
-        user_id: user.id,
-        resource_id: resource.id,
-      });
 
       // Update local state
       setResources(prev => 
@@ -209,7 +208,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
 
       toast({
         title: "Downloaded",
-        description: `${resource.title} has been downloaded.`,
+        description: resource.file_type === 'application/pdf' 
+          ? `${resource.title} has been downloaded with your license information.`
+          : `${resource.title} has been downloaded.`,
       });
     } catch (error) {
       console.error('Error downloading resource:', error);
