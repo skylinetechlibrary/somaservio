@@ -1,657 +1,533 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, CheckCircle, XCircle, Clock, ArrowLeft, FileText, Eye, TrendingUp } from "lucide-react";
 import Navigation from "@/components/Navigation";
-import ResourceAnalytics from "@/components/admin/ResourceAnalytics";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Trash2, UserPlus, UserMinus } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+interface User {
+  id: string;
+  email: string;
+  profiles: {
+    first_name: string;
+    last_name: string;
+  };
+  user_roles: Array<{ role: string }>;
+}
 
 interface Resource {
   id: string;
   title: string;
-  description: string | null;
-  status: string;
   created_at: string;
-  reviewed_at: string | null;
-  reviewed_by: string | null;
-  rejection_reason: string | null;
-  class_level: string;
-  resource_type: string;
-  subject: string | null;
-  term: string;
-  file_path: string;
+  exam_board_id: string | null;
   exam_boards: {
     board_name: string;
-    contact_email: string;
   } | null;
+}
+
+interface Video {
+  id: string;
+  title: string;
+  created_at: string;
+  user_id: string;
+  profiles: {
+    first_name: string;
+    last_name: string;
+  };
+}
+
+interface Job {
+  id: string;
+  job_title: string;
+  created_at: string;
+  user_id: string;
+  profiles: {
+    first_name: string;
+    last_name: string;
+  };
 }
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState<User[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
-  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
-  const [selectedResources, setSelectedResources] = useState<Set<string>>(new Set());
-  const [showRejectDialog, setShowRejectDialog] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState("");
-  const [processing, setProcessing] = useState(false);
-  const [bulkMode, setBulkMode] = useState(false);
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [deleteDialog, setDeleteDialog] = useState<{
+    open: boolean;
+    type: "resource" | "video" | "job" | null;
+    id: string | null;
+    title: string;
+  }>({ open: false, type: null, id: null, title: "" });
 
   useEffect(() => {
     checkAccess();
   }, []);
 
   const checkAccess = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
-      toast({
-        title: "Authentication Required",
-        description: "Please login to access the admin dashboard.",
-        variant: "destructive",
-      });
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
       navigate("/auth");
       return;
     }
 
-    // Check if user is an admin
-    const { data: roles } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', session.user.id);
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle();
 
-    const isAdmin = roles?.some(r => r.role === 'admin');
-    
-    if (!isAdmin) {
+    if (!roleData) {
       toast({
         title: "Access Denied",
-        description: "This page is only accessible to administrators.",
+        description: "You don't have permission to access this page.",
         variant: "destructive",
       });
       navigate("/");
       return;
     }
 
-    loadResources();
+    await loadData();
   };
 
-  const loadResources = async () => {
+  const loadData = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('resources')
-      .select(`
-        *,
-        exam_boards (
-          board_name,
-          contact_email
-        )
-      `)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      toast({
-        title: "Error",
-        description: "Failed to load resources.",
-        variant: "destructive",
-      });
-    } else {
-      setResources(data || []);
-    }
+    await Promise.all([loadUsers(), loadResources(), loadVideos(), loadJobs()]);
     setLoading(false);
   };
 
-  const handleApprove = async (resource: Resource) => {
-    setProcessing(true);
-    const { data: { session } } = await supabase.auth.getSession();
+  const loadUsers = async () => {
+    // Get all profiles
+    const { data: profiles, error } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name")
+      .order("first_name");
+
+    if (error) {
+      console.error("Error loading profiles:", error);
+      return;
+    }
+
+    const usersWithRolesAndEmails: User[] = [];
     
-    const { error } = await supabase
-      .from('resources')
-      .update({
-        status: 'approved',
-        reviewed_by: session?.user.id,
-        reviewed_at: new Date().toISOString(),
-        rejection_reason: null,
-      })
-      .eq('id', resource.id);
+    for (const profile of profiles || []) {
+      // Get user roles
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", profile.id);
+      
+      // Get email from auth
+      const { data: { user: authUser }, error: authError } = await supabase.auth.admin.getUserById(profile.id);
+      
+      if (!authError && authUser) {
+        usersWithRolesAndEmails.push({
+          id: profile.id,
+          email: authUser.email || "N/A",
+          profiles: {
+            first_name: profile.first_name,
+            last_name: profile.last_name,
+          },
+          user_roles: roles || [],
+        });
+      }
+    }
+
+    setUsers(usersWithRolesAndEmails);
+  };
+
+  const loadResources = async () => {
+    const { data, error } = await supabase
+      .from("resources")
+      .select(`
+        id,
+        title,
+        created_at,
+        exam_board_id,
+        exam_boards (board_name)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setResources(data as any);
+    }
+  };
+
+  const loadVideos = async () => {
+    const { data, error } = await supabase
+      .from("videos")
+      .select(`
+        id,
+        title,
+        created_at,
+        user_id,
+        profiles:user_id (first_name, last_name)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setVideos(data as any);
+    }
+  };
+
+  const loadJobs = async () => {
+    const { data, error } = await supabase
+      .from("jobs")
+      .select(`
+        id,
+        job_title,
+        created_at,
+        user_id,
+        profiles:user_id (first_name, last_name)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setJobs(data as any);
+    }
+  };
+
+  const toggleExamBoardRole = async (userId: string, currentRoles: Array<{ role: string }>) => {
+    const hasExamBoard = currentRoles.some((r) => r.role === "exam_board");
+
+    if (hasExamBoard) {
+      const { error } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId)
+        .eq("role", "exam_board");
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: "Failed to revoke exam board role.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({ title: "Success", description: "Exam board role revoked." });
+    } else {
+      const { error } = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role: "exam_board" });
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: "Failed to assign exam board role.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({ title: "Success", description: "Exam board role assigned." });
+    }
+
+    await loadUsers();
+  };
+
+  const handleDelete = async () => {
+    if (!deleteDialog.type || !deleteDialog.id) return;
+
+    let error;
+    if (deleteDialog.type === "resource") {
+      ({ error } = await supabase.from("resources").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "video") {
+      ({ error } = await supabase.from("videos").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "job") {
+      ({ error } = await supabase.from("jobs").delete().eq("id", deleteDialog.id));
+    }
 
     if (error) {
       toast({
         title: "Error",
-        description: "Failed to approve resource.",
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Resource Approved",
-        description: `${resource.title} has been approved and is now visible to users.`,
-      });
-      loadResources();
-    }
-    setProcessing(false);
-  };
-
-  const handleReject = async () => {
-    if (!selectedResource || !rejectionReason.trim()) {
-      toast({
-        title: "Missing Information",
-        description: "Please provide a reason for rejection.",
+        description: `Failed to delete ${deleteDialog.type}.`,
         variant: "destructive",
       });
       return;
     }
 
-    setProcessing(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    const { error } = await supabase
-      .from('resources')
-      .update({
-        status: 'rejected',
-        reviewed_by: session?.user.id,
-        reviewed_at: new Date().toISOString(),
-        rejection_reason: rejectionReason,
-      })
-      .eq('id', selectedResource.id);
-
-    if (error) {
-      toast({
-        title: "Error",
-        description: "Failed to reject resource.",
-        variant: "destructive",
-      });
-    } else {
-      toast({
-        title: "Resource Rejected",
-        description: `${selectedResource.title} has been rejected.`,
-      });
-      loadResources();
-      setShowRejectDialog(false);
-      setSelectedResource(null);
-      setRejectionReason("");
-    }
-    setProcessing(false);
-  };
-
-  const openRejectDialog = (resource: Resource) => {
-    setSelectedResource(resource);
-    setRejectionReason("");
-    setShowRejectDialog(true);
-  };
-
-  const toggleResourceSelection = (resourceId: string) => {
-    const newSelected = new Set(selectedResources);
-    if (newSelected.has(resourceId)) {
-      newSelected.delete(resourceId);
-    } else {
-      newSelected.add(resourceId);
-    }
-    setSelectedResources(newSelected);
-  };
-
-  const selectAllPending = (checked: boolean) => {
-    if (checked) {
-      const pendingIds = resources
-        .filter(r => r.status === 'pending')
-        .map(r => r.id);
-      setSelectedResources(new Set(pendingIds));
-    } else {
-      setSelectedResources(new Set());
-    }
-  };
-
-  const handleBulkApprove = async () => {
-    if (selectedResources.size === 0) return;
-
-    setProcessing(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    const updates = Array.from(selectedResources).map(id =>
-      supabase
-        .from('resources')
-        .update({
-          status: 'approved',
-          reviewed_by: session?.user.id,
-          reviewed_at: new Date().toISOString(),
-          rejection_reason: null,
-        })
-        .eq('id', id)
-    );
-
-    try {
-      await Promise.all(updates);
-      toast({
-        title: "Bulk Approval Complete",
-        description: `${selectedResources.size} resources have been approved.`,
-      });
-      setSelectedResources(new Set());
-      setBulkMode(false);
-      loadResources();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Some resources failed to approve.",
-        variant: "destructive",
-      });
-    }
-    setProcessing(false);
-  };
-
-  const handleBulkReject = async () => {
-    if (selectedResources.size === 0 || !rejectionReason.trim()) {
-      toast({
-        title: "Missing Information",
-        description: "Please provide a reason for rejection.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setProcessing(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    const updates = Array.from(selectedResources).map(id =>
-      supabase
-        .from('resources')
-        .update({
-          status: 'rejected',
-          reviewed_by: session?.user.id,
-          reviewed_at: new Date().toISOString(),
-          rejection_reason: rejectionReason,
-        })
-        .eq('id', id)
-    );
-
-    try {
-      await Promise.all(updates);
-      toast({
-        title: "Bulk Rejection Complete",
-        description: `${selectedResources.size} resources have been rejected.`,
-      });
-      setSelectedResources(new Set());
-      setBulkMode(false);
-      setShowRejectDialog(false);
-      setRejectionReason("");
-      loadResources();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Some resources failed to reject.",
-        variant: "destructive",
-      });
-    }
-    setProcessing(false);
-  };
-
-  const viewFile = async (filePath: string) => {
-    const { data } = await supabase.storage
-      .from('library-resources')
-      .createSignedUrl(filePath, 3600);
-    
-    if (data?.signedUrl) {
-      window.open(data.signedUrl, '_blank');
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Approved</Badge>;
-      case 'rejected':
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
-      case 'pending':
-      default:
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Pending Review</Badge>;
-    }
+    toast({ title: "Success", description: `${deleteDialog.type} deleted successfully.` });
+    setDeleteDialog({ open: false, type: null, id: null, title: "" });
+    await loadData();
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return new Date(dateString).toLocaleDateString();
   };
 
-  const renderResourceCard = (resource: Resource) => (
-    <Card key={resource.id}>
-      <CardHeader>
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3 flex-1">
-            {bulkMode && resource.status === 'pending' && (
-              <Checkbox
-                checked={selectedResources.has(resource.id)}
-                onCheckedChange={() => toggleResourceSelection(resource.id)}
-              />
-            )}
-            <div className="flex-1">
-              <CardTitle className="text-lg mb-2">{resource.title}</CardTitle>
-              <CardDescription>
-                {resource.description || "No description provided"}
-              </CardDescription>
-              {resource.exam_boards && (
-                <div className="mt-2 text-sm">
-                  <span className="text-muted-foreground">Submitted by: </span>
-                  <span className="font-medium">{resource.exam_boards.board_name}</span>
-                  <span className="text-muted-foreground"> ({resource.exam_boards.contact_email})</span>
-                </div>
-              )}
-            </div>
-          </div>
-          {getStatusBadge(resource.status)}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
-          <div>
-            <p className="text-muted-foreground">Class Level</p>
-            <p className="font-medium">{resource.class_level.replace(/_/g, ' ').toUpperCase()}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Type</p>
-            <p className="font-medium">{resource.resource_type.replace(/_/g, ' ')}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Subject</p>
-            <p className="font-medium">{resource.subject || 'N/A'}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Term</p>
-            <p className="font-medium">{resource.term.replace(/_/g, ' ')}</p>
-          </div>
-        </div>
-        
-        <div className="mb-4 pb-4 border-b">
-          <div className="flex flex-wrap gap-4 text-sm">
-            <div>
-              <span className="text-muted-foreground">Submitted: </span>
-              <span className="font-medium">{formatDate(resource.created_at)}</span>
-            </div>
-            {resource.reviewed_at && (
-              <div>
-                <span className="text-muted-foreground">Reviewed: </span>
-                <span className="font-medium">{formatDate(resource.reviewed_at)}</span>
-              </div>
-            )}
-          </div>
-          
-          {resource.status === 'rejected' && resource.rejection_reason && (
-            <div className="mt-3 p-3 bg-destructive/10 rounded-md">
-              <p className="text-sm font-medium text-destructive mb-1">Rejection Reason:</p>
-              <p className="text-sm text-muted-foreground">{resource.rejection_reason}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => viewFile(resource.file_path)}
-          >
-            <Eye className="h-4 w-4 mr-2" />
-            View File
-          </Button>
-          
-          {resource.status === 'pending' && (
-            <>
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => handleApprove(resource)}
-                disabled={processing}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                <CheckCircle className="h-4 w-4 mr-2" />
-                Approve
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => openRejectDialog(resource)}
-                disabled={processing}
-              >
-                <XCircle className="h-4 w-4 mr-2" />
-                Reject
-              </Button>
-            </>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
+  const getRoleBadges = (roles: Array<{ role: string }>) => {
+    return roles.map((r) => (
+      <Badge key={r.role} variant="secondary" className="mr-1">
+        {r.role}
+      </Badge>
+    ));
+  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="container mx-auto px-4 py-8">
+          <p>Loading...</p>
+        </div>
       </div>
     );
   }
 
-  const pendingResources = resources.filter(r => r.status === 'pending');
-  const approvedResources = resources.filter(r => r.status === 'approved');
-  const rejectedResources = resources.filter(r => r.status === 'rejected');
-
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-6 shadow-lg">
-        <div className="container mx-auto">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/")}
-                className="text-white hover:bg-white/10"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Home
-              </Button>
-              <div className="flex items-center gap-2">
-                <Shield className="h-6 w-6" />
-                <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navigation />
+      <div className="container mx-auto px-4 py-8">
+        <h1 className="text-4xl font-bold mb-8">Admin Dashboard</h1>
 
-      <main className="container mx-auto p-6 pb-24 md:pb-6">
-        <Tabs defaultValue="analytics" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6">
-            <TabsTrigger value="analytics">
-              <TrendingUp className="h-4 w-4 mr-2" />
-              Analytics
-            </TabsTrigger>
-            <TabsTrigger value="pending">
-              Pending ({pendingResources.length})
-            </TabsTrigger>
-            <TabsTrigger value="approved">
-              Approved ({approvedResources.length})
-            </TabsTrigger>
-            <TabsTrigger value="rejected">
-              Rejected ({rejectedResources.length})
-            </TabsTrigger>
+        <Tabs defaultValue="users" className="w-full">
+          <TabsList className="mb-6">
+            <TabsTrigger value="users">User Management</TabsTrigger>
+            <TabsTrigger value="resources">Resources</TabsTrigger>
+            <TabsTrigger value="videos">Videos</TabsTrigger>
+            <TabsTrigger value="jobs">Jobs</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="analytics">
-            <ResourceAnalytics />
-          </TabsContent>
-
-          <TabsContent value="pending">
-            {pendingResources.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <Clock className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Pending Resources</h3>
-                  <p className="text-muted-foreground text-center">
-                    All submissions have been reviewed.
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <Button
-                      variant={bulkMode ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => {
-                        setBulkMode(!bulkMode);
-                        setSelectedResources(new Set());
-                      }}
-                    >
-                      {bulkMode ? "Exit Bulk Mode" : "Bulk Actions"}
-                    </Button>
-                    {bulkMode && (
-                      <>
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            checked={selectedResources.size === pendingResources.length && pendingResources.length > 0}
-                            onCheckedChange={selectAllPending}
-                          />
-                          <Label className="text-sm">Select All</Label>
-                        </div>
-                        {selectedResources.size > 0 && (
-                          <div className="flex gap-2">
+          <TabsContent value="users">
+            <Card>
+              <CardHeader>
+                <CardTitle>Registered Users</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Roles</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {users.map((user) => {
+                      const hasExamBoard = user.user_roles.some((r) => r.role === "exam_board");
+                      return (
+                        <TableRow key={user.id}>
+                          <TableCell>
+                            {user.profiles.first_name} {user.profiles.last_name}
+                          </TableCell>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>{getRoleBadges(user.user_roles)}</TableCell>
+                          <TableCell>
                             <Button
                               size="sm"
-                              onClick={handleBulkApprove}
-                              disabled={processing}
-                              className="bg-green-600 hover:bg-green-700"
+                              variant={hasExamBoard ? "destructive" : "default"}
+                              onClick={() => toggleExamBoardRole(user.id, user.user_roles)}
                             >
-                              <CheckCircle className="h-4 w-4 mr-2" />
-                              Approve {selectedResources.size}
+                              {hasExamBoard ? (
+                                <>
+                                  <UserMinus className="mr-2 h-4 w-4" />
+                                  Revoke Exam Board
+                                </>
+                              ) : (
+                                <>
+                                  <UserPlus className="mr-2 h-4 w-4" />
+                                  Assign Exam Board
+                                </>
+                              )}
                             </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => {
-                                setSelectedResource(null);
-                                setShowRejectDialog(true);
-                              }}
-                              disabled={processing}
-                            >
-                              <XCircle className="h-4 w-4 mr-2" />
-                              Reject {selectedResources.size}
-                            </Button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="grid gap-4">
-                  {pendingResources.map(renderResourceCard)}
-                </div>
-              </div>
-            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </TabsContent>
 
-          <TabsContent value="approved">
-            {approvedResources.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <CheckCircle className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Approved Resources</h3>
-                  <p className="text-muted-foreground text-center">
-                    No resources have been approved yet.
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {approvedResources.map(renderResourceCard)}
-              </div>
-            )}
+          <TabsContent value="resources">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Resources</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Uploader</TableHead>
+                      <TableHead>Date Uploaded</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {resources.map((resource) => (
+                      <TableRow key={resource.id}>
+                        <TableCell>{resource.title}</TableCell>
+                        <TableCell>
+                          {resource.exam_boards?.board_name || "Unknown"}
+                        </TableCell>
+                        <TableCell>{formatDate(resource.created_at)}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() =>
+                              setDeleteDialog({
+                                open: true,
+                                type: "resource",
+                                id: resource.id,
+                                title: resource.title,
+                              })
+                            }
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </TabsContent>
 
-          <TabsContent value="rejected">
-            {rejectedResources.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <XCircle className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Rejected Resources</h3>
-                  <p className="text-muted-foreground text-center">
-                    No resources have been rejected.
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {rejectedResources.map(renderResourceCard)}
-              </div>
-            )}
+          <TabsContent value="videos">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Videos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Uploader</TableHead>
+                      <TableHead>Date Uploaded</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {videos.map((video) => (
+                      <TableRow key={video.id}>
+                        <TableCell>{video.title}</TableCell>
+                        <TableCell>
+                          {video.profiles?.first_name} {video.profiles?.last_name}
+                        </TableCell>
+                        <TableCell>{formatDate(video.created_at)}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() =>
+                              setDeleteDialog({
+                                open: true,
+                                type: "video",
+                                id: video.id,
+                                title: video.title,
+                              })
+                            }
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="jobs">
+            <Card>
+              <CardHeader>
+                <CardTitle>All Jobs</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Job Title</TableHead>
+                      <TableHead>Posted By</TableHead>
+                      <TableHead>Date Posted</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {jobs.map((job) => (
+                      <TableRow key={job.id}>
+                        <TableCell>{job.job_title}</TableCell>
+                        <TableCell>
+                          {job.profiles?.first_name} {job.profiles?.last_name}
+                        </TableCell>
+                        <TableCell>{formatDate(job.created_at)}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() =>
+                              setDeleteDialog({
+                                open: true,
+                                type: "job",
+                                id: job.id,
+                                title: job.job_title,
+                              })
+                            }
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
-      </main>
 
-      <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reject Resource{selectedResources.size > 0 ? 's' : ''}</DialogTitle>
-            <DialogDescription>
-              {selectedResources.size > 0 
-                ? `Please provide a reason for rejecting ${selectedResources.size} resource(s). This will be shared with the exam board(s).`
-                : "Please provide a reason for rejecting this resource. This will be shared with the exam board."
-              }
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="rejection-reason">Rejection Reason *</Label>
-              <Textarea
-                id="rejection-reason"
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="Explain why this resource cannot be approved..."
-                rows={4}
-                className="mt-2"
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setShowRejectDialog(false);
-                setSelectedResource(null);
-                setRejectionReason("");
-              }}
-              disabled={processing}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={selectedResources.size > 0 ? handleBulkReject : handleReject}
-              disabled={processing || !rejectionReason.trim()}
-            >
-              {processing 
-                ? "Rejecting..." 
-                : selectedResources.size > 0 
-                  ? `Reject ${selectedResources.size} Resource${selectedResources.size > 1 ? 's' : ''}` 
-                  : "Reject Resource"
-              }
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Navigation />
+        <AlertDialog open={deleteDialog.open} onOpenChange={(open) => !open && setDeleteDialog({ open: false, type: null, id: null, title: "" })}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will permanently delete "{deleteDialog.title}". This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 };
