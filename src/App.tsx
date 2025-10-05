@@ -13,6 +13,7 @@ import Videos from "./pages/Videos";
 import ExamBoardRegister from "./pages/ExamBoardRegister";
 import ExamBoardDashboard from "./pages/ExamBoardDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import Exams from "./pages/Exams";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,7 @@ const App = () => (
           <Route path="/exam-board-register" element={<ExamBoardRegister />} />
           <Route path="/exam-board-dashboard" element={<ExamBoardDashboard />} />
           <Route path="/admin-dashboard" element={<AdminDashboard />} />
+          <Route path="/exams" element={<Exams />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>

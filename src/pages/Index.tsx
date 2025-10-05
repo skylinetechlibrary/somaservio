@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { BookOpen, Briefcase, Video, User as UserIcon, ArrowRight } from "lucide-react";
+import { BookOpen, Briefcase, Video, User as UserIcon, ArrowRight, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { useState, useEffect } from "react";
@@ -94,6 +94,15 @@ const Index = () => {
             >
               Explore Library
               <ArrowRight className="h-6 w-6 ml-2" />
+            </Button>
+          </Link>
+
+          <Link to="/exams" className="block">
+            <Button 
+              className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-accent to-red-600 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
+            >
+              <GraduationCap className="h-6 w-6 mr-2" />
+              Examinations
             </Button>
           </Link>
 

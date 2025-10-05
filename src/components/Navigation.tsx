@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Briefcase, Video, User } from "lucide-react";
+import { BookOpen, Briefcase, Video, User, GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const Navigation = () => {
@@ -8,6 +8,7 @@ const Navigation = () => {
   
   const navItems = [
     { path: "/library", icon: BookOpen, label: "Library" },
+    { path: "/exams", icon: GraduationCap, label: "Exams" },
     { path: "/jobs", icon: Briefcase, label: "Jobs" },
     { path: "/videos", icon: Video, label: "Videos" },
     { path: "/profile", icon: User, label: "Profile" },
