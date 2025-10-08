@@ -30,7 +30,8 @@ const TermSelection = ({ classLevel, resourceType, subject, onSelectTerm }: Term
         .select('term')
         .eq('class_level', classLevel)
         .eq('resource_type', resourceType)
-        .eq('subject', subject);
+        .eq('subject', subject)
+        .eq('status', 'approved');
 
       if (error) {
         throw error;
