@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
+import ResourceAnalytics from "@/components/admin/ResourceAnalytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, UserMinus } from "lucide-react";
+import { Trash2, UserPlus, UserMinus, ArrowLeft } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -69,6 +70,25 @@ interface Job {
   };
 }
 
+interface ExamBoard {
+  id: string;
+  board_name: string;
+  contact_email: string;
+  is_verified: boolean;
+  created_at: string;
+}
+
+interface Exam {
+  id: string;
+  title: string;
+  exam_type: string;
+  price: number;
+  created_at: string;
+  exam_boards: {
+    board_name: string;
+  } | null;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -77,9 +97,11 @@ const AdminDashboard = () => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [videos, setVideos] = useState<Video[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [examBoards, setExamBoards] = useState<ExamBoard[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "resource" | "video" | "job" | null;
+    type: "resource" | "video" | "job" | "examBoard" | "exam" | null;
     id: string | null;
     title: string;
   }>({ open: false, type: null, id: null, title: "" });
@@ -117,7 +139,14 @@ const AdminDashboard = () => {
 
   const loadData = async () => {
     setLoading(true);
-    await Promise.all([loadUsers(), loadResources(), loadVideos(), loadJobs()]);
+    await Promise.all([
+      loadUsers(), 
+      loadResources(), 
+      loadVideos(), 
+      loadJobs(),
+      loadExamBoards(),
+      loadExams()
+    ]);
     setLoading(false);
   };
 
@@ -212,6 +241,35 @@ const AdminDashboard = () => {
     }
   };
 
+  const loadExamBoards = async () => {
+    const { data, error } = await supabase
+      .from("exam_boards")
+      .select("id, board_name, contact_email, is_verified, created_at")
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setExamBoards(data);
+    }
+  };
+
+  const loadExams = async () => {
+    const { data, error } = await supabase
+      .from("exams")
+      .select(`
+        id,
+        title,
+        exam_type,
+        price,
+        created_at,
+        exam_boards (board_name)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setExams(data as any);
+    }
+  };
+
   const toggleExamBoardRole = async (userId: string, currentRoles: Array<{ role: string }>) => {
     const hasExamBoard = currentRoles.some((r) => r.role === "exam_board");
 
@@ -262,6 +320,10 @@ const AdminDashboard = () => {
       ({ error } = await supabase.from("videos").delete().eq("id", deleteDialog.id));
     } else if (deleteDialog.type === "job") {
       ({ error } = await supabase.from("jobs").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "examBoard") {
+      ({ error } = await supabase.from("exam_boards").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "exam") {
+      ({ error } = await supabase.from("exams").delete().eq("id", deleteDialog.id));
     }
 
     if (error) {
@@ -276,6 +338,28 @@ const AdminDashboard = () => {
     toast({ title: "Success", description: `${deleteDialog.type} deleted successfully.` });
     setDeleteDialog({ open: false, type: null, id: null, title: "" });
     await loadData();
+  };
+
+  const toggleVerifyExamBoard = async (examBoardId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("exam_boards")
+      .update({ is_verified: !currentStatus })
+      .eq("id", examBoardId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update verification status.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({ 
+      title: "Success", 
+      description: `Exam board ${!currentStatus ? 'verified' : 'unverified'} successfully.` 
+    });
+    await loadExamBoards();
   };
 
   const formatDate = (dateString: string) => {
@@ -302,18 +386,38 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-16">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg mb-6">
+        <div className="container mx-auto flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="text-white hover:bg-white/10"
+            onClick={() => navigate("/")}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Home
+          </Button>
+          <h1 className="font-bold text-white drop-shadow-sm text-xl">Admin Dashboard</h1>
+        </div>
+      </header>
+      
       <Navigation />
-      <div className="container mx-auto px-4 py-8">
-        <h1 className="text-4xl font-bold mb-8">Admin Dashboard</h1>
-
-        <Tabs defaultValue="users" className="w-full">
-          <TabsList className="mb-6">
-            <TabsTrigger value="users">User Management</TabsTrigger>
+      <div className="container mx-auto px-4">
+        <Tabs defaultValue="analytics" className="w-full">
+          <TabsList className="mb-6 flex-wrap h-auto">
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="examBoards">Exam Boards</TabsTrigger>
             <TabsTrigger value="resources">Resources</TabsTrigger>
+            <TabsTrigger value="exams">Exams</TabsTrigger>
             <TabsTrigger value="videos">Videos</TabsTrigger>
             <TabsTrigger value="jobs">Jobs</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="analytics">
+            <ResourceAnalytics />
+          </TabsContent>
 
           <TabsContent value="users">
             <Card>
@@ -362,6 +466,119 @@ const AdminDashboard = () => {
                         </TableRow>
                       );
                     })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="examBoards">
+            <Card>
+              <CardHeader>
+                <CardTitle>Exam Boards Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Board Name</TableHead>
+                      <TableHead>Contact Email</TableHead>
+                      <TableHead>Verified</TableHead>
+                      <TableHead>Registered Date</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {examBoards.map((board) => (
+                      <TableRow key={board.id}>
+                        <TableCell className="font-medium">{board.board_name}</TableCell>
+                        <TableCell>{board.contact_email}</TableCell>
+                        <TableCell>
+                          <Badge variant={board.is_verified ? "default" : "secondary"}>
+                            {board.is_verified ? "Verified" : "Unverified"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{formatDate(board.created_at)}</TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant={board.is_verified ? "outline" : "default"}
+                              onClick={() => toggleVerifyExamBoard(board.id, board.is_verified)}
+                            >
+                              {board.is_verified ? "Unverify" : "Verify"}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() =>
+                                setDeleteDialog({
+                                  open: true,
+                                  type: "examBoard",
+                                  id: board.id,
+                                  title: board.board_name,
+                                })
+                              }
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="exams">
+            <Card>
+              <CardHeader>
+                <CardTitle>Exams Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Exam Board</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Date Added</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {exams.map((exam) => (
+                      <TableRow key={exam.id}>
+                        <TableCell className="font-medium">{exam.title}</TableCell>
+                        <TableCell>{exam.exam_boards?.board_name || "Unknown"}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{exam.exam_type.replace(/_/g, ' ')}</Badge>
+                        </TableCell>
+                        <TableCell>UGX {exam.price.toLocaleString()}</TableCell>
+                        <TableCell>{formatDate(exam.created_at)}</TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() =>
+                              setDeleteDialog({
+                                open: true,
+                                type: "exam",
+                                id: exam.id,
+                                title: exam.title,
+                              })
+                            }
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </CardContent>

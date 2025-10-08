@@ -22,16 +22,34 @@ const Auth = () => {
   const [lastName, setLastName] = useState("");
 
   useEffect(() => {
-    // Check if user is already logged in
+    // Check if user is already logged in and redirect based on role
+    const checkUserAndRedirect = async (userId: string) => {
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId);
+      
+      const isAdmin = roles?.some(r => r.role === 'admin');
+      const isExamBoard = roles?.some(r => r.role === 'exam_board');
+      
+      if (isAdmin) {
+        navigate("/admin-dashboard");
+      } else if (isExamBoard) {
+        navigate("/exam-board-dashboard");
+      } else {
+        navigate("/");
+      }
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        navigate("/profile");
+      if (session?.user) {
+        checkUserAndRedirect(session.user.id);
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session) {
-        navigate("/profile");
+      if (session?.user) {
+        checkUserAndRedirect(session.user.id);
       }
     });
 

@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Library from "./pages/Library";
 import Auth from "./pages/Auth";
@@ -29,13 +30,25 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/library" element={<Library />} />
           <Route path="/auth" element={<Auth />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          } />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/videos" element={<Videos />} />
-          <Route path="/exam-board-register" element={<ExamBoardRegister />} />
-          <Route path="/exam-board-dashboard" element={<ExamBoardDashboard />} />
-          <Route path="/admin-dashboard" element={<AdminDashboard />} />
           <Route path="/exams" element={<Exams />} />
+          <Route path="/exam-board-register" element={<ExamBoardRegister />} />
+          <Route path="/exam-board-dashboard" element={
+            <ProtectedRoute requiredRole="exam_board" redirectTo="/">
+              <ExamBoardDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin-dashboard" element={
+            <ProtectedRoute requiredRole="admin" redirectTo="/">
+              <AdminDashboard />
+            </ProtectedRoute>
+          } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>
