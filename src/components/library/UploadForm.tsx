@@ -156,7 +156,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           file_size: selectedFile.size,
           uploader_id: user.id,
           exam_board_id: examBoardId,
-          status: isExamBoard ? 'pending' : 'approved',
+          status: 'approved',
         });
 
       if (dbError) {
@@ -169,9 +169,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
 
       toast({
         title: "Upload Successful",
-        description: isExamBoard 
-          ? `${formData.title} has been submitted and is pending admin approval.`
-          : `${formData.title} has been uploaded successfully.`,
+        description: `${formData.title} has been uploaded successfully and is now available in the library.`,
       });
 
       onClose();
