@@ -151,43 +151,41 @@ const AdminDashboard = () => {
   };
 
   const loadUsers = async () => {
-    // Get all profiles
     const { data: profiles, error } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name")
+      .select("id, first_name, last_name, email")
       .order("first_name");
 
     if (error) {
       console.error("Error loading profiles:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load users.",
+        variant: "destructive",
+      });
       return;
     }
 
-    const usersWithRolesAndEmails: User[] = [];
+    const usersWithRoles: User[] = [];
     
     for (const profile of profiles || []) {
-      // Get user roles
       const { data: roles } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", profile.id);
       
-      // Get email from auth
-      const { data: { user: authUser }, error: authError } = await supabase.auth.admin.getUserById(profile.id);
-      
-      if (!authError && authUser) {
-        usersWithRolesAndEmails.push({
-          id: profile.id,
-          email: authUser.email || "N/A",
-          profiles: {
-            first_name: profile.first_name,
-            last_name: profile.last_name,
-          },
-          user_roles: roles || [],
-        });
-      }
+      usersWithRoles.push({
+        id: profile.id,
+        email: profile.email || "N/A",
+        profiles: {
+          first_name: profile.first_name,
+          last_name: profile.last_name,
+        },
+        user_roles: roles || [],
+      });
     }
 
-    setUsers(usersWithRolesAndEmails);
+    setUsers(usersWithRoles);
   };
 
   const loadResources = async () => {
