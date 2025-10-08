@@ -153,7 +153,13 @@ const AdminDashboard = () => {
   const loadUsers = async () => {
     const { data: profiles, error } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, email")
+      .select(`
+        id,
+        first_name,
+        last_name,
+        email,
+        user_roles (role)
+      `)
       .order("first_name");
 
     if (error) {
@@ -166,24 +172,15 @@ const AdminDashboard = () => {
       return;
     }
 
-    const usersWithRoles: User[] = [];
-    
-    for (const profile of profiles || []) {
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", profile.id);
-      
-      usersWithRoles.push({
-        id: profile.id,
-        email: profile.email || "N/A",
-        profiles: {
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-        },
-        user_roles: roles || [],
-      });
-    }
+    const usersWithRoles: User[] = (profiles || []).map((profile: any) => ({
+      id: profile.id,
+      email: profile.email || "N/A",
+      profiles: {
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+      },
+      user_roles: profile.user_roles || [],
+    }));
 
     setUsers(usersWithRoles);
   };
