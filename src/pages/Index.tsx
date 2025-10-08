@@ -1,15 +1,14 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { BookOpen, Briefcase, Video, User as UserIcon, ArrowRight, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useUserRole } from "@/hooks/useUserRole";
 
 const Index = () => {
-  const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
-  const [isExamBoard, setIsExamBoard] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { isAdmin, isExamBoard } = useUserRole();
 
   useEffect(() => {
     checkUser();
@@ -18,17 +17,6 @@ const Index = () => {
   const checkUser = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     setUser(session?.user || null);
-    
-    if (session?.user) {
-      // Check user roles
-      const { data: roles } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', session.user.id);
-      
-      setIsExamBoard(roles?.some(r => r.role === 'exam_board') || false);
-      setIsAdmin(roles?.some(r => r.role === 'admin') || false);
-    }
   };
 
   return (

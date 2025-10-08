@@ -37,7 +37,7 @@ const Auth = () => {
       } else if (isExamBoard) {
         navigate("/exam-board-dashboard");
       } else {
-        navigate("/");
+        navigate("/library");
       }
     };
 
@@ -87,9 +87,8 @@ const Auth = () => {
           data: {
             first_name: firstName,
             last_name: lastName,
-            role: "user",
           },
-          emailRedirectTo: `${window.location.origin}/profile`,
+          emailRedirectTo: `${window.location.origin}/library`,
         },
       });
 
