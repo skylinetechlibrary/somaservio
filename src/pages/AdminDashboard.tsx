@@ -43,8 +43,13 @@ interface Resource {
   title: string;
   created_at: string;
   exam_board_id: string | null;
+  uploaded_by_user_id: string | null;
   exam_boards: {
     board_name: string;
+  } | null;
+  profiles: {
+    first_name: string;
+    last_name: string;
   } | null;
 }
 
@@ -151,19 +156,14 @@ const AdminDashboard = () => {
   };
 
   const loadUsers = async () => {
-    const { data: profiles, error } = await supabase
+    // First get all profiles
+    const { data: profiles, error: profileError } = await supabase
       .from("profiles")
-      .select(`
-        id,
-        first_name,
-        last_name,
-        email,
-        user_roles (role)
-      `)
+      .select("id, first_name, last_name, email")
       .order("first_name");
 
-    if (error) {
-      console.error("Error loading profiles:", error);
+    if (profileError) {
+      console.error("Error loading profiles:", profileError);
       toast({
         title: "Error",
         description: "Failed to load users.",
@@ -172,6 +172,16 @@ const AdminDashboard = () => {
       return;
     }
 
+    // Then get all user roles
+    const { data: roles, error: rolesError } = await supabase
+      .from("user_roles")
+      .select("user_id, role");
+
+    if (rolesError) {
+      console.error("Error loading roles:", rolesError);
+    }
+
+    // Combine profiles with their roles
     const usersWithRoles: User[] = (profiles || []).map((profile: any) => ({
       id: profile.id,
       email: profile.email || "N/A",
@@ -179,7 +189,9 @@ const AdminDashboard = () => {
         first_name: profile.first_name,
         last_name: profile.last_name,
       },
-      user_roles: profile.user_roles || [],
+      user_roles: (roles || [])
+        .filter((r: any) => r.user_id === profile.id)
+        .map((r: any) => ({ role: r.role })),
     }));
 
     setUsers(usersWithRoles);
@@ -193,7 +205,9 @@ const AdminDashboard = () => {
         title,
         created_at,
         exam_board_id,
-        exam_boards (board_name)
+        uploaded_by_user_id,
+        exam_boards (board_name),
+        profiles:uploaded_by_user_id (first_name, last_name)
       `)
       .order("created_at", { ascending: false });
 
@@ -600,7 +614,10 @@ const AdminDashboard = () => {
                       <TableRow key={resource.id}>
                         <TableCell>{resource.title}</TableCell>
                         <TableCell>
-                          {resource.exam_boards?.board_name || "Unknown"}
+                          {resource.exam_boards?.board_name || 
+                           (resource.profiles 
+                             ? `${resource.profiles.first_name} ${resource.profiles.last_name}` 
+                             : "Unknown")}
                         </TableCell>
                         <TableCell>{formatDate(resource.created_at)}</TableCell>
                         <TableCell>

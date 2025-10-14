@@ -147,30 +147,28 @@ const Library = () => {
           </div>
           
           {/* Controls row - stack on mobile */}
-          {(selectedTerm || !isMobile) && (
-            <div className={`flex items-center gap-3 ${isMobile ? 'flex-col space-y-2' : 'justify-end'}`}>
-              {selectedTerm && (
-                <div className={`relative ${isMobile ? 'w-full' : ''}`}>
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-foreground/60" />
-                  <Input
-                    placeholder="Search resources..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`pl-10 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/60 ${isMobile ? 'w-full' : ''}`}
-                  />
-                </div>
-              )}
-              <Button
-                onClick={() => setShowUpload(true)}
-                variant="secondary"
-                size="sm"
-                className={isMobile ? 'w-full' : ''}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                Upload Resource
-              </Button>
-            </div>
-          )}
+          <div className={`flex items-center gap-3 ${isMobile ? 'flex-col space-y-2' : 'justify-end'}`}>
+            {selectedTerm && (
+              <div className={`relative ${isMobile ? 'w-full' : ''}`}>
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-foreground/60" />
+                <Input
+                  placeholder="Search resources..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={`pl-10 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/60 ${isMobile ? 'w-full' : ''}`}
+                />
+              </div>
+            )}
+            <Button
+              onClick={() => setShowUpload(true)}
+              variant="secondary"
+              size="sm"
+              className={isMobile ? 'w-full' : ''}
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              Upload Resource
+            </Button>
+          </div>
         </div>
       </header>
 
