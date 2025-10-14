@@ -39,6 +39,11 @@ const App = () => (
           <Route path="/videos" element={<Videos />} />
           <Route path="/exams" element={<Exams />} />
           <Route path="/exam-board-register" element={<ExamBoardRegister />} />
+          <Route path="/exam-board" element={
+            <ProtectedRoute requiredRole="exam_board" redirectTo="/">
+              <ExamBoardDashboard />
+            </ProtectedRoute>
+          } />
           <Route path="/exam-board-dashboard" element={
             <ProtectedRoute requiredRole="exam_board" redirectTo="/">
               <ExamBoardDashboard />
