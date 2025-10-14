@@ -5,22 +5,24 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
-
 const Index = () => {
   const [user, setUser] = useState<any>(null);
-  const { isAdmin, isExamBoard } = useUserRole();
-
+  const {
+    isAdmin,
+    isExamBoard
+  } = useUserRole();
   useEffect(() => {
     checkUser();
   }, []);
-
   const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: {
+        session
+      }
+    } = await supabase.auth.getSession();
     setUser(session?.user || null);
   };
-
-  return (
-    <div className="min-h-screen bg-black text-white">
+  return <div className="min-h-screen bg-black text-white">
       {/* Profile button in top right */}
       <div className="absolute top-4 right-4 z-20">
         <Link to={user ? "/profile" : "/auth"}>
@@ -42,7 +44,7 @@ const Index = () => {
 
         {/* Welcome Text */}
         <div className="text-center mb-12 max-w-3xl">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6">
+          <h1 className="text-5xl font-bold mb-6 md:text-4xl">
             Welcome to SOMA Educational Library
           </h1>
           <p className="text-xl md:text-2xl text-white/80">
@@ -52,79 +54,56 @@ const Index = () => {
 
         {/* Navigation Buttons */}
         <div className="w-full max-w-2xl space-y-4">
-          {isAdmin && (
-            <Link to="/admin-dashboard" className="block">
-              <Button 
-                className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-red-600 to-red-700 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
-              >
+          {isAdmin && <Link to="/admin-dashboard" className="block">
+              <Button className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-red-600 to-red-700 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
                 <UserIcon className="h-6 w-6 mr-2" />
                 Admin Dashboard
               </Button>
-            </Link>
-          )}
+            </Link>}
           
-          {isExamBoard && (
-            <Link to="/exam-board-dashboard" className="block">
-              <Button 
-                className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-primary to-secondary text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
-              >
+          {isExamBoard && <Link to="/exam-board-dashboard" className="block">
+              <Button className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-primary to-secondary text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
                 <BookOpen className="h-6 w-6 mr-2" />
                 Exam Board Dashboard
               </Button>
-            </Link>
-          )}
+            </Link>}
           
           <Link to="/library" className="block">
-            <Button 
-              variant="secondary" 
-              size="lg" 
-              className="w-full h-16 text-xl rounded-2xl shadow-elegant hover:scale-[1.02] transition-transform"
-            >
+            <Button variant="secondary" size="lg" className="w-full h-16 text-xl rounded-2xl shadow-elegant hover:scale-[1.02] transition-transform">
               Explore Library
               <ArrowRight className="h-6 w-6 ml-2" />
             </Button>
           </Link>
 
           <Link to="/exams" className="block">
-            <Button 
-              className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-accent to-red-600 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
-            >
+            <Button className="w-full h-16 text-xl rounded-2xl bg-gradient-to-r from-accent to-red-600 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
               <GraduationCap className="h-6 w-6 mr-2" />
               Examinations
             </Button>
           </Link>
 
           <Link to="/jobs" className="block">
-            <Button 
-              className="w-full h-16 text-xl rounded-2xl bg-[#D4AF37] hover:bg-[#C5A028] text-black font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
-            >
+            <Button className="w-full h-16 text-xl rounded-2xl bg-[#D4AF37] hover:bg-[#C5A028] text-black font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
               <Briefcase className="h-6 w-6 mr-2" />
               Jobs Board
             </Button>
           </Link>
 
           <Link to="/videos" className="block">
-            <Button 
-              className="w-full h-16 text-xl rounded-2xl bg-[#D4AF37] hover:bg-[#C5A028] text-black font-semibold shadow-elegant hover:scale-[1.02] transition-transform"
-            >
+            <Button className="w-full h-16 text-xl rounded-2xl bg-[#D4AF37] hover:bg-[#C5A028] text-black font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
               <Video className="h-6 w-6 mr-2" />
               Video Lessons
             </Button>
           </Link>
 
           <Link to={user ? "/profile" : "/auth"} className="block">
-            <Button 
-              variant="secondary" 
-              size="lg" 
-              className="w-full h-16 text-xl rounded-2xl shadow-elegant hover:scale-[1.02] transition-transform"
-            >
+            <Button variant="secondary" size="lg" className="w-full h-16 text-xl rounded-2xl shadow-elegant hover:scale-[1.02] transition-transform">
               <UserIcon className="h-6 w-6 mr-2" />
               My Profile
             </Button>
           </Link>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
 export default Index;
