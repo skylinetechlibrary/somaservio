@@ -16,14 +16,12 @@ const ExamBoardRegister = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>("");
   const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-    confirmPassword: "",
     boardName: "",
     contactEmail: "",
     contactPhone: "",
     description: "",
   });
+  const [userEmail, setUserEmail] = useState<string>("");
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -43,39 +41,28 @@ const ExamBoardRegister = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (formData.password !== formData.confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      toast.error("Password must be at least 6 characters");
-      return;
-    }
-
     setLoading(true);
 
     try {
-      // Sign up the user with exam_board role in metadata
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: formData.email,
-        password: formData.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/`,
-          data: {
-            role: 'exam_board',
-          },
-        },
-      });
-
-      if (signUpError) throw signUpError;
-      if (!authData.user) throw new Error("User creation failed");
-
-      // If email confirmation is required, no session is returned
-      if (!authData.session) {
-        toast.success("Account created! Please verify your email, then sign in to complete your board profile.");
+      // Get current user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      
+      if (userError || !user) {
+        toast.error("You must be logged in to register as an exam board");
         navigate("/auth");
+        return;
+      }
+
+      // Check if user has exam_board role
+      const { data: roles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "exam_board");
+
+      if (rolesError || !roles || roles.length === 0) {
+        toast.error("You must be assigned as an exam board by an admin first");
+        navigate("/");
         return;
       }
 
@@ -83,7 +70,7 @@ const ExamBoardRegister = () => {
       let logoUrl = null;
       if (logoFile) {
         const fileExt = logoFile.name.split(".").pop();
-        const fileName = `${authData.user.id}/${Date.now()}.${fileExt}`;
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`;
         
         const { error: uploadError } = await supabase.storage
           .from("exam-board-logos")
@@ -102,7 +89,7 @@ const ExamBoardRegister = () => {
       const { error: boardError } = await supabase
         .from("exam_boards")
         .insert({
-          user_id: authData.user.id,
+          user_id: user.id,
           board_name: formData.boardName,
           contact_email: formData.contactEmail,
           contact_phone: formData.contactPhone,
@@ -112,7 +99,7 @@ const ExamBoardRegister = () => {
 
       if (boardError) throw boardError;
 
-      toast.success("Exam board registered successfully!");
+      toast.success("Exam board profile created successfully!");
       navigate("/exam-board");
     } catch (error: any) {
       console.error("Registration error:", error);
@@ -122,11 +109,25 @@ const ExamBoardRegister = () => {
     }
   };
 
+  // Fetch user email on mount
+  useState(() => {
+    const fetchUserEmail = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.email) {
+        setUserEmail(user.email);
+      } else {
+        toast.error("You must be logged in to access this page");
+        navigate("/auth");
+      }
+    };
+    fetchUserEmail();
+  });
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center gap-4 mb-8">
-          <Link to="/auth">
+          <Link to="/">
             <Button variant="ghost" size="icon">
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -145,50 +146,29 @@ const ExamBoardRegister = () => {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Account Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email *</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="contactEmail">Contact Email *</Label>
-                    <Input
-                      id="contactEmail"
-                      type="email"
-                      required
-                      value={formData.contactEmail}
-                      onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Your Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    disabled
+                    value={userEmail}
+                    className="bg-muted"
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    This is your account email assigned by the admin
+                  </p>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Password *</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      required
-                      value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      required
-                      value={formData.confirmPassword}
-                      onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="contactEmail">Contact Email *</Label>
+                  <Input
+                    id="contactEmail"
+                    type="email"
+                    required
+                    value={formData.contactEmail}
+                    onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
+                    placeholder="Public contact email for your exam board"
+                  />
                 </div>
               </div>
 
@@ -258,15 +238,8 @@ const ExamBoardRegister = () => {
               </div>
 
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Registering..." : "Register Exam Board"}
+                {loading ? "Creating Profile..." : "Complete Exam Board Profile"}
               </Button>
-
-              <p className="text-center text-sm text-muted-foreground">
-                Already have an account?{" "}
-                <Link to="/auth" className="text-primary hover:underline">
-                  Sign in
-                </Link>
-              </p>
             </form>
           </CardContent>
         </Card>
