@@ -34,48 +34,71 @@ const ExamBoardDashboard = () => {
   }, []);
 
   const checkAccess = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast({
+          title: "Authentication Required",
+          description: "Please login to access the dashboard.",
+          variant: "destructive",
+        });
+        navigate("/auth");
+        return;
+      }
+
+      // Check if user is an exam board
+      const { data: roles } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', session.user.id);
+
+      const isExamBoard = roles?.some(r => r.role === 'exam_board');
+      
+      if (!isExamBoard) {
+        toast({
+          title: "Access Denied",
+          description: "This page is only accessible to exam boards.",
+          variant: "destructive",
+        });
+        navigate("/");
+        return;
+      }
+
+      // Get exam board info
+      const { data: examBoard, error } = await supabase
+        .from('exam_boards')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error fetching exam board:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load exam board information.",
+          variant: "destructive",
+        });
+        setLoading(false);
+        return;
+      }
+
+      setExamBoardInfo(examBoard);
+
+      // Load resources
+      if (examBoard) {
+        await loadResources(examBoard.id);
+      } else {
+        setLoading(false);
+      }
+    } catch (error) {
+      console.error('Error in checkAccess:', error);
       toast({
-        title: "Authentication Required",
-        description: "Please login to access the dashboard.",
+        title: "Error",
+        description: "An unexpected error occurred.",
         variant: "destructive",
       });
-      navigate("/auth");
-      return;
-    }
-
-    // Check if user is an exam board
-    const { data: roles } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', session.user.id);
-
-    const isExamBoard = roles?.some(r => r.role === 'exam_board');
-    
-    if (!isExamBoard) {
-      toast({
-        title: "Access Denied",
-        description: "This page is only accessible to exam boards.",
-        variant: "destructive",
-      });
-      navigate("/");
-      return;
-    }
-
-    // Get exam board info
-    const { data: examBoard } = await supabase
-      .from('exam_boards')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .single();
-
-    setExamBoardInfo(examBoard);
-
-    // Load resources
-    if (examBoard) {
-      loadResources(examBoard.id);
+      setLoading(false);
     }
   };
 
@@ -149,99 +172,118 @@ const ExamBoardDashboard = () => {
                 )}
               </div>
             </div>
-            <Button
-              onClick={() => navigate("/library")}
-              variant="secondary"
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Resource
-            </Button>
+            {examBoardInfo && (
+              <Button
+                onClick={() => navigate("/library")}
+                variant="secondary"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Resource
+              </Button>
+            )}
           </div>
         </div>
       </header>
 
       <main className="container mx-auto p-6 pb-24 md:pb-6">
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-2">Your Submitted Resources</h2>
-          <p className="text-muted-foreground">
-            Track the status of your submitted educational resources
-          </p>
-        </div>
-
-        {resources.length === 0 ? (
+        {!examBoardInfo ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Resources Yet</h3>
-              <p className="text-muted-foreground mb-4 text-center">
-                You haven't submitted any resources yet. Start by uploading your first resource.
+              <h3 className="text-lg font-semibold mb-2">Complete Your Exam Board Profile</h3>
+              <p className="text-muted-foreground mb-4 text-center max-w-md">
+                Before you can upload resources, please complete your exam board profile by registering your organization.
               </p>
-              <Button onClick={() => navigate("/library")}>
-                <Upload className="h-4 w-4 mr-2" />
-                Upload Resource
+              <Button onClick={() => navigate("/exam-board-register")}>
+                Complete Profile
               </Button>
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4">
-            {resources.map((resource) => (
-              <Card key={resource.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <CardTitle className="text-lg mb-2">{resource.title}</CardTitle>
-                      <CardDescription>
-                        {resource.description || "No description provided"}
-                      </CardDescription>
-                    </div>
-                    {getStatusBadge(resource.status)}
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                    <div>
-                      <p className="text-muted-foreground">Class Level</p>
-                      <p className="font-medium">{resource.class_level.replace(/_/g, ' ').toUpperCase()}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Type</p>
-                      <p className="font-medium">{resource.resource_type.replace(/_/g, ' ')}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Subject</p>
-                      <p className="font-medium">{resource.subject || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Term</p>
-                      <p className="font-medium">{resource.term.replace(/_/g, ' ')}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="mt-4 pt-4 border-t">
-                    <div className="flex flex-wrap gap-4 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">Submitted: </span>
-                        <span className="font-medium">{formatDate(resource.created_at)}</span>
-                      </div>
-                      {resource.reviewed_at && (
-                        <div>
-                          <span className="text-muted-foreground">Reviewed: </span>
-                          <span className="font-medium">{formatDate(resource.reviewed_at)}</span>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {resource.status === 'rejected' && resource.rejection_reason && (
-                      <div className="mt-3 p-3 bg-destructive/10 rounded-md">
-                        <p className="text-sm font-medium text-destructive mb-1">Rejection Reason:</p>
-                        <p className="text-sm text-muted-foreground">{resource.rejection_reason}</p>
-                      </div>
-                    )}
-                  </div>
+          <>
+            <div className="mb-6">
+              <h2 className="text-xl font-semibold mb-2">Your Submitted Resources</h2>
+              <p className="text-muted-foreground">
+                Track the status of your submitted educational resources
+              </p>
+            </div>
+
+            {resources.length === 0 ? (
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center py-12">
+                  <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No Resources Yet</h3>
+                  <p className="text-muted-foreground mb-4 text-center">
+                    You haven't submitted any resources yet. Start by uploading your first resource.
+                  </p>
+                  <Button onClick={() => navigate("/library")}>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Resource
+                  </Button>
                 </CardContent>
               </Card>
-            ))}
-          </div>
+            ) : (
+              <div className="grid gap-4">
+                {resources.map((resource) => (
+                  <Card key={resource.id}>
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <CardTitle className="text-lg mb-2">{resource.title}</CardTitle>
+                          <CardDescription>
+                            {resource.description || "No description provided"}
+                          </CardDescription>
+                        </div>
+                        {getStatusBadge(resource.status)}
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div>
+                          <p className="text-muted-foreground">Class Level</p>
+                          <p className="font-medium">{resource.class_level.replace(/_/g, ' ').toUpperCase()}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Type</p>
+                          <p className="font-medium">{resource.resource_type.replace(/_/g, ' ')}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Subject</p>
+                          <p className="font-medium">{resource.subject || 'N/A'}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">Term</p>
+                          <p className="font-medium">{resource.term.replace(/_/g, ' ')}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="mt-4 pt-4 border-t">
+                        <div className="flex flex-wrap gap-4 text-sm">
+                          <div>
+                            <span className="text-muted-foreground">Submitted: </span>
+                            <span className="font-medium">{formatDate(resource.created_at)}</span>
+                          </div>
+                          {resource.reviewed_at && (
+                            <div>
+                              <span className="text-muted-foreground">Reviewed: </span>
+                              <span className="font-medium">{formatDate(resource.reviewed_at)}</span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        {resource.status === 'rejected' && resource.rejection_reason && (
+                          <div className="mt-3 p-3 bg-destructive/10 rounded-md">
+                            <p className="text-sm font-medium text-destructive mb-1">Rejection Reason:</p>
+                            <p className="text-sm text-muted-foreground">{resource.rejection_reason}</p>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </main>
 
