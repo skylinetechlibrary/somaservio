@@ -80,6 +80,13 @@ export const SUBJECTS_BY_CLASS = {
   senior_six: ['English', 'Math', 'Biology', 'Chemistry', 'Physics', 'Agriculture', 'General Science', 'Food & Nutrition', 'Geography', 'History', 'Religious Education', 'IRE', 'Kiswahili', 'Fine Art', 'Sports', 'Tech Drawing', 'Political Education', 'Commerce', 'Entrepreneurship', 'Luganda', 'Lusoga', 'Acholi', 'Lango', 'Runyankole', 'Luo', 'Ateso', 'Lukenyi', 'French', 'Chinese', 'German', 'Latin', 'Arabic', 'Music & Drama', 'PE', 'Woodwork', 'Home Economics'],
 } as const;
 
+// All unique subjects across all classes
+export const SUBJECTS = Array.from(
+  new Set(
+    Object.values(SUBJECTS_BY_CLASS).flat()
+  )
+).sort();
+
 export type EducationLevel = typeof EDUCATION_LEVELS[number]['id'];
 export type ClassLevel = keyof typeof SUBJECTS_BY_CLASS;
 export type ResourceType = typeof RESOURCE_TYPES[number]['id'];

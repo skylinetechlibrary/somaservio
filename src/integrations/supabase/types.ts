@@ -89,9 +89,12 @@ export type Database = {
           exam_board_id: string
           exam_id: string
           id: string
+          order_status: string | null
           order_type: Database["public"]["Enums"]["exam_type"]
           phone_number: string | null
           price: number
+          processed_at: string | null
+          quantity: number | null
           status: Database["public"]["Enums"]["order_status"] | null
           updated_at: string | null
           user_email: string
@@ -104,9 +107,12 @@ export type Database = {
           exam_board_id: string
           exam_id: string
           id?: string
+          order_status?: string | null
           order_type: Database["public"]["Enums"]["exam_type"]
           phone_number?: string | null
           price: number
+          processed_at?: string | null
+          quantity?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
           updated_at?: string | null
           user_email: string
@@ -119,9 +125,12 @@ export type Database = {
           exam_board_id?: string
           exam_id?: string
           id?: string
+          order_status?: string | null
           order_type?: Database["public"]["Enums"]["exam_type"]
           phone_number?: string | null
           price?: number
+          processed_at?: string | null
+          quantity?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
           updated_at?: string | null
           user_email?: string
@@ -144,6 +153,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      exam_prices: {
+        Row: {
+          class: string
+          created_at: string | null
+          exam_board_id: string
+          id: string
+          level: string
+          price: number
+          subject: string
+          updated_at: string | null
+        }
+        Insert: {
+          class: string
+          created_at?: string | null
+          exam_board_id: string
+          id?: string
+          level: string
+          price: number
+          subject: string
+          updated_at?: string | null
+        }
+        Update: {
+          class?: string
+          created_at?: string | null
+          exam_board_id?: string
+          id?: string
+          level?: string
+          price?: number
+          subject?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       exams: {
         Row: {

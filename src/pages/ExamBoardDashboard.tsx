@@ -2,32 +2,25 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, FileText, CheckCircle, XCircle, Clock, ArrowLeft } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, FileText, DollarSign, ShoppingCart, User } from "lucide-react";
 import Navigation from "@/components/Navigation";
-
-interface Resource {
-  id: string;
-  title: string;
-  description: string | null;
-  status: string;
-  created_at: string;
-  reviewed_at: string | null;
-  rejection_reason: string | null;
-  class_level: string;
-  resource_type: string;
-  subject: string | null;
-  term: string;
-}
+import { OverviewTab } from "@/components/exam-board/OverviewTab";
+import { MyExamsTab } from "@/components/exam-board/MyExamsTab";
+import { SetPricesTab } from "@/components/exam-board/SetPricesTab";
+import { OrdersTab } from "@/components/exam-board/OrdersTab";
+import { ProfileTab } from "@/components/exam-board/ProfileTab";
 
 const ExamBoardDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [resources, setResources] = useState<Resource[]>([]);
   const [examBoardInfo, setExamBoardInfo] = useState<any>(null);
+  const [exams, setExams] = useState<any[]>([]);
+  const [prices, setPrices] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
     checkAccess();
@@ -85,9 +78,9 @@ const ExamBoardDashboard = () => {
 
       setExamBoardInfo(examBoard);
 
-      // Load resources
+      // Load all data
       if (examBoard) {
-        await loadResources(examBoard.id);
+        await loadAllData(examBoard.id);
       } else {
         setLoading(false);
       }
@@ -102,44 +95,50 @@ const ExamBoardDashboard = () => {
     }
   };
 
-  const loadResources = async (examBoardId: string) => {
+  const loadAllData = async (examBoardId: string) => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('resources')
-      .select('*')
-      .eq('exam_board_id', examBoardId)
-      .order('created_at', { ascending: false });
+    try {
+      // Load exams
+      const { data: examsData } = await supabase
+        .from('exams')
+        .select('*')
+        .eq('exam_board_id', examBoardId)
+        .order('created_at', { ascending: false });
 
-    if (error) {
+      // Load prices
+      const { data: pricesData } = await supabase
+        .from('exam_prices')
+        .select('*')
+        .eq('exam_board_id', examBoardId);
+
+      // Load orders with exam details
+      const { data: ordersData } = await supabase
+        .from('exam_orders')
+        .select('*, exams(title)')
+        .eq('exam_board_id', examBoardId)
+        .order('created_at', { ascending: false });
+
+      setExams(examsData || []);
+      setPrices(pricesData || []);
+      setOrders(ordersData || []);
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to load resources.",
+        description: "Failed to load data",
         variant: "destructive",
       });
-    } else {
-      setResources(data || []);
-    }
-    setLoading(false);
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Approved</Badge>;
-      case 'rejected':
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
-      case 'pending':
-      default:
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Pending Review</Badge>;
+    } finally {
+      setLoading(false);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+  const calculateStats = () => {
+    const totalRevenue = orders.reduce((sum, order) => sum + parseFloat(order.price || 0), 0);
+    return {
+      examCount: exams.length,
+      totalOrders: orders.length,
+      totalRevenue,
+    };
   };
 
   if (loading) {
@@ -150,9 +149,27 @@ const ExamBoardDashboard = () => {
     );
   }
 
+  if (!examBoardInfo) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h3 className="text-lg font-semibold mb-2">Complete Your Exam Board Profile</h3>
+          <p className="text-muted-foreground mb-4">
+            Please complete your profile to access the dashboard
+          </p>
+          <Button onClick={() => navigate("/exam-board-register")}>
+            Complete Profile
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const stats = calculateStats();
+
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-6 shadow-lg">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground p-6 shadow-lg">
         <div className="container mx-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -160,131 +177,85 @@ const ExamBoardDashboard = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate("/")}
-                className="text-white hover:bg-white/10"
+                className="hover:bg-white/10"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Home
               </Button>
               <div>
                 <h1 className="text-2xl font-bold">Exam Board Dashboard</h1>
-                {examBoardInfo && (
-                  <p className="text-sm text-white/90">{examBoardInfo.board_name}</p>
-                )}
+                <p className="text-sm opacity-90">{examBoardInfo.board_name}</p>
               </div>
             </div>
-            {examBoardInfo && (
-              <Button
-                onClick={() => navigate("/library")}
-                variant="secondary"
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                Upload Resource
-              </Button>
-            )}
           </div>
         </div>
       </header>
 
       <main className="container mx-auto p-6 pb-24 md:pb-6">
-        {!examBoardInfo ? (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Complete Your Exam Board Profile</h3>
-              <p className="text-muted-foreground mb-4 text-center max-w-md">
-                Before you can upload resources, please complete your exam board profile by registering your organization.
-              </p>
-              <Button onClick={() => navigate("/exam-board-register")}>
-                Complete Profile
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <>
-            <div className="mb-6">
-              <h2 className="text-xl font-semibold mb-2">Your Submitted Resources</h2>
-              <p className="text-muted-foreground">
-                Track the status of your submitted educational resources
-              </p>
-            </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="overview">
+              <LayoutDashboard className="h-4 w-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="exams">
+              <FileText className="h-4 w-4 mr-2" />
+              My Exams
+            </TabsTrigger>
+            <TabsTrigger value="prices">
+              <DollarSign className="h-4 w-4 mr-2" />
+              Set Prices
+            </TabsTrigger>
+            <TabsTrigger value="orders">
+              <ShoppingCart className="h-4 w-4 mr-2" />
+              Orders
+            </TabsTrigger>
+            <TabsTrigger value="profile">
+              <User className="h-4 w-4 mr-2" />
+              Profile
+            </TabsTrigger>
+          </TabsList>
 
-            {resources.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No Resources Yet</h3>
-                  <p className="text-muted-foreground mb-4 text-center">
-                    You haven't submitted any resources yet. Start by uploading your first resource.
-                  </p>
-                  <Button onClick={() => navigate("/library")}>
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Resource
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4">
-                {resources.map((resource) => (
-                  <Card key={resource.id}>
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <CardTitle className="text-lg mb-2">{resource.title}</CardTitle>
-                          <CardDescription>
-                            {resource.description || "No description provided"}
-                          </CardDescription>
-                        </div>
-                        {getStatusBadge(resource.status)}
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <p className="text-muted-foreground">Class Level</p>
-                          <p className="font-medium">{resource.class_level.replace(/_/g, ' ').toUpperCase()}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">Type</p>
-                          <p className="font-medium">{resource.resource_type.replace(/_/g, ' ')}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">Subject</p>
-                          <p className="font-medium">{resource.subject || 'N/A'}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">Term</p>
-                          <p className="font-medium">{resource.term.replace(/_/g, ' ')}</p>
-                        </div>
-                      </div>
-                      
-                      <div className="mt-4 pt-4 border-t">
-                        <div className="flex flex-wrap gap-4 text-sm">
-                          <div>
-                            <span className="text-muted-foreground">Submitted: </span>
-                            <span className="font-medium">{formatDate(resource.created_at)}</span>
-                          </div>
-                          {resource.reviewed_at && (
-                            <div>
-                              <span className="text-muted-foreground">Reviewed: </span>
-                              <span className="font-medium">{formatDate(resource.reviewed_at)}</span>
-                            </div>
-                          )}
-                        </div>
-                        
-                        {resource.status === 'rejected' && resource.rejection_reason && (
-                          <div className="mt-3 p-3 bg-destructive/10 rounded-md">
-                            <p className="text-sm font-medium text-destructive mb-1">Rejection Reason:</p>
-                            <p className="text-sm text-muted-foreground">{resource.rejection_reason}</p>
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+          <TabsContent value="overview">
+            <OverviewTab
+              examCount={stats.examCount}
+              totalOrders={stats.totalOrders}
+              totalRevenue={stats.totalRevenue}
+              examBoardName={examBoardInfo.board_name}
+            />
+          </TabsContent>
+
+          <TabsContent value="exams">
+            <MyExamsTab
+              examBoardId={examBoardInfo.id}
+              exams={exams}
+              onExamsChange={() => loadAllData(examBoardInfo.id)}
+              prices={prices}
+            />
+          </TabsContent>
+
+          <TabsContent value="prices">
+            <SetPricesTab
+              examBoardId={examBoardInfo.id}
+              prices={prices}
+              onPricesChange={() => loadAllData(examBoardInfo.id)}
+            />
+          </TabsContent>
+
+          <TabsContent value="orders">
+            <OrdersTab
+              orders={orders}
+              onOrdersChange={() => loadAllData(examBoardInfo.id)}
+            />
+          </TabsContent>
+
+          <TabsContent value="profile">
+            <ProfileTab
+              examBoard={examBoardInfo}
+              onProfileChange={() => checkAccess()}
+            />
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Navigation />
