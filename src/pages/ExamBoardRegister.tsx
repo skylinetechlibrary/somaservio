@@ -112,8 +112,8 @@ const ExamBoardRegister = () => {
 
       if (boardError) throw boardError;
 
-      toast.success("Exam board registered successfully! Please check your email to verify your account.");
-      navigate("/auth");
+      toast.success("Exam board registered successfully!");
+      navigate("/exam-board");
     } catch (error: any) {
       console.error("Registration error:", error);
       toast.error(error.message || "Failed to register exam board");
