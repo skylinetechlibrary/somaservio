@@ -474,6 +474,7 @@ export type Database = {
       }
       videos: {
         Row: {
+          category: string | null
           class: string | null
           contact: string | null
           created_at: string | null
@@ -481,6 +482,7 @@ export type Database = {
           downloads_count: number | null
           id: string
           level: string | null
+          subcategory: string | null
           subject: string | null
           subtopic: string | null
           thumbnail_url: string | null
@@ -491,6 +493,7 @@ export type Database = {
           views_count: number | null
         }
         Insert: {
+          category?: string | null
           class?: string | null
           contact?: string | null
           created_at?: string | null
@@ -498,6 +501,7 @@ export type Database = {
           downloads_count?: number | null
           id?: string
           level?: string | null
+          subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
           thumbnail_url?: string | null
@@ -508,6 +512,7 @@ export type Database = {
           views_count?: number | null
         }
         Update: {
+          category?: string | null
           class?: string | null
           contact?: string | null
           created_at?: string | null
@@ -515,6 +520,7 @@ export type Database = {
           downloads_count?: number | null
           id?: string
           level?: string | null
+          subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
           thumbnail_url?: string | null
