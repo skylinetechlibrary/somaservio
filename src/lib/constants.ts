@@ -2,7 +2,45 @@ export const EDUCATION_LEVELS = [
   { id: 'early_years', name: 'Early Years/Nursery Level' },
   { id: 'primary', name: 'Primary Level' },
   { id: 'secondary', name: 'Secondary Level' },
+  { id: 'vocational', name: 'Vocational/College' },
+  { id: 'university', name: 'University' },
 ] as const;
+
+export const OTHER_VIDEO_CATEGORIES = {
+  wisdom_videos: {
+    name: 'Wisdom Videos',
+    subcategories: [
+      'Proverbs - Success',
+      'Proverbs - Time',
+      'Proverbs - Love',
+      'Proverbs - Fear',
+      'Proverbs - Money',
+      'Proverbs - Wisdom',
+      'Proverbs - Trust',
+      'Proverbs - Friendship',
+      'Idioms - Emotions',
+      'Idioms - Success',
+      'Idioms - Time',
+      'Idioms - Friendship',
+      'Idioms - Relationships',
+      'Idioms - Work',
+      'Idioms - Life',
+      'Quotes - Life Advice',
+      'Quotes - Daily Motivation',
+      'Quotes - Work & Business',
+      'Quotes - Famous People',
+    ]
+  },
+  teachers_motivation: { name: "Teacher's Motivation", subcategories: [] },
+  learners_motivation: { name: "Learner's Motivation", subcategories: [] },
+  daily_motivation: { name: 'Daily Motivation', subcategories: [] },
+  funny_school_times: { name: 'Funny School Times', subcategories: [] },
+  speeches: { name: 'Speeches', subcategories: [] },
+  sports_activities: { name: 'Sports Activities', subcategories: [] },
+  aerobics: { name: 'Aerobics', subcategories: [] },
+  teachers_workshops: { name: "Teacher's Workshops", subcategories: [] },
+  learners_seminars: { name: "Learner's Seminars", subcategories: [] },
+} as const;
 
 export const CLASS_LEVELS_BY_EDUCATION = {
   early_years: [
@@ -26,6 +64,17 @@ export const CLASS_LEVELS_BY_EDUCATION = {
     { id: 'senior_four', name: 'Senior Four', order: 14 },
     { id: 'senior_five', name: 'Senior Five', order: 15 },
     { id: 'senior_six', name: 'Senior Six', order: 16 },
+  ],
+  vocational: [
+    { id: 'certificate', name: 'Certificate', order: 17 },
+    { id: 'diploma', name: 'Diploma', order: 18 },
+  ],
+  university: [
+    { id: 'year_one', name: 'Year One', order: 19 },
+    { id: 'year_two', name: 'Year Two', order: 20 },
+    { id: 'year_three', name: 'Year Three', order: 21 },
+    { id: 'year_four', name: 'Year Four', order: 22 },
+    { id: 'year_five', name: 'Year Five', order: 23 },
   ],
 } as const;
 
