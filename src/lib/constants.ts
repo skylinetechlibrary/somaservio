@@ -6,31 +6,22 @@ export const EDUCATION_LEVELS = [
   { id: 'university', name: 'University' },
 ] as const;
 
-export const OTHER_VIDEO_CATEGORIES = {
-  wisdom_videos: {
-    name: 'Wisdom Videos',
-    subcategories: [
-      'Proverbs - Success',
-      'Proverbs - Time',
-      'Proverbs - Love',
-      'Proverbs - Fear',
-      'Proverbs - Money',
-      'Proverbs - Wisdom',
-      'Proverbs - Trust',
-      'Proverbs - Friendship',
-      'Idioms - Emotions',
-      'Idioms - Success',
-      'Idioms - Time',
-      'Idioms - Friendship',
-      'Idioms - Relationships',
-      'Idioms - Work',
-      'Idioms - Life',
-      'Quotes - Life Advice',
-      'Quotes - Daily Motivation',
-      'Quotes - Work & Business',
-      'Quotes - Famous People',
-    ]
+export const WISDOM_VIDEO_CATEGORIES = {
+  proverbs: {
+    name: 'Proverbs',
+    subcategories: ['Success', 'Time', 'Love', 'Fear', 'Money', 'Wisdom', 'Trust', 'Friendship'],
   },
+  idioms: {
+    name: 'Idioms',
+    subcategories: ['Emotions', 'Success', 'Time', 'Friendship', 'Relationships', 'Work', 'Life'],
+  },
+  quotes: {
+    name: 'Quotes',
+    subcategories: ['Life Advice', 'Daily Motivation', 'Work & Business', 'Famous People'],
+  },
+} as const;
+
+export const OTHER_VIDEO_CATEGORIES = {
   teachers_motivation: { name: "Teacher's Motivation", subcategories: [] },
   learners_motivation: { name: "Learner's Motivation", subcategories: [] },
   daily_motivation: { name: 'Daily Motivation', subcategories: [] },

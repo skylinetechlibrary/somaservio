@@ -443,6 +443,35 @@ export type Database = {
         }
         Relationships: []
       }
+      video_likes: {
+        Row: {
+          created_at: string | null
+          id: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_likes_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_views: {
         Row: {
           id: string
@@ -482,6 +511,7 @@ export type Database = {
           downloads_count: number | null
           id: string
           level: string | null
+          likes_count: number | null
           subcategory: string | null
           subject: string | null
           subtopic: string | null
@@ -501,6 +531,7 @@ export type Database = {
           downloads_count?: number | null
           id?: string
           level?: string | null
+          likes_count?: number | null
           subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
@@ -520,6 +551,7 @@ export type Database = {
           downloads_count?: number | null
           id?: string
           level?: string | null
+          likes_count?: number | null
           subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
