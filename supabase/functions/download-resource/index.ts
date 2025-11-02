@@ -21,8 +21,14 @@ serve(async (req) => {
       { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
     );
 
-    // Get user
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    // Extract JWT from Authorization header
+    const authHeader = req.headers.get('Authorization') || '';
+    const jwt = authHeader.startsWith('Bearer ')
+      ? authHeader.substring('Bearer '.length)
+      : '';
+
+    // Get user using the provided JWT explicitly
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(jwt);
     if (userError || !user) {
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
