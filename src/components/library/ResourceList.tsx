@@ -186,12 +186,35 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         throw error;
       }
 
-      // Create blob from response and download
-      const blob = new Blob([data], { type: resource.file_type || 'application/octet-stream' });
+      // Create blob from response and download with proper mime and extension
+      const pathName = (resource.file_path || '').split('/').pop() || '';
+      const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
+      const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
+      const fileName = titleHasExt ? resource.title : (ext ? `${resource.title}.${ext}` : resource.title);
+
+      const mimeMap: Record<string, string> = {
+        pdf: 'application/pdf',
+        doc: 'application/msword',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ppt: 'application/vnd.ms-powerpoint',
+        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        xls: 'application/vnd.ms-excel',
+        xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        csv: 'text/csv',
+        txt: 'text/plain',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        png: 'image/png',
+        gif: 'image/gif',
+        zip: 'application/zip',
+      };
+
+      const mime = resource.file_type || mimeMap[ext] || 'application/octet-stream';
+      const blob = data instanceof Blob ? data : new Blob([data as any], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = resource.title;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -161,26 +161,45 @@ serve(async (req) => {
       }
     }
 
-    // Record download
-    await supabaseClient
-      .from('downloads')
-      .insert({
-        resource_id: resourceId,
-        user_id: user.id,
-      });
+    // Derive filename and content-type from stored metadata and file path
+    const pathName = (resource.file_path || '').split('/').pop() || 'file';
+    const ext = pathName.includes('.') ? pathName.split('.').pop() || '' : '';
+    const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
+    const downloadFileName = titleHasExt
+      ? resource.title
+      : ext
+        ? `${resource.title}.${ext}`
+        : pathName;
 
-    // Update download count
-    await supabaseClient
-      .from('resources')
-      .update({ download_count: (resource.download_count || 0) + 1 })
-      .eq('id', resourceId);
+    const mimeMap: Record<string, string> = {
+      pdf: 'application/pdf',
+      doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ppt: 'application/vnd.ms-powerpoint',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      csv: 'text/csv',
+      txt: 'text/plain',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      gif: 'image/gif',
+      zip: 'application/zip',
+    };
 
-    // Return the file
+    const inferredMime = resource.file_type
+      || finalFileData.type
+      || mimeMap[(ext || '').toLowerCase()]
+      || 'application/octet-stream';
+
+    // Return the file with correct headers
     return new Response(finalFileData, {
       headers: {
         ...corsHeaders,
-        'Content-Type': resource.file_type || 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="${resource.title}"`,
+        'Content-Type': inferredMime,
+        'Content-Disposition': `attachment; filename="${downloadFileName}"`,
+        'Cache-Control': 'private, max-age=0, must-revalidate',
       },
     });
   } catch (error) {
