@@ -67,7 +67,7 @@ serve(async (req) => {
     // Get resource details
     const { data: resource, error: resourceError } = await supabaseClient
       .from('resources')
-      .select('*, profiles(first_name, last_name)')
+      .select('*')
       .eq('id', resourceId)
       .single();
 
