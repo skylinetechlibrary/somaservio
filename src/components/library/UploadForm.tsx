@@ -130,10 +130,14 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `resources/${fileName}`;
 
-      // Upload file to storage
+      // Upload file to storage with correct content type
       const { error: uploadError } = await supabase.storage
         .from('library-resources')
-        .upload(filePath, selectedFile);
+        .upload(filePath, selectedFile, {
+          contentType: selectedFile.type,
+          cacheControl: '3600',
+          upsert: false
+        });
 
       if (uploadError) {
         throw uploadError;
@@ -152,7 +156,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           term: formData.term,
           source_name: formData.source_name || null,
           file_path: filePath,
-          file_type: fileExt,
+          file_type: selectedFile.type,
           file_size: selectedFile.size,
           uploader_id: user.id,
           exam_board_id: examBoardId,

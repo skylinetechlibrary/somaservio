@@ -1,7 +1,9 @@
+import { useState, useEffect } from "react";
 import { FileText, Calendar, ClipboardList, BookOpen, Scroll, BarChart3, Clock, Book } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RESOURCE_TYPES } from "@/lib/constants";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ResourceTypeSelectionProps {
   classLevel: ClassLevel;
@@ -9,6 +11,28 @@ interface ResourceTypeSelectionProps {
 }
 
 const ResourceTypeSelection = ({ classLevel, onSelectResourceType }: ResourceTypeSelectionProps) => {
+  const [resourceCounts, setResourceCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    fetchResourceCounts();
+  }, [classLevel]);
+
+  const fetchResourceCounts = async () => {
+    const counts: Record<string, number> = {};
+    
+    for (const resourceType of RESOURCE_TYPES) {
+      const { count } = await supabase
+        .from('resources')
+        .select('*', { count: 'exact', head: true })
+        .eq('class_level', classLevel)
+        .eq('resource_type', resourceType.id)
+        .eq('status', 'approved');
+      
+      counts[resourceType.id] = count || 0;
+    }
+    
+    setResourceCounts(counts);
+  };
   // UNEB reports and timetables only for Primary 7, Senior 4, Senior 6
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
   const showUnebResources = unebClasses.includes(classLevel);
@@ -88,25 +112,31 @@ const ResourceTypeSelection = ({ classLevel, onSelectResourceType }: ResourceTyp
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filteredResourceTypes.map((resourceType) => (
-          <Card
-            key={resourceType.id}
-            className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getResourceTypeColor(resourceType.id)}`}
-            onClick={() => onSelectResourceType(resourceType.id as ResourceType)}
-          >
-            <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
-              <CardTitle className="flex items-center gap-3 text-lg text-foreground">
-                {getResourceTypeIcon(resourceType.id)}
-                {resourceType.name}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">
-                {getResourceTypeDescription(resourceType.id)}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+        {filteredResourceTypes.map((resourceType) => {
+          const count = resourceCounts[resourceType.id] || 0;
+          return (
+            <Card
+              key={resourceType.id}
+              className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getResourceTypeColor(resourceType.id)}`}
+              onClick={() => onSelectResourceType(resourceType.id as ResourceType)}
+            >
+              <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
+                <CardTitle className="flex items-center justify-between text-lg text-foreground">
+                  <div className="flex items-center gap-3">
+                    {getResourceTypeIcon(resourceType.id)}
+                    {resourceType.name}
+                  </div>
+                  <span className="text-sm font-normal text-muted-foreground">{count}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <p className="text-sm text-muted-foreground">
+                  {getResourceTypeDescription(resourceType.id)}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

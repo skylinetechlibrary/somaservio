@@ -1,13 +1,38 @@
+import { useState, useEffect } from "react";
 import { GraduationCap, Users, Baby, School } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CLASS_LEVELS } from "@/lib/constants";
 import type { ClassLevel } from "@/lib/constants";
+import { supabase } from "@/integrations/supabase/client";
+
 interface ClassSelectionProps {
   onSelectClass: (classLevel: ClassLevel) => void;
 }
+
 const ClassSelection = ({
   onSelectClass
 }: ClassSelectionProps) => {
+  const [resourceCounts, setResourceCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    fetchResourceCounts();
+  }, []);
+
+  const fetchResourceCounts = async () => {
+    const counts: Record<string, number> = {};
+    
+    for (const classLevel of CLASS_LEVELS) {
+      const { count } = await supabase
+        .from('resources')
+        .select('*', { count: 'exact', head: true })
+        .eq('class_level', classLevel.id)
+        .eq('status', 'approved');
+      
+      counts[classLevel.id] = count || 0;
+    }
+    
+    setResourceCounts(counts);
+  };
   const getClassIcon = (classId: string) => {
     if (classId.includes('baby') || classId.includes('middle') || classId.includes('top')) {
       return <Baby className="h-8 w-8" />;
@@ -47,19 +72,27 @@ const ClassSelection = ({
         <h2 className="text-2xl font-bold text-foreground">{title}</h2>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {classes.map(classLevel => <Card key={classLevel.id} className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
-            <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/20 rounded-t-lg">
-              <CardTitle className="flex items-center gap-3 text-lg font-semibold text-foreground">
-                {getClassIcon(classLevel.id)}
-                {classLevel.name}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <p className="text-sm text-muted-foreground">
-                View resources for {classLevel.name.toLowerCase()}
-              </p>
-            </CardContent>
-          </Card>)}
+        {classes.map(classLevel => {
+          const count = resourceCounts[classLevel.id] || 0;
+          return (
+            <Card key={classLevel.id} className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
+              <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/20 rounded-t-lg">
+                <CardTitle className="flex items-center justify-between text-lg font-semibold text-foreground">
+                  <div className="flex items-center gap-3">
+                    {getClassIcon(classLevel.id)}
+                    {classLevel.name}
+                  </div>
+                  <span className="text-sm font-normal text-muted-foreground">{count}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <p className="text-sm text-muted-foreground">
+                  View resources for {classLevel.name.toLowerCase()}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>;
   return <div className="space-y-8">
