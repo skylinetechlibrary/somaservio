@@ -5,6 +5,7 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
+import { UserMenu } from "@/components/UserMenu";
 const Index = () => {
   const [user, setUser] = useState<any>(null);
   const {
@@ -23,14 +24,9 @@ const Index = () => {
     setUser(session?.user || null);
   };
   return <div className="min-h-screen bg-black text-white">
-      {/* Profile button in top right */}
+      {/* User Menu in top right */}
       <div className="absolute top-4 right-4 z-20">
-        <Link to={user ? "/profile" : "/auth"}>
-          <Button variant="secondary" size="lg" className="rounded-full shadow-elegant">
-            <UserIcon className="h-5 w-5 mr-2" />
-            {user ? "Profile" : "Login"}
-          </Button>
-        </Link>
+        <UserMenu />
       </div>
 
       {/* Main Content */}

@@ -166,20 +166,35 @@ const Profile = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a JPG, JPEG, or PNG image');
+      return;
+    }
+
+    // Validate file size (2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image size must be less than 2MB');
+      return;
+    }
+
     setUploadingAvatar(true);
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
+      const filePath = `${user.id}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
-        .from('exam-board-logos')
-        .upload(filePath, file);
+        .from('avatars')
+        .upload(filePath, file, {
+          upsert: true
+        });
 
       if (uploadError) throw uploadError;
 
       const { data: { publicUrl } } = supabase.storage
-        .from('exam-board-logos')
+        .from('avatars')
         .getPublicUrl(filePath);
 
       const { error: updateError } = await supabase
@@ -338,10 +353,13 @@ const Profile = () => {
                     <Input
                       id="avatar-upload"
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/jpg,image/png"
                       className="hidden"
                       onChange={handleAvatarUpload}
                     />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      JPG, JPEG, or PNG. Max 2MB.
+                    </p>
                   </div>
                   <div className="flex gap-6">
                     <div className="text-center">
