@@ -1,0 +1,281 @@
+import { useState, useEffect } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { ArrowLeft, MessageCircle, UserPlus, UserMinus } from "lucide-react";
+import Navigation from "@/components/Navigation";
+import VerifiedBadge from "@/components/VerifiedBadge";
+
+const UserProfile = () => {
+  const navigate = useNavigate();
+  const { userId } = useParams();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [uploads, setUploads] = useState<any[]>([]);
+  const [videos, setVideos] = useState<any[]>([]);
+
+  useEffect(() => {
+    checkUser();
+  }, [userId]);
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    setCurrentUser(user);
+    if (userId) {
+      fetchProfile(userId);
+      checkIfFollowing(user.id, userId);
+      fetchFollowCounts(userId);
+      fetchUploads(userId);
+      fetchVideos(userId);
+    }
+  };
+
+  const fetchProfile = async (id: string) => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (error) {
+      toast.error("Failed to load profile");
+      navigate("/");
+    } else {
+      setProfile(data);
+    }
+  };
+
+  const checkIfFollowing = async (currentUserId: string, targetUserId: string) => {
+    const { data } = await supabase
+      .from("followers")
+      .select("id")
+      .eq("follower_id", currentUserId)
+      .eq("following_id", targetUserId)
+      .maybeSingle();
+
+    setIsFollowing(!!data);
+  };
+
+  const fetchFollowCounts = async (id: string) => {
+    const { count: followersCount } = await supabase
+      .from("followers")
+      .select("*", { count: "exact", head: true })
+      .eq("following_id", id);
+
+    const { count: followingCount } = await supabase
+      .from("followers")
+      .select("*", { count: "exact", head: true })
+      .eq("follower_id", id);
+
+    setFollowersCount(followersCount || 0);
+    setFollowingCount(followingCount || 0);
+  };
+
+  const fetchUploads = async (id: string) => {
+    const { data } = await supabase
+      .from("resources")
+      .select("*")
+      .eq("uploader_id", id)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false });
+
+    setUploads(data || []);
+  };
+
+  const fetchVideos = async (id: string) => {
+    const { data } = await supabase
+      .from("videos")
+      .select("*")
+      .eq("user_id", id)
+      .order("created_at", { ascending: false });
+
+    setVideos(data || []);
+  };
+
+  const handleFollow = async () => {
+    if (!currentUser || !userId) return;
+
+    if (isFollowing) {
+      const { error } = await supabase
+        .from("followers")
+        .delete()
+        .eq("follower_id", currentUser.id)
+        .eq("following_id", userId);
+
+      if (error) {
+        toast.error("Failed to unfollow");
+      } else {
+        setIsFollowing(false);
+        fetchFollowCounts(userId);
+        toast.success("Unfollowed successfully");
+      }
+    } else {
+      const { error } = await supabase
+        .from("followers")
+        .insert({
+          follower_id: currentUser.id,
+          following_id: userId,
+        });
+
+      if (error) {
+        toast.error("Failed to follow");
+      } else {
+        setIsFollowing(true);
+        fetchFollowCounts(userId);
+        toast.success("Following successfully");
+      }
+    }
+  };
+
+  if (!profile) {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-16">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
+        <div className="container mx-auto flex items-center gap-3">
+          <Link to="/">
+            <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+          </Link>
+          <h1 className="font-bold text-white drop-shadow-sm text-xl">User Profile</h1>
+        </div>
+      </header>
+
+      <Navigation />
+
+      <div className="container mx-auto p-6">
+        <Card className="mb-6">
+          <CardContent className="pt-6">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <Avatar className="h-32 w-32">
+                <AvatarImage src={profile.avatar_url || ""} />
+                <AvatarFallback className="text-3xl">
+                  {profile.first_name[0]}
+                  {profile.last_name[0]}
+                </AvatarFallback>
+              </Avatar>
+
+              <div className="flex-1 text-center md:text-left">
+                <div className="flex items-center justify-center md:justify-start gap-2 mb-2">
+                  <h2 className="text-3xl font-bold">
+                    {profile.first_name} {profile.last_name}
+                  </h2>
+                  <VerifiedBadge isVerified={profile.is_verified} />
+                </div>
+
+                {profile.bio && <p className="text-muted-foreground mb-4">{profile.bio}</p>}
+
+                <div className="flex gap-6 justify-center md:justify-start mb-4">
+                  <div>
+                    <p className="font-bold text-xl">{uploads.length}</p>
+                    <p className="text-sm text-muted-foreground">Resources</p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-xl">{followersCount}</p>
+                    <p className="text-sm text-muted-foreground">Followers</p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-xl">{followingCount}</p>
+                    <p className="text-sm text-muted-foreground">Following</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 justify-center md:justify-start">
+                  <Button onClick={handleFollow} variant={isFollowing ? "outline" : "default"}>
+                    {isFollowing ? (
+                      <>
+                        <UserMinus className="h-4 w-4 mr-2" />
+                        Unfollow
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Follow
+                      </>
+                    )}
+                  </Button>
+                  <Button variant="outline" onClick={() => navigate(`/messages?user=${userId}`)}>
+                    <MessageCircle className="h-4 w-4 mr-2" />
+                    Message
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Tabs defaultValue="resources">
+          <TabsList>
+            <TabsTrigger value="resources">Resources ({uploads.length})</TabsTrigger>
+            <TabsTrigger value="videos">Videos ({videos.length})</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="resources">
+            <Card>
+              <CardHeader>
+                <CardTitle>Uploaded Resources</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {uploads.length === 0 ? (
+                  <p className="text-muted-foreground">No resources uploaded yet</p>
+                ) : (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {uploads.map((resource) => (
+                      <div key={resource.id} className="border rounded-lg p-4">
+                        <h3 className="font-semibold mb-2">{resource.title}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(resource.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="videos">
+            <Card>
+              <CardHeader>
+                <CardTitle>Uploaded Videos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {videos.length === 0 ? (
+                  <p className="text-muted-foreground">No videos uploaded yet</p>
+                ) : (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {videos.map((video) => (
+                      <div key={video.id} className="border rounded-lg p-4">
+                        <h3 className="font-semibold mb-2">{video.title}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Views: {video.views_count} | Likes: {video.likes_count}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default UserProfile;

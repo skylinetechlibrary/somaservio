@@ -4,6 +4,8 @@ import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
 import Videos from "./pages/Videos";
+import Messages from "./pages/Messages";
+import UserProfile from "./pages/UserProfile";
 import NotFound from "./pages/NotFound";
 
 export const navItems = [
@@ -36,6 +38,16 @@ export const navItems = [
     title: "Videos",
     to: "/videos",
     page: <Videos />,
+  },
+  {
+    title: "Messages",
+    to: "/messages",
+    page: <Messages />,
+  },
+  {
+    title: "User Profile",
+    to: "/user/:userId",
+    page: <UserProfile />,
   },
   {
     title: "NotFound",

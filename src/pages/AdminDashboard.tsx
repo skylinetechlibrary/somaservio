@@ -31,6 +31,7 @@ import {
 interface User {
   id: string;
   email: string;
+  is_verified: boolean;
   profiles: {
     first_name: string;
     last_name: string;
@@ -159,7 +160,7 @@ const AdminDashboard = () => {
     // First get all profiles
     const { data: profiles, error: profileError } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, email")
+      .select("id, first_name, last_name, email, is_verified")
       .order("first_name");
 
     if (profileError) {
@@ -185,6 +186,7 @@ const AdminDashboard = () => {
     const usersWithRoles: User[] = (profiles || []).map((profile: any) => ({
       id: profile.id,
       email: profile.email || "N/A",
+      is_verified: profile.is_verified || false,
       profiles: {
         first_name: profile.first_name,
         last_name: profile.last_name,
@@ -195,6 +197,28 @@ const AdminDashboard = () => {
     }));
 
     setUsers(usersWithRoles);
+  };
+
+  const toggleUserVerification = async (userId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_verified: !currentStatus })
+      .eq("id", userId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update verification status.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `User ${!currentStatus ? 'verified' : 'unverified'} successfully.`,
+    });
+    await loadUsers();
   };
 
   const loadResources = async () => {
@@ -440,6 +464,7 @@ const AdminDashboard = () => {
                       <TableHead>Name</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Roles</TableHead>
+                      <TableHead>Verified</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -453,6 +478,15 @@ const AdminDashboard = () => {
                           </TableCell>
                           <TableCell>{user.email}</TableCell>
                           <TableCell>{getRoleBadges(user.user_roles)}</TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              variant={user.is_verified ? "default" : "outline"}
+                              onClick={() => toggleUserVerification(user.id, user.is_verified)}
+                            >
+                              {user.is_verified ? "Verified ✓" : "Not Verified"}
+                            </Button>
+                          </TableCell>
                           <TableCell>
                             <Button
                               size="sm"

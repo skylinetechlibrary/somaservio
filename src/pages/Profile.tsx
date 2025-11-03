@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon, Eye, Plus, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon, Eye, Plus, Moon, Sun, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +15,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "next-themes";
 import Navigation from "@/components/Navigation";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -28,10 +30,19 @@ const Profile = () => {
   const [videos, setVideos] = useState<any[]>([]);
   const [viewingResource, setViewingResource] = useState<any>(null);
   const [editingResource, setEditingResource] = useState<any>(null);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   useEffect(() => {
     checkUser();
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      fetchFollowCounts(user.id);
+    }
+  }, [user]);
 
   const checkUser = async () => {
     try {
@@ -64,6 +75,21 @@ const Profile = () => {
     } else {
       setProfile(data);
     }
+  };
+
+  const fetchFollowCounts = async (userId: string) => {
+    const { count: followersCount } = await supabase
+      .from("followers")
+      .select("*", { count: "exact", head: true })
+      .eq("following_id", userId);
+
+    const { count: followingCount } = await supabase
+      .from("followers")
+      .select("*", { count: "exact", head: true })
+      .eq("follower_id", userId);
+
+    setFollowersCount(followersCount || 0);
+    setFollowingCount(followingCount || 0);
   };
 
   const fetchDownloads = async (userId: string) => {
@@ -118,6 +144,7 @@ const Profile = () => {
         .update({
           first_name: profile.first_name,
           last_name: profile.last_name,
+          bio: profile.bio,
           school_or_workplace: profile.school_or_workplace,
           qualification: profile.qualification,
           teaching_experience: profile.teaching_experience,
@@ -132,6 +159,42 @@ const Profile = () => {
       toast.error(error.message || "Failed to update profile");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `avatars/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('exam-board-logos')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('exam-board-logos')
+        .getPublicUrl(filePath);
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: publicUrl })
+        .eq('id', user.id);
+
+      if (updateError) throw updateError;
+
+      setProfile({ ...profile, avatar_url: publicUrl });
+      toast.success('Avatar updated successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to upload avatar');
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -253,6 +316,49 @@ const Profile = () => {
                 <CardDescription>Update your profile information</CardDescription>
               </CardHeader>
               <CardContent>
+                <div className="mb-6 flex flex-col items-center gap-4">
+                  <div className="relative">
+                    <Avatar className="h-32 w-32">
+                      <AvatarImage src={profile?.avatar_url || ""} />
+                      <AvatarFallback className="text-3xl">
+                        {profile?.first_name?.[0]}
+                        {profile?.last_name?.[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                    <VerifiedBadge isVerified={profile?.is_verified} className="absolute bottom-0 right-0" />
+                  </div>
+                  <div className="text-center">
+                    <Label htmlFor="avatar-upload" className="cursor-pointer">
+                      <Button type="button" variant="outline" size="sm" disabled={uploadingAvatar} asChild>
+                        <span>
+                          {uploadingAvatar ? "Uploading..." : "Change Avatar"}
+                        </span>
+                      </Button>
+                    </Label>
+                    <Input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleAvatarUpload}
+                    />
+                  </div>
+                  <div className="flex gap-6">
+                    <div className="text-center">
+                      <p className="font-bold text-xl">{uploads.length}</p>
+                      <p className="text-sm text-muted-foreground">Resources</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-bold text-xl">{followersCount}</p>
+                      <p className="text-sm text-muted-foreground">Followers</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-bold text-xl">{followingCount}</p>
+                      <p className="text-sm text-muted-foreground">Following</p>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="mb-6 p-4 border rounded-lg bg-card">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -277,7 +383,18 @@ const Profile = () => {
                     />
                   </div>
                 </div>
+
                 <form onSubmit={handleSaveProfile} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="bio">Bio</Label>
+                    <Textarea
+                      id="bio"
+                      value={profile?.bio || ""}
+                      onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                      placeholder="Tell us about yourself..."
+                      rows={3}
+                    />
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="first-name">First Name *</Label>

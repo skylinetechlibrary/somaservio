@@ -15,6 +15,8 @@ import ExamBoardRegister from "./pages/ExamBoardRegister";
 import ExamBoardDashboard from "./pages/ExamBoardDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import Exams from "./pages/Exams";
+import Messages from "./pages/Messages";
+import UserProfile from "./pages/UserProfile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -52,6 +54,16 @@ const App = () => (
           <Route path="/admin-dashboard" element={
             <ProtectedRoute requiredRole="admin" redirectTo="/">
               <AdminDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/messages" element={
+            <ProtectedRoute>
+              <Messages />
+            </ProtectedRoute>
+          } />
+          <Route path="/user/:userId" element={
+            <ProtectedRoute>
+              <UserProfile />
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
