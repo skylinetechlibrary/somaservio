@@ -1,0 +1,9 @@
+-- Add social media columns to profiles table
+ALTER TABLE profiles 
+ADD COLUMN IF NOT EXISTS youtube TEXT,
+ADD COLUMN IF NOT EXISTS tiktok TEXT,
+ADD COLUMN IF NOT EXISTS facebook TEXT,
+ADD COLUMN IF NOT EXISTS linkedin TEXT,
+ADD COLUMN IF NOT EXISTS instagram TEXT,
+ADD COLUMN IF NOT EXISTS twitter TEXT,
+ADD COLUMN IF NOT EXISTS whatsapp TEXT;

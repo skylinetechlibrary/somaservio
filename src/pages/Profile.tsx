@@ -134,9 +134,29 @@ const Profile = () => {
     }
   };
 
+  const validateUrl = (url: string) => {
+    if (!url) return true; // Empty is valid
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+
+    // Validate social media URLs
+    const socialFields = ['youtube', 'tiktok', 'facebook', 'linkedin', 'instagram', 'twitter'];
+    for (const field of socialFields) {
+      if (profile[field] && !validateUrl(profile[field])) {
+        toast.error(`Invalid ${field} URL`);
+        setSaving(false);
+        return;
+      }
+    }
 
     try {
       const { error } = await supabase
@@ -150,6 +170,13 @@ const Profile = () => {
           teaching_experience: profile.teaching_experience,
           subject: profile.subject,
           title_at_workplace: profile.title_at_workplace,
+          youtube: profile.youtube,
+          tiktok: profile.tiktok,
+          facebook: profile.facebook,
+          linkedin: profile.linkedin,
+          instagram: profile.instagram,
+          twitter: profile.twitter,
+          whatsapp: profile.whatsapp,
         })
         .eq("id", user.id);
 
@@ -473,6 +500,82 @@ const Profile = () => {
                       onChange={(e) => setProfile({ ...profile, title_at_workplace: e.target.value })}
                     />
                   </div>
+
+                  <div className="border-t pt-4 mt-6">
+                    <h3 className="text-lg font-semibold mb-4">Social Links</h3>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="youtube">YouTube URL</Label>
+                        <Input
+                          id="youtube"
+                          type="url"
+                          value={profile?.youtube || ""}
+                          onChange={(e) => setProfile({ ...profile, youtube: e.target.value })}
+                          placeholder="https://youtube.com/@yourhandle"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="tiktok">TikTok URL</Label>
+                        <Input
+                          id="tiktok"
+                          type="url"
+                          value={profile?.tiktok || ""}
+                          onChange={(e) => setProfile({ ...profile, tiktok: e.target.value })}
+                          placeholder="https://tiktok.com/@yourhandle"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="facebook">Facebook URL</Label>
+                        <Input
+                          id="facebook"
+                          type="url"
+                          value={profile?.facebook || ""}
+                          onChange={(e) => setProfile({ ...profile, facebook: e.target.value })}
+                          placeholder="https://facebook.com/yourprofile"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="linkedin">LinkedIn URL</Label>
+                        <Input
+                          id="linkedin"
+                          type="url"
+                          value={profile?.linkedin || ""}
+                          onChange={(e) => setProfile({ ...profile, linkedin: e.target.value })}
+                          placeholder="https://linkedin.com/in/yourprofile"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="instagram">Instagram URL</Label>
+                        <Input
+                          id="instagram"
+                          type="url"
+                          value={profile?.instagram || ""}
+                          onChange={(e) => setProfile({ ...profile, instagram: e.target.value })}
+                          placeholder="https://instagram.com/yourhandle"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="twitter">Twitter/X URL</Label>
+                        <Input
+                          id="twitter"
+                          type="url"
+                          value={profile?.twitter || ""}
+                          onChange={(e) => setProfile({ ...profile, twitter: e.target.value })}
+                          placeholder="https://twitter.com/yourhandle"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="whatsapp">WhatsApp Number/Link</Label>
+                        <Input
+                          id="whatsapp"
+                          value={profile?.whatsapp || ""}
+                          onChange={(e) => setProfile({ ...profile, whatsapp: e.target.value })}
+                          placeholder="https://wa.me/1234567890 or +1234567890"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   <Button type="submit" disabled={saving}>
                     {saving ? "Saving..." : "Save Changes"}
                   </Button>

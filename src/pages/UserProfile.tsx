@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, MessageCircle, UserPlus, UserMinus } from "lucide-react";
+import { Youtube, Music, Facebook, Linkedin, Instagram, Twitter, MessageSquare } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import VerifiedBadge from "@/components/VerifiedBadge";
 
@@ -214,6 +215,64 @@ const UserProfile = () => {
                     Message
                   </Button>
                 </div>
+
+                {/* Social Profiles */}
+                {(profile.youtube || profile.tiktok || profile.facebook || profile.linkedin || profile.instagram || profile.twitter || profile.whatsapp) && (
+                  <div className="mt-6">
+                    <h3 className="text-sm font-semibold mb-3">Social Profiles</h3>
+                    <div className="flex flex-wrap gap-3">
+                      {profile.youtube && (
+                        <a href={profile.youtube} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <Youtube className="h-5 w-5 text-red-600" />
+                          </Button>
+                        </a>
+                      )}
+                      {profile.tiktok && (
+                        <a href={profile.tiktok} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <Music className="h-5 w-5" />
+                          </Button>
+                        </a>
+                      )}
+                      {profile.facebook && (
+                        <a href={profile.facebook} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <Facebook className="h-5 w-5 text-blue-600" />
+                          </Button>
+                        </a>
+                      )}
+                      {profile.linkedin && (
+                        <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <Linkedin className="h-5 w-5 text-blue-700" />
+                          </Button>
+                        </a>
+                      )}
+                      {profile.instagram && (
+                        <a href={profile.instagram} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <Instagram className="h-5 w-5 text-pink-600" />
+                          </Button>
+                        </a>
+                      )}
+                      {profile.twitter && (
+                        <a href={profile.twitter} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <Twitter className="h-5 w-5 text-blue-400" />
+                          </Button>
+                        </a>
+                      )}
+                      {profile.whatsapp && (
+                        <a href={profile.whatsapp.startsWith('http') ? profile.whatsapp : `https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
+                          <Button variant="outline" size="icon">
+                            <MessageSquare className="h-5 w-5 text-green-600" />
+                          </Button>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </CardContent>

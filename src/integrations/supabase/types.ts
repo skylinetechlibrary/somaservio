@@ -378,48 +378,69 @@ export type Database = {
           bio: string | null
           created_at: string | null
           email: string | null
+          facebook: string | null
           first_name: string
           id: string
+          instagram: string | null
           is_verified: boolean | null
           last_name: string
+          linkedin: string | null
           qualification: string | null
           school_or_workplace: string | null
           subject: string | null
           teaching_experience: string | null
+          tiktok: string | null
           title_at_workplace: string | null
+          twitter: string | null
           updated_at: string | null
+          whatsapp: string | null
+          youtube: string | null
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string | null
           email?: string | null
+          facebook?: string | null
           first_name: string
           id: string
+          instagram?: string | null
           is_verified?: boolean | null
           last_name: string
+          linkedin?: string | null
           qualification?: string | null
           school_or_workplace?: string | null
           subject?: string | null
           teaching_experience?: string | null
+          tiktok?: string | null
           title_at_workplace?: string | null
+          twitter?: string | null
           updated_at?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string | null
           email?: string | null
+          facebook?: string | null
           first_name?: string
           id?: string
+          instagram?: string | null
           is_verified?: boolean | null
           last_name?: string
+          linkedin?: string | null
           qualification?: string | null
           school_or_workplace?: string | null
           subject?: string | null
           teaching_experience?: string | null
+          tiktok?: string | null
           title_at_workplace?: string | null
+          twitter?: string | null
           updated_at?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
         }
         Relationships: []
       }
