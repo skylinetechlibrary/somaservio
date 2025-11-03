@@ -52,6 +52,21 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
       return;
     }
     
+    // Get user's profile name
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('first_name, last_name')
+      .eq('id', session.user.id)
+      .single();
+    
+    const fullName = profile ? `${profile.first_name} ${profile.last_name}`.trim() : '';
+    
+    // Set source_name to user's full name
+    setFormData(prev => ({
+      ...prev,
+      source_name: fullName
+    }));
+    
     // Check if user is an exam board
     const { data: roles } = await supabase
       .from('user_roles')
@@ -318,8 +333,8 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
               <Input
                 id="source_name"
                 value={formData.source_name}
-                onChange={(e) => handleInputChange('source_name', e.target.value)}
-                placeholder="Enter source or author name (optional)"
+                disabled
+                className="bg-muted cursor-not-allowed"
               />
             </div>
 
