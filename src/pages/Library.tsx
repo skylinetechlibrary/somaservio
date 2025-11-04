@@ -1,21 +1,18 @@
 import { useState } from "react";
-import { ArrowLeft, BookOpen, Upload, Search } from "lucide-react";
+import { ArrowLeft, Upload, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useIsMobile } from "@/hooks/use-mobile";
-import ClassSelection from "@/components/library/ClassSelection";
-import ResourceTypeSelection from "@/components/library/ResourceTypeSelection";
-import SubjectSelection from "@/components/library/SubjectSelection";
-import TermSelection from "@/components/library/TermSelection";
 import ResourceList from "@/components/library/ResourceList";
 import UploadForm from "@/components/library/UploadForm";
-import { CLASS_LEVELS } from "@/lib/constants";
-import type { ClassLevel, ResourceType } from "@/lib/constants";
+import LibraryFilterBar from "@/components/library/LibraryFilterBar";
+import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import { Link } from "react-router-dom";
 
 const Library = () => {
+  const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
@@ -24,61 +21,20 @@ const Library = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const isMobile = useIsMobile();
 
-  const handleBack = () => {
-    if (selectedTerm) {
-      setSelectedTerm(null);
-    } else if (selectedSubject) {
-      setSelectedSubject(null);
-    } else if (selectedResourceType) {
-      setSelectedResourceType(null);
-    } else if (selectedClass) {
-      setSelectedClass(null);
-    }
-  };
+  const hasFilters = selectedClass && selectedResourceType && selectedSubject && selectedTerm;
 
-  const resetNavigation = () => {
-    setSelectedClass(null);
-    setSelectedResourceType(null);
-    setSelectedSubject(null);
-    setSelectedTerm(null);
-  };
-
-  const getTitle = () => {
-    if (selectedTerm && selectedSubject && selectedClass && selectedResourceType) {
-      const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
-      const resourceTypeName = selectedResourceType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      const termName = selectedTerm.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      
-      if (isMobile) {
-        // Shorter format for mobile
-        return `${className?.split(' ')[0]} ${className?.split(' ')[1] || ''} - ${selectedSubject} - ${termName}`;
-      }
-      return `${className} - ${resourceTypeName} - ${selectedSubject} - ${termName}`;
-    }
-    if (selectedSubject && selectedClass && selectedResourceType) {
-      const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
-      const resourceTypeName = selectedResourceType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      
-      if (isMobile) {
-        return `${className?.split(' ')[0]} ${className?.split(' ')[1] || ''} - ${selectedSubject}`;
-      }
-      return `${className} - ${resourceTypeName} - ${selectedSubject} - Select Term`;
-    }
-    if (selectedResourceType && selectedClass) {
-      const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
-      if (isMobile) {
-        return `${className?.split(' ')[0]} ${className?.split(' ')[1] || ''}`;
-      }
-      return `${className} - Select Subject`;
-    }
-    if (selectedClass) {
-      const className = CLASS_LEVELS.find(c => c.id === selectedClass)?.name;
-      if (isMobile) {
-        return className?.split(' ')[0] + ' ' + (className?.split(' ')[1] || '');
-      }
-      return `${className} - Select Resource Type`;
-    }
-    return isMobile ? "SOMA Library" : "SOMA Educational Library";
+  const handleFilterChange = (filters: {
+    educationLevel: EducationLevel | null;
+    classLevel: ClassLevel | null;
+    resourceType: ResourceType | null;
+    term: string | null;
+    subject: string | null;
+  }) => {
+    setEducationLevel(filters.educationLevel);
+    setSelectedClass(filters.classLevel);
+    setSelectedResourceType(filters.resourceType);
+    setSelectedTerm(filters.term);
+    setSelectedSubject(filters.subject);
   };
 
   if (showUpload) {
@@ -112,103 +68,74 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg">
         <div className="container mx-auto">
-          {/* Main header row */}
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              {(selectedClass || selectedResourceType || selectedSubject || selectedTerm) ? (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <Link to="/">
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={handleBack}
-                  className="text-white hover:bg-white/10 flex-shrink-0"
+                  className="text-white hover:bg-white/10 h-8"
                 >
                   <ArrowLeft className="h-4 w-4 mr-1" />
-                  {isMobile ? '' : 'Back'}
+                  {!isMobile && 'Home'}
                 </Button>
-              ) : (
-                <Link to="/">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-white hover:bg-white/10 flex-shrink-0"
-                  >
-                    <ArrowLeft className="h-4 w-4 mr-1" />
-                    {isMobile ? '' : 'Home'}
-                  </Button>
-                </Link>
-              )}
+              </Link>
               <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-white rounded-full border border-muted shadow-sm" />
               <h1 className={`font-bold truncate text-white drop-shadow-sm ${isMobile ? 'text-sm' : 'text-xl'}`}>
-                {getTitle()}
+                {isMobile ? "Library" : "SOMA Library"}
               </h1>
             </div>
-          </div>
-          
-          {/* Controls row - stack on mobile */}
-          <div className={`flex items-center gap-3 ${isMobile ? 'flex-col space-y-2' : 'justify-end'}`}>
-            {selectedTerm && (
-              <div className={`relative ${isMobile ? 'w-full' : ''}`}>
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-primary-foreground/60" />
-                <Input
-                  placeholder="Search resources..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className={`pl-10 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/60 ${isMobile ? 'w-full' : ''}`}
-                />
-              </div>
-            )}
             <Button
               onClick={() => setShowUpload(true)}
               variant="secondary"
               size="sm"
-              className={isMobile ? 'w-full' : ''}
+              className="h-8 flex-shrink-0"
             >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Resource
+              <Upload className="h-4 w-4 mr-1" />
+              {!isMobile && 'Upload'}
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto p-6 pb-24 md:pb-6">
-        {!selectedClass && (
-          <ClassSelection onSelectClass={setSelectedClass} />
-        )}
-        
-        {selectedClass && !selectedResourceType && (
-          <ResourceTypeSelection
-            classLevel={selectedClass}
-            onSelectResourceType={setSelectedResourceType}
-          />
-        )}
-        
-        {selectedClass && selectedResourceType && !selectedSubject && (
-          <SubjectSelection
-            classLevel={selectedClass}
-            resourceType={selectedResourceType}
-            onSelectSubject={setSelectedSubject}
-          />
-        )}
-        
-        {selectedClass && selectedResourceType && selectedSubject && !selectedTerm && (
-          <TermSelection
-            classLevel={selectedClass}
-            resourceType={selectedResourceType}
-            subject={selectedSubject}
-            onSelectTerm={setSelectedTerm}
-          />
-        )}
-        
-        {selectedClass && selectedResourceType && selectedSubject && selectedTerm && (
-          <ResourceList
-            classLevel={selectedClass}
-            resourceType={selectedResourceType}
-            subject={selectedSubject}
-            term={selectedTerm}
-            searchQuery={searchQuery}
-          />
+      <LibraryFilterBar onFilterChange={handleFilterChange} />
+
+      <main className="container mx-auto px-3 py-4 pb-24 md:pb-6">
+        {hasFilters ? (
+          <>
+            {searchQuery && (
+              <div className="mb-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search resources..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+            )}
+            <ResourceList
+              classLevel={selectedClass}
+              resourceType={selectedResourceType}
+              subject={selectedSubject}
+              term={selectedTerm}
+              searchQuery={searchQuery}
+            />
+          </>
+        ) : (
+          <div className="text-center py-12">
+            <Search className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-xl font-medium text-foreground mb-2">
+              Select filters to browse resources
+            </h3>
+            <p className="text-muted-foreground">
+              Use the filter bar above to find educational resources
+            </p>
+          </div>
         )}
       </main>
       

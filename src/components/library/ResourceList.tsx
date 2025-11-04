@@ -330,10 +330,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-foreground">
+          <h3 className="text-base font-medium text-foreground">
             {resources.length} resource{resources.length !== 1 ? 's' : ''} found
           </h3>
         </div>
@@ -343,7 +343,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         />
       </div>
 
-      <div className="grid gap-3">
+      <div className="space-y-2">
         {resources.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;

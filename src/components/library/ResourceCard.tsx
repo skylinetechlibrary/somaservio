@@ -1,17 +1,20 @@
-import { useState, useEffect } from "react";
-import { Download, Eye, Share2, Heart } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Download, Eye, Share2, Heart, HeartOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import UserHoverCard from "./UserHoverCard";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import UserHoverCard from "./UserHoverCard";
-import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface ResourceCardProps {
   resource: {
     id: string;
     title: string;
+    subject: string;
     file_type: string;
     file_size: number;
     download_count: number;
@@ -40,17 +43,24 @@ const ResourceCard = ({
   onShare,
   onDownload,
 }: ResourceCardProps) => {
-  const navigate = useNavigate();
   const [isFollowing, setIsFollowing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
-  const isOwnResource = currentUserId === uploaderId;
+  const isCurrentUser = currentUserId === uploaderId;
+  const uploaderName = uploaderProfile
+    ? `${uploaderProfile.first_name} ${uploaderProfile.last_name}`
+    : "Unknown";
 
   useEffect(() => {
-    if (currentUserId && uploaderId && !isOwnResource) {
+    if (currentUserId && uploaderId) {
       checkFollowStatus();
       checkSavedStatus();
     }
@@ -59,9 +69,26 @@ const ResourceCard = ({
     }
   }, [currentUserId, uploaderId]);
 
+  const fetchFollowCounts = async () => {
+    if (!uploaderId) return;
+
+    const { count: followers } = await supabase
+      .from("followers")
+      .select("*", { count: "exact", head: true })
+      .eq("following_id", uploaderId);
+
+    const { count: following } = await supabase
+      .from("followers")
+      .select("*", { count: "exact", head: true })
+      .eq("follower_id", uploaderId);
+
+    setFollowersCount(followers || 0);
+    setFollowingCount(following || 0);
+  };
+
   const checkFollowStatus = async () => {
-    if (!currentUserId || !uploaderId) return;
-    
+    if (!currentUserId || !uploaderId || isCurrentUser) return;
+
     const { data } = await supabase
       .from("followers")
       .select("id")
@@ -85,60 +112,59 @@ const ResourceCard = ({
     setIsSaved(!!data);
   };
 
-  const fetchFollowCounts = async () => {
-    if (!uploaderId) return;
+  const handleFollow = async () => {
+    if (!currentUserId || !uploaderId || followLoading) return;
 
-    const { count: followers } = await supabase
-      .from("followers")
-      .select("*", { count: "exact", head: true })
-      .eq("following_id", uploaderId);
-
-    const { count: following } = await supabase
-      .from("followers")
-      .select("*", { count: "exact", head: true })
-      .eq("follower_id", uploaderId);
-
-    setFollowersCount(followers || 0);
-    setFollowingCount(following || 0);
-  };
-
-  const handleFollow = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!currentUserId || !uploaderId) return;
-
-    if (isFollowing) {
-      await supabase
-        .from("followers")
-        .delete()
-        .eq("follower_id", currentUserId)
-        .eq("following_id", uploaderId);
-      setIsFollowing(false);
-      setFollowersCount(prev => Math.max(0, prev - 1));
-    } else {
-      await supabase
-        .from("followers")
-        .insert({ follower_id: currentUserId, following_id: uploaderId });
-      setIsFollowing(true);
-      setFollowersCount(prev => prev + 1);
+    setFollowLoading(true);
+    try {
+      if (isFollowing) {
+        await supabase
+          .from("followers")
+          .delete()
+          .eq("follower_id", currentUserId)
+          .eq("following_id", uploaderId);
+        setIsFollowing(false);
+        toast({ title: "Unfollowed successfully" });
+      } else {
+        await supabase
+          .from("followers")
+          .insert({ follower_id: currentUserId, following_id: uploaderId });
+        setIsFollowing(true);
+        toast({ title: "Following successfully" });
+      }
+    } catch (error) {
+      console.error("Error following/unfollowing:", error);
+      toast({ title: "Error", description: "Failed to update follow status", variant: "destructive" });
+    } finally {
+      setFollowLoading(false);
     }
   };
 
-  const handleSave = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!currentUserId) return;
+  const handleSave = async () => {
+    if (!currentUserId || saveLoading) return;
 
-    if (isSaved) {
-      await supabase
-        .from("saved_resources")
-        .delete()
-        .eq("user_id", currentUserId)
-        .eq("resource_id", resource.id);
-      setIsSaved(false);
-    } else {
-      await supabase
-        .from("saved_resources")
-        .insert({ user_id: currentUserId, resource_id: resource.id });
-      setIsSaved(true);
+    setSaveLoading(true);
+    try {
+      if (isSaved) {
+        await supabase
+          .from("saved_resources")
+          .delete()
+          .eq("user_id", currentUserId)
+          .eq("resource_id", resource.id);
+        setIsSaved(false);
+        toast({ title: "Removed from saved resources" });
+      } else {
+        await supabase
+          .from("saved_resources")
+          .insert({ user_id: currentUserId, resource_id: resource.id });
+        setIsSaved(true);
+        toast({ title: "Saved successfully" });
+      }
+    } catch (error) {
+      console.error("Error saving/unsaving resource:", error);
+      toast({ title: "Error", description: "Failed to update save status", variant: "destructive" });
+    } finally {
+      setSaveLoading(false);
     }
   };
 
@@ -150,27 +176,11 @@ const ResourceCard = ({
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
   };
 
-  const getFileExtension = (fileType: string) => {
-    const typeMap: Record<string, string> = {
-      "application/pdf": "PDF",
-      "application/msword": "DOC",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "DOCX",
-      "application/vnd.ms-powerpoint": "PPT",
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PPTX",
-    };
-    return typeMap[fileType] || fileType.split("/").pop()?.toUpperCase() || "FILE";
-  };
-
-  const uploaderName = uploaderProfile
-    ? `${uploaderProfile.first_name} ${uploaderProfile.last_name}`
-    : "Unknown";
-
   return (
-    <Card className="overflow-hidden hover:shadow-md transition-all duration-200 border-border/50">
-      <div className="flex flex-col md:flex-row gap-3 p-3">
-        {/* Left: User info + Title */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-2">
+    <Card className="overflow-hidden hover:shadow-md transition-all border border-border">
+      <div className={`${isMobile ? 'p-2' : 'p-3'}`}>
+        <div className="flex items-start gap-3">
+          {/* Left: User avatar & info */}
             <UserHoverCard
               userId={uploaderId || ""}
               userName={uploaderName}
@@ -179,101 +189,123 @@ const ResourceCard = ({
               followersCount={followersCount}
               followingCount={followingCount}
             >
-              <button
+            <div
+              className="flex-shrink-0 cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/profile/${uploaderId}`);
+              }}
+            >
+              <Avatar className={`${isMobile ? 'h-8 w-8' : 'h-10 w-10'} border border-border`}>
+                <AvatarImage src={uploaderProfile?.avatar_url} />
+                <AvatarFallback className="text-xs">
+                  {uploaderProfile?.first_name?.[0]}
+                  {uploaderProfile?.last_name?.[0]}
+                </AvatarFallback>
+              </Avatar>
+            </div>
+          </UserHoverCard>
+
+          {/* Center: Resource info */}
+          <div className="flex-1 min-w-0">
+            <h3 className={`font-semibold text-foreground line-clamp-2 ${isMobile ? 'text-sm' : 'text-base'} mb-1`}>
+              {resource.title}
+            </h3>
+            
+          <UserHoverCard
+            userId={uploaderId || ""}
+            userName={uploaderName}
+            avatarUrl={uploaderProfile?.avatar_url}
+            isVerified={uploaderProfile?.is_verified}
+            followersCount={followersCount}
+            followingCount={followingCount}
+          >
+              <div
+                className="flex items-center gap-1 mb-1 cursor-pointer hover:opacity-80 w-fit"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (uploaderId) navigate(`/user/${uploaderId}`);
+                  navigate(`/profile/${uploaderId}`);
                 }}
-                className="flex items-center gap-2 hover:opacity-80 transition-opacity"
               >
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={uploaderProfile?.avatar_url} />
-                  <AvatarFallback className="text-xs">
-                    {uploaderName.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="text-sm font-medium text-foreground hover:underline">
-                  {isOwnResource ? "You" : uploaderName}
+                <span className={`${isMobile ? 'text-xs' : 'text-sm'} text-muted-foreground`}>
+                  {isCurrentUser ? 'You' : `${uploaderProfile?.first_name} ${uploaderProfile?.last_name}`}
                 </span>
-              </button>
+                {uploaderProfile?.is_verified && <VerifiedBadge isVerified={uploaderProfile?.is_verified} className="h-3 w-3" />}
+              </div>
             </UserHoverCard>
 
-            {!isOwnResource && currentUserId && (
-              <Button
-                size="sm"
-                variant={isFollowing ? "outline" : "secondary"}
-                className="h-7 text-xs px-3"
-                onClick={handleFollow}
-              >
-                {isFollowing ? "Following" : "Follow"}
-              </Button>
-            )}
+            <div className={`flex flex-wrap items-center gap-1 ${isMobile ? 'text-[10px]' : 'text-xs'} text-muted-foreground`}>
+              <span>{resource.subject}</span>
+              <span>•</span>
+              <span className="uppercase">
+                {resource.file_type?.split('/').pop() || 'FILE'}
+              </span>
+              <span>•</span>
+              <span>{formatFileSize(resource.file_size)}</span>
+            </div>
           </div>
 
-          <h3 className="font-semibold text-foreground line-clamp-2 text-sm md:text-base">
-            {resource.title}
-          </h3>
-        </div>
+          {/* Right: Actions */}
+          <div className="flex-shrink-0 flex flex-col gap-1">
+            {!isCurrentUser && uploaderId && (
+              <Button
+                size="sm"
+                variant={isFollowing ? "outline" : "default"}
+                onClick={handleFollow}
+                disabled={followLoading}
+                className={`${isMobile ? 'h-6 text-[10px] px-2' : 'h-7 text-xs'}`}
+              >
+                {isFollowing ? 'Following' : 'Follow'}
+              </Button>
+            )}
+            
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={onPreview}
+                className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+                title="Preview"
+              >
+                <Eye className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              </Button>
 
-        {/* Center: File info */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground md:min-w-[120px]">
-          <span className="font-medium">
-            {getFileExtension(resource.file_type)} • {formatFileSize(resource.file_size)}
-          </span>
-        </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={onShare}
+                className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+                title="Share"
+              >
+                <Share2 className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              </Button>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 flex-wrap md:flex-nowrap">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPreview();
-            }}
-            className="h-8 gap-1"
-          >
-            <Eye className="h-4 w-4" />
-            <span className="hidden sm:inline">Preview</span>
-          </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleSave}
+                disabled={saveLoading}
+                className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+                title={isSaved ? "Saved" : "Save"}
+              >
+                {isSaved ? (
+                  <Heart className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'} fill-current text-accent`} />
+                ) : (
+                  <HeartOff className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+                )}
+              </Button>
 
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={(e) => {
-              e.stopPropagation();
-              onShare();
-            }}
-            className="h-8 gap-1"
-          >
-            <Share2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Share</span>
-          </Button>
-
-          {currentUserId && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={handleSave}
-              className={cn("h-8 gap-1", isSaved && "text-red-500")}
-            >
-              <Heart className={cn("h-4 w-4", isSaved && "fill-current")} />
-              <span className="hidden sm:inline">{isSaved ? "Saved" : "Save"}</span>
-            </Button>
-          )}
-
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDownload();
-            }}
-            className="h-8 gap-1"
-          >
-            <Download className="h-4 w-4" />
-            <span>{resource.download_count}</span>
-          </Button>
+              <Button
+                size="sm"
+                onClick={onDownload}
+                className={`${isMobile ? 'h-6 text-[10px] px-2' : 'h-7 text-xs px-2'} gap-1`}
+                title="Download"
+              >
+                <Download className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+                <span>{resource.download_count || 0}</span>
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </Card>
