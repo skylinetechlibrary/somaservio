@@ -1,13 +1,11 @@
 import { useState, useEffect } from "react";
-import { Download, Eye, Calendar, User, FileText, Search, Share2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
+import ResourceCard from "./ResourceCard";
 import AdvancedFilters, { FilterOptions } from "./AdvancedFilters";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
@@ -25,6 +23,16 @@ interface Resource {
   thumbnail_path: string;
   created_at: string;
   download_count: number;
+  uploader_id?: string;
+  uploaded_by_user_id?: string;
+}
+
+interface UploaderProfile {
+  id: string;
+  first_name: string;
+  last_name: string;
+  avatar_url?: string;
+  is_verified?: boolean;
 }
 
 interface ResourceListProps {
@@ -37,8 +45,10 @@ interface ResourceListProps {
 
 const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
+  const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(true);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [shareResource, setShareResource] = useState<Resource | null>(null);
   const [user, setUser] = useState<any>(null);
   const [filters, setFilters] = useState<FilterOptions>({});
   const [examBoards, setExamBoards] = useState<{ id: string; board_name: string }[]>([]);
@@ -144,6 +154,28 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       }
 
       setResources(data || []);
+
+      // Fetch uploader profiles
+      if (data && data.length > 0) {
+        const uploaderIds = [...new Set(
+          data.map(r => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
+        )] as string[];
+
+        if (uploaderIds.length > 0) {
+          const { data: profiles } = await supabase
+            .from('profiles')
+            .select('id, first_name, last_name, avatar_url, is_verified')
+            .in('id', uploaderIds);
+
+          if (profiles) {
+            const profilesMap: Record<string, UploaderProfile> = {};
+            profiles.forEach(p => {
+              profilesMap[p.id] = p;
+            });
+            setUploaderProfiles(profilesMap);
+          }
+        }
+      }
     } catch (error) {
       console.error('Error fetching resources:', error);
       toast({
@@ -220,14 +252,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Update local state
-      setResources(prev => 
-        prev.map(r => 
-          r.id === resource.id 
-            ? { ...r, download_count: r.download_count + 1 }
-            : r
-        )
-      );
+      // Refresh resources to get updated download count from server
+      await fetchResources();
 
       toast({
         title: "Downloaded",
@@ -243,18 +269,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         variant: "destructive",
       });
     }
-  };
-
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
   };
 
   const handlePreview = (resource: Resource) => {
@@ -277,6 +291,15 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         onClose={() => setSelectedResource(null)}
         onDownload={() => handleDownload(selectedResource)}
       />
+    );
+  }
+
+  if (shareResource) {
+    return (
+      <div>
+        <ResourceShare resource={shareResource} />
+        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setShareResource(null)} />
+      </div>
     );
   }
 
@@ -320,64 +343,23 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         />
       </div>
 
-      <div className="grid gap-6">
-        {resources.map((resource) => (
-          <Card key={resource.id} className="shadow-card hover:shadow-elegant transition-all duration-300 border-border/50">
-            <CardHeader className="bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <CardTitle className="text-lg text-foreground">{resource.title}</CardTitle>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Calendar className="h-4 w-4" />
-                    <span>Uploaded {formatDate(resource.created_at)}</span>
-                    {resource.source_name && (
-                      <>
-                        <span>•</span>
-                        <User className="h-4 w-4" />
-                        <span>{resource.source_name}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <Badge variant="outline" className="border-primary/30 text-primary">
-                    {resource.file_type?.toUpperCase() || 'FILE'}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {formatFileSize(resource.file_size || 0)}
-                  </span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Download className="h-4 w-4" />
-                  <span>{resource.download_count} downloads</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePreview(resource)}
-                  >
-                    <Eye className="h-4 w-4 mr-2" />
-                    Preview
-                  </Button>
-                  <ResourceShare resource={resource} />
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleDownload(resource)}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid gap-3">
+        {resources.map((resource) => {
+          const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
+          const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
+          
+          return (
+            <ResourceCard
+              key={resource.id}
+              resource={resource}
+              uploaderProfile={uploaderProfile}
+              currentUserId={user?.id}
+              onPreview={() => handlePreview(resource)}
+              onShare={() => setShareResource(resource)}
+              onDownload={() => handleDownload(resource)}
+            />
+          );
+        })}
       </div>
     </div>
   );

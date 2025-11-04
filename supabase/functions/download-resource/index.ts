@@ -193,6 +193,21 @@ serve(async (req) => {
       || mimeMap[(ext || '').toLowerCase()]
       || 'application/octet-stream';
 
+    // Record the download and increment counter (only after successful file retrieval)
+    try {
+      await supabaseClient
+        .from('downloads')
+        .insert({ user_id: user.id, resource_id: resourceId });
+
+      await supabaseClient
+        .from('resources')
+        .update({ download_count: (resource.download_count || 0) + 1 })
+        .eq('id', resourceId);
+    } catch (error) {
+      console.error('Error recording download:', error);
+      // Continue with download even if recording fails
+    }
+
     // Return the file with correct headers
     return new Response(finalFileData, {
       headers: {
