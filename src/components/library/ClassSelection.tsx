@@ -4,33 +4,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CLASS_LEVELS } from "@/lib/constants";
 import type { ClassLevel } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
-
 interface ClassSelectionProps {
   onSelectClass: (classLevel: ClassLevel) => void;
 }
-
 const ClassSelection = ({
   onSelectClass
 }: ClassSelectionProps) => {
   const [resourceCounts, setResourceCounts] = useState<Record<string, number>>({});
-
   useEffect(() => {
     fetchResourceCounts();
   }, []);
-
   const fetchResourceCounts = async () => {
     const counts: Record<string, number> = {};
-    
     for (const classLevel of CLASS_LEVELS) {
-      const { count } = await supabase
-        .from('resources')
-        .select('*', { count: 'exact', head: true })
-        .eq('class_level', classLevel.id)
-        .eq('status', 'approved');
-      
+      const {
+        count
+      } = await supabase.from('resources').select('*', {
+        count: 'exact',
+        head: true
+      }).eq('class_level', classLevel.id).eq('status', 'approved');
       counts[classLevel.id] = count || 0;
     }
-    
     setResourceCounts(counts);
   };
   const getClassIcon = (classId: string) => {
@@ -69,13 +63,12 @@ const ClassSelection = ({
   const renderClassGroup = (title: string, classes: Array<typeof CLASS_LEVELS[number]>, icon: React.ReactNode) => <div className="space-y-6">
       <div className="flex items-center gap-3 mb-6">
         {icon}
-        <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+        <h2 className="font-bold text-foreground text-xl">{title}</h2>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {classes.map(classLevel => {
-          const count = resourceCounts[classLevel.id] || 0;
-          return (
-            <Card key={classLevel.id} className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
+        const count = resourceCounts[classLevel.id] || 0;
+        return <Card key={classLevel.id} className={`cursor-pointer transition-all duration-300 transform hover:scale-105 ${getClassColor(classLevel.id)}`} onClick={() => onSelectClass(classLevel.id as ClassLevel)}>
               <CardHeader className="pb-3 bg-gradient-to-r from-card to-muted/20 rounded-t-lg">
                 <CardTitle className="flex items-center justify-between text-lg font-semibold text-foreground">
                   <div className="flex items-center gap-3">
@@ -90,15 +83,14 @@ const ClassSelection = ({
                   View resources for {classLevel.name.toLowerCase()}
                 </p>
               </CardContent>
-            </Card>
-          );
-        })}
+            </Card>;
+      })}
       </div>
     </div>;
   return <div className="space-y-8">
       <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-foreground mb-2">Educational Library</h1>
-        <p className="text-xl text-muted-foreground">Select a class to browse resources</p>
+        <h1 className="font-bold text-foreground mb-2 text-2xl">Educational Library</h1>
+        <p className="text-muted-foreground text-sm">Select a class to browse resources</p>
       </div>
 
       {renderClassGroup("Early Years", earlyYears, <Baby className="h-6 w-6 text-secondary" />)}
