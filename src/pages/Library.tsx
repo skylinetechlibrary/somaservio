@@ -21,8 +21,6 @@ const Library = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const isMobile = useIsMobile();
 
-  const hasFilters = selectedClass && selectedResourceType && selectedSubject && selectedTerm;
-
   const handleFilterChange = (filters: {
     educationLevel: EducationLevel | null;
     classLevel: ClassLevel | null;
@@ -103,40 +101,13 @@ const Library = () => {
       <LibraryFilterBar onFilterChange={handleFilterChange} />
 
       <main className="container mx-auto px-3 py-4 pb-24 md:pb-6">
-        {hasFilters ? (
-          <>
-            {searchQuery && (
-              <div className="mb-4">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search resources..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-            )}
-            <ResourceList
-              classLevel={selectedClass}
-              resourceType={selectedResourceType}
-              subject={selectedSubject}
-              term={selectedTerm}
-              searchQuery={searchQuery}
-            />
-          </>
-        ) : (
-          <div className="text-center py-12">
-            <Search className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-medium text-foreground mb-2">
-              Select filters to browse resources
-            </h3>
-            <p className="text-muted-foreground">
-              Use the filter bar above to find educational resources
-            </p>
-          </div>
-        )}
+        <ResourceList
+          classLevel={selectedClass}
+          resourceType={selectedResourceType}
+          subject={selectedSubject}
+          term={selectedTerm}
+          searchQuery={searchQuery}
+        />
       </main>
       
       <Navigation />

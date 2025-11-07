@@ -36,10 +36,10 @@ interface UploaderProfile {
 }
 
 interface ResourceListProps {
-  classLevel: ClassLevel;
-  resourceType: ResourceType;
-  subject: string;
-  term: string;
+  classLevel: ClassLevel | null;
+  resourceType: ResourceType | null;
+  subject: string | null;
+  term: string | null;
   searchQuery: string;
 }
 
@@ -86,11 +86,21 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       let query = supabase
         .from('resources')
         .select('*')
-        .eq('class_level', classLevel)
-        .eq('resource_type', resourceType)
-        .eq('subject', subject)
-        .eq('term', term)
         .eq('status', 'approved');
+
+      // Apply filters only if they are set
+      if (classLevel) {
+        query = query.eq('class_level', classLevel);
+      }
+      if (resourceType) {
+        query = query.eq('resource_type', resourceType);
+      }
+      if (subject) {
+        query = query.eq('subject', subject);
+      }
+      if (term) {
+        query = query.eq('term', term);
+      }
 
       if (searchQuery.trim()) {
         query = query.ilike('title', `%${searchQuery}%`);
@@ -322,7 +332,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         <p className="text-muted-foreground">
           {searchQuery 
             ? `No resources found matching "${searchQuery}"`
-            : `Be the first to upload resources for ${subject}`
+            : "Be the first to upload resources to the library"
           }
         </p>
       </div>
