@@ -34,7 +34,7 @@ interface Exam {
   exam_boards: {
     board_name: string;
     logo_url: string | null;
-  };
+  } | null;
 }
 
 const Exams = () => {
@@ -234,7 +234,7 @@ const Exams = () => {
                     <div className="flex-1">
                       <CardTitle className="text-lg mb-1">{exam.title}</CardTitle>
                       <CardDescription className="text-sm">
-                        {exam.exam_boards.board_name}
+                        {exam.exam_boards?.board_name || "Unknown Board"}
                       </CardDescription>
                     </div>
                     <Badge variant="secondary" className="ml-2">
@@ -278,7 +278,7 @@ const Exams = () => {
                         <DialogHeader>
                           <DialogTitle>{exam.title}</DialogTitle>
                           <DialogDescription>
-                            {exam.exam_boards.board_name}
+                            {exam.exam_boards?.board_name || "Unknown Board"}
                           </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4">
