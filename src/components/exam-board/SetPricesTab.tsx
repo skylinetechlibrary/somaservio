@@ -18,6 +18,13 @@ interface Price {
   price: number;
 }
 
+interface PriceRow {
+  id: string;
+  class: string;
+  subject: string;
+  price: string;
+}
+
 interface SetPricesTabProps {
   examBoardId: string;
   prices: Price[];
@@ -26,38 +33,69 @@ interface SetPricesTabProps {
 
 export const SetPricesTab = ({ examBoardId, prices, onPricesChange }: SetPricesTabProps) => {
   const { toast } = useToast();
-  const [formData, setFormData] = useState({
-    level: "",
-    class: "",
-    subject: "",
-    price: "",
-  });
+  const [selectedLevel, setSelectedLevel] = useState("");
+  const [priceRows, setPriceRows] = useState<PriceRow[]>([
+    { id: crypto.randomUUID(), class: "", subject: "", price: "" }
+  ]);
+
+  const addPriceRow = () => {
+    setPriceRows([...priceRows, { id: crypto.randomUUID(), class: "", subject: "", price: "" }]);
+  };
+
+  const removePriceRow = (id: string) => {
+    if (priceRows.length > 1) {
+      setPriceRows(priceRows.filter(row => row.id !== id));
+    }
+  };
+
+  const updatePriceRow = (id: string, field: keyof PriceRow, value: string) => {
+    setPriceRows(priceRows.map(row => 
+      row.id === id ? { ...row, [field]: value } : row
+    ));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    try {
-      const { error } = await supabase.from('exam_prices').upsert({
-        exam_board_id: examBoardId,
-        level: formData.level,
-        class: formData.class,
-        subject: formData.subject,
-        price: parseFloat(formData.price),
+    if (!selectedLevel) {
+      toast({
+        title: "Error",
+        description: "Please select a level",
+        variant: "destructive",
       });
+      return;
+    }
+
+    const validRows = priceRows.filter(row => row.class && row.subject && row.price);
+    if (validRows.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please add at least one valid class/subject/price entry",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const priceEntries = validRows.map(row => ({
+        exam_board_id: examBoardId,
+        level: selectedLevel,
+        class: row.class,
+        subject: row.subject,
+        price: parseFloat(row.price),
+      }));
+
+      const { error } = await supabase.from('exam_prices').upsert(priceEntries);
 
       if (error) throw error;
 
       toast({
         title: "Success",
-        description: "Price saved successfully",
+        description: `${validRows.length} price(s) saved successfully`,
       });
 
-      setFormData({
-        level: "",
-        class: "",
-        subject: "",
-        price: "",
-      });
+      setSelectedLevel("");
+      setPriceRows([{ id: crypto.randomUUID(), class: "", subject: "", price: "" }]);
       onPricesChange();
     } catch (error: any) {
       toast({
@@ -98,67 +136,96 @@ export const SetPricesTab = ({ examBoardId, prices, onPricesChange }: SetPricesT
 
       <Card>
         <CardHeader>
-          <CardTitle>Add New Price</CardTitle>
+          <CardTitle>Add New Prices</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="level">Level *</Label>
-                <Select value={formData.level} onValueChange={(value) => setFormData(prev => ({ ...prev, level: value }))} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EDUCATION_LEVELS.map(level => (
-                      <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="class">Class *</Label>
-                <Input
-                  id="class"
-                  value={formData.class}
-                  onChange={(e) => setFormData(prev => ({ ...prev, class: e.target.value }))}
-                  placeholder="e.g., P.6, S.4"
-                  required
-                />
-              </div>
+            <div>
+              <Label htmlFor="level">Level *</Label>
+              <Select value={selectedLevel} onValueChange={setSelectedLevel} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select level" />
+                </SelectTrigger>
+                <SelectContent>
+                  {EDUCATION_LEVELS.map(level => (
+                    <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="subject">Subject *</Label>
-                <Select value={formData.subject} onValueChange={(value) => setFormData(prev => ({ ...prev, subject: value }))} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select subject" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUBJECTS.map(subject => (
-                      <SelectItem key={subject} value={subject}>{subject}</SelectItem>
+            <div className="space-y-3">
+              <Label>Classes & Subjects *</Label>
+              <div className="border rounded-lg overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Class</TableHead>
+                      <TableHead>Subject</TableHead>
+                      <TableHead>Price (UGX)</TableHead>
+                      <TableHead className="w-16"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {priceRows.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell>
+                          <Input
+                            value={row.class}
+                            onChange={(e) => updatePriceRow(row.id, 'class', e.target.value)}
+                            placeholder="e.g., P.6, S.4"
+                            required
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Select 
+                            value={row.subject} 
+                            onValueChange={(value) => updatePriceRow(row.id, 'subject', value)}
+                            required
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select subject" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {SUBJECTS.map(subject => (
+                                <SelectItem key={subject} value={subject}>{subject}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            value={row.price}
+                            onChange={(e) => updatePriceRow(row.id, 'price', e.target.value)}
+                            placeholder="0"
+                            required
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => removePriceRow(row.id)}
+                            disabled={priceRows.length === 1}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </TableBody>
+                </Table>
               </div>
-
-              <div>
-                <Label htmlFor="price">Price (UGX) *</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  value={formData.price}
-                  onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
-                  required
-                />
-              </div>
+              <Button type="button" variant="outline" onClick={addPriceRow} className="w-full">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Class/Subject
+              </Button>
             </div>
 
-            <Button type="submit">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Price
+            <Button type="submit" className="w-full">
+              Save All Prices
             </Button>
           </form>
         </CardContent>

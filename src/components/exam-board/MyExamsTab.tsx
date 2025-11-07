@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Edit, Trash2, Eye, FileText, Upload } from "lucide-react";
@@ -44,34 +45,56 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
   const [formData, setFormData] = useState({
     title: "",
     level: "",
-    class: "",
-    subject: "",
     description: "",
-    price: "",
     exam_type: "softcopy",
   });
   const [examFile, setExamFile] = useState<File | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [availablePrices, setAvailablePrices] = useState<any[]>([]);
+  const [selectedSubjects, setSelectedSubjects] = useState<Set<string>>(new Set());
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => {
-      const updated = { ...prev, [field]: value };
-      
-      // Auto-fill price if level, class, and subject are selected
-      if (field === 'level' || field === 'class' || field === 'subject') {
-        const { level, class: examClass, subject } = updated;
-        if (level && examClass && subject) {
-          const matchedPrice = prices.find(
-            p => p.level === level && p.class === examClass && p.subject === subject
-          );
-          if (matchedPrice) {
-            updated.price = matchedPrice.price.toString();
-          }
-        }
+  const handleLevelChange = async (level: string) => {
+    setFormData(prev => ({ ...prev, level }));
+    setSelectedSubjects(new Set());
+    
+    if (level && !editingExam) {
+      try {
+        const { data, error } = await supabase
+          .from('exam_prices')
+          .select('*')
+          .eq('exam_board_id', examBoardId)
+          .eq('level', level)
+          .order('class', { ascending: true })
+          .order('subject', { ascending: true });
+
+        if (error) throw error;
+        setAvailablePrices(data || []);
+      } catch (error: any) {
+        toast({
+          title: "Error",
+          description: "Failed to load prices for this level",
+          variant: "destructive",
+        });
       }
-      
-      return updated;
-    });
+    } else {
+      setAvailablePrices([]);
+    }
+  };
+
+  const toggleSubjectSelection = (priceId: string) => {
+    const newSelection = new Set(selectedSubjects);
+    if (newSelection.has(priceId)) {
+      newSelection.delete(priceId);
+    } else {
+      newSelection.add(priceId);
+    }
+    setSelectedSubjects(newSelection);
+  };
+
+  const calculateTotal = () => {
+    return availablePrices
+      .filter(price => selectedSubjects.has(price.id))
+      .reduce((sum, price) => sum + price.price, 0);
   };
 
   const handleEdit = (exam: Exam) => {
@@ -79,91 +102,144 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
     setFormData({
       title: exam.title,
       level: exam.level,
-      class: exam.class,
-      subject: exam.subject,
       description: exam.description || "",
-      price: exam.price.toString(),
       exam_type: exam.exam_type,
     });
+    setAvailablePrices([]);
+    setSelectedSubjects(new Set());
     setOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (editingExam) {
+      // Handle edit mode - single exam update
+      setLoading(true);
+      try {
+        let filePath = editingExam.file_path;
+        let thumbnailPath = editingExam.thumbnail_path;
+
+        if (examFile) {
+          const fileExt = examFile.name.split('.').pop();
+          const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
+          const { error: uploadError } = await supabase.storage
+            .from('exam-files')
+            .upload(fileName, examFile);
+          if (uploadError) throw uploadError;
+          filePath = fileName;
+        }
+
+        if (thumbnailFile) {
+          const fileExt = thumbnailFile.name.split('.').pop();
+          const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
+          const { error: uploadError } = await supabase.storage
+            .from('exam-thumbnails')
+            .upload(fileName, thumbnailFile);
+          if (uploadError) throw uploadError;
+          thumbnailPath = fileName;
+        }
+
+        const { error } = await supabase
+          .from('exams')
+          .update({
+            title: formData.title,
+            level: formData.level,
+            description: formData.description,
+            exam_type: formData.exam_type as Database['public']['Enums']['exam_type'],
+            file_path: filePath,
+            thumbnail_path: thumbnailPath,
+          })
+          .eq('id', editingExam.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "Success",
+          description: "Exam updated successfully",
+        });
+
+        setOpen(false);
+        setEditingExam(null);
+        resetForm();
+        onExamsChange();
+      } catch (error: any) {
+        toast({
+          title: "Error",
+          description: error.message,
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // Handle new exam upload - multiple subjects
+    if (selectedSubjects.size === 0) {
+      toast({
+        title: "Error",
+        description: "Please select at least one subject",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!examFile) {
+      toast({
+        title: "Error",
+        description: "Please upload an exam file",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
-
     try {
-      let filePath = editingExam?.file_path || null;
-      let thumbnailPath = editingExam?.thumbnail_path || null;
+      // Upload files once
+      const fileExt = examFile.name.split('.').pop();
+      const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage
+        .from('exam-files')
+        .upload(fileName, examFile);
+      if (uploadError) throw uploadError;
 
-      // Upload exam file if new file selected
-      if (examFile) {
-        const fileExt = examFile.name.split('.').pop();
-        const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('exam-files')
-          .upload(fileName, examFile);
-
-        if (uploadError) throw uploadError;
-        filePath = fileName;
-      }
-
-      // Upload thumbnail if new file selected
+      let thumbnailPath = null;
       if (thumbnailFile) {
-        const fileExt = thumbnailFile.name.split('.').pop();
-        const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
+        const thumbExt = thumbnailFile.name.split('.').pop();
+        const thumbName = `${examBoardId}/${Date.now()}.${thumbExt}`;
+        const { error: thumbError } = await supabase.storage
           .from('exam-thumbnails')
-          .upload(fileName, thumbnailFile);
-
-        if (uploadError) throw uploadError;
-        thumbnailPath = fileName;
+          .upload(thumbName, thumbnailFile);
+        if (thumbError) throw thumbError;
+        thumbnailPath = thumbName;
       }
 
-      const examData = {
+      // Create exam records for each selected subject
+      const selectedPrices = availablePrices.filter(p => selectedSubjects.has(p.id));
+      const examRecords = selectedPrices.map(price => ({
         exam_board_id: examBoardId,
         title: formData.title,
         level: formData.level,
-        class: formData.class,
-        subject: formData.subject,
+        class: price.class,
+        subject: price.subject,
         description: formData.description,
-        price: parseFloat(formData.price),
+        price: price.price,
         exam_type: formData.exam_type as Database['public']['Enums']['exam_type'],
-        file_path: filePath,
+        file_path: fileName,
         thumbnail_path: thumbnailPath,
-      };
+      }));
 
-      if (editingExam) {
-        // Update existing exam
-        const { error } = await supabase
-          .from('exams')
-          .update(examData)
-          .eq('id', editingExam.id);
-        if (error) throw error;
-      } else {
-        // Insert new exam
-        const { error } = await supabase.from('exams').insert(examData);
-        if (error) throw error;
-      }
+      const { error } = await supabase.from('exams').insert(examRecords);
+      if (error) throw error;
 
       toast({
         title: "Success",
-        description: editingExam ? "Exam updated successfully" : "Exam uploaded successfully",
+        description: `${examRecords.length} exam(s) uploaded successfully`,
       });
 
       setOpen(false);
-      setEditingExam(null);
-      setFormData({
-        title: "",
-        level: "",
-        class: "",
-        subject: "",
-        description: "",
-        price: "",
-        exam_type: "softcopy",
-      });
-      setExamFile(null);
-      setThumbnailFile(null);
+      resetForm();
       onExamsChange();
     } catch (error: any) {
       toast({
@@ -174,6 +250,20 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
     } finally {
       setLoading(false);
     }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      title: "",
+      level: "",
+      description: "",
+      exam_type: "softcopy",
+    });
+    setExamFile(null);
+    setThumbnailFile(null);
+    setAvailablePrices([]);
+    setSelectedSubjects(new Set());
+    setEditingExam(null);
   };
 
   const handleTogglePublish = async (examId: string, currentStatus: boolean) => {
@@ -229,20 +319,7 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
         </div>
         <Dialog open={open} onOpenChange={(isOpen) => {
           setOpen(isOpen);
-          if (!isOpen) {
-            setEditingExam(null);
-            setFormData({
-              title: "",
-              level: "",
-              class: "",
-              subject: "",
-              description: "",
-              price: "",
-              exam_type: "softcopy",
-            });
-            setExamFile(null);
-            setThumbnailFile(null);
-          }
+          if (!isOpen) resetForm();
         }}>
           <DialogTrigger asChild>
             <Button>
@@ -260,86 +337,102 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
                 <Input
                   id="title"
                   value={formData.title}
-                  onChange={(e) => handleInputChange('title', e.target.value)}
+                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="level">Level *</Label>
-                  <Select value={formData.level} onValueChange={(value) => handleInputChange('level', value)} required>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select level" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EDUCATION_LEVELS.map(level => (
-                        <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="class">Class *</Label>
-                  <Input
-                    id="class"
-                    value={formData.class}
-                    onChange={(e) => handleInputChange('class', e.target.value)}
-                    placeholder="e.g., P.6, S.4"
-                    required
-                  />
-                </div>
-              </div>
-
               <div>
-                <Label htmlFor="subject">Subject *</Label>
-                <Select value={formData.subject} onValueChange={(value) => handleInputChange('subject', value)} required>
+                <Label htmlFor="level">Level *</Label>
+                <Select 
+                  value={formData.level} 
+                  onValueChange={handleLevelChange}
+                  required
+                  disabled={!!editingExam}
+                >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select subject" />
+                    <SelectValue placeholder="Select level" />
                   </SelectTrigger>
                   <SelectContent>
-                    {SUBJECTS.map(subject => (
-                      <SelectItem key={subject} value={subject}>{subject}</SelectItem>
+                    {EDUCATION_LEVELS.map(level => (
+                      <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+
+              {!editingExam && availablePrices.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Select Classes & Subjects *</Label>
+                  <div className="border rounded-lg max-h-64 overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-12"></TableHead>
+                          <TableHead>Class</TableHead>
+                          <TableHead>Subject</TableHead>
+                          <TableHead className="text-right">Price</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {availablePrices.map((price) => (
+                          <TableRow key={price.id}>
+                            <TableCell>
+                              <input
+                                type="checkbox"
+                                checked={selectedSubjects.has(price.id)}
+                                onChange={() => toggleSubjectSelection(price.id)}
+                                className="h-4 w-4"
+                              />
+                            </TableCell>
+                            <TableCell>{price.class}</TableCell>
+                            <TableCell>{price.subject}</TableCell>
+                            <TableCell className="text-right">UGX {price.price.toLocaleString()}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {selectedSubjects.size > 0 && (
+                    <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                      <span className="font-medium">{selectedSubjects.size} subject(s) selected</span>
+                      <span className="font-bold text-lg">Total: UGX {calculateTotal().toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!editingExam && availablePrices.length === 0 && formData.level && (
+                <div className="p-4 border border-dashed rounded-lg text-center text-muted-foreground">
+                  No prices configured for this level. Please set prices first.
+                </div>
+              )}
 
               <div>
                 <Label htmlFor="description">Description</Label>
                 <Textarea
                   id="description"
                   value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value)}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   rows={3}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="price">Price (UGX) *</Label>
-                  <Input
-                    id="price"
-                    type="number"
-                    value={formData.price}
-                    onChange={(e) => handleInputChange('price', e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="exam_type">Upload Type *</Label>
-                  <Select value={formData.exam_type} onValueChange={(value) => handleInputChange('exam_type', value)} required>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="softcopy">Softcopy</SelectItem>
-                      <SelectItem value="hardcopy">Hardcopy</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div>
+                <Label htmlFor="exam_type">Upload Type *</Label>
+                <Select 
+                  value={formData.exam_type} 
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, exam_type: value }))}
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="softcopy">Softcopy</SelectItem>
+                    <SelectItem value="hardcopy">Hardcopy</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
