@@ -40,6 +40,7 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     level: "",
@@ -73,15 +74,29 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
     });
   };
 
+  const handleEdit = (exam: Exam) => {
+    setEditingExam(exam);
+    setFormData({
+      title: exam.title,
+      level: exam.level,
+      class: exam.class,
+      subject: exam.subject,
+      description: exam.description || "",
+      price: exam.price.toString(),
+      exam_type: exam.exam_type,
+    });
+    setOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      let filePath = null;
-      let thumbnailPath = null;
+      let filePath = editingExam?.file_path || null;
+      let thumbnailPath = editingExam?.thumbnail_path || null;
 
-      // Upload exam file
+      // Upload exam file if new file selected
       if (examFile) {
         const fileExt = examFile.name.split('.').pop();
         const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
@@ -93,7 +108,7 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
         filePath = fileName;
       }
 
-      // Upload thumbnail
+      // Upload thumbnail if new file selected
       if (thumbnailFile) {
         const fileExt = thumbnailFile.name.split('.').pop();
         const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
@@ -105,8 +120,7 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
         thumbnailPath = fileName;
       }
 
-      // Insert exam
-      const { error } = await supabase.from('exams').insert({
+      const examData = {
         exam_board_id: examBoardId,
         title: formData.title,
         level: formData.level,
@@ -117,16 +131,28 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
         exam_type: formData.exam_type as Database['public']['Enums']['exam_type'],
         file_path: filePath,
         thumbnail_path: thumbnailPath,
-      });
+      };
 
-      if (error) throw error;
+      if (editingExam) {
+        // Update existing exam
+        const { error } = await supabase
+          .from('exams')
+          .update(examData)
+          .eq('id', editingExam.id);
+        if (error) throw error;
+      } else {
+        // Insert new exam
+        const { error } = await supabase.from('exams').insert(examData);
+        if (error) throw error;
+      }
 
       toast({
         title: "Success",
-        description: "Exam uploaded successfully",
+        description: editingExam ? "Exam updated successfully" : "Exam uploaded successfully",
       });
 
       setOpen(false);
+      setEditingExam(null);
       setFormData({
         title: "",
         level: "",
@@ -147,6 +173,29 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTogglePublish = async (examId: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('exams')
+        .update({ is_active: !currentStatus })
+        .eq('id', examId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: !currentStatus ? "Exam published successfully" : "Exam unpublished successfully",
+      });
+      onExamsChange();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -178,7 +227,23 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
           <h2 className="text-2xl font-bold">My Exams</h2>
           <p className="text-muted-foreground">Upload and manage your exam papers</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(isOpen) => {
+          setOpen(isOpen);
+          if (!isOpen) {
+            setEditingExam(null);
+            setFormData({
+              title: "",
+              level: "",
+              class: "",
+              subject: "",
+              description: "",
+              price: "",
+              exam_type: "softcopy",
+            });
+            setExamFile(null);
+            setThumbnailFile(null);
+          }
+        }}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -187,7 +252,7 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Upload New Exam</DialogTitle>
+              <DialogTitle>{editingExam ? "Edit Exam" : "Upload New Exam"}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -278,14 +343,17 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
               </div>
 
               <div>
-                <Label htmlFor="exam_file">Upload File (PDF or ZIP) *</Label>
+                <Label htmlFor="exam_file">Upload File (PDF or ZIP) {!editingExam && "*"}</Label>
                 <Input
                   id="exam_file"
                   type="file"
                   accept=".pdf,.zip"
                   onChange={(e) => setExamFile(e.target.files?.[0] || null)}
-                  required
+                  required={!editingExam}
                 />
+                {editingExam && !examFile && (
+                  <p className="text-xs text-muted-foreground mt-1">Leave empty to keep current file</p>
+                )}
               </div>
 
               <div>
@@ -296,6 +364,9 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
                   accept="image/*"
                   onChange={(e) => setThumbnailFile(e.target.files?.[0] || null)}
                 />
+                {editingExam && !thumbnailFile && (
+                  <p className="text-xs text-muted-foreground mt-1">Leave empty to keep current thumbnail</p>
+                )}
               </div>
 
               <div className="flex justify-end gap-2">
@@ -303,7 +374,7 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
                   Cancel
                 </Button>
                 <Button type="submit" disabled={loading}>
-                  {loading ? "Uploading..." : "Upload Exam"}
+                  {loading ? (editingExam ? "Updating..." : "Uploading...") : (editingExam ? "Update Exam" : "Upload Exam")}
                 </Button>
               </div>
             </form>
@@ -340,11 +411,11 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Price:</span>
-                    <span className="font-medium">{exam.price.toLocaleString()} UGX</span>
+                    <span className="font-medium">UGX {exam.price.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Type:</span>
-                    <Badge variant="outline">{exam.exam_type}</Badge>
+                    <Badge variant="outline" className="capitalize">{exam.exam_type}</Badge>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Views:</span>
@@ -357,12 +428,34 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Status:</span>
                     <Badge variant={exam.is_active ? "default" : "secondary"}>
-                      {exam.is_active ? "Active" : "Inactive"}
+                      {exam.is_active ? "Published" : "Draft"}
                     </Badge>
                   </div>
                 </div>
                 <div className="flex gap-2 mt-4">
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => handleDelete(exam.id)}>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={() => handleEdit(exam)}
+                    className="flex-1"
+                  >
+                    <Edit className="h-4 w-4 mr-1" />
+                    Edit
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant={exam.is_active ? "secondary" : "default"}
+                    onClick={() => handleTogglePublish(exam.id, exam.is_active)}
+                    className="flex-1"
+                  >
+                    <Eye className="h-4 w-4 mr-1" />
+                    {exam.is_active ? "Unpublish" : "Publish"}
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="destructive" 
+                    onClick={() => handleDelete(exam.id)}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
