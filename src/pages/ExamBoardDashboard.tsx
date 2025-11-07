@@ -133,7 +133,10 @@ const ExamBoardDashboard = () => {
   };
 
   const calculateStats = () => {
-    const totalRevenue = orders.reduce((sum, order) => sum + parseFloat(order.price || 0), 0);
+    const totalRevenue = orders.reduce((sum, order) => {
+      const amount = parseFloat(String(order.total_amount || order.price || 0));
+      return sum + amount;
+    }, 0);
     return {
       examCount: exams.length,
       totalOrders: orders.length,

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import ResourceAnalytics from "@/components/admin/ResourceAnalytics";
+import { ExamOrdersAnalytics } from "@/components/admin/ExamOrdersAnalytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -440,6 +441,7 @@ const AdminDashboard = () => {
         <Tabs defaultValue="analytics" className="w-full">
           <TabsList className="mb-6 flex-wrap h-auto">
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="examOrders">Exam Orders</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="examBoards">Exam Boards</TabsTrigger>
             <TabsTrigger value="resources">Resources</TabsTrigger>
@@ -450,6 +452,10 @@ const AdminDashboard = () => {
 
           <TabsContent value="analytics">
             <ResourceAnalytics />
+          </TabsContent>
+
+          <TabsContent value="examOrders">
+            <ExamOrdersAnalytics />
           </TabsContent>
 
           <TabsContent value="users">

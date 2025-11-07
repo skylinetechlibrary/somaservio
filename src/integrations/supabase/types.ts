@@ -82,6 +82,60 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_order_items: {
+        Row: {
+          class: string
+          created_at: string | null
+          exam_id: string
+          id: string
+          level: string
+          order_id: string
+          quantity: number
+          subject: string
+          subtotal: number
+          unit_price: number
+        }
+        Insert: {
+          class: string
+          created_at?: string | null
+          exam_id: string
+          id?: string
+          level: string
+          order_id: string
+          quantity?: number
+          subject: string
+          subtotal: number
+          unit_price: number
+        }
+        Update: {
+          class?: string
+          created_at?: string | null
+          exam_id?: string
+          id?: string
+          level?: string
+          order_id?: string
+          quantity?: number
+          subject?: string
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_order_items_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "exam_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exam_orders: {
         Row: {
           created_at: string | null
@@ -96,6 +150,7 @@ export type Database = {
           processed_at: string | null
           quantity: number | null
           status: Database["public"]["Enums"]["order_status"] | null
+          total_amount: number | null
           updated_at: string | null
           user_email: string
           user_id: string
@@ -114,6 +169,7 @@ export type Database = {
           processed_at?: string | null
           quantity?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
+          total_amount?: number | null
           updated_at?: string | null
           user_email: string
           user_id: string
@@ -132,6 +188,7 @@ export type Database = {
           processed_at?: string | null
           quantity?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
+          total_amount?: number | null
           updated_at?: string | null
           user_email?: string
           user_id?: string
