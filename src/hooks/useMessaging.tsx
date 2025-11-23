@@ -91,16 +91,24 @@ export const useMessaging = () => {
             .select('*')
             .eq('conversation_id', convo.id);
 
+          // Fetch profiles for each participant
           const participantsWithProfiles = await Promise.all(
             (participants || []).map(async (p) => {
-              const { data: profile } = await supabase
+              const { data: profile, error } = await supabase
                 .from('profiles')
                 .select('first_name, last_name, avatar_url, email')
                 .eq('id', p.user_id)
-                .single();
+                .maybeSingle();
+              
+              if (error) {
+                console.error('Error fetching profile:', error);
+              }
               
               return {
-                ...p,
+                id: p.id,
+                user_id: p.user_id,
+                is_admin: p.is_admin || false,
+                is_muted: p.is_muted || false,
                 user: profile || undefined,
               };
             })
@@ -152,7 +160,7 @@ export const useMessaging = () => {
 
           return {
             ...convo,
-            participants: participantsWithProfiles as any,
+            participants: participantsWithProfiles,
             last_message: lastMessage as any,
             unread_count: count || 0,
           };
