@@ -210,10 +210,12 @@ const UserProfile = () => {
                       </>
                     )}
                   </Button>
-                  <Button variant="outline" onClick={() => navigate(`/messages?user=${userId}`)}>
-                    <MessageCircle className="h-4 w-4 mr-2" />
-                    Message
-                  </Button>
+                  {(isFollowing || followersCount > 0) && (
+                    <Button variant="outline" onClick={() => navigate(`/messages?user=${userId}`)}>
+                      <MessageCircle className="h-4 w-4 mr-2" />
+                      Message
+                    </Button>
+                  )}
                 </div>
 
                 {/* Social Profiles */}
