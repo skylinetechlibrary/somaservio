@@ -17,10 +17,13 @@ import { useTheme } from "next-themes";
 import Navigation from "@/components/Navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { useColorTheme, ColorTheme, themes as colorThemes } from "@/hooks/useColorTheme";
+import { Palette } from "lucide-react";
 
 const Profile = () => {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const { colorTheme, saveTheme } = useColorTheme();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -426,6 +429,61 @@ const Profile = () => {
                       checked={theme === "dark"}
                       onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
                     />
+                  </div>
+                </div>
+
+                <div className="mb-6 p-4 border rounded-lg bg-card">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Palette className="h-5 w-5 text-foreground" />
+                    <div>
+                      <Label className="font-medium">Color Theme</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Choose your preferred color scheme
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {Object.entries(colorThemes).map(([key, themeData]) => (
+                      <button
+                        key={key}
+                        onClick={async () => {
+                          try {
+                            await saveTheme(key as ColorTheme);
+                            toast.success(`${themeData.name} theme applied!`);
+                          } catch (error) {
+                            toast.error("Failed to save theme");
+                          }
+                        }}
+                        className={`p-3 rounded-lg border-2 transition-all hover:scale-105 ${
+                          colorTheme === key
+                            ? "border-primary shadow-md"
+                            : "border-border hover:border-muted-foreground"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex gap-1">
+                            <div
+                              className="w-6 h-6 rounded-full border"
+                              style={{ backgroundColor: themeData.preview.primary }}
+                            />
+                            <div
+                              className="w-6 h-6 rounded-full border"
+                              style={{ backgroundColor: themeData.preview.secondary }}
+                            />
+                            <div
+                              className="w-6 h-6 rounded-full border"
+                              style={{ backgroundColor: themeData.preview.background }}
+                            />
+                          </div>
+                          <div className="flex-1 text-left">
+                            <p className="font-medium text-sm">{themeData.name}</p>
+                            {colorTheme === key && (
+                              <p className="text-xs text-primary">Active</p>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
                   </div>
                 </div>
 

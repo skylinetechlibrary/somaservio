@@ -446,6 +446,7 @@ export type Database = {
           school_or_workplace: string | null
           subject: string | null
           teaching_experience: string | null
+          theme_preference: string | null
           tiktok: string | null
           title_at_workplace: string | null
           twitter: string | null
@@ -469,6 +470,7 @@ export type Database = {
           school_or_workplace?: string | null
           subject?: string | null
           teaching_experience?: string | null
+          theme_preference?: string | null
           tiktok?: string | null
           title_at_workplace?: string | null
           twitter?: string | null
@@ -492,6 +494,7 @@ export type Database = {
           school_or_workplace?: string | null
           subject?: string | null
           teaching_experience?: string | null
+          theme_preference?: string | null
           tiktok?: string | null
           title_at_workplace?: string | null
           twitter?: string | null
