@@ -98,11 +98,13 @@ export const useMessaging = () => {
                 .from('profiles')
                 .select('first_name, last_name, avatar_url, email')
                 .eq('id', p.user_id)
-                .maybeSingle();
+                .single();
               
               if (error) {
-                console.error('Error fetching profile:', error);
+                console.error('Error fetching profile for user:', p.user_id, error);
               }
+              
+              console.log('Fetched profile for user:', p.user_id, profile);
               
               return {
                 id: p.id,
@@ -168,6 +170,13 @@ export const useMessaging = () => {
       );
 
       setConversations(conversationsWithDetails);
+      console.log('Loaded conversations:', conversationsWithDetails.map(c => ({
+        id: c.id,
+        participants: c.participants.map(p => ({
+          user_id: p.user_id,
+          name: p.user ? `${p.user.first_name} ${p.user.last_name}` : 'NO USER DATA'
+        }))
+      })));
     } catch (error) {
       console.error('Error fetching conversations:', error);
       toast.error('Failed to load conversations');
