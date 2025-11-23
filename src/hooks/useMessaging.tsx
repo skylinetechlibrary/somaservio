@@ -277,7 +277,8 @@ export const useMessaging = () => {
         .select('user_id')
         .eq('conversation_id', conversationId);
 
-      const receiverId = participants?.find((p) => p.user_id !== user.id)?.user_id;
+      // For 1-to-1 chats, use the other participant. For groups, use sender as fallback
+      const receiverId = participants?.find((p) => p.user_id !== user.id)?.user_id || user.id;
 
       // Encrypt message
       const encrypted = await encryptMessage(content);
