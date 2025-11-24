@@ -61,7 +61,7 @@ const App = () => (
               <Messages />
             </ProtectedRoute>
           } />
-          <Route path="/user/:userId" element={
+          <Route path="/profile/:userId" element={
             <ProtectedRoute>
               <UserProfile />
             </ProtectedRoute>
