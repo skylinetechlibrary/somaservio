@@ -1026,6 +1026,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_is_in_conversation: {
+        Args: { conversation_uuid: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "user" | "exam_board" | "admin"
