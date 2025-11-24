@@ -46,7 +46,7 @@ export const navItems = [
   },
   {
     title: "User Profile",
-    to: "/user/:userId",
+    to: "/profile/:userId",
     page: <UserProfile />,
   },
   {
