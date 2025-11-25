@@ -246,65 +246,63 @@ const ResourceCard = ({
           </div>
 
           {/* Right: Actions */}
-          <div className={`flex-shrink-0 flex flex-col ${isMobile ? 'gap-0.5' : 'gap-1'}`}>
+          <div className="flex-shrink-0 flex items-center gap-1">
             {!isCurrentUser && uploaderId && (
               <Button
                 size="sm"
                 variant={isFollowing ? "outline" : "default"}
                 onClick={handleFollow}
                 disabled={followLoading}
-                className={`${isMobile ? 'h-6 text-[10px] px-2' : 'h-7 text-xs'}`}
+                className={`${isMobile ? 'h-6 text-[9px] px-1.5' : 'h-7 text-xs px-3'}`}
               >
                 {isFollowing ? 'Following' : 'Follow'}
               </Button>
             )}
             
-            <div className={`flex items-center ${isMobile ? 'gap-0.5' : 'gap-1'}`}>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onPreview}
-                className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
-                title="Preview"
-              >
-                <Eye className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
-              </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onPreview}
+              className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+              title="Preview"
+            >
+              <Eye className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+            </Button>
 
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onShare}
-                className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
-                title="Share"
-              >
-                <Share2 className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
-              </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onShare}
+              className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+              title="Share"
+            >
+              <Share2 className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+            </Button>
 
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleSave}
-                disabled={saveLoading}
-                className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
-                title={isSaved ? "Saved" : "Save"}
-              >
-                {isSaved ? (
-                  <Heart className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'} fill-current text-accent`} />
-                ) : (
-                  <HeartOff className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
-                )}
-              </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleSave}
+              disabled={saveLoading}
+              className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+              title={isSaved ? "Saved" : "Save"}
+            >
+              {isSaved ? (
+                <Heart className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'} fill-current text-accent`} />
+              ) : (
+                <HeartOff className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              )}
+            </Button>
 
-              <Button
-                size="sm"
-                onClick={onDownload}
-                className={`${isMobile ? 'h-6 text-[10px] px-2' : 'h-7 text-xs px-2'} gap-1`}
-                title="Download"
-              >
-                <Download className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
-                <span>{resource.download_count || 0}</span>
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              onClick={onDownload}
+              className={`${isMobile ? 'h-6 text-[9px] px-1.5 gap-0.5' : 'h-7 text-xs px-2 gap-1'}`}
+              title="Download"
+            >
+              <Download className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              <span>{resource.download_count || 0}</span>
+            </Button>
           </div>
         </div>
       </div>
