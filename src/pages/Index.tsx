@@ -93,7 +93,7 @@ const Index = () => {
           </Link>
 
           <Link to={user ? "/profile" : "/auth"} className="block">
-            <Button variant="secondary" size="lg" className="w-full h-16 text-xl rounded-2xl shadow-elegant hover:scale-[1.02] transition-transform">
+            <Button variant="secondary" size="lg" className="w-full h-16 text-xl shadow-elegant hover:scale-[1.02] transition-transform rounded-none border-dashed">
               <UserIcon className="h-6 w-6 mr-2" />
               My Profile
             </Button>
