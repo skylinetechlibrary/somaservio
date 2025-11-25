@@ -526,6 +526,7 @@ export type Database = {
           created_at: string | null
           deleted_by: string[] | null
           deleted_for_everyone: boolean | null
+          edited_at: string | null
           encrypted_content: string | null
           file_name: string | null
           file_size: number | null
@@ -544,6 +545,7 @@ export type Database = {
           created_at?: string | null
           deleted_by?: string[] | null
           deleted_for_everyone?: boolean | null
+          edited_at?: string | null
           encrypted_content?: string | null
           file_name?: string | null
           file_size?: number | null
@@ -562,6 +564,7 @@ export type Database = {
           created_at?: string | null
           deleted_by?: string[] | null
           deleted_for_everyone?: boolean | null
+          edited_at?: string | null
           encrypted_content?: string | null
           file_name?: string | null
           file_size?: number | null
