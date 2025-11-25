@@ -30,10 +30,10 @@ const Index = () => {
       </div>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-12 flex flex-col items-center justify-center min-h-screen">
+      <div className="container flex-col min-h-screen flex items-center justify-start py-[41px] px-[18px] my-0 mx-0 shadow-xl">
         {/* Logo */}
         <div className="mb-8">
-          <div className="w-48 h-48 rounded-full bg-white flex items-center justify-center shadow-2xl">
+          <div className="w-48 h-48 bg-white mx-0 flex items-center justify-center my-[4px] px-[4px] py-[14px] gap-0 border-8 shadow-inner rounded-full">
             <img src={somaLogo} alt="SOMA" className="w-40 h-40 object-contain" />
           </div>
         </div>
