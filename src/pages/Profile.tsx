@@ -327,19 +327,19 @@ const Profile = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
-        <div className="container mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 md:p-4 shadow-lg">
+        <div className="container mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 md:gap-3 min-w-0 flex-1">
             <Link to="/">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Home
+              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 px-2">
+                <ArrowLeft className="h-3 w-3 md:h-4 md:w-4 md:mr-2" />
+                <span className="hidden md:inline">Home</span>
               </Button>
             </Link>
-            <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-white rounded-full border border-muted shadow-sm" />
-            <h1 className="font-bold text-white drop-shadow-sm text-xl">My Profile</h1>
+            <img src={somaLogo} alt="SOMA" className="h-6 w-6 md:h-8 md:w-8 bg-white rounded-full border border-muted shadow-sm flex-shrink-0" />
+            <h1 className="font-bold text-white drop-shadow-sm text-sm md:text-xl truncate">My Profile</h1>
           </div>
-          <Button variant="secondary" onClick={handleLogout}>
+          <Button variant="secondary" onClick={handleLogout} size="sm" className="h-8 px-3 text-xs md:text-sm flex-shrink-0">
             Logout
           </Button>
         </div>
