@@ -17,6 +17,7 @@ import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS, OTHER_VIDEO_CATEGORIES, WISDOM_VIDEO_CATEGORIES, type ClassLevel } from "@/lib/constants";
 import Navigation from "@/components/Navigation";
+import NotificationBell from "@/components/NotificationBell";
 
 const Videos = () => {
   const navigate = useNavigate();
@@ -501,7 +502,9 @@ const Videos = () => {
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-8 sm:w-8 bg-white rounded-full border border-muted shadow-sm flex-shrink-0" />
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-xl truncate">Video Lessons</h1>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <NotificationBell />
+            <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary" size="sm" className="h-8 px-2 sm:px-4 text-xs sm:text-sm flex-shrink-0">
                 <span className="hidden sm:inline">Upload Video</span>
@@ -735,6 +738,7 @@ const Videos = () => {
               </form>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
       </header>
 

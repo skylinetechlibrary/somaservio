@@ -11,6 +11,7 @@ import { ArrowLeft, Briefcase, MapPin, DollarSign, User } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
+import NotificationBell from "@/components/NotificationBell";
 
 const Jobs = () => {
   const navigate = useNavigate();
@@ -125,7 +126,9 @@ const Jobs = () => {
             <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-white rounded-full border border-muted shadow-sm" />
             <h1 className="font-bold text-white drop-shadow-sm text-xl">Jobs</h1>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button variant="secondary">Post a Job</Button>
             </DialogTrigger>
@@ -183,7 +186,8 @@ const Jobs = () => {
                 </Button>
               </form>
             </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
       </header>
 

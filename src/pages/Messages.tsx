@@ -8,6 +8,8 @@ import { NewChatDialog } from '@/components/messaging/NewChatDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import Navigation from '@/components/Navigation';
+import somaLogo from "@/assets/soma-logo-new.png";
+import NotificationBell from "@/components/NotificationBell";
 
 const Messages = () => {
   const navigate = useNavigate();
@@ -63,6 +65,17 @@ const Messages = () => {
 
   return (
     <div className="min-h-screen bg-background pb-16">
+      {/* Header with notification bell */}
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg sticky top-0 z-10">
+        <div className="container mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-8 sm:w-8 bg-white rounded-full border border-muted shadow-sm" />
+            <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-xl">Messages</h1>
+          </div>
+          <NotificationBell />
+        </div>
+      </header>
+      
       <Navigation />
 
       <div className="container mx-auto p-4 max-w-7xl h-[calc(100vh-8rem)]">

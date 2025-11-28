@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { UserMenu } from "@/components/UserMenu";
+import NotificationBell from "@/components/NotificationBell";
 const Index = () => {
   const [user, setUser] = useState<any>(null);
   const {
@@ -24,8 +25,9 @@ const Index = () => {
     setUser(session?.user || null);
   };
   return <div className="min-h-screen bg-black text-white">
-      {/* User Menu in top right */}
-      <div className="absolute top-4 right-4 z-20">
+      {/* User Menu and Notification Bell in top right */}
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        {user && <NotificationBell />}
         <UserMenu />
       </div>
 
