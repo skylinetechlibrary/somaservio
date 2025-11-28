@@ -1,13 +1,16 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import NotificationBell from "@/components/NotificationBell";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
+
 const Navigation = () => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const unreadCount = useUnreadMessagesCount();
 
   useEffect(() => {
     checkAuth();
@@ -25,28 +28,34 @@ const Navigation = () => {
   const navItems = [{
     path: "/library",
     icon: BookOpen,
-    label: "Library"
+    label: "Library",
+    title: "Library"
   }, {
     path: "/exams",
     icon: GraduationCap,
-    label: "Exams"
+    label: "Exams",
+    title: "Exams"
   }, {
     path: "/jobs",
     icon: Briefcase,
-    label: "Jobs"
+    label: "Jobs",
+    title: "Jobs"
   }, {
     path: "/videos",
     icon: Video,
-    label: "Videos"
+    label: "Videos",
+    title: "Videos"
   }, {
     path: "/messages",
     icon: MessageCircle,
     label: "Messages",
+    title: "Messages",
     requiresAuth: true
   }, {
     path: "/profile",
     icon: User,
-    label: "Profile"
+    label: "Profile",
+    title: "Profile"
   }];
 
   const filteredNavItems = navItems.filter(item => !item.requiresAuth || isAuthenticated);
@@ -63,11 +72,21 @@ const Navigation = () => {
               variant={isActive ? "default" : "ghost"} 
               size="sm" 
               className={cn(
-                "w-full flex flex-col items-center gap-0 h-auto py-1 px-0", 
+                "w-full flex flex-col items-center gap-0 h-auto py-1 px-0 relative", 
                 isActive && "bg-primary text-primary-foreground"
               )}
             >
-              <Icon className="h-4 w-4" />
+              <div className="relative">
+                <Icon className="h-4 w-4" />
+                {item.title === "Messages" && unreadCount > 0 && (
+                  <Badge 
+                    variant="destructive" 
+                    className="absolute -top-2 -right-2 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center"
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </Badge>
+                )}
+              </div>
               <span className="text-[8px] leading-none mt-0.5 truncate w-full text-center">{item.label}</span>
             </Button>
           </Link>;
