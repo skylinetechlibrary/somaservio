@@ -10,6 +10,7 @@ import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import { Link } from "react-router-dom";
+import NotificationBell from "@/components/NotificationBell";
 
 const Library = () => {
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
@@ -85,15 +86,18 @@ const Library = () => {
                 {isMobile ? "Library" : "SOMA Library"}
               </h1>
             </div>
-            <Button
-              onClick={() => setShowUpload(true)}
-              variant="secondary"
-              size="sm"
-              className="h-8 flex-shrink-0"
-            >
-              <Upload className="h-4 w-4 mr-1" />
-              {!isMobile && 'Upload'}
-            </Button>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <NotificationBell />
+              <Button
+                onClick={() => setShowUpload(true)}
+                variant="secondary"
+                size="sm"
+                className="h-8"
+              >
+                <Upload className="h-4 w-4 mr-1" />
+                {!isMobile && 'Upload'}
+              </Button>
+            </div>
           </div>
         </div>
       </header>
