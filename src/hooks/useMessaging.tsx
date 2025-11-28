@@ -17,6 +17,7 @@ export interface Message {
   file_size?: number;
   voice_duration?: number;
   created_at: string;
+  edited_at?: string;
   deleted_for_everyone: boolean;
   deleted_by?: string[];
   sender?: {
@@ -68,21 +69,53 @@ export const useMessaging = () => {
   const [currentConversation, setCurrentConversation] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [profileCache, setProfileCache] = useState<Record<string, any>>({});
 
-  // Fetch conversations
+  // Cache profiles to avoid repeated queries
+  const getProfile = async (userId: string) => {
+    if (profileCache[userId]) return profileCache[userId];
+    
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('first_name, last_name, avatar_url, email')
+      .eq('id', userId)
+      .single();
+    
+    if (profile) {
+      setProfileCache(prev => ({ ...prev, [userId]: profile }));
+    }
+    return profile;
+  };
+
+  // Fetch conversations with optimized queries
   const fetchConversations = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      // Get all conversations where user is a participant
+      const { data: participations } = await supabase
+        .from('conversation_participants')
+        .select('conversation_id')
+        .eq('user_id', user.id);
+
+      if (!participations || participations.length === 0) {
+        setConversations([]);
+        return;
+      }
+
+      const conversationIds = participations.map(p => p.conversation_id);
+
+      // Fetch conversations
       const { data: convos, error } = await supabase
         .from('conversations')
         .select('*')
+        .in('id', conversationIds)
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
 
-      // Fetch last message and unread count for each conversation
+      // Fetch all data in parallel for better performance
       const conversationsWithDetails = await Promise.all(
         (convos || []).map(async (convo) => {
           // Get participants
@@ -91,15 +124,10 @@ export const useMessaging = () => {
             .select('*')
             .eq('conversation_id', convo.id);
 
-          // Fetch profiles for each participant
+          // Fetch profiles for participants
           const participantsWithProfiles = await Promise.all(
             (participants || []).map(async (p) => {
-              const { data: profile } = await supabase
-                .from('profiles')
-                .select('first_name, last_name, avatar_url, email')
-                .eq('id', p.user_id)
-                .single();
-              
+              const profile = await getProfile(p.user_id);
               return {
                 id: p.id,
                 user_id: p.user_id,
@@ -121,12 +149,7 @@ export const useMessaging = () => {
 
           let lastMsg = null;
           if (lastMsgData) {
-            const { data: sender } = await supabase
-              .from('profiles')
-              .select('first_name, last_name, avatar_url')
-              .eq('id', lastMsgData.sender_id)
-              .single();
-            
+            const sender = await getProfile(lastMsgData.sender_id);
             lastMsg = {
               ...lastMsgData,
               sender: sender || undefined,
@@ -141,11 +164,14 @@ export const useMessaging = () => {
             .eq('user_id', user.id)
             .maybeSingle();
 
+          const lastReadAt = participantData?.last_read_at || new Date(0).toISOString();
+          
           const { count } = await supabase
             .from('messages')
             .select('*', { count: 'exact', head: true })
             .eq('conversation_id', convo.id)
-            .gt('created_at', participantData?.last_read_at || new Date(0).toISOString());
+            .gt('created_at', lastReadAt)
+            .neq('sender_id', user.id); // Don't count own messages as unread
 
           // Decrypt last message if needed
           let lastMessage = lastMsg;
@@ -185,12 +211,8 @@ export const useMessaging = () => {
       // Fetch related data and decrypt messages
       const messagesWithDetails = await Promise.all(
         (messagesData || []).map(async (msg) => {
-          // Get sender profile
-          const { data: sender } = await supabase
-            .from('profiles')
-            .select('first_name, last_name, avatar_url')
-            .eq('id', msg.sender_id)
-            .single();
+          // Get sender profile from cache
+          const sender = await getProfile(msg.sender_id);
 
           // Get reactions
           const { data: reactions } = await supabase
@@ -200,11 +222,7 @@ export const useMessaging = () => {
 
           const reactionsWithUsers = await Promise.all(
             (reactions || []).map(async (r) => {
-              const { data: user } = await supabase
-                .from('profiles')
-                .select('first_name, last_name, avatar_url')
-                .eq('id', r.user_id)
-                .single();
+              const user = await getProfile(r.user_id);
               return { ...r, user: user || undefined };
             })
           );
@@ -237,13 +255,15 @@ export const useMessaging = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         await Promise.all(
-          messagesWithDetails.map((msg) =>
-            supabase.from('message_read_receipts').upsert({
-              message_id: msg.id,
-              user_id: user.id,
-              read_at: new Date().toISOString(),
-            })
-          )
+          messagesWithDetails
+            .filter(msg => msg.sender_id !== user.id)
+            .map((msg) =>
+              supabase.from('message_read_receipts').upsert({
+                message_id: msg.id,
+                user_id: user.id,
+                read_at: new Date().toISOString(),
+              })
+            )
         );
 
         // Update last_read_at
@@ -252,6 +272,9 @@ export const useMessaging = () => {
           .update({ last_read_at: new Date().toISOString() })
           .eq('conversation_id', conversationId)
           .eq('user_id', user.id);
+        
+        // Refresh conversations to update unread counts
+        await fetchConversations();
       }
     } catch (error) {
       console.error('Error fetching messages:', error);
@@ -488,6 +511,115 @@ export const useMessaging = () => {
     }
   }, [currentConversation]);
 
+  // Edit message
+  const editMessage = async (messageId: string, newContent: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Check if message was sent within last 3 minutes
+      const { data: msg } = await supabase
+        .from('messages')
+        .select('created_at, sender_id')
+        .eq('id', messageId)
+        .single();
+
+      if (!msg || msg.sender_id !== user.id) {
+        toast.error('Cannot edit this message');
+        return;
+      }
+
+      const messageAge = Date.now() - new Date(msg.created_at).getTime();
+      if (messageAge > 3 * 60 * 1000) {
+        toast.error('Can only edit messages within 3 minutes');
+        return;
+      }
+
+      const encrypted = await encryptMessage(newContent);
+      
+      const { error } = await supabase
+        .from('messages')
+        .update({
+          content: newContent,
+          encrypted_content: encrypted,
+          edited_at: new Date().toISOString(),
+        })
+        .eq('id', messageId);
+
+      if (error) throw error;
+
+      if (currentConversation) {
+        await fetchMessages(currentConversation);
+      }
+      toast.success('Message edited');
+    } catch (error) {
+      console.error('Error editing message:', error);
+      toast.error('Failed to edit message');
+    }
+  };
+
+  // Send message to multiple users (broadcast)
+  const sendBroadcastMessage = async (
+    userIds: string[],
+    content: string,
+    type: 'text' | 'image' | 'voice' | 'file' = 'text',
+    mediaUrl?: string,
+    fileName?: string,
+    fileSize?: number,
+    voiceDuration?: number
+  ) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Create or get conversation with each user
+      const results = await Promise.all(
+        userIds.map(async (userId) => {
+          const { data: conversationId, error } = await supabase.rpc(
+            'get_or_create_conversation',
+            { other_user_id: userId }
+          );
+          
+          if (error || !conversationId) {
+            console.error('Error creating conversation:', error);
+            return null;
+          }
+
+          // Send message to this conversation
+          const encrypted = await encryptMessage(content);
+          
+          const { error: msgError } = await supabase.from('messages').insert({
+            conversation_id: conversationId,
+            sender_id: user.id,
+            receiver_id: userId,
+            content: type === 'text' ? content : '',
+            encrypted_content: encrypted,
+            is_encrypted: true,
+            message_type: type,
+            media_url: mediaUrl,
+            file_name: fileName,
+            file_size: fileSize,
+            voice_duration: voiceDuration,
+          });
+
+          return msgError ? null : conversationId;
+        })
+      );
+
+      const successCount = results.filter(r => r !== null).length;
+      toast.success(`Message sent to ${successCount} user(s)`);
+      await fetchConversations();
+    } catch (error) {
+      console.error('Error broadcasting message:', error);
+      toast.error('Failed to send broadcast message');
+    }
+  };
+
+  // Get total unread count
+  const getTotalUnreadCount = () => {
+    return conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
+  };
+
   return {
     conversations,
     currentConversation,
@@ -495,9 +627,12 @@ export const useMessaging = () => {
     messages,
     loading,
     sendMessage,
+    sendBroadcastMessage,
+    editMessage,
     addReaction,
     removeReaction,
     deleteMessage,
+    getTotalUnreadCount,
     blockUser,
     unblockUser,
     isBlocked,

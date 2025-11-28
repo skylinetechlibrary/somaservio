@@ -5,11 +5,14 @@ import { useUpdatePresence } from '@/hooks/usePresence';
 import { ConversationList } from '@/components/messaging/ConversationList';
 import { ChatWindow } from '@/components/messaging/ChatWindow';
 import { NewChatDialog } from '@/components/messaging/NewChatDialog';
+import { BroadcastDialog } from '@/components/messaging/BroadcastDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import Navigation from '@/components/Navigation';
 import somaLogo from "@/assets/soma-logo-new.png";
 import NotificationBell from "@/components/NotificationBell";
+import { Users } from 'lucide-react';
 
 const Messages = () => {
   const navigate = useNavigate();
@@ -17,6 +20,7 @@ const Messages = () => {
   const recipientId = searchParams.get('user');
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
 
   const {
     conversations,
@@ -25,6 +29,8 @@ const Messages = () => {
     messages,
     loading,
     sendMessage,
+    sendBroadcastMessage,
+    editMessage,
     addReaction,
     removeReaction,
     deleteMessage,
@@ -65,14 +71,25 @@ const Messages = () => {
 
   return (
     <div className="min-h-screen bg-background pb-16">
-      {/* Header with notification bell */}
+      {/* Header with notification bell and broadcast button */}
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg sticky top-0 z-10">
         <div className="container mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-8 sm:w-8 bg-white rounded-full border border-muted shadow-sm" />
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-xl">Messages</h1>
           </div>
-          <NotificationBell />
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setBroadcastOpen(true)}
+              className="text-white hover:bg-white/20"
+            >
+              <Users className="h-4 w-4 mr-1" />
+              <span className="hidden sm:inline">Broadcast</span>
+            </Button>
+            <NotificationBell />
+          </div>
         </div>
       </header>
       
@@ -114,6 +131,7 @@ const Messages = () => {
                   onAddReaction={addReaction}
                   onRemoveReaction={removeReaction}
                   onDeleteMessage={deleteMessage}
+                  onEditMessage={editMessage}
                   onBlockUser={async (userId) => {
                     await blockUser(userId);
                     setCurrentConversation(null);
@@ -140,6 +158,13 @@ const Messages = () => {
           onChatCreated={(conversationId) => {
             setCurrentConversation(conversationId);
           }}
+        />
+
+        {/* Broadcast Dialog */}
+        <BroadcastDialog
+          open={broadcastOpen}
+          onOpenChange={setBroadcastOpen}
+          onSend={sendBroadcastMessage}
         />
       </div>
     </div>

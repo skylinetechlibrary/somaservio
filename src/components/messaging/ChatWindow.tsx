@@ -31,6 +31,7 @@ interface ChatWindowProps {
   onAddReaction: (messageId: string, reaction: string) => void;
   onRemoveReaction: (messageId: string, reaction: string) => void;
   onDeleteMessage: (messageId: string, forEveryone: boolean) => void;
+  onEditMessage?: (messageId: string, newContent: string) => void;
   onBlockUser?: (userId: string) => void;
   onViewGroupInfo?: () => void;
 }
@@ -44,6 +45,7 @@ export const ChatWindow = ({
   onAddReaction,
   onRemoveReaction,
   onDeleteMessage,
+  onEditMessage,
   onBlockUser,
   onViewGroupInfo,
 }: ChatWindowProps) => {
@@ -140,6 +142,7 @@ export const ChatWindow = ({
             onAddReaction={onAddReaction}
             onRemoveReaction={onRemoveReaction}
             onDelete={onDeleteMessage}
+            onEdit={onEditMessage}
             showReadReceipts={conversation.is_group}
           />
         ))}

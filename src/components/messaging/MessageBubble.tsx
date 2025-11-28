@@ -18,6 +18,7 @@ interface MessageBubbleProps {
   onAddReaction: (messageId: string, reaction: string) => void;
   onRemoveReaction: (messageId: string, reaction: string) => void;
   onDelete: (messageId: string, forEveryone: boolean) => void;
+  onEdit?: (messageId: string, newContent: string) => void;
   showReadReceipts?: boolean;
 }
 
@@ -29,10 +30,27 @@ export const MessageBubble = ({
   onAddReaction,
   onRemoveReaction,
   onDelete,
+  onEdit,
   showReadReceipts = false,
 }: MessageBubbleProps) => {
   const [showReactions, setShowReactions] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(message.content);
+
+  const handleEdit = () => {
+    if (onEdit && editContent.trim() && editContent !== message.content) {
+      onEdit(message.id, editContent);
+      setIsEditing(false);
+    } else {
+      setIsEditing(false);
+      setEditContent(message.content);
+    }
+  };
+
+  const canEdit = isOwn && message.message_type === 'text' && !message.edited_at;
+  const messageAge = Date.now() - new Date(message.created_at).getTime();
+  const canEditBasedOnTime = messageAge < 3 * 60 * 1000; // 3 minutes
 
   const renderMedia = () => {
     if (message.message_type === 'image' && message.media_url) {
@@ -129,9 +147,31 @@ export const MessageBubble = ({
             </p>
           )}
 
+          {/* Message content */}
           {renderMedia()}
 
-          {message.content && <p className="text-sm">{message.content}</p>}
+          {message.message_type === 'text' && (
+            isEditing ? (
+              <div className="space-y-2">
+                <textarea
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  className="w-full p-2 border rounded-md text-sm resize-none bg-background text-foreground"
+                  rows={3}
+                  autoFocus
+                />
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={handleEdit}>Save</Button>
+                  <Button size="sm" variant="outline" onClick={() => {
+                    setIsEditing(false);
+                    setEditContent(message.content);
+                  }}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              message.content && <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+            )
+          )}
 
           {message.is_encrypted && (
             <Lock className="h-3 w-3 inline-block ml-2 opacity-50" />
@@ -141,9 +181,14 @@ export const MessageBubble = ({
             <span className="text-xs opacity-70">
               {formatDistanceToNow(new Date(message.created_at), { addSuffix: true })}
             </span>
-
-            {showReadReceipts && message.read_by && message.read_by.length > 0 && (
+            {message.edited_at && <span className="text-xs opacity-70 italic">(edited)</span>}
+            
+            {/* Read receipts */}
+            {isOwn && showReadReceipts && message.read_by && message.read_by.length > 0 && (
               <span className="text-xs opacity-70">· Seen by {message.read_by.length}</span>
+            )}
+            {isOwn && !showReadReceipts && message.read_by && message.read_by.length > 0 && (
+              <span className="text-blue-500 text-xs">✓✓</span>
             )}
           </div>
         </div>
@@ -182,6 +227,11 @@ export const MessageBubble = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
+              {canEdit && canEditBasedOnTime && (
+                <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                  Edit message
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => onDelete(message.id, false)}>
                 Delete for me
               </DropdownMenuItem>

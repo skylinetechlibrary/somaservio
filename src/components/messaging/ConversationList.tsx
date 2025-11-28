@@ -42,18 +42,19 @@ const ConversationItem = ({
   return (
     <button
       onClick={onClick}
-      className={`w-full p-4 flex items-start gap-3 hover:bg-muted transition-colors ${
-        isActive ? 'bg-muted' : ''
+      className={`w-full p-3 flex items-start gap-3 hover:bg-accent/50 transition-colors border-b ${
+        isActive ? 'bg-accent/30' : ''
       }`}
     >
-      <div className="relative">
-        <Avatar className="h-12 w-12">
+      <div className="relative flex-shrink-0">
+        <Avatar className="h-11 w-11">
           <AvatarImage src={displayAvatar} />
-          <AvatarFallback>
+          <AvatarFallback className="bg-primary/10 text-primary font-semibold">
             {displayName
               .split(' ')
               .map((n) => n[0])
-              .join('')}
+              .join('')
+              .toUpperCase()}
           </AvatarFallback>
         </Avatar>
         {!conversation.is_group && isOnline && (
@@ -62,10 +63,10 @@ const ConversationItem = ({
       </div>
 
       <div className="flex-1 min-w-0 text-left">
-        <div className="flex items-center justify-between mb-1">
-          <p className="font-semibold text-sm truncate">{displayName}</p>
+        <div className="flex items-center justify-between mb-0.5">
+          <p className="font-semibold text-sm truncate pr-2">{displayName}</p>
           {conversation.last_message && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
               {formatDistanceToNow(new Date(conversation.last_message.created_at), {
                 addSuffix: false,
               })}
@@ -73,26 +74,32 @@ const ConversationItem = ({
           )}
         </div>
 
-        {conversation.last_message && (
-          <p className="text-sm text-muted-foreground truncate">
-            {conversation.last_message.message_type === 'text'
-              ? conversation.last_message.content
-              : `📎 ${conversation.last_message.message_type}`}
-          </p>
-        )}
+        <div className="flex items-center justify-between">
+          {conversation.last_message && (
+            <p className="text-xs text-muted-foreground truncate pr-2">
+              {conversation.last_message.message_type === 'text'
+                ? conversation.last_message.content
+                : conversation.last_message.message_type === 'image'
+                ? '📷 Photo'
+                : conversation.last_message.message_type === 'voice'
+                ? '🎤 Voice message'
+                : '📎 File'}
+            </p>
+          )}
+          
+          {conversation.unread_count > 0 && (
+            <Badge variant="default" className="ml-auto h-5 min-w-[20px] px-1.5 text-xs rounded-full">
+              {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
+            </Badge>
+          )}
+        </div>
 
         {!conversation.is_group && !isOnline && lastSeen && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[10px] text-muted-foreground mt-0.5">
             Last seen {formatDistanceToNow(lastSeen, { addSuffix: true })}
           </p>
         )}
       </div>
-
-      {conversation.unread_count > 0 && (
-        <Badge variant="default" className="ml-2">
-          {conversation.unread_count}
-        </Badge>
-      )}
     </button>
   );
 };
@@ -105,30 +112,32 @@ export const ConversationList = ({
   currentUserId,
 }: ConversationListProps) => {
   return (
-    <div className="flex flex-col h-full border-r">
-      <div className="p-4 border-b flex items-center justify-between">
-        <h2 className="text-xl font-bold">Messages</h2>
-        <Button size="icon" variant="ghost" onClick={onNewChat}>
-          <Plus className="h-5 w-5" />
+    <div className="flex flex-col h-full border-r bg-background">
+      <div className="p-3 border-b flex items-center justify-between bg-muted/30">
+        <h2 className="text-lg font-bold">Chats</h2>
+        <Button size="icon" variant="ghost" onClick={onNewChat} className="h-8 w-8">
+          <Plus className="h-4 w-4" />
         </Button>
       </div>
 
       <ScrollArea className="flex-1">
         {conversations.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground">
-            <p>No conversations yet</p>
-            <p className="text-sm mt-2">Start a new chat to begin messaging</p>
+            <p className="font-medium">No chats yet</p>
+            <p className="text-sm mt-2">Tap the + button to start a conversation</p>
           </div>
         ) : (
-          conversations.map((conv) => (
-            <ConversationItem
-              key={conv.id}
-              conversation={conv}
-              isActive={currentConversation === conv.id}
-              onClick={() => onSelectConversation(conv.id)}
-              currentUserId={currentUserId}
-            />
-          ))
+          <div className="divide-y">
+            {conversations.map((conv) => (
+              <ConversationItem
+                key={conv.id}
+                conversation={conv}
+                isActive={currentConversation === conv.id}
+                onClick={() => onSelectConversation(conv.id)}
+                currentUserId={currentUserId}
+              />
+            ))}
+          </div>
         )}
       </ScrollArea>
     </div>
