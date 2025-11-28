@@ -52,26 +52,33 @@ const Navigation = () => {
   const filteredNavItems = navItems.filter(item => !item.requiresAuth || isAuthenticated);
 
   return <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50 md:hidden">
-      <div className="container mx-auto px-0.5 py-0.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center flex-1">
-            {filteredNavItems.map(item => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.path;
-              return <Link key={item.path} to={item.path} className="flex-1">
-                <Button variant={isActive ? "default" : "ghost"} size="sm" className={cn("w-full flex flex-col items-center gap-0 h-auto py-0.5 px-0.5", isActive && "bg-primary text-primary-foreground")}>
-                  <Icon className="h-3.5 w-3.5" />
-                  <span className="text-[9px] leading-none mt-0.5">{item.label}</span>
-                </Button>
-              </Link>;
-            })}
-          </div>
-          {isAuthenticated && (
-            <div className="pl-0.5 scale-75">
-              <NotificationBell />
-            </div>
-          )}
-        </div>
+      <div className="flex items-center justify-around w-full py-1 px-0.5">
+        {filteredNavItems.map(item => {
+          const Icon = item.icon;
+          const isActive = location.pathname === item.path;
+          const isProfile = item.path === "/profile";
+          
+          return <Link key={item.path} to={item.path} className="flex-1 min-w-0">
+            <Button 
+              variant={isActive ? "default" : "ghost"} 
+              size="sm" 
+              className={cn(
+                "w-full flex flex-col items-center gap-0 h-auto py-1 px-0", 
+                isActive && "bg-primary text-primary-foreground"
+              )}
+            >
+              <div className="relative">
+                <Icon className="h-4 w-4" />
+                {isProfile && isAuthenticated && (
+                  <div className="absolute -top-1 -right-1 scale-[0.6]">
+                    <NotificationBell />
+                  </div>
+                )}
+              </div>
+              <span className="text-[8px] leading-none mt-0.5 truncate w-full text-center">{item.label}</span>
+            </Button>
+          </Link>;
+        })}
       </div>
     </nav>;
 };
