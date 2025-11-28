@@ -67,14 +67,7 @@ const Navigation = () => {
                 isActive && "bg-primary text-primary-foreground"
               )}
             >
-              <div className="relative">
-                <Icon className="h-4 w-4" />
-                {isProfile && isAuthenticated && (
-                  <div className="absolute -top-1 -right-1 scale-[0.6]">
-                    <NotificationBell />
-                  </div>
-                )}
-              </div>
+              <Icon className="h-4 w-4" />
               <span className="text-[8px] leading-none mt-0.5 truncate w-full text-center">{item.label}</span>
             </Button>
           </Link>;
