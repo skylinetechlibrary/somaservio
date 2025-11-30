@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLiveSessions } from "@/hooks/useLiveSessions";
-import { CLASS_OPTIONS, SUBJECTS } from "@/lib/constants";
+import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
 import { Video } from "lucide-react";
 
 const GoLive = () => {
@@ -56,9 +56,9 @@ const GoLive = () => {
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CLASS_OPTIONS.map((cls) => (
-                    <SelectItem key={cls.value} value={cls.value}>
-                      {cls.label}
+                  {CLASS_LEVELS.map((cls) => (
+                    <SelectItem key={cls.id} value={cls.id}>
+                      {cls.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

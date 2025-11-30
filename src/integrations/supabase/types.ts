@@ -498,7 +498,15 @@ export type Database = {
           title?: string
           viewer_count?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "live_sessions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       message_reactions: {
         Row: {
@@ -898,7 +906,15 @@ export type Database = {
           teacher_id?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_sessions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       typing_indicators: {
         Row: {
@@ -1115,6 +1131,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_viewer_count: {
+        Args: { session_id: string }
+        Returns: undefined
       }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }

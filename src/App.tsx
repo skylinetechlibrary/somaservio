@@ -18,6 +18,10 @@ import Exams from "./pages/Exams";
 import Messages from "./pages/Messages";
 import UserProfile from "./pages/UserProfile";
 import NotFound from "./pages/NotFound";
+import LiveNow from "./pages/LiveNow";
+import GoLive from "./pages/GoLive";
+import HostLive from "./pages/HostLive";
+import JoinLive from "./pages/JoinLive";
 
 const queryClient = new QueryClient();
 
@@ -66,6 +70,18 @@ const App = () => (
               <UserProfile />
             </ProtectedRoute>
           } />
+          <Route path="/live-now" element={<LiveNow />} />
+          <Route path="/go-live" element={
+            <ProtectedRoute>
+              <GoLive />
+            </ProtectedRoute>
+          } />
+          <Route path="/host-live/:sessionId" element={
+            <ProtectedRoute>
+              <HostLive />
+            </ProtectedRoute>
+          } />
+          <Route path="/join-live/:sessionId" element={<JoinLive />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>

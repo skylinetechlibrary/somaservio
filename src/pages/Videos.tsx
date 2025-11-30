@@ -18,6 +18,7 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS, OTHER_VIDEO_CATEGORIES, WISDOM_VIDEO_CATEGORIES, type ClassLevel } from "@/lib/constants";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
+import { Video as VideoIcon } from "lucide-react";
 
 const Videos = () => {
   const navigate = useNavigate();
@@ -490,6 +491,26 @@ const Videos = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Navigation />
+      
+      {/* Live Classes Section */}
+      <div className="container mx-auto px-4 py-6 border-b">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-xl font-bold">Live Classes</h2>
+            <p className="text-sm text-muted-foreground">Join teachers who are live now</p>
+          </div>
+          <Button
+            onClick={() => navigate("/live-now")}
+            variant="secondary"
+            className="gap-2"
+          >
+            <VideoIcon className="h-4 w-4" />
+            View All Live
+          </Button>
+        </div>
+      </div>
+
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg">
         <div className="container mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">

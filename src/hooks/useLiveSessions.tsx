@@ -42,17 +42,29 @@ export const useLiveSessions = () => {
 
   const fetchLiveSessions = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: sessionsData, error: sessionsError } = await supabase
         .from("live_sessions")
-        .select(`
-          *,
-          teacher:profiles!live_sessions_teacher_id_fkey(first_name, last_name, avatar_url)
-        `)
+        .select("*")
         .eq("is_active", true)
         .order("started_at", { ascending: false });
 
-      if (error) throw error;
-      setLiveSessions(data || []);
+      if (sessionsError) throw sessionsError;
+
+      // Fetch teacher profiles separately
+      const teacherIds = [...new Set(sessionsData?.map(s => s.teacher_id) || [])];
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, first_name, last_name, avatar_url")
+        .in("id", teacherIds);
+
+      const profilesMap = new Map(profilesData?.map(p => [p.id, p]));
+      
+      const sessionsWithTeachers = sessionsData?.map(session => ({
+        ...session,
+        teacher: profilesMap.get(session.teacher_id),
+      })) || [];
+
+      setLiveSessions(sessionsWithTeachers as LiveSession[]);
     } catch (error) {
       console.error("Error fetching live sessions:", error);
       toast({
@@ -65,20 +77,32 @@ export const useLiveSessions = () => {
 
   const fetchScheduledSessions = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: sessionsData, error: sessionsError } = await supabase
         .from("scheduled_sessions")
-        .select(`
-          *,
-          teacher:profiles!scheduled_sessions_teacher_id_fkey(first_name, last_name, avatar_url)
-        `)
+        .select("*")
         .eq("is_cancelled", false)
         .eq("is_started", false)
         .gte("scheduled_for", new Date().toISOString())
         .order("scheduled_for", { ascending: true })
         .limit(10);
 
-      if (error) throw error;
-      setScheduledSessions(data || []);
+      if (sessionsError) throw sessionsError;
+
+      // Fetch teacher profiles separately
+      const teacherIds = [...new Set(sessionsData?.map(s => s.teacher_id) || [])];
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, first_name, last_name, avatar_url")
+        .in("id", teacherIds);
+
+      const profilesMap = new Map(profilesData?.map(p => [p.id, p]));
+      
+      const sessionsWithTeachers = sessionsData?.map(session => ({
+        ...session,
+        teacher: profilesMap.get(session.teacher_id),
+      })) || [];
+
+      setScheduledSessions(sessionsWithTeachers as ScheduledSession[]);
     } catch (error) {
       console.error("Error fetching scheduled sessions:", error);
     }
@@ -151,11 +175,19 @@ export const useLiveSessions = () => {
 
   const incrementViewerCount = async (sessionId: string) => {
     try {
-      const { error } = await supabase.rpc("increment_viewer_count", {
-        session_id: sessionId,
-      });
+      // Direct update instead of RPC
+      const { data: session } = await supabase
+        .from("live_sessions")
+        .select("viewer_count")
+        .eq("id", sessionId)
+        .single();
 
-      if (error) throw error;
+      if (session) {
+        await supabase
+          .from("live_sessions")
+          .update({ viewer_count: (session.viewer_count || 0) + 1 })
+          .eq("id", sessionId);
+      }
     } catch (error) {
       console.error("Error incrementing viewer count:", error);
     }
