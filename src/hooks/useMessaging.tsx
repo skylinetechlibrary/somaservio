@@ -664,6 +664,47 @@ export const useMessaging = () => {
     }
   };
 
+  // Delete conversation
+  const deleteConversation = async (conversationId: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Delete all messages in this conversation
+      await supabase
+        .from('messages')
+        .delete()
+        .eq('conversation_id', conversationId);
+
+      // Delete all conversation participants
+      await supabase
+        .from('conversation_participants')
+        .delete()
+        .eq('conversation_id', conversationId);
+
+      // Delete the conversation itself
+      const { error } = await supabase
+        .from('conversations')
+        .delete()
+        .eq('id', conversationId);
+
+      if (error) throw error;
+
+      // Clear current conversation if it's the deleted one
+      if (currentConversation === conversationId) {
+        setCurrentConversation(null);
+        setMessages([]);
+      }
+
+      // Refresh conversations
+      await fetchConversations();
+      toast.success('Conversation deleted');
+    } catch (error) {
+      console.error('Error deleting conversation:', error);
+      toast.error('Failed to delete conversation');
+    }
+  };
+
   // Get total unread count
   const getTotalUnreadCount = () => {
     return conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
@@ -678,6 +719,7 @@ export const useMessaging = () => {
     sendMessage,
     sendBroadcastMessage,
     editMessage,
+    deleteConversation,
     addReaction,
     removeReaction,
     deleteMessage,
