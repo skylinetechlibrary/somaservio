@@ -104,7 +104,8 @@ export const useMessaging = () => {
         return;
       }
 
-      const conversationIds = participations.map(p => p.conversation_id);
+      // Use Set to ensure unique conversation IDs (prevents duplicates)
+      const conversationIds = [...new Set(participations.map(p => p.conversation_id))];
 
       // Fetch conversations
       const { data: convos, error } = await supabase
@@ -124,9 +125,14 @@ export const useMessaging = () => {
             .select('*')
             .eq('conversation_id', convo.id);
 
+          // Skip if no participants (data integrity issue)
+          if (!participants || participants.length === 0) {
+            return null;
+          }
+
           // Fetch profiles for participants
           const participantsWithProfiles = await Promise.all(
-            (participants || []).map(async (p) => {
+            participants.map(async (p) => {
               const profile = await getProfile(p.user_id);
               return {
                 id: p.id,
@@ -189,7 +195,16 @@ export const useMessaging = () => {
         })
       );
 
-      setConversations(conversationsWithDetails);
+      // Filter out null entries and deduplicate by conversation ID
+      const validConversations = conversationsWithDetails
+        .filter((conv): conv is NonNullable<typeof conv> => conv !== null);
+      
+      // Additional deduplication by conversation ID (just in case)
+      const uniqueConversations = validConversations.filter((conv, index, self) =>
+        index === self.findIndex(c => c.id === conv.id)
+      );
+
+      setConversations(uniqueConversations);
     } catch (error) {
       console.error('Error fetching conversations:', error);
       toast.error('Failed to load conversations');
