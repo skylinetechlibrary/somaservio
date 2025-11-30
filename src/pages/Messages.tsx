@@ -31,6 +31,7 @@ const Messages = () => {
     sendMessage,
     sendBroadcastMessage,
     editMessage,
+    deleteConversation,
     addReaction,
     removeReaction,
     deleteMessage,
@@ -105,6 +106,7 @@ const Messages = () => {
                 currentConversation={currentConversation}
                 onSelectConversation={setCurrentConversation}
                 onNewChat={() => setNewChatOpen(true)}
+                onDeleteConversation={deleteConversation}
                 currentUserId={currentUserId}
               />
             </div>
