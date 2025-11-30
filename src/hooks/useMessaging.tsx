@@ -87,120 +87,150 @@ export const useMessaging = () => {
     return profile;
   };
 
-  // Fetch conversations with optimized queries
+  // Fetch conversations with HIGHLY OPTIMIZED batch queries
   const fetchConversations = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      // Get all conversations where user is a participant
-      const { data: participations } = await supabase
+      // Single optimized query to get ALL data at once
+      const { data: myParticipations } = await supabase
         .from('conversation_participants')
-        .select('conversation_id')
+        .select(`
+          conversation_id,
+          conversations (
+            id,
+            is_group,
+            name,
+            avatar_url,
+            created_by,
+            updated_at,
+            created_at
+          )
+        `)
         .eq('user_id', user.id);
 
-      if (!participations || participations.length === 0) {
+      if (!myParticipations || myParticipations.length === 0) {
         setConversations([]);
         return;
       }
 
-      // Use Set to ensure unique conversation IDs (prevents duplicates)
-      const conversationIds = [...new Set(participations.map(p => p.conversation_id))];
+      // Extract unique conversation IDs
+      const conversationIds = [...new Set(myParticipations.map(p => p.conversation_id))];
 
-      // Fetch conversations
-      const { data: convos, error } = await supabase
-        .from('conversations')
+      // Batch fetch ALL participants for ALL conversations in ONE query
+      const { data: allParticipants } = await supabase
+        .from('conversation_participants')
+        .select('conversation_id, user_id, is_admin, is_muted, id')
+        .in('conversation_id', conversationIds);
+
+      // Batch fetch ALL profiles in ONE query
+      const userIds = [...new Set(allParticipants?.map(p => p.user_id) || [])];
+      const { data: allProfiles } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, avatar_url, email')
+        .in('id', userIds);
+
+      // Create profile lookup map
+      const profileMap = new Map(allProfiles?.map(p => [p.id, p]) || []);
+
+      // Batch fetch last messages for ALL conversations in ONE query
+      const { data: allLastMessages } = await supabase
+        .from('messages')
         .select('*')
-        .in('id', conversationIds)
-        .order('updated_at', { ascending: false });
+        .in('conversation_id', conversationIds)
+        .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      // Group messages by conversation and get the first (latest) one
+      const lastMessageMap = new Map<string, any>();
+      allLastMessages?.forEach(msg => {
+        if (!lastMessageMap.has(msg.conversation_id)) {
+          lastMessageMap.set(msg.conversation_id, msg);
+        }
+      });
 
-      // Fetch all data in parallel for better performance
-      const conversationsWithDetails = await Promise.all(
-        (convos || []).map(async (convo) => {
-          // Get participants
-          const { data: participants } = await supabase
-            .from('conversation_participants')
-            .select('*')
-            .eq('conversation_id', convo.id);
+      // Batch fetch unread counts for ALL conversations in ONE query
+      const { data: unreadMessages } = await supabase
+        .from('messages')
+        .select('conversation_id, id')
+        .in('conversation_id', conversationIds)
+        .eq('receiver_id', user.id)
+        .is('is_read', false);
 
-          // Skip if no participants (data integrity issue)
-          if (!participants || participants.length === 0) {
-            return null;
-          }
+      // Count unread messages per conversation
+      const unreadCountMap = new Map<string, number>();
+      unreadMessages?.forEach(msg => {
+        unreadCountMap.set(
+          msg.conversation_id,
+          (unreadCountMap.get(msg.conversation_id) || 0) + 1
+        );
+      });
 
-          // Fetch profiles for participants
-          const participantsWithProfiles = await Promise.all(
-            participants.map(async (p) => {
-              const profile = await getProfile(p.user_id);
-              return {
-                id: p.id,
-                user_id: p.user_id,
-                is_admin: p.is_admin || false,
-                is_muted: p.is_muted || false,
-                user: profile || undefined,
-              };
-            })
-          );
+      // Assemble conversations with all data
+      const conversationsWithDetails = myParticipations
+        .map(participation => {
+          const convo = participation.conversations;
+          if (!convo) return null;
 
-          // Get last message
-          const { data: lastMsgData } = await supabase
-            .from('messages')
-            .select('*')
-            .eq('conversation_id', convo.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
+          // Get participants for this conversation
+          const participants = allParticipants
+            ?.filter(p => p.conversation_id === convo.id)
+            .map(p => ({
+              id: p.id,
+              user_id: p.user_id,
+              is_admin: p.is_admin || false,
+              is_muted: p.is_muted || false,
+              user: profileMap.get(p.user_id),
+            })) || [];
 
-          let lastMsg = null;
-          if (lastMsgData) {
-            const sender = await getProfile(lastMsgData.sender_id);
-            lastMsg = {
-              ...lastMsgData,
-              sender: sender || undefined,
+          // Skip if no participants
+          if (participants.length === 0) return null;
+
+          // Get last message for this conversation
+          const lastMsg = lastMessageMap.get(convo.id);
+          let lastMessage = null;
+          if (lastMsg) {
+            lastMessage = {
+              ...lastMsg,
+              sender: profileMap.get(lastMsg.sender_id),
             };
+            
+            // Decrypt if encrypted
+            if (lastMsg.is_encrypted && lastMsg.encrypted_content) {
+              try {
+                const decrypted = decryptMessage(lastMsg.encrypted_content);
+                lastMessage.content = decrypted;
+              } catch (err) {
+                console.error('Decryption error:', err);
+              }
+            }
           }
 
-          // Get unread count
-          const { data: participantData } = await supabase
-            .from('conversation_participants')
-            .select('last_read_at')
-            .eq('conversation_id', convo.id)
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          const lastReadAt = participantData?.last_read_at || new Date(0).toISOString();
-          
-          const { count } = await supabase
-            .from('messages')
-            .select('*', { count: 'exact', head: true })
-            .eq('conversation_id', convo.id)
-            .gt('created_at', lastReadAt)
-            .neq('sender_id', user.id); // Don't count own messages as unread
-
-          // Decrypt last message if needed
-          let lastMessage = lastMsg;
-          if (lastMsg && lastMsg.is_encrypted && lastMsg.encrypted_content) {
-            const decrypted = await decryptMessage(lastMsg.encrypted_content);
-            lastMessage = { ...lastMsg, content: decrypted };
-          }
+          // Get unread count for this conversation
+          const unreadCount = unreadCountMap.get(convo.id) || 0;
 
           return {
-            ...convo,
-            participants: participantsWithProfiles,
+            id: convo.id,
+            is_group: convo.is_group || false,
+            name: convo.name || null,
+            avatar_url: convo.avatar_url || null,
+            created_by: convo.created_by || null,
+            updated_at: convo.updated_at || '',
+            created_at: convo.created_at || '',
+            participants,
             last_message: lastMessage as any,
-            unread_count: count || 0,
+            unread_count: unreadCount,
           };
         })
+        .filter((conv): conv is NonNullable<typeof conv> => conv !== null);
+
+      // Sort by updated_at descending (most recent first)
+      conversationsWithDetails.sort((a, b) => 
+        new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
       );
 
-      // Filter out null entries and deduplicate by conversation ID
-      const validConversations = conversationsWithDetails
-        .filter((conv): conv is NonNullable<typeof conv> => conv !== null);
-      
-      // Additional deduplication by conversation ID (just in case)
-      const uniqueConversations = validConversations.filter((conv, index, self) =>
+      // Deduplicate by conversation ID
+      const uniqueConversations = conversationsWithDetails.filter((conv, index, self) =>
         index === self.findIndex(c => c.id === conv.id)
       );
 
