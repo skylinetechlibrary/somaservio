@@ -42,8 +42,8 @@ const ConversationItem = ({
   return (
     <button
       onClick={onClick}
-      className={`w-full p-3 flex items-start gap-3 hover:bg-accent/50 transition-colors border-b ${
-        isActive ? 'bg-accent/30' : ''
+      className={`w-full p-3 flex items-start gap-3 hover:bg-accent/50 transition-colors ${
+        isActive ? 'bg-accent' : ''
       }`}
     >
       <div className="relative flex-shrink-0">
@@ -127,7 +127,7 @@ export const ConversationList = ({
             <p className="text-sm mt-2">Tap the + button to start a conversation</p>
           </div>
         ) : (
-          <div className="divide-y">
+          <div>
             {conversations.map((conv) => (
               <ConversationItem
                 key={conv.id}
