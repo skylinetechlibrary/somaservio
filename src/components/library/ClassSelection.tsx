@@ -1,22 +1,43 @@
 import { useState, useEffect } from "react";
 import { GraduationCap, Users, Baby, School } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CLASS_LEVELS } from "@/lib/constants";
+import { CLASS_LEVELS, CLASS_LEVELS_BY_EDUCATION } from "@/lib/constants";
 import type { ClassLevel } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
 interface ClassSelectionProps {
   onSelectClass: (classLevel: ClassLevel) => void;
+  educationLevel?: string;
 }
 const ClassSelection = ({
-  onSelectClass
+  onSelectClass,
+  educationLevel
 }: ClassSelectionProps) => {
   const [resourceCounts, setResourceCounts] = useState<Record<string, number>>({});
+  
+  // Get classes based on education level
+  const getClassesForLevel = () => {
+    if (!educationLevel) return CLASS_LEVELS;
+    
+    switch (educationLevel) {
+      case 'early_years':
+        return CLASS_LEVELS_BY_EDUCATION.early_years;
+      case 'primary':
+        return CLASS_LEVELS_BY_EDUCATION.primary;
+      case 'secondary':
+        return CLASS_LEVELS_BY_EDUCATION.secondary;
+      default:
+        return CLASS_LEVELS;
+    }
+  };
+
+  const classLevels = getClassesForLevel();
+
   useEffect(() => {
     fetchResourceCounts();
-  }, []);
+  }, [educationLevel]);
   const fetchResourceCounts = async () => {
     const counts: Record<string, number> = {};
-    for (const classLevel of CLASS_LEVELS) {
+    for (const classLevel of classLevels) {
       const {
         count
       } = await supabase.from('resources').select('*', {
@@ -46,9 +67,9 @@ const ClassSelection = ({
     return "border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant";
   };
   const groupClasses = () => {
-    const earlyYears = CLASS_LEVELS.filter(c => c.id === 'baby_class' || c.id === 'middle_class' || c.id === 'top_class');
-    const primary = CLASS_LEVELS.filter(c => c.id.startsWith('primary_'));
-    const secondary = CLASS_LEVELS.filter(c => c.id.startsWith('senior_'));
+    const earlyYears = classLevels.filter(c => c.id === 'baby_class' || c.id === 'middle_class' || c.id === 'top_class');
+    const primary = classLevels.filter(c => c.id.startsWith('primary_'));
+    const secondary = classLevels.filter(c => c.id.startsWith('senior_'));
     return {
       earlyYears,
       primary,
@@ -89,13 +110,13 @@ const ClassSelection = ({
     </div>;
   return <div className="space-y-8">
       <div className="text-center mb-8">
-        <h1 className="font-bold text-foreground mb-2 text-2xl">Educational Library</h1>
-        <p className="text-muted-foreground text-sm">Select a class to browse resources</p>
+        <h1 className="font-bold text-foreground mb-2 text-2xl">Select a Class</h1>
+        <p className="text-muted-foreground text-sm">Choose a class to view available resources</p>
       </div>
 
-      {renderClassGroup("Early Years", earlyYears, <Baby className="h-6 w-6 text-secondary" />)}
-      {renderClassGroup("Primary School", primary, <School className="h-6 w-6 text-accent" />)}
-      {renderClassGroup("Secondary School", secondary, <GraduationCap className="h-6 w-6 text-primary" />)}
+      {earlyYears.length > 0 && renderClassGroup("Early Years", earlyYears, <Baby className="h-6 w-6 text-secondary" />)}
+      {primary.length > 0 && renderClassGroup("Primary School", primary, <School className="h-6 w-6 text-accent" />)}
+      {secondary.length > 0 && renderClassGroup("Secondary School", secondary, <GraduationCap className="h-6 w-6 text-primary" />)}
     </div>;
 };
 export default ClassSelection;
