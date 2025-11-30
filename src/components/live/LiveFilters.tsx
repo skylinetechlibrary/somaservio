@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CLASS_OPTIONS, SUBJECTS } from "@/lib/constants";
+import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
 
 interface LiveFiltersProps {
   selectedClass: string;
@@ -22,9 +22,9 @@ export const LiveFilters = ({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All Classes</SelectItem>
-          {CLASS_OPTIONS.map((cls) => (
-            <SelectItem key={cls.value} value={cls.value}>
-              {cls.label}
+          {CLASS_LEVELS.map((cls) => (
+            <SelectItem key={cls.id} value={cls.id}>
+              {cls.name}
             </SelectItem>
           ))}
         </SelectContent>
