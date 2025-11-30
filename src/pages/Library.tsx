@@ -15,8 +15,6 @@ import NotificationBell from "@/components/NotificationBell";
 const Library = () => {
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
-  const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
-  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -25,15 +23,11 @@ const Library = () => {
   const handleFilterChange = (filters: {
     educationLevel: EducationLevel | null;
     classLevel: ClassLevel | null;
-    resourceType: ResourceType | null;
     term: string | null;
-    subject: string | null;
   }) => {
     setEducationLevel(filters.educationLevel);
     setSelectedClass(filters.classLevel);
-    setSelectedResourceType(filters.resourceType);
     setSelectedTerm(filters.term);
-    setSelectedSubject(filters.subject);
   };
 
   if (showUpload) {
@@ -107,8 +101,8 @@ const Library = () => {
       <main className="container mx-auto px-3 py-4 pb-24 md:pb-6">
         <ResourceList
           classLevel={selectedClass}
-          resourceType={selectedResourceType}
-          subject={selectedSubject}
+          resourceType={null}
+          subject={null}
           term={selectedTerm}
           searchQuery={searchQuery}
         />

@@ -8,66 +8,46 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, TERMS, SUBJECTS_BY_CLASS } from "@/lib/constants";
-import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
+import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, TERMS } from "@/lib/constants";
+import type { ClassLevel, EducationLevel } from "@/lib/constants";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 interface LibraryFilterBarProps {
   onFilterChange: (filters: {
     educationLevel: EducationLevel | null;
     classLevel: ClassLevel | null;
-    resourceType: ResourceType | null;
     term: string | null;
-    subject: string | null;
   }) => void;
 }
 
 const LibraryFilterBar = ({ onFilterChange }: LibraryFilterBarProps) => {
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const [classLevel, setClassLevel] = useState<ClassLevel | null>(null);
-  const [resourceType, setResourceType] = useState<ResourceType | null>(null);
   const [term, setTerm] = useState<string | null>(null);
-  const [subject, setSubject] = useState<string | null>(null);
   const [availableClasses, setAvailableClasses] = useState<any[]>([]);
-  const [availableSubjects, setAvailableSubjects] = useState<readonly string[]>([]);
   const isMobile = useIsMobile();
 
   useEffect(() => {
     if (educationLevel) {
       setAvailableClasses([...CLASS_LEVELS_BY_EDUCATION[educationLevel]]);
       setClassLevel(null);
-      setSubject(null);
     } else {
       setAvailableClasses([]);
     }
   }, [educationLevel]);
 
   useEffect(() => {
-    if (classLevel) {
-      const subjects = SUBJECTS_BY_CLASS[classLevel] || [];
-      setAvailableSubjects([...subjects]);
-      setSubject(null);
-    } else {
-      setAvailableSubjects([]);
-    }
-  }, [classLevel]);
-
-  useEffect(() => {
     onFilterChange({
       educationLevel,
       classLevel,
-      resourceType,
       term,
-      subject,
     });
-  }, [educationLevel, classLevel, resourceType, term, subject]);
+  }, [educationLevel, classLevel, term]);
 
   const handleClearFilters = () => {
     setEducationLevel(null);
     setClassLevel(null);
-    setResourceType(null);
     setTerm(null);
-    setSubject(null);
   };
 
   return (
@@ -114,41 +94,6 @@ const LibraryFilterBar = ({ onFilterChange }: LibraryFilterBarProps) => {
             </SelectContent>
           </Select>
 
-          {/* Resource Type */}
-          <Select
-            value={resourceType || ""}
-            onValueChange={(value) => setResourceType(value as ResourceType)}
-          >
-            <SelectTrigger className={`${isMobile ? 'w-full' : 'w-[140px]'} h-8 text-xs`}>
-              <SelectValue placeholder="Resource" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover z-[60]">
-              {RESOURCE_TYPES.map((type) => (
-                <SelectItem key={type.id} value={type.id} className="text-xs">
-                  {type.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Subject */}
-          <Select
-            value={subject || ""}
-            onValueChange={setSubject}
-            disabled={!classLevel}
-          >
-            <SelectTrigger className={`${isMobile ? 'w-full' : 'w-[140px]'} h-8 text-xs`}>
-              <SelectValue placeholder="Subject" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover z-[60] max-h-[300px]">
-              {availableSubjects.map((subj) => (
-                <SelectItem key={subj} value={subj} className="text-xs">
-                  {subj}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
           {/* Term */}
           <Select value={term || ""} onValueChange={setTerm}>
             <SelectTrigger className={`${isMobile ? 'w-full' : 'w-[120px]'} h-8 text-xs`}>
@@ -164,7 +109,7 @@ const LibraryFilterBar = ({ onFilterChange }: LibraryFilterBarProps) => {
           </Select>
 
           {/* Clear Filters */}
-          {(educationLevel || classLevel || resourceType || term || subject) && (
+          {(educationLevel || classLevel || term) && (
             <Button
               variant="ghost"
               size="sm"
