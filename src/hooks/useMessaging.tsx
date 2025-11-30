@@ -166,9 +166,9 @@ export const useMessaging = () => {
         );
       });
 
-      // Assemble conversations with all data
-      const conversationsWithDetails = myParticipations
-        .map(participation => {
+      // Assemble conversations with all data (with proper async handling)
+      const conversationsWithDetails = await Promise.all(
+        myParticipations.map(async (participation) => {
           const convo = participation.conversations;
           if (!convo) return null;
 
@@ -195,10 +195,10 @@ export const useMessaging = () => {
               sender: profileMap.get(lastMsg.sender_id),
             };
             
-            // Decrypt if encrypted
+            // Decrypt if encrypted (with proper await)
             if (lastMsg.is_encrypted && lastMsg.encrypted_content) {
               try {
-                const decrypted = decryptMessage(lastMsg.encrypted_content);
+                const decrypted = await decryptMessage(lastMsg.encrypted_content);
                 lastMessage.content = decrypted;
               } catch (err) {
                 console.error('Decryption error:', err);
@@ -222,15 +222,19 @@ export const useMessaging = () => {
             unread_count: unreadCount,
           };
         })
-        .filter((conv): conv is NonNullable<typeof conv> => conv !== null);
+      );
+
+      const validConversations = conversationsWithDetails.filter(
+        (conv): conv is NonNullable<typeof conv> => conv !== null
+      );
 
       // Sort by updated_at descending (most recent first)
-      conversationsWithDetails.sort((a, b) => 
+      validConversations.sort((a, b) => 
         new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
       );
 
       // Deduplicate by conversation ID
-      const uniqueConversations = conversationsWithDetails.filter((conv, index, self) =>
+      const uniqueConversations = validConversations.filter((conv, index, self) =>
         index === self.findIndex(c => c.id === conv.id)
       );
 
