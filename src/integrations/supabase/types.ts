@@ -458,6 +458,48 @@ export type Database = {
         }
         Relationships: []
       }
+      live_sessions: {
+        Row: {
+          class_level: string
+          created_at: string | null
+          ended_at: string | null
+          id: string
+          is_active: boolean | null
+          room_name: string
+          started_at: string | null
+          subject: string
+          teacher_id: string
+          title: string
+          viewer_count: number | null
+        }
+        Insert: {
+          class_level: string
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          room_name: string
+          started_at?: string | null
+          subject: string
+          teacher_id: string
+          title: string
+          viewer_count?: number | null
+        }
+        Update: {
+          class_level?: string
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          room_name?: string
+          started_at?: string | null
+          subject?: string
+          teacher_id?: string
+          title?: string
+          viewer_count?: number | null
+        }
+        Relationships: []
+      }
       message_reactions: {
         Row: {
           created_at: string | null
@@ -812,6 +854,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduled_sessions: {
+        Row: {
+          class_level: string
+          created_at: string | null
+          description: string | null
+          duration_minutes: number | null
+          id: string
+          is_cancelled: boolean | null
+          is_started: boolean | null
+          room_name: string | null
+          scheduled_for: string
+          subject: string
+          teacher_id: string
+          title: string
+        }
+        Insert: {
+          class_level: string
+          created_at?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          is_cancelled?: boolean | null
+          is_started?: boolean | null
+          room_name?: string | null
+          scheduled_for: string
+          subject: string
+          teacher_id: string
+          title: string
+        }
+        Update: {
+          class_level?: string
+          created_at?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          is_cancelled?: boolean | null
+          is_started?: boolean | null
+          room_name?: string | null
+          scheduled_for?: string
+          subject?: string
+          teacher_id?: string
+          title?: string
+        }
+        Relationships: []
       }
       typing_indicators: {
         Row: {
