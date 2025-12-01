@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Users } from "lucide-react";
+import { useAgoraLive } from "@/hooks/useAgoraLive";
+import { ArrowLeft, Users, Hand, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const JoinLive = () => {
@@ -14,6 +17,21 @@ const JoinLive = () => {
   const [session, setSession] = useState<any>(null);
   const [teacher, setTeacher] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [chatInput, setChatInput] = useState('');
+  const [hasRaisedHand, setHasRaisedHand] = useState(false);
+  const videoRef = useRef<HTMLDivElement>(null);
+
+  const {
+    remoteUsers,
+    chatMessages,
+    raisedHands,
+    joined,
+    joinChannel,
+    leaveChannel,
+    sendChatMessage,
+    raiseHand,
+    lowerHand,
+  } = useAgoraLive(sessionId || '', false);
 
   useEffect(() => {
     const fetchSession = async () => {
@@ -49,6 +67,25 @@ const JoinLive = () => {
         .from("live_sessions")
         .update({ viewer_count: (sessionData.viewer_count || 0) + 1 })
         .eq("id", sessionId);
+
+      // Get Agora token
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: tokenData } = await supabase.functions.invoke('agora-token', {
+        body: {
+          channelName: sessionData.room_name,
+          uid: user?.id || '0',
+          role: 2, // Audience role
+        },
+      });
+
+      if (tokenData) {
+        await joinChannel({
+          appId: tokenData.appId,
+          token: tokenData.token,
+          channelName: tokenData.channelName,
+          uid: tokenData.uid,
+        });
+      }
     };
 
     fetchSession();
@@ -80,6 +117,7 @@ const JoinLive = () => {
 
     return () => {
       // Decrement viewer count on leave
+      leaveChannel();
       supabase
         .from("live_sessions")
         .update({ viewer_count: Math.max((session?.viewer_count || 1) - 1, 0) })
@@ -87,56 +125,136 @@ const JoinLive = () => {
       
       supabase.removeChannel(channel);
     };
-  }, [sessionId]);
+  }, [sessionId, joinChannel, leaveChannel, navigate, toast]);
+
+  const handleSendMessage = async () => {
+    if (!chatInput.trim()) return;
+    await sendChatMessage(chatInput);
+    setChatInput('');
+  };
+
+  const handleRaiseHand = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    if (hasRaisedHand) {
+      await lowerHand(user.id);
+      setHasRaisedHand(false);
+    } else {
+      await raiseHand();
+      setHasRaisedHand(true);
+    }
+  };
+
+  // Play remote videos
+  useEffect(() => {
+    if (remoteUsers.length > 0 && videoRef.current && joined) {
+      const remoteUser = remoteUsers[0];
+      if (remoteUser.videoTrack) {
+        remoteUser.videoTrack.play(videoRef.current);
+      }
+    }
+  }, [remoteUsers, joined]);
 
   if (loading || !session) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
-  const jitsiDomain = "meet.jit.si";
-  const roomName = session.room_name;
-
   return (
-    <div className="h-screen flex flex-col bg-black">
-      {/* Header */}
-      <div className="bg-background border-b p-4">
-        <div className="flex items-center gap-3 mb-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/live-now")}
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <Badge className="bg-red-500">LIVE</Badge>
-          <Badge variant="secondary" className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {session.viewer_count} watching
-          </Badge>
+    <div className="h-screen flex bg-background">
+      {/* Main Video Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Header */}
+        <div className="bg-card border-b p-3">
+          <div className="flex items-center gap-3 mb-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/live-now")}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <Badge className="bg-red-500">LIVE</Badge>
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <Users className="h-3 w-3" />
+              {session.viewer_count || 0} watching
+            </Badge>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={teacher?.avatar_url} />
+              <AvatarFallback className="bg-primary text-primary-foreground">
+                {teacher?.first_name?.[0]}{teacher?.last_name?.[0]}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="font-semibold">{session.title}</h1>
+              <p className="text-sm text-muted-foreground">
+                Tr. {teacher?.first_name} {teacher?.last_name} • {session.class_level.replace("_", " ").toUpperCase()} • {session.subject}
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={teacher?.avatar_url} />
-            <AvatarFallback className="bg-primary text-primary-foreground">
-              {teacher?.first_name?.[0]}{teacher?.last_name?.[0]}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h1 className="font-semibold">{session.title}</h1>
-            <p className="text-sm text-muted-foreground">
-              Tr. {teacher?.first_name} {teacher?.last_name} • {session.class_level.replace("_", " ").toUpperCase()} • {session.subject}
-            </p>
-          </div>
+        {/* Video Container */}
+        <div className="flex-1 relative bg-black">
+          <div ref={videoRef} className="w-full h-full" />
+        </div>
+
+        {/* Controls */}
+        <div className="bg-card border-t p-4 flex items-center justify-center">
+          <Button
+            onClick={handleRaiseHand}
+            variant={hasRaisedHand ? "default" : "secondary"}
+            size="lg"
+            className="gap-2"
+          >
+            <Hand className="h-5 w-5" />
+            {hasRaisedHand ? 'Lower Hand' : 'Raise Hand'}
+          </Button>
         </div>
       </div>
 
-      {/* Jitsi iframe */}
-      <iframe
-        src={`https://${jitsiDomain}/${roomName}#config.startWithAudioMuted=true&config.startWithVideoMuted=true`}
-        allow="camera; microphone; fullscreen; display-capture"
-        className="flex-1 w-full border-0"
-      />
+      {/* Chat Sidebar */}
+      <div className="w-80 border-l bg-card flex flex-col">
+        {/* Chat Header */}
+        <div className="p-3 border-b">
+          <h3 className="font-semibold">Live Chat</h3>
+        </div>
+
+        {/* Messages */}
+        <ScrollArea className="flex-1 p-3">
+          {chatMessages.map((msg) => (
+            <div key={msg.id} className="mb-3">
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <p className="text-xs font-medium">{msg.userName}</p>
+                  <p className="text-sm">{msg.message}</p>
+                </div>
+                {raisedHands.has(msg.userId) && (
+                  <Hand className="h-4 w-4 text-yellow-600" />
+                )}
+              </div>
+            </div>
+          ))}
+        </ScrollArea>
+
+        {/* Chat Input */}
+        <div className="p-3 border-t">
+          <div className="flex gap-2">
+            <Input
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Type a message..."
+              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+            />
+            <Button onClick={handleSendMessage} size="icon">
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
