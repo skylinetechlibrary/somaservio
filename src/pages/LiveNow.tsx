@@ -8,6 +8,8 @@ import { ScheduledSessionCard } from "@/components/live/ScheduledSessionCard";
 import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserRole } from "@/hooks/useUserRole";
+import { Button } from "@/components/ui/button";
+import { Video } from "lucide-react";
 
 const LiveNow = () => {
   const navigate = useNavigate();
@@ -103,11 +105,26 @@ const LiveNow = () => {
             )}
 
             {filteredSessions.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">No live classes at the moment</p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Check back soon or view scheduled classes below
-                </p>
+              <div className="text-center py-16">
+                <div className="max-w-md mx-auto">
+                  <div className="bg-muted/50 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6">
+                    <Video className="h-10 w-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">No live classes right now</h3>
+                  <p className="text-muted-foreground mb-8">
+                    Be the first to start teaching! Share your knowledge with students.
+                  </p>
+                  {role !== "admin" && (
+                    <Button
+                      onClick={() => navigate("/go-live")}
+                      size="lg"
+                      className="bg-red-500 hover:bg-red-600"
+                    >
+                      <Video className="h-5 w-5 mr-2" />
+                      Start Live Class
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
           </>
