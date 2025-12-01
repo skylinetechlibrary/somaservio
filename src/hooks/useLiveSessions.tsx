@@ -59,12 +59,19 @@ export const useLiveSessions = () => {
 
       const profilesMap = new Map(profilesData?.map(p => [p.id, p]));
       
-      const sessionsWithTeachers = sessionsData?.map(session => ({
-        ...session,
-        teacher: profilesMap.get(session.teacher_id),
-      })) || [];
+      const sessionsWithTeachers = sessionsData?.map(session => {
+        const teacher = profilesMap.get(session.teacher_id);
+        return {
+          ...session,
+          teacher: teacher ? {
+            first_name: teacher.first_name,
+            last_name: teacher.last_name,
+            avatar_url: teacher.avatar_url || undefined,
+          } : undefined,
+        };
+      }) || [];
 
-      setLiveSessions(sessionsWithTeachers as LiveSession[]);
+      setLiveSessions(sessionsWithTeachers);
     } catch (error) {
       console.error("Error fetching live sessions:", error);
       toast({
@@ -97,12 +104,19 @@ export const useLiveSessions = () => {
 
       const profilesMap = new Map(profilesData?.map(p => [p.id, p]));
       
-      const sessionsWithTeachers = sessionsData?.map(session => ({
-        ...session,
-        teacher: profilesMap.get(session.teacher_id),
-      })) || [];
+      const sessionsWithTeachers = sessionsData?.map(session => {
+        const teacher = profilesMap.get(session.teacher_id);
+        return {
+          ...session,
+          teacher: teacher ? {
+            first_name: teacher.first_name,
+            last_name: teacher.last_name,
+            avatar_url: teacher.avatar_url || undefined,
+          } : undefined,
+        };
+      }) || [];
 
-      setScheduledSessions(sessionsWithTeachers as ScheduledSession[]);
+      setScheduledSessions(sessionsWithTeachers);
     } catch (error) {
       console.error("Error fetching scheduled sessions:", error);
     }
