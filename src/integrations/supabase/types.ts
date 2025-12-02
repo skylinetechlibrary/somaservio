@@ -573,12 +573,15 @@ export type Database = {
           category_id: string | null
           class_level: string | null
           contact: string | null
+          contact_instructions: string | null
           created_at: string | null
+          emails: string[] | null
           id: string
           job_description: string
           job_title: string
           job_type: Database["public"]["Enums"]["job_type"] | null
           location: string | null
+          phone_numbers: string[] | null
           requirements: string | null
           responsibilities: string | null
           salary_max: number | null
@@ -594,12 +597,15 @@ export type Database = {
           category_id?: string | null
           class_level?: string | null
           contact?: string | null
+          contact_instructions?: string | null
           created_at?: string | null
+          emails?: string[] | null
           id?: string
           job_description: string
           job_title: string
           job_type?: Database["public"]["Enums"]["job_type"] | null
           location?: string | null
+          phone_numbers?: string[] | null
           requirements?: string | null
           responsibilities?: string | null
           salary_max?: number | null
@@ -615,12 +621,15 @@ export type Database = {
           category_id?: string | null
           class_level?: string | null
           contact?: string | null
+          contact_instructions?: string | null
           created_at?: string | null
+          emails?: string[] | null
           id?: string
           job_description?: string
           job_title?: string
           job_type?: Database["public"]["Enums"]["job_type"] | null
           location?: string | null
+          phone_numbers?: string[] | null
           requirements?: string | null
           responsibilities?: string | null
           salary_max?: number | null
