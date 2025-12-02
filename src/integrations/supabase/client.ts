@@ -15,3 +15,20 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
   }
 });
+
+// Clear expired session on app load
+const clearExpiredSession = async () => {
+  try {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error && error.message?.includes('expired')) {
+      await supabase.auth.signOut();
+      localStorage.removeItem('sb-ektkqvtsneldsgwuoapm-auth-token');
+    }
+  } catch (e) {
+    // If there's any error getting session, clear it
+    await supabase.auth.signOut();
+    localStorage.removeItem('sb-ektkqvtsneldsgwuoapm-auth-token');
+  }
+};
+
+clearExpiredSession();

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { supabase } from "@/integrations/supabase/client";
 import Index from "./pages/Index";
 import Library from "./pages/Library";
 import Auth from "./pages/Auth";
@@ -27,7 +28,27 @@ import GoLive from "./pages/GoLive";
 import HostLive from "./pages/HostLive";
 import JoinLive from "./pages/JoinLive";
 
-const queryClient = new QueryClient();
+// Handle JWT errors globally
+const handleJWTError = async () => {
+  await supabase.auth.signOut();
+  localStorage.removeItem('sb-ektkqvtsneldsgwuoapm-auth-token');
+  window.location.href = '/auth';
+};
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error: any) => {
+        // Don't retry on JWT errors
+        if (error?.code === 'PGRST303' || error?.message?.includes('JWT')) {
+          handleJWTError();
+          return false;
+        }
+        return failureCount < 3;
+      },
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
