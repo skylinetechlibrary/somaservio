@@ -10,6 +10,10 @@ import Library from "./pages/Library";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
+import JobSeekerProfile from "./pages/JobSeekerProfile";
+import MyApplications from "./pages/MyApplications";
+import SavedJobs from "./pages/SavedJobs";
+import EmployerDashboard from "./pages/EmployerDashboard";
 import Videos from "./pages/Videos";
 import ExamBoardRegister from "./pages/ExamBoardRegister";
 import ExamBoardDashboard from "./pages/ExamBoardDashboard";
@@ -42,6 +46,26 @@ const App = () => (
             </ProtectedRoute>
           } />
           <Route path="/jobs" element={<Jobs />} />
+          <Route path="/job-seeker-profile" element={
+            <ProtectedRoute>
+              <JobSeekerProfile />
+            </ProtectedRoute>
+          } />
+          <Route path="/my-applications" element={
+            <ProtectedRoute>
+              <MyApplications />
+            </ProtectedRoute>
+          } />
+          <Route path="/saved-jobs" element={
+            <ProtectedRoute>
+              <SavedJobs />
+            </ProtectedRoute>
+          } />
+          <Route path="/employer-dashboard" element={
+            <ProtectedRoute>
+              <EmployerDashboard />
+            </ProtectedRoute>
+          } />
           <Route path="/videos" element={<Videos />} />
           <Route path="/exams" element={<Exams />} />
           <Route path="/exam-board-register" element={<ExamBoardRegister />} />
