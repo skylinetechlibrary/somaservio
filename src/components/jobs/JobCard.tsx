@@ -1,8 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, BookmarkCheck, MapPin, DollarSign, Clock, Eye, Phone } from "lucide-react";
+import { Bookmark, BookmarkCheck, MapPin, DollarSign, Clock, Eye, Phone, Share2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
+
 interface JobCardProps {
   job: any;
   isSaved: boolean;
@@ -11,6 +13,7 @@ interface JobCardProps {
   onApply: (job: any) => void;
   onContact: (job: any) => void;
 }
+
 const JobCard = ({
   job,
   isSaved,
@@ -28,7 +31,33 @@ const JobCard = ({
     };
     return labels[type] || type;
   };
-  return <Card className="shadow-sm hover:shadow-md transition-all overflow-hidden">
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const shareUrl = `${window.location.origin}/jobs?job=${job.id}`;
+    const shareText = `${job.job_title} at ${job.profiles?.school_or_workplace || 'Company'}`;
+    
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: job.job_title,
+          text: shareText,
+          url: shareUrl,
+        });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          await navigator.clipboard.writeText(shareUrl);
+          toast.success("Link copied to clipboard!");
+        }
+      }
+    } else {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Link copied to clipboard!");
+    }
+  };
+
+  return (
+    <Card className="shadow-sm hover:shadow-md transition-all overflow-hidden">
       <CardHeader className="p-3 sm:p-4 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
@@ -41,9 +70,9 @@ const JobCard = ({
             </CardDescription>
           </div>
           <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 shrink-0" onClick={e => {
-          e.stopPropagation();
-          onSave(job.id);
-        }}>
+            e.stopPropagation();
+            onSave(job.id);
+          }}>
             {isSaved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}
           </Button>
         </div>
@@ -56,46 +85,70 @@ const JobCard = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground">
-          {job.location && <div className="flex items-center gap-1">
+          {job.location && (
+            <div className="flex items-center gap-1">
               <MapPin className="h-3 w-3" />
               <span className="truncate max-w-[100px]">{job.location}</span>
-            </div>}
-          {(job.salary_min || job.salary_max) && <div className="flex items-center gap-1">
+            </div>
+          )}
+          {(job.salary_min || job.salary_max) && (
+            <div className="flex items-center gap-1">
               <DollarSign className="h-3 w-3" />
               <span className="truncate">UGX {job.salary_min?.toLocaleString() || "0"} - {job.salary_max?.toLocaleString() || "0"}/=</span>
-            </div>}
+            </div>
+          )}
           <div className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
-            <span>{formatDistanceToNow(new Date(job.created_at), {
-              addSuffix: true
-            })}</span>
+            <span>{formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}</span>
           </div>
         </div>
 
-        {/* Action Buttons - Responsive */}
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1">
-          <Button size="sm" onClick={e => {
-          e.stopPropagation();
-          onApply(job);
-        }} className="flex-1 min-w-[80px] h-8 text-xs my-0 px-0 py-0 mx-[48px] text-justify">
-            Apply Now 
+        {/* Action Buttons - Equal sizing */}
+        <div className="grid grid-cols-4 gap-1.5 pt-1">
+          <Button 
+            size="sm" 
+            onClick={e => {
+              e.stopPropagation();
+              onApply(job);
+            }} 
+            className="h-8 text-xs px-1"
+          >
+            Apply Now
           </Button>
-          <Button variant="outline" size="sm" onClick={e => {
-          e.stopPropagation();
-          onView(job);
-        }} className="h-8 text-xs sm:px-3 mx-0 my-0 px-[28px] py-0">
-            <Eye className="h-3 w-3 sm:mr-1" />
-            <span className="hidden sm:inline">View</span>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={e => {
+              e.stopPropagation();
+              onView(job);
+            }} 
+            className="h-8 text-xs px-1"
+          >
+            <Eye className="h-3 w-3" />
           </Button>
-          <Button variant="outline" size="sm" className="h-8 text-xs px-2 sm:px-3" onClick={e => {
-          e.stopPropagation();
-          onContact(job);
-        }}>
-            <Phone className="h-3 sm:mr-1 mx-0 my-0 px-0 py-0 w-[20px]" />
-            <span className="hidden sm:inline">Contact</span>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-8 text-xs px-1" 
+            onClick={e => {
+              e.stopPropagation();
+              onContact(job);
+            }}
+          >
+            <Phone className="h-3 w-3" />
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-8 text-xs px-1" 
+            onClick={handleShare}
+          >
+            <Share2 className="h-3 w-3" />
           </Button>
         </div>
       </CardContent>
-    </Card>;
+    </Card>
+  );
 };
+
 export default JobCard;
