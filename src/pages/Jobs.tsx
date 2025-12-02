@@ -16,7 +16,6 @@ import JobCard from "@/components/jobs/JobCard";
 import ContactModal from "@/components/jobs/ContactModal";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
-
 const Jobs = () => {
   const navigate = useNavigate();
   const [jobs, setJobs] = useState<any[]>([]);
@@ -30,75 +29,77 @@ const Jobs = () => {
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [contactJob, setContactJob] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   useEffect(() => {
     checkUser();
     fetchCategories();
     fetchJobs();
   }, []);
-
   useEffect(() => {
     if (user) fetchSavedJobs();
   }, [user]);
-
   const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: {
+        session
+      }
+    } = await supabase.auth.getSession();
     setUser(session?.user || null);
   };
-
   const fetchCategories = async () => {
-    const { data } = await supabase.from("job_categories").select("*").order("name");
+    const {
+      data
+    } = await supabase.from("job_categories").select("*").order("name");
     setCategories(data || []);
   };
-
   const fetchSavedJobs = async () => {
     if (!user) return;
-    const { data } = await supabase.from("saved_jobs").select("job_id").eq("user_id", user.id);
+    const {
+      data
+    } = await supabase.from("saved_jobs").select("job_id").eq("user_id", user.id);
     setSavedJobIds(new Set(data?.map(s => s.job_id) || []));
   };
-
   const fetchJobs = async () => {
     try {
-      const { data: jobsData, error } = await supabase
-        .from("jobs")
-        .select(`*, job_categories(name), job_subcategories(name)`)
-        .order("created_at", { ascending: false });
-
+      const {
+        data: jobsData,
+        error
+      } = await supabase.from("jobs").select(`*, job_categories(name), job_subcategories(name)`).order("created_at", {
+        ascending: false
+      });
       if (error) throw error;
-
       const jobsList = jobsData || [];
       const userIds = Array.from(new Set(jobsList.map((j: any) => j.user_id).filter(Boolean)));
-
       let profilesById: Record<string, any> = {};
       if (userIds.length > 0) {
-        const { data: profilesData } = await supabase
-          .from("profiles")
-          .select("id, first_name, last_name, school_or_workplace")
-          .in("id", userIds);
+        const {
+          data: profilesData
+        } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds);
         profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
           acc[p.id] = p;
           return acc;
         }, {});
       }
-
-      setJobs(jobsList.map((j: any) => ({ ...j, profiles: profilesById[j.user_id] || null })));
+      setJobs(jobsList.map((j: any) => ({
+        ...j,
+        profiles: profilesById[j.user_id] || null
+      })));
     } catch (error) {
       console.error("Error fetching jobs:", error);
     } finally {
       setLoading(false);
     }
   };
-
   const toggleSaveJob = async (jobId: string) => {
     if (!user) {
       toast.error("Please login to save jobs");
       navigate("/auth");
       return;
     }
-
     const isSaved = savedJobIds.has(jobId);
     if (isSaved) {
-      const { error } = await supabase.from("saved_jobs").delete().eq("job_id", jobId).eq("user_id", user.id);
+      const {
+        error
+      } = await supabase.from("saved_jobs").delete().eq("job_id", jobId).eq("user_id", user.id);
       if (!error) {
         setSavedJobIds(prev => {
           const newSet = new Set(prev);
@@ -108,82 +109,72 @@ const Jobs = () => {
         toast.success("Job removed from saved");
       }
     } else {
-      const { error } = await supabase.from("saved_jobs").insert({ job_id: jobId, user_id: user.id });
+      const {
+        error
+      } = await supabase.from("saved_jobs").insert({
+        job_id: jobId,
+        user_id: user.id
+      });
       if (!error) {
         setSavedJobIds(prev => new Set(prev).add(jobId));
         toast.success("Job saved successfully");
       }
     }
   };
-
   const filteredJobs = jobs.filter(job => {
-    const matchesSearch = job.job_title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.job_description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.subject?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = job.job_title?.toLowerCase().includes(searchQuery.toLowerCase()) || job.job_description?.toLowerCase().includes(searchQuery.toLowerCase()) || job.subject?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || job.category_id === selectedCategory;
     const matchesJobType = selectedJobType === "all" || job.job_type === selectedJobType;
     return matchesSearch && matchesCategory && matchesJobType;
   });
-
-  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <>
-      <Button 
-        variant="ghost" 
-        size="sm" 
-        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
-        onClick={() => { navigate("/job-seekers"); onNavigate?.(); }}
-      >
+  const NavLinks = ({
+    onNavigate
+  }: {
+    onNavigate?: () => void;
+  }) => <>
+      <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs justify-start" onClick={() => {
+      navigate("/job-seekers");
+      onNavigate?.();
+    }}>
         <Users className="h-3 w-3 mr-1" />
         Job Seekers
       </Button>
-      <Button 
-        variant="ghost" 
-        size="sm" 
-        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
-        onClick={() => { navigate("/job-seeker-profile"); onNavigate?.(); }}
-      >
+      <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs justify-start" onClick={() => {
+      navigate("/job-seeker-profile");
+      onNavigate?.();
+    }}>
         <User className="h-3 w-3 mr-1" />
         My Profile
       </Button>
-      <Button 
-        variant="ghost" 
-        size="sm" 
-        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
-        onClick={() => { navigate("/my-applications"); onNavigate?.(); }}
-      >
+      <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs justify-start" onClick={() => {
+      navigate("/my-applications");
+      onNavigate?.();
+    }}>
         <FileText className="h-3 w-3 mr-1" />
         Applications
       </Button>
-      <Button 
-        variant="ghost" 
-        size="sm" 
-        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
-        onClick={() => { navigate("/employer-dashboard"); onNavigate?.(); }}
-      >
+      <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs justify-start" onClick={() => {
+      navigate("/employer-dashboard");
+      onNavigate?.();
+    }}>
         <Building2 className="h-3 w-3 mr-1" />
         Employer
       </Button>
-    </>
-  );
-
-  return (
-    <div className="min-h-screen bg-background">
+    </>;
+  return <div className="min-h-screen bg-background">
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50">
-        <div className="container mx-auto flex items-center justify-between gap-2">
+        <div className="container flex items-center justify-between gap-2 mx-0 my-0 px-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <Link to="/">
               <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-7 w-7 sm:h-8 sm:w-8 p-0">
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 my-0 py-0 px-0 mx-0" />
               </Button>
             </Link>
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
             <div className="flex items-center gap-1">
-              <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base">Jobs</h1>
-              <span 
-                onClick={() => navigate("/job-seekers")} 
-                className="font-bold text-yellow-300 drop-shadow-sm text-sm sm:text-base cursor-pointer hover:text-yellow-200 transition-colors"
-              >
-                Seekers
+              <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base mx-[38px]">Jobs</h1>
+              <span onClick={() => navigate("/job-seekers")} className="font-bold text-yellow-300 drop-shadow-sm text-sm sm:text-base cursor-pointer hover:text-yellow-200 transition-colors my-0 py-[3px] mx-0 px-0">
+                job_Seekers
               </span>
             </div>
           </div>
@@ -208,7 +199,10 @@ const Jobs = () => {
                 <div className="flex flex-col gap-2 mt-6">
                   <NavLinks onNavigate={() => setMobileMenuOpen(false)} />
                   <div className="pt-2 border-t border-white/20">
-                    <PostJobDialog onJobPosted={() => { fetchJobs(); setMobileMenuOpen(false); }} />
+                    <PostJobDialog onJobPosted={() => {
+                    fetchJobs();
+                    setMobileMenuOpen(false);
+                  }} />
                   </div>
                 </div>
               </SheetContent>
@@ -221,12 +215,7 @@ const Jobs = () => {
         <div className="mb-4 space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search jobs..." 
-              value={searchQuery} 
-              onChange={(e) => setSearchQuery(e.target.value)} 
-              className="pl-9 h-10" 
-            />
+            <Input placeholder="Search jobs..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 h-10" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
@@ -259,48 +248,24 @@ const Jobs = () => {
           </div>
         </div>
 
-        {loading ? (
-          <div className="text-center py-12">Loading jobs...</div>
-        ) : filteredJobs.length === 0 ? (
-          <Card>
+        {loading ? <div className="text-center py-12">Loading jobs...</div> : filteredJobs.length === 0 ? <Card>
             <CardContent className="p-8 sm:p-12 text-center">
               <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {filteredJobs.map((job) => (
-              <JobCard
-                key={job.id}
-                job={job}
-                isSaved={savedJobIds.has(job.id)}
-                onSave={toggleSaveJob}
-                onView={setSelectedJob}
-                onApply={setSelectedJob}
-                onContact={setContactJob}
-              />
-            ))}
-          </div>
-        )}
+          </Card> : <div className="space-y-3">
+            {filteredJobs.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} />)}
+          </div>}
       </main>
 
-      {selectedJob && (
-        <JobDetailDialog
-          job={selectedJob}
-          isOpen={!!selectedJob}
-          onClose={() => setSelectedJob(null)}
-          onApply={() => { setSelectedJob(null); fetchJobs(); }}
-        />
-      )}
+      {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => setSelectedJob(null)} onApply={() => {
+      setSelectedJob(null);
+      fetchJobs();
+    }} />}
 
-      {contactJob && (
-        <ContactModal isOpen={!!contactJob} onClose={() => setContactJob(null)} job={contactJob} />
-      )}
+      {contactJob && <ContactModal isOpen={!!contactJob} onClose={() => setContactJob(null)} job={contactJob} />}
 
       <Navigation />
-    </div>
-  );
+    </div>;
 };
-
 export default Jobs;
