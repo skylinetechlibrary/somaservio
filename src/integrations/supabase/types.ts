@@ -422,41 +422,231 @@ export type Database = {
         }
         Relationships: []
       }
+      job_applications: {
+        Row: {
+          applied_at: string | null
+          cover_letter: string | null
+          id: string
+          job_id: string
+          recruiter_notes: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          applied_at?: string | null
+          cover_letter?: string | null
+          id?: string
+          job_id: string
+          recruiter_notes?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          applied_at?: string | null
+          cover_letter?: string | null
+          id?: string
+          job_id?: string
+          recruiter_notes?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      job_seeker_profiles: {
+        Row: {
+          bio: string | null
+          certificates_urls: string[] | null
+          created_at: string | null
+          cv_url: string | null
+          education_level: string | null
+          experience_years: number | null
+          id: string
+          job_title: string | null
+          preferred_levels: string[] | null
+          preferred_location: string[] | null
+          salary_expectation_max: number | null
+          salary_expectation_min: number | null
+          teaching_subjects: string[] | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          bio?: string | null
+          certificates_urls?: string[] | null
+          created_at?: string | null
+          cv_url?: string | null
+          education_level?: string | null
+          experience_years?: number | null
+          id?: string
+          job_title?: string | null
+          preferred_levels?: string[] | null
+          preferred_location?: string[] | null
+          salary_expectation_max?: number | null
+          salary_expectation_min?: number | null
+          teaching_subjects?: string[] | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          bio?: string | null
+          certificates_urls?: string[] | null
+          created_at?: string | null
+          cv_url?: string | null
+          education_level?: string | null
+          experience_years?: number | null
+          id?: string
+          job_title?: string | null
+          preferred_levels?: string[] | null
+          preferred_location?: string[] | null
+          salary_expectation_max?: number | null
+          salary_expectation_min?: number | null
+          teaching_subjects?: string[] | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      job_subcategories: {
+        Row: {
+          category_id: string
+          created_at: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_subcategories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "job_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
+          application_deadline: string | null
+          category_id: string | null
+          class_level: string | null
           contact: string | null
           created_at: string | null
           id: string
           job_description: string
           job_title: string
+          job_type: Database["public"]["Enums"]["job_type"] | null
           location: string | null
+          requirements: string | null
+          responsibilities: string | null
+          salary_max: number | null
+          salary_min: number | null
           salary_scale: string | null
+          subcategory_id: string | null
+          subject: string | null
           updated_at: string | null
           user_id: string
         }
         Insert: {
+          application_deadline?: string | null
+          category_id?: string | null
+          class_level?: string | null
           contact?: string | null
           created_at?: string | null
           id?: string
           job_description: string
           job_title: string
+          job_type?: Database["public"]["Enums"]["job_type"] | null
           location?: string | null
+          requirements?: string | null
+          responsibilities?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
           salary_scale?: string | null
+          subcategory_id?: string | null
+          subject?: string | null
           updated_at?: string | null
           user_id: string
         }
         Update: {
+          application_deadline?: string | null
+          category_id?: string | null
+          class_level?: string | null
           contact?: string | null
           created_at?: string | null
           id?: string
           job_description?: string
           job_title?: string
+          job_type?: Database["public"]["Enums"]["job_type"] | null
           location?: string | null
+          requirements?: string | null
+          responsibilities?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
           salary_scale?: string | null
+          subcategory_id?: string | null
+          subject?: string | null
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "jobs_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "job_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "job_subcategories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_sessions: {
         Row: {
@@ -834,6 +1024,35 @@ export type Database = {
           },
         ]
       }
+      saved_jobs: {
+        Row: {
+          created_at: string | null
+          id: string
+          job_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          job_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          job_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_jobs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saved_resources: {
         Row: {
           created_at: string | null
@@ -1161,6 +1380,7 @@ export type Database = {
         | "senior_five"
         | "senior_six"
       exam_type: "softcopy" | "hardcopy"
+      job_type: "full_time" | "part_time" | "remote" | "contract"
       order_status: "pending" | "processing" | "completed" | "cancelled"
       resource_type:
         | "lesson_notes"
@@ -1318,6 +1538,7 @@ export const Constants = {
         "senior_six",
       ],
       exam_type: ["softcopy", "hardcopy"],
+      job_type: ["full_time", "part_time", "remote", "contract"],
       order_status: ["pending", "processing", "completed", "cancelled"],
       resource_type: [
         "lesson_notes",
