@@ -177,7 +177,15 @@ const Jobs = () => {
               </Button>
             </Link>
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
-            <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">Jobs</h1>
+            <div className="flex items-center gap-1">
+              <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base">Jobs</h1>
+              <span 
+                onClick={() => navigate("/job-seekers")} 
+                className="font-bold text-yellow-300 drop-shadow-sm text-sm sm:text-base cursor-pointer hover:text-yellow-200 transition-colors"
+              >
+                Seekers
+              </span>
+            </div>
           </div>
           
           <div className="flex items-center gap-1">
