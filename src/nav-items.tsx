@@ -3,6 +3,9 @@ import Library from "./pages/Library";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
+import JobSeekerProfile from "./pages/JobSeekerProfile";
+import MyApplications from "./pages/MyApplications";
+import SavedJobs from "./pages/SavedJobs";
 import Videos from "./pages/Videos";
 import Messages from "./pages/Messages";
 import UserProfile from "./pages/UserProfile";
@@ -33,6 +36,21 @@ export const navItems = [
     title: "Jobs",
     to: "/jobs",
     page: <Jobs />,
+  },
+  {
+    title: "Job Seeker Profile",
+    to: "/job-seeker-profile",
+    page: <JobSeekerProfile />,
+  },
+  {
+    title: "My Applications",
+    to: "/my-applications",
+    page: <MyApplications />,
+  },
+  {
+    title: "Saved Jobs",
+    to: "/saved-jobs",
+    page: <SavedJobs />,
   },
   {
     title: "Videos",
