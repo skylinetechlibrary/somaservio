@@ -493,11 +493,15 @@ export type Database = {
           education_level: string | null
           experience_years: number | null
           id: string
+          is_visible: boolean | null
           job_title: string | null
+          phone: string | null
+          preferred_job_type: string[] | null
           preferred_levels: string[] | null
           preferred_location: string[] | null
           salary_expectation_max: number | null
           salary_expectation_min: number | null
+          skills: string[] | null
           teaching_subjects: string[] | null
           updated_at: string | null
           user_id: string
@@ -510,11 +514,15 @@ export type Database = {
           education_level?: string | null
           experience_years?: number | null
           id?: string
+          is_visible?: boolean | null
           job_title?: string | null
+          phone?: string | null
+          preferred_job_type?: string[] | null
           preferred_levels?: string[] | null
           preferred_location?: string[] | null
           salary_expectation_max?: number | null
           salary_expectation_min?: number | null
+          skills?: string[] | null
           teaching_subjects?: string[] | null
           updated_at?: string | null
           user_id: string
@@ -527,11 +535,15 @@ export type Database = {
           education_level?: string | null
           experience_years?: number | null
           id?: string
+          is_visible?: boolean | null
           job_title?: string | null
+          phone?: string | null
+          preferred_job_type?: string[] | null
           preferred_levels?: string[] | null
           preferred_location?: string[] | null
           salary_expectation_max?: number | null
           salary_expectation_min?: number | null
+          skills?: string[] | null
           teaching_subjects?: string[] | null
           updated_at?: string | null
           user_id?: string

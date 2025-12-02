@@ -11,7 +11,9 @@ import Library from "./pages/Library";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
+import JobSeekers from "./pages/JobSeekers";
 import JobSeekerProfile from "./pages/JobSeekerProfile";
+import JobSeekerPublicProfile from "./pages/JobSeekerPublicProfile";
 import MyApplications from "./pages/MyApplications";
 import SavedJobs from "./pages/SavedJobs";
 import EmployerDashboard from "./pages/EmployerDashboard";
@@ -67,6 +69,8 @@ const App = () => (
             </ProtectedRoute>
           } />
           <Route path="/jobs" element={<Jobs />} />
+          <Route path="/job-seekers" element={<JobSeekers />} />
+          <Route path="/job-seeker/:userId" element={<JobSeekerPublicProfile />} />
           <Route path="/job-seeker-profile" element={
             <ProtectedRoute>
               <JobSeekerProfile />

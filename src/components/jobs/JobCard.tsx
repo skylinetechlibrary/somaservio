@@ -25,11 +25,11 @@ const JobCard = ({ job, isSaved, onSave, onView, onApply, onContact }: JobCardPr
   };
 
   return (
-    <Card className="shadow-sm hover:shadow-md transition-all">
-      <CardHeader className="p-4 pb-2">
+    <Card className="shadow-sm hover:shadow-md transition-all overflow-hidden">
+      <CardHeader className="p-3 sm:p-4 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <CardTitle className="text-base mb-1 line-clamp-1">
+            <CardTitle className="text-sm sm:text-base mb-1 line-clamp-1">
               {job.job_title}
             </CardTitle>
             <CardDescription className="text-xs line-clamp-1">
@@ -40,7 +40,7 @@ const JobCard = ({ job, isSaved, onSave, onView, onApply, onContact }: JobCardPr
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 w-8 p-0 shrink-0"
+            className="h-7 w-7 sm:h-8 sm:w-8 p-0 shrink-0"
             onClick={(e) => {
               e.stopPropagation();
               onSave(job.id);
@@ -54,8 +54,8 @@ const JobCard = ({ job, isSaved, onSave, onView, onApply, onContact }: JobCardPr
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="p-4 pt-2 space-y-3">
-        <div className="flex flex-wrap gap-1.5">
+      <CardContent className="p-3 sm:p-4 pt-0 space-y-2 sm:space-y-3">
+        <div className="flex flex-wrap gap-1">
           {job.job_categories && (
             <Badge variant="secondary" className="text-xs">{job.job_categories.name}</Badge>
           )}
@@ -67,60 +67,60 @@ const JobCard = ({ job, isSaved, onSave, onView, onApply, onContact }: JobCardPr
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground">
           {job.location && (
             <div className="flex items-center gap-1">
               <MapPin className="h-3 w-3" />
-              {job.location}
+              <span className="truncate max-w-[100px]">{job.location}</span>
             </div>
           )}
           {(job.salary_min || job.salary_max) && (
             <div className="flex items-center gap-1">
               <DollarSign className="h-3 w-3" />
-              UGX {job.salary_min?.toLocaleString() || "0"} - {job.salary_max?.toLocaleString() || "0"}/=
+              <span className="truncate">UGX {job.salary_min?.toLocaleString() || "0"} - {job.salary_max?.toLocaleString() || "0"}/=</span>
             </div>
           )}
           <div className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
-            {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
+            <span>{formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}</span>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex gap-2 pt-2">
+        {/* Action Buttons - Responsive */}
+        <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-1">
           <Button 
             size="sm" 
-            className="flex-1 h-8 text-xs"
+            className="flex-1 min-w-[80px] h-8 text-xs"
             onClick={(e) => {
               e.stopPropagation();
               onApply(job);
             }}
           >
-            Apply Now
+            Apply
           </Button>
           <Button 
             variant="outline" 
             size="sm" 
-            className="h-8 text-xs"
+            className="h-8 text-xs px-2 sm:px-3"
             onClick={(e) => {
               e.stopPropagation();
               onView(job);
             }}
           >
-            <Eye className="h-3 w-3 mr-1" />
-            View
+            <Eye className="h-3 w-3 sm:mr-1" />
+            <span className="hidden sm:inline">View</span>
           </Button>
           <Button 
             variant="outline" 
             size="sm" 
-            className="h-8 text-xs"
+            className="h-8 text-xs px-2 sm:px-3"
             onClick={(e) => {
               e.stopPropagation();
               onContact(job);
             }}
           >
-            <Phone className="h-3 w-3 mr-1" />
-            Contact
+            <Phone className="h-3 w-3 sm:mr-1" />
+            <span className="hidden sm:inline">Contact</span>
           </Button>
         </div>
       </CardContent>

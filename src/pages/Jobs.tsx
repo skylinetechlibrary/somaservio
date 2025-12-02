@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { ArrowLeft, Briefcase, Search } from "lucide-react";
+import { ArrowLeft, Briefcase, Search, Users, User, FileText, Building2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
@@ -14,6 +14,8 @@ import PostJobDialog from "@/components/jobs/PostJobDialog";
 import JobDetailDialog from "@/components/jobs/JobDetailDialog";
 import JobCard from "@/components/jobs/JobCard";
 import ContactModal from "@/components/jobs/ContactModal";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Menu } from "lucide-react";
 
 const Jobs = () => {
   const navigate = useNavigate();
@@ -27,6 +29,7 @@ const Jobs = () => {
   const [selectedJobType, setSelectedJobType] = useState<string>("all");
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [contactJob, setContactJob] = useState<any>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     checkUser();
@@ -122,31 +125,86 @@ const Jobs = () => {
     return matchesSearch && matchesCategory && matchesJobType;
   });
 
+  const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
+    <>
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
+        onClick={() => { navigate("/job-seekers"); onNavigate?.(); }}
+      >
+        <Users className="h-3 w-3 mr-1" />
+        Job Seekers
+      </Button>
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
+        onClick={() => { navigate("/job-seeker-profile"); onNavigate?.(); }}
+      >
+        <User className="h-3 w-3 mr-1" />
+        My Profile
+      </Button>
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
+        onClick={() => { navigate("/my-applications"); onNavigate?.(); }}
+      >
+        <FileText className="h-3 w-3 mr-1" />
+        Applications
+      </Button>
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        className="text-white hover:bg-white/10 h-8 text-xs justify-start" 
+        onClick={() => { navigate("/employer-dashboard"); onNavigate?.(); }}
+      >
+        <Building2 className="h-3 w-3 mr-1" />
+        Employer
+      </Button>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg sticky top-0 z-50">
-        <div className="container mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50">
+        <div className="container mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <Link to="/">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 px-2">
+              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-7 w-7 sm:h-8 sm:w-8 p-0">
                 <ArrowLeft className="h-4 w-4" />
               </Button>
             </Link>
-            <img src={somaLogo} alt="SOMA" className="h-7 w-7 bg-white rounded-full border border-muted shadow-sm" />
-            <h1 className="font-bold text-white drop-shadow-sm text-base">Jobs</h1>
+            <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
+            <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">Jobs</h1>
           </div>
+          
           <div className="flex items-center gap-1">
             <NotificationBell />
-            <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs" onClick={() => navigate("/job-seeker-profile")}>
-              My Profile
-            </Button>
-            <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs" onClick={() => navigate("/my-applications")}>
-              Applications
-            </Button>
-            <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs" onClick={() => navigate("/employer-dashboard")}>
-              Employer
-            </Button>
-            <PostJobDialog onJobPosted={fetchJobs} />
+            
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center gap-1">
+              <NavLinks />
+              <PostJobDialog onJobPosted={fetchJobs} />
+            </div>
+            
+            {/* Mobile Menu */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild className="md:hidden">
+                <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 w-8 p-0">
+                  <Menu className="h-4 w-4" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-64 bg-gradient-to-b from-primary to-secondary text-white border-0">
+                <div className="flex flex-col gap-2 mt-6">
+                  <NavLinks onNavigate={() => setMobileMenuOpen(false)} />
+                  <div className="pt-2 border-t border-white/20">
+                    <PostJobDialog onJobPosted={() => { fetchJobs(); setMobileMenuOpen(false); }} />
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </header>
@@ -155,18 +213,27 @@ const Jobs = () => {
         <div className="mb-4 space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search jobs by title, description, or subject..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 h-10" />
+            <Input 
+              placeholder="Search jobs..." 
+              value={searchQuery} 
+              onChange={(e) => setSearchQuery(e.target.value)} 
+              className="pl-9 h-10" 
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectTrigger className="h-9 text-xs sm:text-sm">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
                 {categories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={selectedJobType} onValueChange={setSelectedJobType}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Job Type" /></SelectTrigger>
+              <SelectTrigger className="h-9 text-xs sm:text-sm">
+                <SelectValue placeholder="Job Type" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
                 <SelectItem value="full_time">Full-time</SelectItem>
@@ -176,9 +243,11 @@ const Jobs = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
             <span>{filteredJobs.length} jobs found</span>
-            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate("/my-applications")}>View Saved Jobs</Button>
+            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate("/my-applications")}>
+              View Saved Jobs
+            </Button>
           </div>
         </div>
 
@@ -186,9 +255,9 @@ const Jobs = () => {
           <div className="text-center py-12">Loading jobs...</div>
         ) : filteredJobs.length === 0 ? (
           <Card>
-            <CardContent className="p-12 text-center">
-              <Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground">No jobs found matching your criteria</p>
+            <CardContent className="p-8 sm:p-12 text-center">
+              <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
           </Card>
         ) : (
