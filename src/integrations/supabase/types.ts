@@ -426,6 +426,7 @@ export type Database = {
         Row: {
           applied_at: string | null
           cover_letter: string | null
+          cover_letter_url: string | null
           cv_url: string | null
           email: string | null
           employer_reply: string | null
@@ -445,6 +446,7 @@ export type Database = {
         Insert: {
           applied_at?: string | null
           cover_letter?: string | null
+          cover_letter_url?: string | null
           cv_url?: string | null
           email?: string | null
           employer_reply?: string | null
@@ -464,6 +466,7 @@ export type Database = {
         Update: {
           applied_at?: string | null
           cover_letter?: string | null
+          cover_letter_url?: string | null
           cv_url?: string | null
           email?: string | null
           employer_reply?: string | null
