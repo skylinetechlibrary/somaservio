@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { MapPin, Clock, Upload, FileText, X, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -24,6 +25,8 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
   const [submitting, setSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [cvFile, setCvFile] = useState<File | null>(null);
+  const [coverLetterFile, setCoverLetterFile] = useState<File | null>(null);
+  const [coverLetterType, setCoverLetterType] = useState<"text" | "file">("text");
   
   const [formData, setFormData] = useState({
     fullName: "",
@@ -40,7 +43,7 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCvFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
@@ -56,13 +59,33 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
     }
   };
 
+  const handleCoverLetterFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Please upload a PDF or DOC/DOCX file");
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error("File size must be less than 10MB");
+        return;
+      }
+      setCoverLetterFile(file);
+    }
+  };
+
   const isFormValid = () => {
+    const hasValidCoverLetter = coverLetterType === "text" 
+      ? formData.coverLetter.trim() 
+      : coverLetterFile;
+    
     return (
       formData.fullName.trim() &&
       formData.location.trim() &&
       formData.yearsExperience.trim() &&
       formData.skills.trim() &&
-      formData.coverLetter.trim() &&
+      hasValidCoverLetter &&
       cvFile
     );
   };
@@ -98,15 +121,15 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
 
     try {
       let cvUrl = null;
+      let coverLetterUrl = null;
 
       // Upload CV
       if (cvFile) {
         const fileExt = cvFile.name.split('.').pop();
-        const fileName = `${session.user.id}/${job.id}_${Date.now()}.${fileExt}`;
+        const fileName = `${session.user.id}/${job.id}_cv_${Date.now()}.${fileExt}`;
         
-        // Simulate progress for UX
         const progressInterval = setInterval(() => {
-          setUploadProgress(prev => Math.min(prev + 10, 90));
+          setUploadProgress(prev => Math.min(prev + 10, 45));
         }, 100);
 
         const { data: uploadData, error: uploadError } = await supabase.storage
@@ -114,10 +137,30 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
           .upload(fileName, cvFile);
 
         clearInterval(progressInterval);
-        setUploadProgress(100);
+        setUploadProgress(50);
 
         if (uploadError) throw uploadError;
         cvUrl = uploadData.path;
+      }
+
+      // Upload Cover Letter if file type selected
+      if (coverLetterType === "file" && coverLetterFile) {
+        const fileExt = coverLetterFile.name.split('.').pop();
+        const fileName = `${session.user.id}/${job.id}_cover_${Date.now()}.${fileExt}`;
+        
+        const progressInterval = setInterval(() => {
+          setUploadProgress(prev => Math.min(prev + 10, 90));
+        }, 100);
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('applications-cover-letters')
+          .upload(fileName, coverLetterFile);
+
+        clearInterval(progressInterval);
+        setUploadProgress(100);
+
+        if (uploadError) throw uploadError;
+        coverLetterUrl = uploadData.path;
       }
 
       // Insert application
@@ -131,7 +174,8 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
         years_experience: formData.yearsExperience,
         skills: formData.skills,
         expected_salary: formData.expectedSalary || null,
-        cover_letter: formData.coverLetter,
+        cover_letter: coverLetterType === "text" ? formData.coverLetter : null,
+        cover_letter_url: coverLetterUrl,
         cv_url: cvUrl,
         status: "applied",
       });
@@ -143,6 +187,7 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
       onSuccess?.();
       onClose();
     } catch (error: any) {
+      console.error("Application submission error:", error);
       toast.error(error.message || "Failed to submit application");
     } finally {
       setSubmitting(false);
@@ -162,6 +207,8 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
       coverLetter: "",
     });
     setCvFile(null);
+    setCoverLetterFile(null);
+    setCoverLetterType("text");
   };
 
   const handleClose = () => {
@@ -293,7 +340,7 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
                 id="cv"
                 type="file"
                 accept=".pdf,.doc,.docx"
-                onChange={handleFileChange}
+                onChange={handleCvFileChange}
                 className="hidden"
               />
               <label
@@ -327,22 +374,81 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
                 )}
               </label>
             </div>
-            {uploadProgress > 0 && uploadProgress < 100 && (
-              <Progress value={uploadProgress} className="h-1 mt-2" />
+          </div>
+
+          {/* Cover Letter Section */}
+          <div className="space-y-2">
+            <Label className="text-xs">Cover Letter / Motivation *</Label>
+            <RadioGroup
+              value={coverLetterType}
+              onValueChange={(value: "text" | "file") => setCoverLetterType(value)}
+              className="flex gap-4"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="text" id="cl-text" />
+                <Label htmlFor="cl-text" className="text-xs font-normal cursor-pointer">Type it</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="file" id="cl-file" />
+                <Label htmlFor="cl-file" className="text-xs font-normal cursor-pointer">Upload file</Label>
+              </div>
+            </RadioGroup>
+
+            {coverLetterType === "text" ? (
+              <Textarea
+                id="coverLetter"
+                placeholder="Tell us why you're the right fit for this role..."
+                value={formData.coverLetter}
+                onChange={(e) => handleInputChange("coverLetter", e.target.value)}
+                rows={4}
+                className="text-sm resize-none"
+              />
+            ) : (
+              <div className="relative">
+                <input
+                  id="coverLetterFile"
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  onChange={handleCoverLetterFileChange}
+                  className="hidden"
+                />
+                <label
+                  htmlFor="coverLetterFile"
+                  className="flex items-center gap-2 p-3 border border-dashed rounded-md cursor-pointer hover:border-primary transition-colors"
+                >
+                  {coverLetterFile ? (
+                    <div className="flex items-center justify-between w-full">
+                      <div className="flex items-center gap-2 text-sm">
+                        <FileText className="h-4 w-4 text-primary" />
+                        <span className="truncate max-w-[200px]">{coverLetterFile.name}</span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setCoverLetterFile(null);
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Upload className="h-4 w-4" />
+                      <span>Click to upload cover letter</span>
+                    </div>
+                  )}
+                </label>
+              </div>
             )}
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="coverLetter" className="text-xs">Cover Letter / Motivation *</Label>
-            <Textarea
-              id="coverLetter"
-              placeholder="Tell us why you're the right fit for this role..."
-              value={formData.coverLetter}
-              onChange={(e) => handleInputChange("coverLetter", e.target.value)}
-              rows={4}
-              className="text-sm resize-none"
-            />
-          </div>
+          {uploadProgress > 0 && uploadProgress < 100 && (
+            <Progress value={uploadProgress} className="h-1" />
+          )}
         </div>
 
         <div className="flex flex-col gap-2 pt-4 border-t mt-4">
@@ -361,7 +467,7 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
             )}
           </Button>
           <Button
-            variant="destructive"
+            variant="outline"
             className="w-full h-10"
             onClick={handleClose}
             disabled={submitting}

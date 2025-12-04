@@ -127,6 +127,18 @@ const EmployerDashboard = () => {
     }
   };
 
+  const handleDownloadCoverLetter = async (coverLetterUrl: string) => {
+    if (!coverLetterUrl) { toast.error("No cover letter file uploaded"); return; }
+    
+    try {
+      const { data, error } = await supabase.storage.from('applications-cover-letters').createSignedUrl(coverLetterUrl, 3600);
+      if (error) throw error;
+      window.open(data.signedUrl, '_blank');
+    } catch (error) {
+      toast.error("Could not download cover letter");
+    }
+  };
+
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
       applied: "bg-blue-500", pending: "bg-blue-500", "under review": "bg-yellow-500",
@@ -297,6 +309,11 @@ const EmployerDashboard = () => {
               </div>
               {selectedApp.skills && <div><p className="text-xs text-muted-foreground mb-1">Skills</p><p className="text-xs">{selectedApp.skills}</p></div>}
               {selectedApp.cover_letter && <div><p className="text-xs text-muted-foreground mb-1">Cover Letter</p><ScrollArea className="h-32"><div className="p-3 bg-muted rounded text-xs whitespace-pre-line">{selectedApp.cover_letter}</div></ScrollArea></div>}
+              {selectedApp.cover_letter_url && !selectedApp.cover_letter && (
+                <Button variant="outline" size="sm" className="h-8 text-xs w-full" onClick={() => handleDownloadCoverLetter(selectedApp.cover_letter_url)}>
+                  <Download className="h-3 w-3 mr-2" />Download Cover Letter
+                </Button>
+              )}
               {selectedApp.cv_url && <Button variant="outline" size="sm" className="h-8 text-xs w-full" onClick={() => handleDownloadCV(selectedApp.cv_url)}><Download className="h-3 w-3 mr-2" />Download CV</Button>}
             </div>
           )}
@@ -310,9 +327,24 @@ const EmployerDashboard = () => {
           {selectedApp && (
             <div className="space-y-3">
               <p className="text-sm font-medium">{selectedApp.full_name || `${selectedApp.profiles?.first_name} ${selectedApp.profiles?.last_name}`}</p>
-              <ScrollArea className="h-64">
-                <div className="p-4 bg-muted rounded text-sm whitespace-pre-line">{selectedApp.cover_letter || "No cover letter provided."}</div>
-              </ScrollArea>
+              {selectedApp.cover_letter_url ? (
+                <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground">Cover letter was uploaded as a file.</p>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full h-9"
+                    onClick={() => handleDownloadCoverLetter(selectedApp.cover_letter_url)}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Cover Letter
+                  </Button>
+                </div>
+              ) : (
+                <ScrollArea className="h-64">
+                  <div className="p-4 bg-muted rounded text-sm whitespace-pre-line">{selectedApp.cover_letter || "No cover letter provided."}</div>
+                </ScrollArea>
+              )}
             </div>
           )}
         </DialogContent>
