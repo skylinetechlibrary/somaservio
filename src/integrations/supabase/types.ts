@@ -426,32 +426,59 @@ export type Database = {
         Row: {
           applied_at: string | null
           cover_letter: string | null
+          cv_url: string | null
+          email: string | null
+          employer_reply: string | null
+          expected_salary: string | null
+          full_name: string | null
           id: string
           job_id: string
+          location: string | null
+          phone: string | null
           recruiter_notes: string | null
+          skills: string | null
           status: string | null
           updated_at: string | null
           user_id: string
+          years_experience: string | null
         }
         Insert: {
           applied_at?: string | null
           cover_letter?: string | null
+          cv_url?: string | null
+          email?: string | null
+          employer_reply?: string | null
+          expected_salary?: string | null
+          full_name?: string | null
           id?: string
           job_id: string
+          location?: string | null
+          phone?: string | null
           recruiter_notes?: string | null
+          skills?: string | null
           status?: string | null
           updated_at?: string | null
           user_id: string
+          years_experience?: string | null
         }
         Update: {
           applied_at?: string | null
           cover_letter?: string | null
+          cv_url?: string | null
+          email?: string | null
+          employer_reply?: string | null
+          expected_salary?: string | null
+          full_name?: string | null
           id?: string
           job_id?: string
+          location?: string | null
+          phone?: string | null
           recruiter_notes?: string | null
+          skills?: string | null
           status?: string | null
           updated_at?: string | null
           user_id?: string
+          years_experience?: string | null
         }
         Relationships: [
           {

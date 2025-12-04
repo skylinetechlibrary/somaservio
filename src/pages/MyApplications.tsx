@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Briefcase, Calendar, FileText, MessageSquare, Bookmark } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, Briefcase, Calendar, FileText, MessageSquare, Bookmark, MapPin, Clock, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
@@ -16,6 +17,8 @@ const MyApplications = () => {
   const [applications, setApplications] = useState<any[]>([]);
   const [savedJobs, setSavedJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedApp, setSelectedApp] = useState<any>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
 
   useEffect(() => { fetchData(); }, []);
 
@@ -67,8 +70,38 @@ const MyApplications = () => {
   };
 
   const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = { applied: "bg-blue-500", "under review": "bg-yellow-500", shortlisted: "bg-purple-500", interview: "bg-indigo-500", accepted: "bg-green-500", rejected: "bg-red-500" };
+    const colors: Record<string, string> = { 
+      applied: "bg-blue-500", 
+      pending: "bg-blue-500",
+      "under review": "bg-yellow-500", 
+      shortlisted: "bg-purple-500", 
+      interview: "bg-indigo-500", 
+      hired: "bg-green-500",
+      accepted: "bg-green-500", 
+      rejected: "bg-red-500" 
+    };
     return colors[status?.toLowerCase()] || "bg-gray-500";
+  };
+
+  const handleViewApplication = (app: any) => {
+    setSelectedApp(app);
+    setViewDialogOpen(true);
+  };
+
+  const handleDownloadCV = async (cvUrl: string) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      
+      const { data, error } = await supabase.storage
+        .from('applications-cv')
+        .createSignedUrl(cvUrl, 3600);
+
+      if (error) throw error;
+      window.open(data.signedUrl, '_blank');
+    } catch (error) {
+      toast.error("Failed to download CV");
+    }
   };
 
   return (
@@ -101,18 +134,34 @@ const MyApplications = () => {
                       <CardTitle className="text-base mb-1 line-clamp-1">{app.jobs?.job_title}</CardTitle>
                       <p className="text-xs text-muted-foreground line-clamp-1">{app.jobs?.profiles?.first_name} {app.jobs?.profiles?.last_name}{app.jobs?.profiles?.school_or_workplace && ` • ${app.jobs.profiles.school_or_workplace}`}</p>
                     </div>
-                    <Badge className={`${getStatusColor(app.status)} text-white text-xs capitalize`}>{app.status}</Badge>
+                    <Badge className={`${getStatusColor(app.status)} text-white text-xs capitalize shrink-0`}>{app.status}</Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="p-4 pt-2 space-y-2">
                   {app.jobs?.job_categories && <Badge variant="outline" className="text-xs">{app.jobs.job_categories.name}</Badge>}
                   <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1"><Calendar className="h-3 w-3" />Applied {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</div>
-                    {app.jobs?.location && <div className="flex items-center gap-1"><Briefcase className="h-3 w-3" />{app.jobs.location}</div>}
+                    {app.jobs?.location && <div className="flex items-center gap-1"><MapPin className="h-3 w-3" />{app.jobs.location}</div>}
                   </div>
-                  {app.cover_letter && <div className="mt-2 p-2 bg-muted rounded text-xs"><strong>Your cover letter:</strong><p className="mt-1 line-clamp-2">{app.cover_letter}</p></div>}
-                  {app.recruiter_notes && <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-950/20 rounded text-xs"><strong>Recruiter notes:</strong><p className="mt-1">{app.recruiter_notes}</p></div>}
-                  {app.jobs?.user_id && <Button variant="outline" size="sm" className="mt-2 h-8 text-xs" onClick={() => handleMessageEmployer(app.jobs.user_id)}><MessageSquare className="h-3 w-3 mr-1" />Message Employer</Button>}
+                  
+                  {/* Employer Reply Section */}
+                  {app.employer_reply && (
+                    <div className="mt-2 p-3 bg-primary/10 border border-primary/20 rounded-lg">
+                      <p className="text-xs font-medium text-primary mb-1">Employer Response:</p>
+                      <p className="text-xs text-foreground">{app.employer_reply}</p>
+                    </div>
+                  )}
+                  
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleViewApplication(app)}>
+                      <Eye className="h-3 w-3 mr-1" />View Details
+                    </Button>
+                    {app.jobs?.user_id && (
+                      <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageEmployer(app.jobs.user_id)}>
+                        <MessageSquare className="h-3 w-3 mr-1" />Message
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -144,6 +193,82 @@ const MyApplications = () => {
         </Tabs>
       </main>
       <Navigation />
+
+      {/* View Application Details Dialog */}
+      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+        <DialogContent className="w-[calc(100%-1rem)] max-w-lg mx-auto max-h-[90vh] overflow-y-auto p-4">
+          <DialogHeader>
+            <DialogTitle className="text-base">Application Details</DialogTitle>
+          </DialogHeader>
+          {selectedApp && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-medium text-sm">{selectedApp.jobs?.job_title}</h3>
+                  <p className="text-xs text-muted-foreground">{selectedApp.jobs?.profiles?.first_name} {selectedApp.jobs?.profiles?.last_name}</p>
+                </div>
+                <Badge className={`${getStatusColor(selectedApp.status)} text-white text-xs capitalize`}>{selectedApp.status}</Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                {selectedApp.full_name && (
+                  <div><p className="text-muted-foreground">Full Name</p><p className="font-medium">{selectedApp.full_name}</p></div>
+                )}
+                {selectedApp.email && (
+                  <div><p className="text-muted-foreground">Email</p><p className="font-medium">{selectedApp.email}</p></div>
+                )}
+                {selectedApp.phone && (
+                  <div><p className="text-muted-foreground">Phone</p><p className="font-medium">{selectedApp.phone}</p></div>
+                )}
+                {selectedApp.location && (
+                  <div><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedApp.location}</p></div>
+                )}
+                {selectedApp.years_experience && (
+                  <div><p className="text-muted-foreground">Experience</p><p className="font-medium">{selectedApp.years_experience}</p></div>
+                )}
+                {selectedApp.expected_salary && (
+                  <div><p className="text-muted-foreground">Expected Salary</p><p className="font-medium">UGX {selectedApp.expected_salary}/=</p></div>
+                )}
+              </div>
+
+              {selectedApp.skills && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Skills</p>
+                  <p className="text-xs">{selectedApp.skills}</p>
+                </div>
+              )}
+
+              {selectedApp.cover_letter && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Cover Letter</p>
+                  <div className="p-3 bg-muted rounded text-xs whitespace-pre-line max-h-32 overflow-y-auto">{selectedApp.cover_letter}</div>
+                </div>
+              )}
+
+              {selectedApp.cv_url && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">CV</p>
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleDownloadCV(selectedApp.cv_url)}>
+                    <Download className="h-3 w-3 mr-1" />Download CV
+                  </Button>
+                </div>
+              )}
+
+              {selectedApp.employer_reply && (
+                <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg">
+                  <p className="text-xs font-medium text-primary mb-1">Employer Response</p>
+                  <p className="text-xs">{selectedApp.employer_reply}</p>
+                </div>
+              )}
+
+              <div className="text-xs text-muted-foreground flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                Applied {formatDistanceToNow(new Date(selectedApp.applied_at), { addSuffix: true })}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
