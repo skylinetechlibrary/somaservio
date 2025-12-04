@@ -1,0 +1,377 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { MapPin, Clock, Upload, FileText, X, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { formatDistanceToNow } from "date-fns";
+
+interface JobApplicationDialogProps {
+  job: any;
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: () => void;
+}
+
+const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicationDialogProps) => {
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  
+  const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    location: "",
+    yearsExperience: "",
+    skills: "",
+    expectedSalary: "",
+    coverLetter: "",
+  });
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Please upload a PDF or DOC/DOCX file");
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error("File size must be less than 10MB");
+        return;
+      }
+      setCvFile(file);
+    }
+  };
+
+  const isFormValid = () => {
+    return (
+      formData.fullName.trim() &&
+      formData.location.trim() &&
+      formData.yearsExperience.trim() &&
+      formData.skills.trim() &&
+      formData.coverLetter.trim() &&
+      cvFile
+    );
+  };
+
+  const handleSubmit = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      toast.error("Please login to apply");
+      navigate("/auth");
+      return;
+    }
+
+    // Check for existing application
+    const { data: existing } = await supabase
+      .from("job_applications")
+      .select("id")
+      .eq("job_id", job.id)
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+
+    if (existing) {
+      toast.error("You have already applied for this job");
+      return;
+    }
+
+    if (!isFormValid()) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    setSubmitting(true);
+    setUploadProgress(0);
+
+    try {
+      let cvUrl = null;
+
+      // Upload CV
+      if (cvFile) {
+        const fileExt = cvFile.name.split('.').pop();
+        const fileName = `${session.user.id}/${job.id}_${Date.now()}.${fileExt}`;
+        
+        // Simulate progress for UX
+        const progressInterval = setInterval(() => {
+          setUploadProgress(prev => Math.min(prev + 10, 90));
+        }, 100);
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('applications-cv')
+          .upload(fileName, cvFile);
+
+        clearInterval(progressInterval);
+        setUploadProgress(100);
+
+        if (uploadError) throw uploadError;
+        cvUrl = uploadData.path;
+      }
+
+      // Insert application
+      const { error } = await supabase.from("job_applications").insert({
+        job_id: job.id,
+        user_id: session.user.id,
+        full_name: formData.fullName,
+        email: formData.email || null,
+        phone: formData.phone || null,
+        location: formData.location,
+        years_experience: formData.yearsExperience,
+        skills: formData.skills,
+        expected_salary: formData.expectedSalary || null,
+        cover_letter: formData.coverLetter,
+        cv_url: cvUrl,
+        status: "applied",
+      });
+
+      if (error) throw error;
+
+      toast.success("Application submitted successfully!");
+      resetForm();
+      onSuccess?.();
+      onClose();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to submit application");
+    } finally {
+      setSubmitting(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      fullName: "",
+      email: "",
+      phone: "",
+      location: "",
+      yearsExperience: "",
+      skills: "",
+      expectedSalary: "",
+      coverLetter: "",
+    });
+    setCvFile(null);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-lg mx-auto max-h-[95vh] overflow-y-auto p-4">
+        <DialogHeader className="pb-2">
+          <DialogTitle className="text-base pr-6 leading-tight">{job?.job_title}</DialogTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            {job?.profiles?.first_name} {job?.profiles?.last_name}
+            {job?.profiles?.school_or_workplace && ` • ${job.profiles.school_or_workplace}`}
+          </p>
+        </DialogHeader>
+
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {job?.job_type && <Badge variant="outline" className="text-xs">{job.job_type.replace('_', '-')}</Badge>}
+          {job?.location && (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <MapPin className="h-3 w-3" />
+              <span>{job.location}</span>
+            </div>
+          )}
+          {job?.created_at && (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Clock className="h-3 w-3" />
+              <span>Posted {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}</span>
+            </div>
+          )}
+        </div>
+
+        {job?.job_description && (
+          <div className="mb-4">
+            <h4 className="font-medium text-xs mb-1">Description</h4>
+            <p className="text-xs text-muted-foreground line-clamp-3">{job.job_description}</p>
+          </div>
+        )}
+
+        <div className="space-y-3 border-t pt-4">
+          <h3 className="font-semibold text-sm">Application Form</h3>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="fullName" className="text-xs">Full Name *</Label>
+              <Input
+                id="fullName"
+                placeholder="Your full name"
+                value={formData.fullName}
+                onChange={(e) => handleInputChange("fullName", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+            
+            <div className="space-y-1">
+              <Label htmlFor="email" className="text-xs">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="your@email.com"
+                value={formData.email}
+                onChange={(e) => handleInputChange("email", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+            
+            <div className="space-y-1">
+              <Label htmlFor="phone" className="text-xs">Phone</Label>
+              <Input
+                id="phone"
+                placeholder="+256..."
+                value={formData.phone}
+                onChange={(e) => handleInputChange("phone", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+            
+            <div className="space-y-1">
+              <Label htmlFor="location" className="text-xs">Location *</Label>
+              <Input
+                id="location"
+                placeholder="Your location"
+                value={formData.location}
+                onChange={(e) => handleInputChange("location", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+            
+            <div className="space-y-1">
+              <Label htmlFor="experience" className="text-xs">Years of Experience *</Label>
+              <Input
+                id="experience"
+                placeholder="e.g., 3 years"
+                value={formData.yearsExperience}
+                onChange={(e) => handleInputChange("yearsExperience", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+            
+            <div className="space-y-1">
+              <Label htmlFor="salary" className="text-xs">Expected Salary (UGX)</Label>
+              <Input
+                id="salary"
+                placeholder="e.g., 1,500,000"
+                value={formData.expectedSalary}
+                onChange={(e) => handleInputChange("expectedSalary", e.target.value)}
+                className="h-9 text-sm"
+              />
+            </div>
+          </div>
+          
+          <div className="space-y-1">
+            <Label htmlFor="skills" className="text-xs">Skills *</Label>
+            <Input
+              id="skills"
+              placeholder="e.g., Teaching, Communication, MS Office"
+              value={formData.skills}
+              onChange={(e) => handleInputChange("skills", e.target.value)}
+              className="h-9 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="cv" className="text-xs">Upload CV (PDF/DOC) *</Label>
+            <div className="relative">
+              <input
+                id="cv"
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <label
+                htmlFor="cv"
+                className="flex items-center gap-2 p-3 border border-dashed rounded-md cursor-pointer hover:border-primary transition-colors"
+              >
+                {cvFile ? (
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center gap-2 text-sm">
+                      <FileText className="h-4 w-4 text-primary" />
+                      <span className="truncate max-w-[200px]">{cvFile.name}</span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 w-6 p-0"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCvFile(null);
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Upload className="h-4 w-4" />
+                    <span>Click to upload CV</span>
+                  </div>
+                )}
+              </label>
+            </div>
+            {uploadProgress > 0 && uploadProgress < 100 && (
+              <Progress value={uploadProgress} className="h-1 mt-2" />
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="coverLetter" className="text-xs">Cover Letter / Motivation *</Label>
+            <Textarea
+              id="coverLetter"
+              placeholder="Tell us why you're the right fit for this role..."
+              value={formData.coverLetter}
+              onChange={(e) => handleInputChange("coverLetter", e.target.value)}
+              rows={4}
+              className="text-sm resize-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 pt-4 border-t mt-4">
+          <Button
+            className="w-full h-10"
+            onClick={handleSubmit}
+            disabled={submitting || !isFormValid()}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              "Submit Application"
+            )}
+          </Button>
+          <Button
+            variant="destructive"
+            className="w-full h-10"
+            onClick={handleClose}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default JobApplicationDialog;

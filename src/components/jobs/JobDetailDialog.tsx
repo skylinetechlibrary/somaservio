@@ -2,14 +2,13 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { MapPin, DollarSign, Clock, Bookmark, BookmarkCheck, Share2, Phone, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import ContactModal from "./ContactModal";
+import JobApplicationDialog from "./JobApplicationDialog";
 
 interface JobDetailDialogProps {
   job: any;
@@ -20,35 +19,36 @@ interface JobDetailDialogProps {
 
 const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps) => {
   const navigate = useNavigate();
-  const [applying, setApplying] = useState(false);
-  const [showApplyForm, setShowApplyForm] = useState(false);
-  const [coverLetter, setCoverLetter] = useState("");
   const [isSaved, setIsSaved] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [applicationDialogOpen, setApplicationDialogOpen] = useState(false);
 
   const getJobTypeLabel = (type: string) => {
     const labels: Record<string, string> = { full_time: "Full-time", part_time: "Part-time", remote: "Remote", contract: "Contract" };
     return labels[type] || type;
   };
 
-  const handleApply = async () => {
+  const handleApplyClick = async () => {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { toast.error("Please login to apply"); navigate("/auth"); return; }
+    if (!session) { 
+      toast.error("Please login to apply"); 
+      navigate("/auth"); 
+      return; 
+    }
 
-    const { data: existing } = await supabase.from("job_applications").select("id").eq("job_id", job.id).eq("user_id", session.user.id).maybeSingle();
-    if (existing) { toast.error("You have already applied to this job"); return; }
+    const { data: existing } = await supabase
+      .from("job_applications")
+      .select("id")
+      .eq("job_id", job.id)
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+    
+    if (existing) { 
+      toast.error("You have already applied for this job"); 
+      return; 
+    }
 
-    setApplying(true);
-    try {
-      const { error } = await supabase.from("job_applications").insert({ job_id: job.id, user_id: session.user.id, cover_letter: coverLetter || null, status: "applied" });
-      if (error) throw error;
-      toast.success("Application submitted successfully!");
-      setShowApplyForm(false);
-      setCoverLetter("");
-      onApply?.();
-      onClose();
-    } catch (error: any) { toast.error(error.message || "Failed to submit application"); }
-    finally { setApplying(false); }
+    setApplicationDialogOpen(true);
   };
 
   const handleSave = async () => {
@@ -128,57 +128,37 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
               </div>
             )}
             
-            {showApplyForm && (
-              <div className="space-y-3 border-t pt-4">
-                <Label htmlFor="cover-letter" className="text-xs sm:text-sm">Cover Letter (Optional)</Label>
-                <Textarea 
-                  id="cover-letter" 
-                  placeholder="Introduce yourself..." 
-                  value={coverLetter} 
-                  onChange={(e) => setCoverLetter(e.target.value)} 
-                  rows={4} 
-                  className="text-sm"
-                />
-              </div>
-            )}
-            
             <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
-              {!showApplyForm ? (
-                <>
-                  <Button className="w-full sm:flex-1 h-10" onClick={() => setShowApplyForm(true)}>
-                    <Send className="h-4 w-4 mr-2" />Apply Now
-                  </Button>
-                  <Button variant="outline" className="w-full sm:w-auto h-10" onClick={() => setContactModalOpen(true)}>
-                    <Phone className="h-4 w-4 mr-2" />Contact
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button className="w-full sm:flex-1 h-10" onClick={handleApply} disabled={applying}>
-                    {applying ? "Submitting..." : "Submit Application"}
-                  </Button>
-                  <Button variant="outline" className="w-full sm:w-auto h-10" onClick={() => setShowApplyForm(false)}>
-                    Cancel
-                  </Button>
-                </>
-              )}
+              <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick}>
+                <Send className="h-4 w-4 mr-2" />Apply Now
+              </Button>
+              <Button variant="outline" className="w-full sm:w-auto h-10" onClick={() => setContactModalOpen(true)}>
+                <Phone className="h-4 w-4 mr-2" />Contact
+              </Button>
             </div>
             
-            {!showApplyForm && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" size="sm" className="h-9 text-xs" onClick={handleSave}>
-                  {isSaved ? <BookmarkCheck className="h-3.5 w-3.5 mr-1 text-primary" /> : <Bookmark className="h-3.5 w-3.5 mr-1" />}
-                  {isSaved ? "Saved" : "Save Job"}
-                </Button>
-                <Button variant="outline" size="sm" className="h-9 text-xs" onClick={handleShare}>
-                  <Share2 className="h-3.5 w-3.5 mr-1" />Share
-                </Button>
-              </div>
-            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" size="sm" className="h-9 text-xs" onClick={handleSave}>
+                {isSaved ? <BookmarkCheck className="h-3.5 w-3.5 mr-1 text-primary" /> : <Bookmark className="h-3.5 w-3.5 mr-1" />}
+                {isSaved ? "Saved" : "Save Job"}
+              </Button>
+              <Button variant="outline" size="sm" className="h-9 text-xs" onClick={handleShare}>
+                <Share2 className="h-3.5 w-3.5 mr-1" />Share
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
       <ContactModal isOpen={contactModalOpen} onClose={() => setContactModalOpen(false)} job={job} />
+      <JobApplicationDialog 
+        job={job} 
+        isOpen={applicationDialogOpen} 
+        onClose={() => setApplicationDialogOpen(false)}
+        onSuccess={() => {
+          onApply?.();
+          onClose();
+        }}
+      />
     </>
   );
 };
