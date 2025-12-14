@@ -40,45 +40,105 @@ const HostLive = () => {
 
   useEffect(() => {
     const fetchSession = async () => {
-      const { data, error } = await supabase
-        .from("live_sessions")
-        .select("*")
-        .eq("id", sessionId)
-        .single();
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          toast({
+            title: "Error",
+            description: "You must be logged in",
+            variant: "destructive",
+          });
+          navigate("/auth");
+          return;
+        }
 
-      if (error || !data) {
+        const { data, error } = await supabase
+          .from("live_sessions")
+          .select("*")
+          .eq("id", sessionId)
+          .single();
+
+        if (error || !data) {
+          toast({
+            title: "Error",
+            description: "Live session not found",
+            variant: "destructive",
+          });
+          navigate("/live-now");
+          return;
+        }
+
+        // Check if current user is the host
+        if (data.teacher_id !== user.id) {
+          toast({
+            title: "Error",
+            description: "You are not the host of this session",
+            variant: "destructive",
+          });
+          navigate("/live-now");
+          return;
+        }
+
+        setSession(data);
+        setLoading(false);
+
+        // Ensure room_name is short enough (max 64 bytes)
+        let channelName = data.room_name;
+        if (channelName.length > 60) {
+          channelName = `s${data.id.substring(0, 12)}`;
+        }
+
+        console.log('Requesting Agora token for channel:', channelName);
+
+        // Get Agora token with numeric UID for better compatibility
+        const numericUid = Math.floor(Math.random() * 100000) + 1;
+        const { data: tokenData, error: tokenError } = await supabase.functions.invoke('agora-token', {
+          body: {
+            channelName: channelName,
+            uid: numericUid,
+            role: 1, // Host role
+          },
+        });
+
+        if (tokenError) {
+          console.error('Token error:', tokenError);
+          toast({
+            title: "Connection Error",
+            description: "Failed to get streaming token",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (tokenData && tokenData.token) {
+          console.log('Token received, joining channel...');
+          await joinChannel({
+            appId: tokenData.appId,
+            token: tokenData.token,
+            channelName: tokenData.channelName,
+            uid: String(tokenData.uid),
+          });
+        } else {
+          console.error('No token in response:', tokenData);
+          toast({
+            title: "Connection Error",
+            description: tokenData?.error || "Failed to get streaming token",
+            variant: "destructive",
+          });
+        }
+      } catch (err) {
+        console.error('Error in fetchSession:', err);
         toast({
           title: "Error",
-          description: "Live session not found",
+          description: "Something went wrong",
           variant: "destructive",
-        });
-        navigate("/live-now");
-        return;
-      }
-
-      setSession(data);
-      setLoading(false);
-
-      // Get Agora token
-      const { data: tokenData } = await supabase.functions.invoke('agora-token', {
-        body: {
-          channelName: data.room_name,
-          uid: data.teacher_id,
-          role: 1, // Host role
-        },
-      });
-
-      if (tokenData) {
-        await joinChannel({
-          appId: tokenData.appId,
-          token: tokenData.token,
-          channelName: tokenData.channelName,
-          uid: tokenData.uid,
         });
       }
     };
 
-    fetchSession();
+    if (sessionId) {
+      fetchSession();
+    }
 
     // Subscribe to viewer count changes
     const channel = supabase
@@ -101,7 +161,7 @@ const HostLive = () => {
       leaveChannel();
       supabase.removeChannel(channel);
     };
-  }, [sessionId, joinChannel, leaveChannel, navigate, toast]);
+  }, [sessionId]);
 
   const handleEndSession = async () => {
     if (sessionId) {
