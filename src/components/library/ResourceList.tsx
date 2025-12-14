@@ -353,7 +353,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         />
       </div>
 
-      <div className="space-y-1.5 md:space-y-2">
+      <div className="grid grid-cols-2 gap-1.5">
         {resources.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
