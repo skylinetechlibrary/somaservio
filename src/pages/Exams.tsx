@@ -133,7 +133,7 @@ const Exams = () => {
 
       <main className="container mx-auto p-6 pb-24 md:pb-6">
         {examBoards.length === 0 ? <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
+            <CardContent className="flex-col py-0 px-0 my-0 mx-0 flex items-center justify-center gap-0 opacity-50 shadow-inner">
               <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
               <h3 className="text-lg font-semibold mb-2">No Exam Boards Available</h3>
               <p className="text-muted-foreground text-center">
