@@ -19,7 +19,6 @@ import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS, OTHER_V
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
 import { Video as VideoIcon } from "lucide-react";
-
 const Videos = () => {
   const navigate = useNavigate();
   const [videos, setVideos] = useState<any[]>([]);
@@ -53,9 +52,8 @@ const Videos = () => {
     category: "",
     subcategory: "",
     wisdomCategory: "",
-    wisdomSubcategory: "",
+    wisdomSubcategory: ""
   });
-
   const getClassesForLevel = (levelId: string) => {
     if (levelId === 'early_years') return CLASS_LEVELS_BY_EDUCATION.early_years;
     if (levelId === 'primary') return CLASS_LEVELS_BY_EDUCATION.primary;
@@ -64,38 +62,37 @@ const Videos = () => {
     if (levelId === 'university') return CLASS_LEVELS_BY_EDUCATION.university;
     return [];
   };
-
   const getSubjectsForClass = (classId: string) => {
     return SUBJECTS_BY_CLASS[classId as ClassLevel] || [];
   };
-
   useEffect(() => {
     checkUser();
     fetchVideos();
   }, []);
-
   useEffect(() => {
     if (user) {
       fetchLikedVideos();
     }
   }, [user]);
-
   useEffect(() => {
     filterAndSortVideos();
   }, [videos, selectedLevel, selectedCategory, searchQuery, sortBy]);
-
   const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: {
+        session
+      }
+    } = await supabase.auth.getSession();
     setUser(session?.user || null);
   };
-
   const fetchVideos = async () => {
     try {
-      const { data, error } = await supabase
-        .from("videos")
-        .select("*")
-        .order("created_at", { ascending: false });
-
+      const {
+        data,
+        error
+      } = await supabase.from("videos").select("*").order("created_at", {
+        ascending: false
+      });
       if (error) throw error;
       setVideos(data || []);
     } catch (error) {
@@ -105,22 +102,19 @@ const Videos = () => {
       setLoading(false);
     }
   };
-
   const fetchLikedVideos = async () => {
     if (!user) return;
     try {
-      const { data, error } = await supabase
-        .from("video_likes")
-        .select("video_id")
-        .eq("user_id", user.id);
-
+      const {
+        data,
+        error
+      } = await supabase.from("video_likes").select("video_id").eq("user_id", user.id);
       if (error) throw error;
-      setLikedVideos(new Set(data.map((like) => like.video_id)));
+      setLikedVideos(new Set(data.map(like => like.video_id)));
     } catch (error) {
       console.error("Error fetching liked videos:", error);
     }
   };
-
   const filterAndSortVideos = () => {
     let filtered = [...videos];
 
@@ -135,12 +129,7 @@ const Videos = () => {
     // Filter by search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(v => 
-        v.title?.toLowerCase().includes(query) ||
-        v.description?.toLowerCase().includes(query) ||
-        v.subject?.toLowerCase().includes(query) ||
-        v.topic?.toLowerCase().includes(query)
-      );
+      filtered = filtered.filter(v => v.title?.toLowerCase().includes(query) || v.description?.toLowerCase().includes(query) || v.subject?.toLowerCase().includes(query) || v.topic?.toLowerCase().includes(query));
     }
 
     // Sort
@@ -164,17 +153,14 @@ const Videos = () => {
         filtered.sort((a, b) => b.title.localeCompare(a.title));
         break;
     }
-
     setFilteredVideos(filtered);
   };
-
   const getVideoCounts = (categoryKey: string, subcategory?: string) => {
     if (subcategory) {
       return videos.filter(v => v.subcategory === subcategory).length;
     }
     return videos.filter(v => v.category === categoryKey).length;
   };
-
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -186,7 +172,6 @@ const Videos = () => {
       reader.readAsDataURL(file);
     }
   };
-
   const handleUploadVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -194,7 +179,6 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-
     if (!thumbnailFile) {
       toast.error("Please upload a thumbnail image");
       return;
@@ -205,33 +189,29 @@ const Videos = () => {
       toast.error("Please fill in all required educational fields");
       return;
     }
-
     if (uploadType === "other" && !formData.category) {
       toast.error("Please select a category");
       return;
     }
-
     if (uploadType === "wisdom" && (!formData.wisdomCategory || !formData.wisdomSubcategory)) {
       toast.error("Please select a wisdom category and subcategory");
       return;
     }
-
     setUploading(true);
     try {
       // Upload thumbnail first
       const fileExt = thumbnailFile.name.split('.').pop();
       const fileName = `${Math.random()}.${fileExt}`;
       const filePath = `${user.id}/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('video-thumbnails')
-        .upload(filePath, thumbnailFile);
-
+      const {
+        error: uploadError
+      } = await supabase.storage.from('video-thumbnails').upload(filePath, thumbnailFile);
       if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('video-thumbnails')
-        .getPublicUrl(filePath);
+      const {
+        data: {
+          publicUrl
+        }
+      } = supabase.storage.from('video-thumbnails').getPublicUrl(filePath);
 
       // Insert video with thumbnail URL
       let videoData: any = {
@@ -240,9 +220,8 @@ const Videos = () => {
         description: formData.description,
         video_url: formData.video_url,
         thumbnail_url: publicUrl,
-        contact: formData.contact || null,
+        contact: formData.contact || null
       };
-
       if (uploadType === "educational") {
         videoData = {
           ...videoData,
@@ -252,7 +231,7 @@ const Videos = () => {
           topic: formData.topic || null,
           subtopic: formData.subtopic || null,
           category: null,
-          subcategory: null,
+          subcategory: null
         };
       } else if (uploadType === "other") {
         videoData = {
@@ -263,7 +242,7 @@ const Videos = () => {
           class: null,
           subject: null,
           topic: null,
-          subtopic: null,
+          subtopic: null
         };
       } else if (uploadType === "wisdom") {
         videoData = {
@@ -274,12 +253,12 @@ const Videos = () => {
           class: null,
           subject: null,
           topic: null,
-          subtopic: null,
+          subtopic: null
         };
       }
-
-      const { error } = await supabase.from("videos").insert(videoData);
-
+      const {
+        error
+      } = await supabase.from("videos").insert(videoData);
       if (error) throw error;
       toast.success("Video uploaded successfully!");
       setOpen(false);
@@ -296,7 +275,7 @@ const Videos = () => {
         category: "",
         subcategory: "",
         wisdomCategory: "",
-        wisdomSubcategory: "",
+        wisdomSubcategory: ""
       });
       setThumbnailFile(null);
       setThumbnailPreview("");
@@ -308,29 +287,25 @@ const Videos = () => {
       setUploading(false);
     }
   };
-
   const handleVideoClick = async (video: any) => {
     setSelectedVideo(video);
-    
+
     // Track view
     try {
       await supabase.from("video_views").insert({
         video_id: video.id,
-        user_id: user?.id || null,
+        user_id: user?.id || null
       });
-      
+
       // Update views count
-      await supabase
-        .from("videos")
-        .update({ views_count: (video.views_count || 0) + 1 })
-        .eq("id", video.id);
-      
+      await supabase.from("videos").update({
+        views_count: (video.views_count || 0) + 1
+      }).eq("id", video.id);
       fetchVideos();
     } catch (error) {
       console.error("Error tracking view:", error);
     }
   };
-
   const handleLikeToggle = async (e: React.MouseEvent, videoId: string) => {
     e.stopPropagation();
     if (!user) {
@@ -338,27 +313,20 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-
     try {
       const isLiked = likedVideos.has(videoId);
-      
       if (isLiked) {
         // Unlike
-        await supabase
-          .from("video_likes")
-          .delete()
-          .eq("video_id", videoId)
-          .eq("user_id", user.id);
-        
+        await supabase.from("video_likes").delete().eq("video_id", videoId).eq("user_id", user.id);
         const newLiked = new Set(likedVideos);
         newLiked.delete(videoId);
         setLikedVideos(newLiked);
       } else {
         // Like
-        await supabase
-          .from("video_likes")
-          .insert({ video_id: videoId, user_id: user.id });
-        
+        await supabase.from("video_likes").insert({
+          video_id: videoId,
+          user_id: user.id
+        });
         const newLiked = new Set(likedVideos);
         newLiked.add(videoId);
         setLikedVideos(newLiked);
@@ -366,40 +334,31 @@ const Videos = () => {
 
       // Update likes count
       const video = videos.find(v => v.id === videoId);
-      const newCount = isLiked 
-        ? Math.max(0, (video.likes_count || 0) - 1)
-        : (video.likes_count || 0) + 1;
-      
-      await supabase
-        .from("videos")
-        .update({ likes_count: newCount })
-        .eq("id", videoId);
-      
+      const newCount = isLiked ? Math.max(0, (video.likes_count || 0) - 1) : (video.likes_count || 0) + 1;
+      await supabase.from("videos").update({
+        likes_count: newCount
+      }).eq("id", videoId);
       fetchVideos();
     } catch (error) {
       console.error("Error toggling like:", error);
       toast.error("Failed to update like");
     }
   };
-
   const handleShare = (e: React.MouseEvent, video: any) => {
     e.stopPropagation();
     setSelectedVideo(video);
     setShareDialogOpen(true);
   };
-
   const shareToSocial = (platform: string) => {
     const url = encodeURIComponent(window.location.href);
     const text = encodeURIComponent(selectedVideo?.title || "Check out this video!");
-    
     const urls: Record<string, string> = {
       whatsapp: `https://wa.me/?text=${text}%20${url}`,
       facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
       twitter: `https://twitter.com/intent/tweet?text=${text}&url=${url}`,
       telegram: `https://t.me/share/url?url=${url}&text=${text}`,
-      email: `mailto:?subject=${text}&body=${url}`,
+      email: `mailto:?subject=${text}&body=${url}`
     };
-
     if (platform === "copy") {
       navigator.clipboard.writeText(window.location.href);
       toast.success("Link copied to clipboard!");
@@ -409,30 +368,23 @@ const Videos = () => {
       setShareDialogOpen(false);
     }
   };
-
   const getEmbedUrl = (url: string) => {
     if (url.includes("youtube.com") || url.includes("youtu.be")) {
-      const videoId = url.includes("youtu.be")
-        ? url.split("/").pop()
-        : new URL(url).searchParams.get("v");
+      const videoId = url.includes("youtu.be") ? url.split("/").pop() : new URL(url).searchParams.get("v");
       return `https://www.youtube.com/embed/${videoId}`;
     }
     return url;
   };
-
   const handleLevelSelect = (level: string) => {
     setSelectedLevel(level);
     setSelectedCategory("");
   };
-
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
     setSelectedLevel("all");
     setSidebarOpen(false);
   };
-
-  const SidebarContent = () => (
-    <div className="space-y-2">
+  const SidebarContent = () => <div className="space-y-2">
       {/* Wisdom Videos Collapsible Section */}
       <Collapsible open={wisdomExpanded} onOpenChange={setWisdomExpanded}>
         <CollapsibleTrigger asChild>
@@ -442,76 +394,49 @@ const Videos = () => {
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="ml-2 space-y-1">
-          {Object.entries(WISDOM_VIDEO_CATEGORIES).map(([key, category]) => (
-            <div key={key} className="space-y-1">
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-sm font-medium pl-4"
-                onClick={() => handleCategorySelect(key)}
-              >
+          {Object.entries(WISDOM_VIDEO_CATEGORIES).map(([key, category]) => <div key={key} className="space-y-1">
+              <Button variant="ghost" className="w-full justify-start text-sm font-medium pl-4" onClick={() => handleCategorySelect(key)}>
                 {category.name}
               </Button>
               <div className="ml-4 space-y-1">
-                {category.subcategories.map((subcat) => {
-                  const count = getVideoCounts(key, subcat);
-                  return (
-                    <Button
-                      key={subcat}
-                      variant={selectedCategory === subcat ? "secondary" : "ghost"}
-                      className="w-full justify-start text-xs pl-6"
-                      onClick={() => handleCategorySelect(subcat)}
-                    >
+                {category.subcategories.map(subcat => {
+              const count = getVideoCounts(key, subcat);
+              return <Button key={subcat} variant={selectedCategory === subcat ? "secondary" : "ghost"} className="w-full justify-start text-xs pl-6" onClick={() => handleCategorySelect(subcat)}>
                       {subcat} ({count})
-                    </Button>
-                  );
-                })}
+                    </Button>;
+            })}
               </div>
-            </div>
-          ))}
+            </div>)}
         </CollapsibleContent>
       </Collapsible>
 
       {/* Other Video Categories */}
       {Object.entries(OTHER_VIDEO_CATEGORIES).map(([key, category]) => {
-        const count = getVideoCounts(key);
-        return (
-          <Button
-            key={key}
-            variant={selectedCategory === key ? "secondary" : "ghost"}
-            className="w-full justify-between text-sm"
-            onClick={() => handleCategorySelect(key)}
-          >
+      const count = getVideoCounts(key);
+      return <Button key={key} variant={selectedCategory === key ? "secondary" : "ghost"} className="w-full justify-between text-sm" onClick={() => handleCategorySelect(key)}>
             <span>{category.name}</span>
             <span className="text-xs text-muted-foreground">({count})</span>
-          </Button>
-        );
-      })}
-    </div>
-  );
-
-  return (
-    <div className="min-h-screen bg-background">
+          </Button>;
+    })}
+    </div>;
+  return <div className="min-h-screen bg-background">
       <Navigation />
       
       {/* Live Classes Section */}
-      <div className="container mx-auto px-4 py-6 border-b">
+      <div className="container border-b mx-0 my-0 px-[7px] py-0">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-xl font-bold">Live Classes</h2>
             <p className="text-sm text-muted-foreground">Join teachers who are live now</p>
           </div>
-          <Button
-            onClick={() => navigate("/live-now")}
-            variant="secondary"
-            className="gap-2"
-          >
+          <Button onClick={() => navigate("/live-now")} variant="secondary" className="gap-2 px-0 py-0 pr-0 pb-0 text-justify my-0 mx-0 mb-0 mr-0 ml-0 mt-[12px]">
             <VideoIcon className="h-4 w-4" />
             View All Live
           </Button>
         </div>
       </div>
 
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg mx-0 my-0 px-0 py-0">
         <div className="container mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Link to="/">
@@ -551,206 +476,163 @@ const Videos = () => {
 
                 <div className="space-y-2">
                   <Label htmlFor="thumbnail">Thumbnail/Photo *</Label>
-                  <Input
-                    id="thumbnail"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleThumbnailChange}
-                    required
-                  />
-                  {thumbnailPreview && (
-                    <div className="mt-2">
+                  <Input id="thumbnail" type="file" accept="image/*" onChange={handleThumbnailChange} required />
+                  {thumbnailPreview && <div className="mt-2">
                       <img src={thumbnailPreview} alt="Thumbnail preview" className="w-full h-48 object-cover rounded-lg" />
-                    </div>
-                  )}
+                    </div>}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="title">Video Title *</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    required
-                  />
+                  <Input id="title" value={formData.title} onChange={e => setFormData({
+                    ...formData,
+                    title: e.target.value
+                  })} required />
                 </div>
 
-                {uploadType === "educational" ? (
-                  <>
+                {uploadType === "educational" ? <>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="level">Level *</Label>
-                        <Select 
-                          value={formData.level} 
-                          onValueChange={(value) => setFormData({ ...formData, level: value, class: "", subject: "" })}
-                          required
-                        >
+                        <Select value={formData.level} onValueChange={value => setFormData({
+                        ...formData,
+                        level: value,
+                        class: "",
+                        subject: ""
+                      })} required>
                           <SelectTrigger>
                             <SelectValue placeholder="Select level" />
                           </SelectTrigger>
                           <SelectContent>
-                            {EDUCATION_LEVELS.map((level) => (
-                              <SelectItem key={level.id} value={level.id}>
+                            {EDUCATION_LEVELS.map(level => <SelectItem key={level.id} value={level.id}>
                                 {level.name}
-                              </SelectItem>
-                            ))}
+                              </SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="class">Class *</Label>
-                        <Select 
-                          value={formData.class} 
-                          onValueChange={(value) => setFormData({ ...formData, class: value, subject: "" })}
-                          disabled={!formData.level}
-                          required
-                        >
+                        <Select value={formData.class} onValueChange={value => setFormData({
+                        ...formData,
+                        class: value,
+                        subject: ""
+                      })} disabled={!formData.level} required>
                           <SelectTrigger>
                             <SelectValue placeholder="Select class" />
                           </SelectTrigger>
                           <SelectContent>
-                            {getClassesForLevel(formData.level).map((classItem) => (
-                              <SelectItem key={classItem.id} value={classItem.id}>
+                            {getClassesForLevel(formData.level).map(classItem => <SelectItem key={classItem.id} value={classItem.id}>
                                 {classItem.name}
-                              </SelectItem>
-                            ))}
+                              </SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="subject">Subject *</Label>
-                      <Select 
-                        value={formData.subject} 
-                        onValueChange={(value) => setFormData({ ...formData, subject: value })}
-                        disabled={!formData.class}
-                        required
-                      >
+                      <Select value={formData.subject} onValueChange={value => setFormData({
+                      ...formData,
+                      subject: value
+                    })} disabled={!formData.class} required>
                         <SelectTrigger>
                           <SelectValue placeholder="Select subject" />
                         </SelectTrigger>
                         <SelectContent>
-                          {getSubjectsForClass(formData.class).map((subject) => (
-                            <SelectItem key={subject} value={subject}>
+                          {getSubjectsForClass(formData.class).map(subject => <SelectItem key={subject} value={subject}>
                               {subject}
-                            </SelectItem>
-                          ))}
+                            </SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="topic">Topic</Label>
-                        <Input
-                          id="topic"
-                          value={formData.topic}
-                          onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                        />
+                        <Input id="topic" value={formData.topic} onChange={e => setFormData({
+                        ...formData,
+                        topic: e.target.value
+                      })} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="subtopic">Subtopic</Label>
-                        <Input
-                          id="subtopic"
-                          value={formData.subtopic}
-                          onChange={(e) => setFormData({ ...formData, subtopic: e.target.value })}
-                        />
+                        <Input id="subtopic" value={formData.subtopic} onChange={e => setFormData({
+                        ...formData,
+                        subtopic: e.target.value
+                      })} />
                       </div>
                     </div>
-                  </>
-                ) : uploadType === "wisdom" ? (
-                  <>
+                  </> : uploadType === "wisdom" ? <>
                     <div className="space-y-2">
                       <Label htmlFor="wisdomCategory">Category *</Label>
-                      <Select 
-                        value={formData.wisdomCategory} 
-                        onValueChange={(value) => setFormData({ ...formData, wisdomCategory: value, wisdomSubcategory: "" })}
-                        required
-                      >
+                      <Select value={formData.wisdomCategory} onValueChange={value => setFormData({
+                      ...formData,
+                      wisdomCategory: value,
+                      wisdomSubcategory: ""
+                    })} required>
                         <SelectTrigger>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.entries(WISDOM_VIDEO_CATEGORIES).map(([key, cat]) => (
-                            <SelectItem key={key} value={key}>
+                          {Object.entries(WISDOM_VIDEO_CATEGORIES).map(([key, cat]) => <SelectItem key={key} value={key}>
                               {cat.name}
-                            </SelectItem>
-                          ))}
+                            </SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
-                    {formData.wisdomCategory && (
-                      <div className="space-y-2">
+                    {formData.wisdomCategory && <div className="space-y-2">
                         <Label htmlFor="wisdomSubcategory">Subcategory *</Label>
-                        <Select 
-                          value={formData.wisdomSubcategory} 
-                          onValueChange={(value) => setFormData({ ...formData, wisdomSubcategory: value })}
-                          required
-                        >
+                        <Select value={formData.wisdomSubcategory} onValueChange={value => setFormData({
+                      ...formData,
+                      wisdomSubcategory: value
+                    })} required>
                           <SelectTrigger>
                             <SelectValue placeholder="Select subcategory" />
                           </SelectTrigger>
                           <SelectContent>
-                            {WISDOM_VIDEO_CATEGORIES[formData.wisdomCategory as keyof typeof WISDOM_VIDEO_CATEGORIES]?.subcategories.map((subcat) => (
-                              <SelectItem key={subcat} value={subcat}>
+                            {WISDOM_VIDEO_CATEGORIES[formData.wisdomCategory as keyof typeof WISDOM_VIDEO_CATEGORIES]?.subcategories.map(subcat => <SelectItem key={subcat} value={subcat}>
                                 {subcat}
-                              </SelectItem>
-                            ))}
+                              </SelectItem>)}
                           </SelectContent>
                         </Select>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="space-y-2">
+                      </div>}
+                  </> : <div className="space-y-2">
                     <Label htmlFor="category">Category *</Label>
-                    <Select 
-                      value={formData.category} 
-                      onValueChange={(value) => setFormData({ ...formData, category: value })}
-                      required
-                    >
+                    <Select value={formData.category} onValueChange={value => setFormData({
+                    ...formData,
+                    category: value
+                  })} required>
                       <SelectTrigger>
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(OTHER_VIDEO_CATEGORIES).map(([key, cat]) => (
-                          <SelectItem key={key} value={key}>
+                        {Object.entries(OTHER_VIDEO_CATEGORIES).map(([key, cat]) => <SelectItem key={key} value={key}>
                             {cat.name}
-                          </SelectItem>
-                        ))}
+                          </SelectItem>)}
                       </SelectContent>
                     </Select>
-                  </div>
-                )}
+                  </div>}
 
                 <div className="space-y-2">
                   <Label htmlFor="description">Description *</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows={3}
-                    required
-                  />
+                  <Textarea id="description" value={formData.description} onChange={e => setFormData({
+                    ...formData,
+                    description: e.target.value
+                  })} rows={3} required />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="video_url">Video URL *</Label>
-                  <Input
-                    id="video_url"
-                    value={formData.video_url}
-                    onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
-                    placeholder="YouTube or other video platform URL"
-                    required
-                  />
+                  <Input id="video_url" value={formData.video_url} onChange={e => setFormData({
+                    ...formData,
+                    video_url: e.target.value
+                  })} placeholder="YouTube or other video platform URL" required />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="contact">Contact</Label>
-                  <Input
-                    id="contact"
-                    value={formData.contact}
-                    onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                  />
+                  <Input id="contact" value={formData.contact} onChange={e => setFormData({
+                    ...formData,
+                    contact: e.target.value
+                  })} />
                 </div>
 
                 <Button type="submit" disabled={uploading} className="w-full">
@@ -771,15 +653,9 @@ const Videos = () => {
               <TabsTrigger value="all" className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs sm:text-sm px-2 sm:px-4">
                 All
               </TabsTrigger>
-              {EDUCATION_LEVELS.map((level) => (
-                <TabsTrigger 
-                  key={level.id} 
-                  value={level.id}
-                  className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary whitespace-nowrap text-xs sm:text-sm px-2 sm:px-4"
-                >
+              {EDUCATION_LEVELS.map(level => <TabsTrigger key={level.id} value={level.id} className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary whitespace-nowrap text-xs sm:text-sm px-2 sm:px-4">
                   {level.name}
-                </TabsTrigger>
-              ))}
+                </TabsTrigger>)}
             </TabsList>
           </Tabs>
         </div>
@@ -804,11 +680,7 @@ const Videos = () => {
           {/* Mobile Sidebar Sheet */}
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
             <SheetTrigger asChild>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="fixed left-4 bottom-20 z-20 lg:hidden shadow-lg"
-              >
+              <Button variant="outline" size="sm" className="fixed left-4 bottom-20 z-20 lg:hidden shadow-lg">
                 <Menu className="h-4 w-4 mr-2" />
                 Categories
               </Button>
@@ -829,12 +701,7 @@ const Videos = () => {
             <div className="flex gap-2 sm:gap-4 mb-6">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search videos..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
+                <Input placeholder="Search videos..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9" />
               </div>
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-[140px] sm:w-[180px]">
@@ -851,48 +718,33 @@ const Videos = () => {
               </Select>
             </div>
 
-            {loading ? (
-              <div className="text-center">Loading videos...</div>
-            ) : filteredVideos.length === 0 ? (
-              <Card>
+            {loading ? <div className="text-center">Loading videos...</div> : filteredVideos.length === 0 ? <Card>
                 <CardContent className="p-12 text-center">
                   <Play className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                   <p className="text-muted-foreground">
-                    {searchQuery || selectedLevel !== "all" || selectedCategory
-                      ? "No videos found matching your filters"
-                      : "No videos uploaded yet. Be the first to upload!"}
+                    {searchQuery || selectedLevel !== "all" || selectedCategory ? "No videos found matching your filters" : "No videos uploaded yet. Be the first to upload!"}
                   </p>
                 </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
-                {filteredVideos.map((video) => (
-                  <Card key={video.id} className="shadow-card hover:shadow-elegant transition-all overflow-hidden group">
+              </Card> : <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
+                {filteredVideos.map(video => <Card key={video.id} className="shadow-card hover:shadow-elegant transition-all overflow-hidden group">
                     <div className="cursor-pointer" onClick={() => handleVideoClick(video)}>
-                      {video.thumbnail_url && (
-                        <div className="w-full h-40 sm:h-48 overflow-hidden relative">
+                      {video.thumbnail_url && <div className="w-full h-40 sm:h-48 overflow-hidden relative">
                           <img src={video.thumbnail_url} alt={video.title} className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                             <Play className="h-12 w-12 text-white" />
                           </div>
-                        </div>
-                      )}
+                        </div>}
                       <CardHeader className="pb-2">
                         <CardTitle className="text-base sm:text-lg line-clamp-2">
                           {video.title}
                         </CardTitle>
-                        {(video.level || video.class || video.subject) && (
-                          <CardDescription className="text-xs">
+                        {(video.level || video.class || video.subject) && <CardDescription className="text-xs">
                             {[video.level, video.class, video.subject].filter(Boolean).join(" • ")}
-                          </CardDescription>
-                        )}
-                        {video.category && (
-                          <CardDescription className="text-xs">
-                            {WISDOM_VIDEO_CATEGORIES[video.category as keyof typeof WISDOM_VIDEO_CATEGORIES]?.name || 
-                             OTHER_VIDEO_CATEGORIES[video.category as keyof typeof OTHER_VIDEO_CATEGORIES]?.name}
+                          </CardDescription>}
+                        {video.category && <CardDescription className="text-xs">
+                            {WISDOM_VIDEO_CATEGORIES[video.category as keyof typeof WISDOM_VIDEO_CATEGORIES]?.name || OTHER_VIDEO_CATEGORIES[video.category as keyof typeof OTHER_VIDEO_CATEGORIES]?.name}
                             {video.subcategory && ` - ${video.subcategory}`}
-                          </CardDescription>
-                        )}
+                          </CardDescription>}
                       </CardHeader>
                     </div>
                     <CardContent className="space-y-2 pt-0">
@@ -903,93 +755,57 @@ const Videos = () => {
                             <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
                             {video.views_count || 0}
                           </span>
-                          <button
-                            onClick={(e) => handleLikeToggle(e, video.id)}
-                            className="flex items-center gap-1 hover:text-red-500 transition-colors"
-                          >
-                            <Heart 
-                              className={`h-3 w-3 sm:h-4 sm:w-4 ${likedVideos.has(video.id) ? "fill-red-500 text-red-500" : ""}`}
-                            />
+                          <button onClick={e => handleLikeToggle(e, video.id)} className="flex items-center gap-1 hover:text-red-500 transition-colors">
+                            <Heart className={`h-3 w-3 sm:h-4 sm:w-4 ${likedVideos.has(video.id) ? "fill-red-500 text-red-500" : ""}`} />
                             {video.likes_count || 0}
                           </button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => handleShare(e, video)}
-                          className="h-7 px-2"
-                        >
+                        <Button variant="ghost" size="sm" onClick={e => handleShare(e, video)} className="h-7 px-2">
                           <Share2 className="h-3 w-3 sm:h-4 sm:w-4" />
                         </Button>
                       </div>
                     </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
+                  </Card>)}
+              </div>}
           </main>
         </div>
       </div>
 
       {/* Video Player Dialog */}
-      {selectedVideo && !shareDialogOpen && (
-        <Dialog open={!!selectedVideo && !shareDialogOpen} onOpenChange={() => setSelectedVideo(null)}>
+      {selectedVideo && !shareDialogOpen && <Dialog open={!!selectedVideo && !shareDialogOpen} onOpenChange={() => setSelectedVideo(null)}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{selectedVideo.title}</DialogTitle>
-              {(selectedVideo.level || selectedVideo.class || selectedVideo.subject) && (
-                <DialogDescription>
+              {(selectedVideo.level || selectedVideo.class || selectedVideo.subject) && <DialogDescription>
                   {[selectedVideo.level, selectedVideo.class, selectedVideo.subject].filter(Boolean).join(" • ")}
-                </DialogDescription>
-              )}
-              {selectedVideo.category && (
-                <DialogDescription>
-                  {WISDOM_VIDEO_CATEGORIES[selectedVideo.category as keyof typeof WISDOM_VIDEO_CATEGORIES]?.name ||
-                   OTHER_VIDEO_CATEGORIES[selectedVideo.category as keyof typeof OTHER_VIDEO_CATEGORIES]?.name}
+                </DialogDescription>}
+              {selectedVideo.category && <DialogDescription>
+                  {WISDOM_VIDEO_CATEGORIES[selectedVideo.category as keyof typeof WISDOM_VIDEO_CATEGORIES]?.name || OTHER_VIDEO_CATEGORIES[selectedVideo.category as keyof typeof OTHER_VIDEO_CATEGORIES]?.name}
                   {selectedVideo.subcategory && ` - ${selectedVideo.subcategory}`}
-                </DialogDescription>
-              )}
+                </DialogDescription>}
             </DialogHeader>
             <div className="space-y-4">
               <div className="aspect-video">
-                <iframe
-                  src={getEmbedUrl(selectedVideo.video_url)}
-                  className="w-full h-full rounded-lg"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
+                <iframe src={getEmbedUrl(selectedVideo.video_url)} className="w-full h-full rounded-lg" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
               <div className="space-y-2">
                 <p className="text-sm">{selectedVideo.description}</p>
-                {(selectedVideo.topic || selectedVideo.subtopic) && (
-                  <p className="text-sm text-muted-foreground">
+                {(selectedVideo.topic || selectedVideo.subtopic) && <p className="text-sm text-muted-foreground">
                     <strong>Topic:</strong> {[selectedVideo.topic, selectedVideo.subtopic].filter(Boolean).join(" - ")}
-                  </p>
-                )}
-                {selectedVideo.contact && (
-                  <p className="text-sm">
+                  </p>}
+                {selectedVideo.contact && <p className="text-sm">
                     <strong>Contact:</strong> {selectedVideo.contact}
-                  </p>
-                )}
+                  </p>}
                 <div className="flex items-center gap-6 pt-2 border-t">
                   <span className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Eye className="h-4 w-4" />
                     {selectedVideo.views_count || 0} views
                   </span>
-                  <button
-                    onClick={(e) => handleLikeToggle(e, selectedVideo.id)}
-                    className="flex items-center gap-2 text-sm hover:text-red-500 transition-colors"
-                  >
-                    <Heart 
-                      className={`h-4 w-4 ${likedVideos.has(selectedVideo.id) ? "fill-red-500 text-red-500" : ""}`}
-                    />
+                  <button onClick={e => handleLikeToggle(e, selectedVideo.id)} className="flex items-center gap-2 text-sm hover:text-red-500 transition-colors">
+                    <Heart className={`h-4 w-4 ${likedVideos.has(selectedVideo.id) ? "fill-red-500 text-red-500" : ""}`} />
                     {selectedVideo.likes_count || 0} likes
                   </button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => handleShare(e, selectedVideo)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={e => handleShare(e, selectedVideo)}>
                     <Share2 className="h-4 w-4 mr-2" />
                     Share
                   </Button>
@@ -997,8 +813,7 @@ const Videos = () => {
               </div>
             </div>
           </DialogContent>
-        </Dialog>
-      )}
+        </Dialog>}
 
       {/* Share Dialog */}
       <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
@@ -1014,19 +829,19 @@ const Videos = () => {
             </Button>
             <Button onClick={() => shareToSocial("facebook")} className="flex items-center gap-2">
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
               </svg>
               Facebook
             </Button>
             <Button onClick={() => shareToSocial("twitter")} className="flex items-center gap-2">
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+                <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
               </svg>
               Twitter
             </Button>
             <Button onClick={() => shareToSocial("telegram")} className="flex items-center gap-2">
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
               </svg>
               Telegram
             </Button>
@@ -1043,8 +858,6 @@ const Videos = () => {
       </Dialog>
       
       <Navigation />
-    </div>
-  );
+    </div>;
 };
-
 export default Videos;
