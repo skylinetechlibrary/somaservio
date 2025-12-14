@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Upload as UploadIcon, Eye, Plus, Moon, Sun, Users } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +18,13 @@ import Navigation from "@/components/Navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useColorTheme, ColorTheme, themes as colorThemes } from "@/hooks/useColorTheme";
-import { Palette } from "lucide-react";
+
+// TikTok icon component
+const TikTokIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+  </svg>
+);
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -31,11 +37,19 @@ const Profile = () => {
   const [downloads, setDownloads] = useState<any[]>([]);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
-  const [viewingResource, setViewingResource] = useState<any>(null);
   const [editingResource, setEditingResource] = useState<any>(null);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  
+  // Edit mode states
+  const [editingBio, setEditingBio] = useState(false);
+  const [editingPersonal, setEditingPersonal] = useState(false);
+  const [editingSocial, setEditingSocial] = useState(false);
+  const [editingTheme, setEditingTheme] = useState(false);
+  
+  // Temp form data for editing
+  const [tempProfile, setTempProfile] = useState<any>(null);
 
   useEffect(() => {
     checkUser();
@@ -46,6 +60,12 @@ const Profile = () => {
       fetchFollowCounts(user.id);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (profile) {
+      setTempProfile({ ...profile });
+    }
+  }, [profile]);
 
   const checkUser = async () => {
     try {
@@ -138,7 +158,7 @@ const Profile = () => {
   };
 
   const validateUrl = (url: string) => {
-    if (!url) return true; // Empty is valid
+    if (!url) return true;
     try {
       new URL(url);
       return true;
@@ -147,63 +167,86 @@ const Profile = () => {
     }
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveSection = async (section: 'bio' | 'personal' | 'social') => {
+    if (!tempProfile) return;
     setSaving(true);
 
-    // Validate social media URLs
-    const socialFields = ['youtube', 'tiktok', 'facebook', 'linkedin', 'instagram', 'twitter'];
-    for (const field of socialFields) {
-      if (profile[field] && !validateUrl(profile[field])) {
-        toast.error(`Invalid ${field} URL`);
-        setSaving(false);
-        return;
+    if (section === 'social') {
+      const socialFields = ['youtube', 'tiktok', 'facebook', 'linkedin', 'instagram', 'twitter'];
+      for (const field of socialFields) {
+        if (tempProfile[field] && !validateUrl(tempProfile[field])) {
+          toast.error(`Invalid ${field} URL`);
+          setSaving(false);
+          return;
+        }
       }
     }
 
     try {
+      let updateData: any = {};
+      
+      if (section === 'bio') {
+        updateData = { bio: tempProfile.bio };
+      } else if (section === 'personal') {
+        updateData = {
+          first_name: tempProfile.first_name,
+          last_name: tempProfile.last_name,
+          school_or_workplace: tempProfile.school_or_workplace,
+          qualification: tempProfile.qualification,
+          teaching_experience: tempProfile.teaching_experience,
+          subject: tempProfile.subject,
+          title_at_workplace: tempProfile.title_at_workplace,
+        };
+      } else if (section === 'social') {
+        updateData = {
+          youtube: tempProfile.youtube,
+          tiktok: tempProfile.tiktok,
+          facebook: tempProfile.facebook,
+          linkedin: tempProfile.linkedin,
+          instagram: tempProfile.instagram,
+          twitter: tempProfile.twitter,
+          whatsapp: tempProfile.whatsapp,
+        };
+      }
+
       const { error } = await supabase
         .from("profiles")
-        .update({
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          bio: profile.bio,
-          school_or_workplace: profile.school_or_workplace,
-          qualification: profile.qualification,
-          teaching_experience: profile.teaching_experience,
-          subject: profile.subject,
-          title_at_workplace: profile.title_at_workplace,
-          youtube: profile.youtube,
-          tiktok: profile.tiktok,
-          facebook: profile.facebook,
-          linkedin: profile.linkedin,
-          instagram: profile.instagram,
-          twitter: profile.twitter,
-          whatsapp: profile.whatsapp,
-        })
+        .update(updateData)
         .eq("id", user.id);
 
       if (error) throw error;
-      toast.success("Profile updated successfully!");
+      
+      setProfile({ ...profile, ...updateData });
+      toast.success("Updated successfully!");
+      
+      if (section === 'bio') setEditingBio(false);
+      if (section === 'personal') setEditingPersonal(false);
+      if (section === 'social') setEditingSocial(false);
     } catch (error: any) {
-      toast.error(error.message || "Failed to update profile");
+      toast.error(error.message || "Failed to update");
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCancelEdit = (section: 'bio' | 'personal' | 'social' | 'theme') => {
+    setTempProfile({ ...profile });
+    if (section === 'bio') setEditingBio(false);
+    if (section === 'personal') setEditingPersonal(false);
+    if (section === 'social') setEditingSocial(false);
+    if (section === 'theme') setEditingTheme(false);
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
     if (!allowedTypes.includes(file.type)) {
       toast.error('Please upload a JPG, JPEG, or PNG image');
       return;
     }
 
-    // Validate file size (2MB)
     if (file.size > 2 * 1024 * 1024) {
       toast.error('Image size must be less than 2MB');
       return;
@@ -217,9 +260,7 @@ const Profile = () => {
 
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(filePath, file, {
-          upsert: true
-        });
+        .upload(filePath, file, { upsert: true });
 
       if (uploadError) throw uploadError;
 
@@ -302,9 +343,7 @@ const Profile = () => {
     try {
       const { error } = await supabase
         .from("resources")
-        .update({
-          title: editingResource.title,
-        })
+        .update({ title: editingResource.title })
         .eq("id", editingResource.id);
 
       if (error) throw error;
@@ -319,6 +358,22 @@ const Profile = () => {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/");
+  };
+
+  const getSocialLinks = () => {
+    const links = [];
+    if (profile?.youtube) links.push({ icon: Youtube, url: profile.youtube, name: 'YouTube', color: 'text-red-600' });
+    if (profile?.tiktok) links.push({ icon: TikTokIcon, url: profile.tiktok, name: 'TikTok', color: 'text-foreground' });
+    if (profile?.facebook) links.push({ icon: Facebook, url: profile.facebook, name: 'Facebook', color: 'text-blue-600' });
+    if (profile?.linkedin) links.push({ icon: Linkedin, url: profile.linkedin, name: 'LinkedIn', color: 'text-blue-700' });
+    if (profile?.instagram) links.push({ icon: Instagram, url: profile.instagram, name: 'Instagram', color: 'text-pink-600' });
+    if (profile?.twitter) links.push({ icon: Twitter, url: profile.twitter, name: 'Twitter/X', color: 'text-foreground' });
+    if (profile?.whatsapp) links.push({ icon: MessageCircle, url: profile.whatsapp.startsWith('http') ? profile.whatsapp : `https://wa.me/${profile.whatsapp.replace(/\D/g, '')}`, name: 'WhatsApp', color: 'text-green-600' });
+    return links;
+  };
+
+  const getCurrentTheme = () => {
+    return colorThemes[colorTheme as ColorTheme] || colorThemes.default;
   };
 
   if (loading) {
@@ -345,39 +400,40 @@ const Profile = () => {
         </div>
       </header>
 
-      <main className="container mx-auto p-6">
+      <main className="container mx-auto p-4 md:p-6 pb-24">
         <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="info">Profile Info</TabsTrigger>
-            <TabsTrigger value="downloads">Downloads</TabsTrigger>
-            <TabsTrigger value="uploads">Uploads</TabsTrigger>
-            <TabsTrigger value="videos">Videos</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 mb-6">
+            <TabsTrigger value="info" className="text-xs md:text-sm">Profile</TabsTrigger>
+            <TabsTrigger value="downloads" className="text-xs md:text-sm">Downloads</TabsTrigger>
+            <TabsTrigger value="uploads" className="text-xs md:text-sm">Uploads</TabsTrigger>
+            <TabsTrigger value="videos" className="text-xs md:text-sm">Videos</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="info">
-            <Card>
-              <CardHeader>
-                <CardTitle>Personal Information</CardTitle>
-                <CardDescription>Update your profile information</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-6 flex flex-col items-center gap-4">
+          <TabsContent value="info" className="space-y-4">
+            {/* Profile Header Card */}
+            <Card className="overflow-hidden">
+              <div className="h-20 bg-gradient-to-r from-primary via-secondary to-accent" />
+              <CardContent className="pt-0">
+                <div className="flex flex-col items-center -mt-12">
                   <div className="relative">
-                    <Avatar className="h-32 w-32">
+                    <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
                       <AvatarImage src={profile?.avatar_url || ""} />
-                      <AvatarFallback className="text-3xl">
-                        {profile?.first_name?.[0]}
-                        {profile?.last_name?.[0]}
+                      <AvatarFallback className="text-2xl bg-muted">
+                        {profile?.first_name?.[0]}{profile?.last_name?.[0]}
                       </AvatarFallback>
                     </Avatar>
                     <VerifiedBadge isVerified={profile?.is_verified} className="absolute bottom-0 right-0" />
                   </div>
-                  <div className="text-center">
+                  <div className="text-center mt-3">
+                    <h2 className="text-xl font-bold">{profile?.first_name} {profile?.last_name}</h2>
+                    {profile?.title_at_workplace && (
+                      <p className="text-sm text-muted-foreground">{profile.title_at_workplace}</p>
+                    )}
+                  </div>
+                  <div className="mt-2">
                     <Label htmlFor="avatar-upload" className="cursor-pointer">
                       <Button type="button" variant="outline" size="sm" disabled={uploadingAvatar} asChild>
-                        <span>
-                          {uploadingAvatar ? "Uploading..." : "Change Avatar"}
-                        </span>
+                        <span>{uploadingAvatar ? "Uploading..." : "Change Photo"}</span>
                       </Button>
                     </Label>
                     <Input
@@ -387,257 +443,372 @@ const Profile = () => {
                       className="hidden"
                       onChange={handleAvatarUpload}
                     />
-                    <p className="text-xs text-muted-foreground mt-2">
-                      JPG, JPEG, or PNG. Max 2MB.
-                    </p>
                   </div>
-                  <div className="flex gap-6">
+                  <div className="flex gap-8 mt-4 pb-2">
                     <div className="text-center">
-                      <p className="font-bold text-xl">{uploads.length}</p>
-                      <p className="text-sm text-muted-foreground">Resources</p>
+                      <p className="font-bold text-lg">{uploads.length}</p>
+                      <p className="text-xs text-muted-foreground">Resources</p>
                     </div>
                     <div className="text-center">
-                      <p className="font-bold text-xl">{followersCount}</p>
-                      <p className="text-sm text-muted-foreground">Followers</p>
+                      <p className="font-bold text-lg">{followersCount}</p>
+                      <p className="text-xs text-muted-foreground">Followers</p>
                     </div>
                     <div className="text-center">
-                      <p className="font-bold text-xl">{followingCount}</p>
-                      <p className="text-sm text-muted-foreground">Following</p>
+                      <p className="font-bold text-lg">{followingCount}</p>
+                      <p className="text-xs text-muted-foreground">Following</p>
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
 
-                <div className="mb-6 p-4 border rounded-lg bg-card">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      {theme === "dark" ? (
-                        <Moon className="h-5 w-5 text-foreground" />
-                      ) : (
-                        <Sun className="h-5 w-5 text-foreground" />
-                      )}
-                      <div>
-                        <Label htmlFor="theme-toggle" className="font-medium">
-                          Dark Mode
-                        </Label>
-                        <p className="text-sm text-muted-foreground">
-                          Toggle between light and dark theme
-                        </p>
+            {/* Bio Section */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">About</CardTitle>
+                  {!editingBio ? (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingBio(true)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleCancelEdit('bio')}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleSaveSection('bio')} disabled={saving}>
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {editingBio ? (
+                  <Textarea
+                    value={tempProfile?.bio || ""}
+                    onChange={(e) => setTempProfile({ ...tempProfile, bio: e.target.value })}
+                    placeholder="Tell us about yourself..."
+                    rows={3}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {profile?.bio || "No bio added yet. Click edit to add your bio."}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Theme Section */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Palette className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-base">Appearance</CardTitle>
+                  </div>
+                  {!editingTheme ? (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(true)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(false)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Current Theme Display */}
+                {!editingTheme ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <span className="text-sm font-medium">{theme === "dark" ? "Dark Mode" : "Light Mode"}</span>
                       </div>
                     </div>
-                    <Switch
-                      id="theme-toggle"
-                      checked={theme === "dark"}
-                      onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
-                    />
-                  </div>
-                </div>
-
-                <div className="mb-6 p-4 border rounded-lg bg-card">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Palette className="h-5 w-5 text-foreground" />
-                    <div>
-                      <Label className="font-medium">Color Theme</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Choose your preferred color scheme
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {Object.entries(colorThemes).map(([key, themeData]) => (
-                      <button
-                        key={key}
-                        onClick={async () => {
-                          try {
-                            await saveTheme(key as ColorTheme);
-                            toast.success(`${themeData.name} theme applied!`);
-                          } catch (error) {
-                            toast.error("Failed to save theme");
-                          }
-                        }}
-                        className={`p-3 rounded-lg border-2 transition-all hover:scale-105 ${
-                          colorTheme === key
-                            ? "border-primary shadow-md"
-                            : "border-border hover:border-muted-foreground"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex gap-1">
-                            <div
-                              className="w-6 h-6 rounded-full border"
-                              style={{ backgroundColor: themeData.preview.primary }}
-                            />
-                            <div
-                              className="w-6 h-6 rounded-full border"
-                              style={{ backgroundColor: themeData.preview.secondary }}
-                            />
-                            <div
-                              className="w-6 h-6 rounded-full border"
-                              style={{ backgroundColor: themeData.preview.background }}
-                            />
-                          </div>
-                          <div className="flex-1 text-left">
-                            <p className="font-medium text-sm">{themeData.name}</p>
-                            {colorTheme === key && (
-                              <p className="text-xs text-primary">Active</p>
-                            )}
-                          </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <div className="flex gap-1">
+                          {[getCurrentTheme().preview.primary, getCurrentTheme().preview.secondary, getCurrentTheme().preview.background].map((color, i) => (
+                            <div key={i} className="w-5 h-5 rounded-full border" style={{ backgroundColor: color }} />
+                          ))}
                         </div>
-                      </button>
-                    ))}
+                        <span className="text-sm font-medium">{getCurrentTheme().name}</span>
+                      </div>
+                    </div>
                   </div>
+                ) : (
+                  <div className="space-y-4">
+                    {/* Dark Mode Toggle */}
+                    <div className="flex items-center justify-between p-3 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <div>
+                          <p className="text-sm font-medium">Dark Mode</p>
+                          <p className="text-xs text-muted-foreground">Toggle light/dark theme</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={theme === "dark"}
+                        onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                      />
+                    </div>
+                    
+                    {/* Color Theme Options */}
+                    <div className="grid grid-cols-2 gap-2">
+                      {Object.entries(colorThemes).map(([key, themeData]) => (
+                        <button
+                          key={key}
+                          onClick={async () => {
+                            try {
+                              await saveTheme(key as ColorTheme);
+                              toast.success(`${themeData.name} applied!`);
+                            } catch {
+                              toast.error("Failed to save theme");
+                            }
+                          }}
+                          className={`p-3 rounded-lg border-2 transition-all ${
+                            colorTheme === key ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="flex gap-0.5">
+                              {[themeData.preview.primary, themeData.preview.secondary, themeData.preview.background].map((color, i) => (
+                                <div key={i} className="w-4 h-4 rounded-full border" style={{ backgroundColor: color }} />
+                              ))}
+                            </div>
+                            <span className="text-xs font-medium">{themeData.name}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Personal Information Section */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">Personal Information</CardTitle>
+                  {!editingPersonal ? (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingPersonal(true)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleCancelEdit('personal')}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleSaveSection('personal')} disabled={saving}>
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-
-                <form onSubmit={handleSaveProfile} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="bio">Bio</Label>
-                    <Textarea
-                      id="bio"
-                      value={profile?.bio || ""}
-                      onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-                      placeholder="Tell us about yourself..."
-                      rows={3}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="first-name">First Name *</Label>
+              </CardHeader>
+              <CardContent>
+                {editingPersonal ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">First Name</Label>
+                        <Input
+                          value={tempProfile?.first_name || ""}
+                          onChange={(e) => setTempProfile({ ...tempProfile, first_name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Last Name</Label>
+                        <Input
+                          value={tempProfile?.last_name || ""}
+                          onChange={(e) => setTempProfile({ ...tempProfile, last_name: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">School/Workplace</Label>
                       <Input
-                        id="first-name"
-                        value={profile?.first_name || ""}
-                        onChange={(e) => setProfile({ ...profile, first_name: e.target.value })}
-                        required
+                        value={tempProfile?.school_or_workplace || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, school_or_workplace: e.target.value })}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="last-name">Last Name *</Label>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Title/Position</Label>
                       <Input
-                        id="last-name"
-                        value={profile?.last_name || ""}
-                        onChange={(e) => setProfile({ ...profile, last_name: e.target.value })}
-                        required
+                        value={tempProfile?.title_at_workplace || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, title_at_workplace: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Qualification</Label>
+                      <Input
+                        value={tempProfile?.qualification || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, qualification: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Teaching Experience</Label>
+                      <Input
+                        value={tempProfile?.teaching_experience || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, teaching_experience: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Subject</Label>
+                      <Input
+                        value={tempProfile?.subject || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, subject: e.target.value })}
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="school">School/Place of Work</Label>
-                    <Input
-                      id="school"
-                      value={profile?.school_or_workplace || ""}
-                      onChange={(e) => setProfile({ ...profile, school_or_workplace: e.target.value })}
-                    />
+                ) : (
+                  <div className="space-y-3">
+                    {profile?.school_or_workplace && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span>{profile.school_or_workplace}</span>
+                      </div>
+                    )}
+                    {profile?.qualification && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                        <span>{profile.qualification}</span>
+                      </div>
+                    )}
+                    {profile?.teaching_experience && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Briefcase className="h-4 w-4 text-muted-foreground" />
+                        <span>{profile.teaching_experience} experience</span>
+                      </div>
+                    )}
+                    {profile?.subject && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <BookOpen className="h-4 w-4 text-muted-foreground" />
+                        <span>{profile.subject}</span>
+                      </div>
+                    )}
+                    {!profile?.school_or_workplace && !profile?.qualification && !profile?.teaching_experience && !profile?.subject && (
+                      <p className="text-sm text-muted-foreground">No information added yet. Click edit to add your details.</p>
+                    )}
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="qualification">Qualification</Label>
-                    <Input
-                      id="qualification"
-                      value={profile?.qualification || ""}
-                      onChange={(e) => setProfile({ ...profile, qualification: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="experience">Teaching Experience</Label>
-                    <Input
-                      id="experience"
-                      value={profile?.teaching_experience || ""}
-                      onChange={(e) => setProfile({ ...profile, teaching_experience: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subject">Subject</Label>
-                    <Input
-                      id="subject"
-                      value={profile?.subject || ""}
-                      onChange={(e) => setProfile({ ...profile, subject: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="title">Title at Place of Work</Label>
-                    <Input
-                      id="title"
-                      value={profile?.title_at_workplace || ""}
-                      onChange={(e) => setProfile({ ...profile, title_at_workplace: e.target.value })}
-                    />
-                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-                  <div className="border-t pt-4 mt-6">
-                    <h3 className="text-lg font-semibold mb-4">Social Links</h3>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="youtube">YouTube URL</Label>
-                        <Input
-                          id="youtube"
-                          type="url"
-                          value={profile?.youtube || ""}
-                          onChange={(e) => setProfile({ ...profile, youtube: e.target.value })}
-                          placeholder="https://youtube.com/@yourhandle"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="tiktok">TikTok URL</Label>
-                        <Input
-                          id="tiktok"
-                          type="url"
-                          value={profile?.tiktok || ""}
-                          onChange={(e) => setProfile({ ...profile, tiktok: e.target.value })}
-                          placeholder="https://tiktok.com/@yourhandle"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="facebook">Facebook URL</Label>
-                        <Input
-                          id="facebook"
-                          type="url"
-                          value={profile?.facebook || ""}
-                          onChange={(e) => setProfile({ ...profile, facebook: e.target.value })}
-                          placeholder="https://facebook.com/yourprofile"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="linkedin">LinkedIn URL</Label>
-                        <Input
-                          id="linkedin"
-                          type="url"
-                          value={profile?.linkedin || ""}
-                          onChange={(e) => setProfile({ ...profile, linkedin: e.target.value })}
-                          placeholder="https://linkedin.com/in/yourprofile"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="instagram">Instagram URL</Label>
-                        <Input
-                          id="instagram"
-                          type="url"
-                          value={profile?.instagram || ""}
-                          onChange={(e) => setProfile({ ...profile, instagram: e.target.value })}
-                          placeholder="https://instagram.com/yourhandle"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="twitter">Twitter/X URL</Label>
-                        <Input
-                          id="twitter"
-                          type="url"
-                          value={profile?.twitter || ""}
-                          onChange={(e) => setProfile({ ...profile, twitter: e.target.value })}
-                          placeholder="https://twitter.com/yourhandle"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="whatsapp">WhatsApp Number/Link</Label>
-                        <Input
-                          id="whatsapp"
-                          value={profile?.whatsapp || ""}
-                          onChange={(e) => setProfile({ ...profile, whatsapp: e.target.value })}
-                          placeholder="https://wa.me/1234567890 or +1234567890"
-                        />
-                      </div>
+            {/* Social Links Section */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">Social Links</CardTitle>
+                  {!editingSocial ? (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingSocial(true)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleCancelEdit('social')}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleSaveSection('social')} disabled={saving}>
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {editingSocial ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Youtube className="h-4 w-4 text-red-600 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.youtube || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, youtube: e.target.value })}
+                        placeholder="YouTube URL"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <TikTokIcon className="h-4 w-4 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.tiktok || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, tiktok: e.target.value })}
+                        placeholder="TikTok URL"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Facebook className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.facebook || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, facebook: e.target.value })}
+                        placeholder="Facebook URL"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Linkedin className="h-4 w-4 text-blue-700 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.linkedin || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, linkedin: e.target.value })}
+                        placeholder="LinkedIn URL"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Instagram className="h-4 w-4 text-pink-600 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.instagram || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, instagram: e.target.value })}
+                        placeholder="Instagram URL"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Twitter className="h-4 w-4 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.twitter || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, twitter: e.target.value })}
+                        placeholder="Twitter/X URL"
+                        className="flex-1"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                      <Input
+                        value={tempProfile?.whatsapp || ""}
+                        onChange={(e) => setTempProfile({ ...tempProfile, whatsapp: e.target.value })}
+                        placeholder="WhatsApp number or link"
+                        className="flex-1"
+                      />
                     </div>
                   </div>
-
-                  <Button type="submit" disabled={saving}>
-                    {saving ? "Saving..." : "Save Changes"}
-                  </Button>
-                </form>
+                ) : (
+                  <div>
+                    {getSocialLinks().length > 0 ? (
+                      <div className="flex flex-wrap gap-3">
+                        {getSocialLinks().map((link, index) => (
+                          <a
+                            key={index}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`p-2 rounded-full bg-muted hover:bg-muted/80 transition-colors ${link.color}`}
+                            title={link.name}
+                          >
+                            <link.icon className="h-5 w-5" />
+                          </a>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No social links added yet. Click edit to add your links.</p>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -656,9 +827,9 @@ const Profile = () => {
                     {downloads.map((download) => (
                       <div key={download.id} className="flex items-center justify-between p-3 border rounded-lg">
                         <div>
-                          <p className="font-medium">{download.resources?.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Downloaded: {new Date(download.downloaded_at).toLocaleDateString()}
+                          <p className="font-medium text-sm">{download.resources?.title}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(download.downloaded_at).toLocaleDateString()}
                           </p>
                         </div>
                         <Download className="h-4 w-4 text-muted-foreground" />
@@ -679,8 +850,8 @@ const Profile = () => {
                 </div>
                 <Link to="/library">
                   <Button size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Upload Resource
+                    <Plus className="h-4 w-4 mr-1" />
+                    Upload
                   </Button>
                 </Link>
               </CardHeader>
@@ -691,20 +862,20 @@ const Profile = () => {
                   <div className="space-y-2">
                     {uploads.map((upload) => (
                       <div key={upload.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">{upload.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Uploaded: {new Date(upload.created_at).toLocaleDateString()}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">{upload.title}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(upload.created_at).toLocaleDateString()}
                           </p>
                         </div>
-                        <div className="flex gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => handleViewResource(upload.id)} title="View">
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleViewResource(upload.id)}>
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleEditResource(upload)} title="Edit">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditResource(upload)}>
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteResource(upload.id)} title="Delete">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteResource(upload.id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -725,8 +896,8 @@ const Profile = () => {
                 </div>
                 <Link to="/videos">
                   <Button size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Upload Video
+                    <Plus className="h-4 w-4 mr-1" />
+                    Upload
                   </Button>
                 </Link>
               </CardHeader>
@@ -737,17 +908,17 @@ const Profile = () => {
                   <div className="space-y-2">
                     {videos.map((video) => (
                       <div key={video.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">{video.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Views: {video.views_count} | Downloads: {video.downloads_count}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">{video.title}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Views: {video.views_count} • Downloads: {video.downloads_count}
                           </p>
                         </div>
-                        <div className="flex gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => window.open(video.video_url, '_blank')} title="View">
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => window.open(video.video_url, '_blank')}>
                             <Eye className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteVideo(video.id)} title="Delete">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteVideo(video.id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -779,7 +950,7 @@ const Profile = () => {
               </div>
               <div className="flex gap-2 justify-end">
                 <Button variant="outline" onClick={() => setEditingResource(null)}>Cancel</Button>
-                <Button onClick={handleSaveResourceEdit}>Save Changes</Button>
+                <Button onClick={handleSaveResourceEdit}>Save</Button>
               </div>
             </div>
           </DialogContent>
