@@ -131,6 +131,30 @@ export const useLiveSessions = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
+      // Ensure user has a profile (required by foreign key constraint)
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .single();
+
+      if (!existingProfile) {
+        // Create profile from user metadata
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .insert({
+            id: user.id,
+            first_name: user.user_metadata?.first_name || "User",
+            last_name: user.user_metadata?.last_name || "",
+            email: user.email,
+          });
+
+        if (profileError) {
+          console.error("Error creating profile:", profileError);
+          throw new Error("Could not create user profile");
+        }
+      }
+
       const roomName = `live_${classLevel}_${subject}_${user.id}_${Date.now()}`;
 
       const { data, error } = await supabase
