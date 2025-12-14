@@ -177,18 +177,18 @@ const ResourceCard = ({
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-md transition-all border border-border">
-      <div className={`${isMobile ? 'p-1.5' : 'p-3'}`}>
-        <div className={`flex items-start ${isMobile ? 'gap-2' : 'gap-3'}`}>
-          {/* Left: User avatar & info */}
-            <UserHoverCard
-              userId={uploaderId || ""}
-              userName={uploaderName}
-              avatarUrl={uploaderProfile?.avatar_url}
-              isVerified={uploaderProfile?.is_verified}
-              followersCount={followersCount}
-              followingCount={followingCount}
-            >
+    <Card className="overflow-hidden hover:shadow-sm transition-all border border-border">
+      <div className="p-2">
+        <div className="flex items-center gap-2">
+          {/* Left: User avatar */}
+          <UserHoverCard
+            userId={uploaderId || ""}
+            userName={uploaderName}
+            avatarUrl={uploaderProfile?.avatar_url}
+            isVerified={uploaderProfile?.is_verified}
+            followersCount={followersCount}
+            followingCount={followingCount}
+          >
             <div
               className="flex-shrink-0 cursor-pointer"
               onClick={(e) => {
@@ -196,9 +196,9 @@ const ResourceCard = ({
                 navigate(`/profile/${uploaderId}`);
               }}
             >
-              <Avatar className={`${isMobile ? 'h-7 w-7' : 'h-10 w-10'} border border-border`}>
+              <Avatar className="h-8 w-8 border border-border">
                 <AvatarImage src={uploaderProfile?.avatar_url} />
-                <AvatarFallback className={`${isMobile ? 'text-[10px]' : 'text-xs'}`}>
+                <AvatarFallback className="text-[10px]">
                   {uploaderProfile?.first_name?.[0]}
                   {uploaderProfile?.last_name?.[0]}
                 </AvatarFallback>
@@ -208,52 +208,30 @@ const ResourceCard = ({
 
           {/* Center: Resource info */}
           <div className="flex-1 min-w-0">
-            <h3 className={`font-semibold text-foreground line-clamp-2 ${isMobile ? 'text-xs' : 'text-base'} ${isMobile ? 'mb-0.5' : 'mb-1'}`}>
+            <h3 className="font-medium text-foreground text-sm line-clamp-1 leading-tight">
               {resource.title}
             </h3>
-            
-          <UserHoverCard
-            userId={uploaderId || ""}
-            userName={uploaderName}
-            avatarUrl={uploaderProfile?.avatar_url}
-            isVerified={uploaderProfile?.is_verified}
-            followersCount={followersCount}
-            followingCount={followingCount}
-          >
-              <div
-                className={`flex items-center gap-1 ${isMobile ? 'mb-0.5' : 'mb-1'} cursor-pointer hover:opacity-80 w-fit`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/profile/${uploaderId}`);
-                }}
-              >
-                <span className={`${isMobile ? 'text-[10px]' : 'text-sm'} text-muted-foreground`}>
-                  {isCurrentUser ? 'You' : `${uploaderProfile?.first_name} ${uploaderProfile?.last_name}`}
-                </span>
-                {uploaderProfile?.is_verified && <VerifiedBadge isVerified={uploaderProfile?.is_verified} className={`${isMobile ? 'h-2.5 w-2.5' : 'h-3 w-3'}`} />}
-              </div>
-            </UserHoverCard>
-
-            <div className={`flex flex-wrap items-center gap-1 ${isMobile ? 'text-[10px]' : 'text-xs'} text-muted-foreground`}>
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+              <span className="truncate max-w-[80px]">
+                {isCurrentUser ? 'You' : uploaderProfile?.first_name}
+              </span>
+              {uploaderProfile?.is_verified && <VerifiedBadge isVerified={uploaderProfile?.is_verified} className="h-2.5 w-2.5" />}
+              <span>•</span>
               <span>{resource.subject}</span>
               <span>•</span>
-              <span className="uppercase">
-                {resource.file_type?.split('/').pop() || 'FILE'}
-              </span>
-              <span>•</span>
-              <span>{formatFileSize(resource.file_size)}</span>
+              <span className="uppercase">{resource.file_type?.split('/').pop() || 'FILE'}</span>
             </div>
           </div>
 
-          {/* Right: Actions */}
-          <div className="flex-shrink-0 flex items-center gap-1">
+          {/* Right: Compact Actions */}
+          <div className="flex-shrink-0 flex items-center gap-0.5">
             {!isCurrentUser && uploaderId && (
               <Button
                 size="sm"
                 variant={isFollowing ? "outline" : "default"}
                 onClick={handleFollow}
                 disabled={followLoading}
-                className={`${isMobile ? 'h-6 text-[9px] px-1.5' : 'h-7 text-xs px-3'}`}
+                className="h-6 text-[9px] px-1.5"
               >
                 {isFollowing ? 'Following' : 'Follow'}
               </Button>
@@ -263,20 +241,20 @@ const ResourceCard = ({
               size="sm"
               variant="ghost"
               onClick={onPreview}
-              className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+              className="h-6 w-6 p-0"
               title="Preview"
             >
-              <Eye className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              <Eye className="h-3 w-3" />
             </Button>
 
             <Button
               size="sm"
               variant="ghost"
               onClick={onShare}
-              className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+              className="h-6 w-6 p-0"
               title="Share"
             >
-              <Share2 className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              <Share2 className="h-3 w-3" />
             </Button>
 
             <Button
@@ -284,23 +262,23 @@ const ResourceCard = ({
               variant="ghost"
               onClick={handleSave}
               disabled={saveLoading}
-              className={`${isMobile ? 'h-6 w-6 p-0' : 'h-7 w-7 p-0'}`}
+              className="h-6 w-6 p-0"
               title={isSaved ? "Saved" : "Save"}
             >
               {isSaved ? (
-                <Heart className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'} fill-current text-accent`} />
+                <Heart className="h-3 w-3 fill-current text-accent" />
               ) : (
-                <HeartOff className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+                <HeartOff className="h-3 w-3" />
               )}
             </Button>
 
             <Button
               size="sm"
               onClick={onDownload}
-              className={`${isMobile ? 'h-6 text-[9px] px-1.5 gap-0.5' : 'h-7 text-xs px-2 gap-1'}`}
+              className="h-6 text-[9px] px-1.5 gap-0.5"
               title="Download"
             >
-              <Download className={`${isMobile ? 'h-3 w-3' : 'h-3.5 w-3.5'}`} />
+              <Download className="h-3 w-3" />
               <span>{resource.download_count || 0}</span>
             </Button>
           </div>
