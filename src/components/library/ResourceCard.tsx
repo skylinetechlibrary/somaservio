@@ -177,84 +177,44 @@ const ResourceCard = ({
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-sm transition-all border border-border">
-      <div className="p-2">
-        <div className="flex items-center gap-2">
-          {/* Left: User avatar */}
-          <UserHoverCard
-            userId={uploaderId || ""}
-            userName={uploaderName}
-            avatarUrl={uploaderProfile?.avatar_url}
-            isVerified={uploaderProfile?.is_verified}
-            followersCount={followersCount}
-            followingCount={followingCount}
-          >
-            <div
-              className="flex-shrink-0 cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/profile/${uploaderId}`);
-              }}
-            >
-              <Avatar className="h-8 w-8 border border-border">
-                <AvatarImage src={uploaderProfile?.avatar_url} />
-                <AvatarFallback className="text-[10px]">
-                  {uploaderProfile?.first_name?.[0]}
-                  {uploaderProfile?.last_name?.[0]}
-                </AvatarFallback>
-              </Avatar>
-            </div>
-          </UserHoverCard>
+    <Card className="overflow-hidden hover:shadow-sm transition-all border border-border h-full">
+      <div className="p-1.5">
+        {/* Title */}
+        <h3 className="font-medium text-foreground text-xs line-clamp-2 leading-tight mb-1">
+          {resource.title}
+        </h3>
+        
+        {/* Meta info */}
+        <div className="flex items-center gap-1 text-[9px] text-muted-foreground mb-1.5">
+          <span className="truncate">
+            {isCurrentUser ? 'You' : uploaderProfile?.first_name}
+          </span>
+          {uploaderProfile?.is_verified && <VerifiedBadge isVerified={uploaderProfile?.is_verified} className="h-2 w-2" />}
+          <span>•</span>
+          <span className="uppercase">{resource.file_type?.split('/').pop() || 'FILE'}</span>
+        </div>
 
-          {/* Center: Resource info */}
-          <div className="flex-1 min-w-0">
-            <h3 className="font-medium text-foreground text-sm line-clamp-1 leading-tight">
-              {resource.title}
-            </h3>
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-              <span className="truncate max-w-[80px]">
-                {isCurrentUser ? 'You' : uploaderProfile?.first_name}
-              </span>
-              {uploaderProfile?.is_verified && <VerifiedBadge isVerified={uploaderProfile?.is_verified} className="h-2.5 w-2.5" />}
-              <span>•</span>
-              <span>{resource.subject}</span>
-              <span>•</span>
-              <span className="uppercase">{resource.file_type?.split('/').pop() || 'FILE'}</span>
-            </div>
-          </div>
-
-          {/* Right: Compact Actions */}
-          <div className="flex-shrink-0 flex items-center gap-0.5">
-            {!isCurrentUser && uploaderId && (
-              <Button
-                size="sm"
-                variant={isFollowing ? "outline" : "default"}
-                onClick={handleFollow}
-                disabled={followLoading}
-                className="h-6 text-[9px] px-1.5"
-              >
-                {isFollowing ? 'Following' : 'Follow'}
-              </Button>
-            )}
-            
+        {/* Actions row */}
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center gap-0.5">
             <Button
               size="sm"
               variant="ghost"
               onClick={onPreview}
-              className="h-6 w-6 p-0"
+              className="h-5 w-5 p-0"
               title="Preview"
             >
-              <Eye className="h-3 w-3" />
+              <Eye className="h-2.5 w-2.5" />
             </Button>
 
             <Button
               size="sm"
               variant="ghost"
               onClick={onShare}
-              className="h-6 w-6 p-0"
+              className="h-5 w-5 p-0"
               title="Share"
             >
-              <Share2 className="h-3 w-3" />
+              <Share2 className="h-2.5 w-2.5" />
             </Button>
 
             <Button
@@ -262,26 +222,26 @@ const ResourceCard = ({
               variant="ghost"
               onClick={handleSave}
               disabled={saveLoading}
-              className="h-6 w-6 p-0"
+              className="h-5 w-5 p-0"
               title={isSaved ? "Saved" : "Save"}
             >
               {isSaved ? (
-                <Heart className="h-3 w-3 fill-current text-accent" />
+                <Heart className="h-2.5 w-2.5 fill-current text-accent" />
               ) : (
-                <HeartOff className="h-3 w-3" />
+                <HeartOff className="h-2.5 w-2.5" />
               )}
             </Button>
-
-            <Button
-              size="sm"
-              onClick={onDownload}
-              className="h-6 text-[9px] px-1.5 gap-0.5"
-              title="Download"
-            >
-              <Download className="h-3 w-3" />
-              <span>{resource.download_count || 0}</span>
-            </Button>
           </div>
+
+          <Button
+            size="sm"
+            onClick={onDownload}
+            className="h-5 text-[8px] px-1.5 gap-0.5"
+            title="Download"
+          >
+            <Download className="h-2.5 w-2.5" />
+            <span>{resource.download_count || 0}</span>
+          </Button>
         </div>
       </div>
     </Card>
