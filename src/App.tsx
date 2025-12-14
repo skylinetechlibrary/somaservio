@@ -29,6 +29,7 @@ import LiveNow from "./pages/LiveNow";
 import GoLive from "./pages/GoLive";
 import HostLive from "./pages/HostLive";
 import JoinLive from "./pages/JoinLive";
+import AITutor from "./pages/AITutor";
 
 // Handle JWT errors globally
 const handleJWTError = async () => {
@@ -131,6 +132,11 @@ const App = () => (
             </ProtectedRoute>
           } />
           <Route path="/join-live/:sessionId" element={<JoinLive />} />
+          <Route path="/ai-tutor" element={
+            <ProtectedRoute>
+              <AITutor />
+            </ProtectedRoute>
+          } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>

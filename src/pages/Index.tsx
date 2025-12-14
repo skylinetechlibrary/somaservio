@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BookOpen, Briefcase, Video, User as UserIcon, ArrowRight, GraduationCap } from "lucide-react";
+import { BookOpen, Briefcase, Video, User as UserIcon, ArrowRight, GraduationCap, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { useState, useEffect } from "react";
@@ -77,6 +77,13 @@ const Index = () => {
             <Button className="w-full h-10 md:h-16 text-sm md:text-xl rounded-xl md:rounded-2xl bg-gradient-to-r from-accent to-red-600 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
               <GraduationCap className="h-4 w-4 md:h-6 md:w-6 mr-2" />
               Examinations
+            </Button>
+          </Link>
+
+          <Link to="/ai-tutor" className="block">
+            <Button className="w-full h-10 md:h-16 text-sm md:text-xl rounded-xl md:rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold shadow-elegant hover:scale-[1.02] transition-transform">
+              <Bot className="h-4 w-4 md:h-6 md:w-6 mr-2" />
+              AI Tutor
             </Button>
           </Link>
 

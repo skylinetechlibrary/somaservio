@@ -14,6 +14,86 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_tutor_messages: {
+        Row: {
+          content: string
+          created_at: string
+          has_image: boolean | null
+          id: string
+          image_url: string | null
+          is_bookmarked: boolean | null
+          role: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          has_image?: boolean | null
+          id?: string
+          image_url?: string | null
+          is_bookmarked?: boolean | null
+          role: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          has_image?: boolean | null
+          id?: string
+          image_url?: string | null
+          is_bookmarked?: boolean | null
+          role?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_tutor_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tutor_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_tutor_sessions: {
+        Row: {
+          class_level: string | null
+          created_at: string
+          id: string
+          level: string | null
+          mode: string | null
+          subject: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          class_level?: string | null
+          created_at?: string
+          id?: string
+          level?: string | null
+          mode?: string | null
+          subject?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          class_level?: string | null
+          created_at?: string
+          id?: string
+          level?: string | null
+          mode?: string | null
+          subject?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       blocked_users: {
         Row: {
           blocked_id: string

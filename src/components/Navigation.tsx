@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle } from "lucide-react";
+import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +40,12 @@ const Navigation = () => {
     label: "Exams",
     title: "Exams"
   }, {
+    path: "/ai-tutor",
+    icon: Bot,
+    label: "AI Tutor",
+    title: "AI Tutor",
+    requiresAuth: true
+  }, {
     path: "/jobs",
     icon: Briefcase,
     label: "Jobs",
@@ -52,7 +58,7 @@ const Navigation = () => {
   }, {
     path: "/messages",
     icon: MessageCircle,
-    label: "Messages",
+    label: "Chat",
     title: "Messages",
     requiresAuth: true
   }, {
