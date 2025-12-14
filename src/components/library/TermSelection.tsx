@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import { Calendar } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { TERMS } from "@/lib/constants";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
@@ -33,9 +31,7 @@ const TermSelection = ({ classLevel, resourceType, subject, onSelectTerm }: Term
         .eq('subject', subject)
         .eq('status', 'approved');
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
       const counts: Record<string, number> = {};
       TERMS.forEach(term => {
@@ -57,51 +53,30 @@ const TermSelection = ({ classLevel, resourceType, subject, onSelectTerm }: Term
   };
 
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-foreground mb-2">Select Term</h2>
-        <p className="text-lg text-muted-foreground">Choose a term to view available resources for {subject}</p>
+    <div className="space-y-3">
+      <div className="text-center mb-4">
+        <h2 className="text-lg font-bold text-foreground">Select Term</h2>
+        <p className="text-xs text-muted-foreground">Choose a term for {subject}</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2">
         {TERMS.map((term) => (
           <Card
             key={term.id}
-            className="cursor-pointer transition-all duration-300 transform hover:scale-105 border-primary/30 hover:border-primary hover:bg-primary/5 shadow-card hover:shadow-elegant"
+            className="cursor-pointer p-3 transition-all duration-200 border-primary/30 hover:border-primary hover:bg-primary/5"
             onClick={() => onSelectTerm(term.id)}
           >
-            <CardHeader className="pb-2 bg-gradient-to-r from-card to-muted/10 rounded-t-lg">
-              <CardTitle className="flex items-center justify-between text-sm text-foreground">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-6 w-6 text-primary" />
-                  <span>{term.name}</span>
-                </div>
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-primary" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-foreground truncate">{term.name}</p>
                 {!loading && (
-                  <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">
-                    {termCounts[term.id] || 0} resources
-                  </span>
+                  <p className="text-[10px] text-muted-foreground">{termCounts[term.id] || 0} resources</p>
                 )}
-              </CardTitle>
-            </CardHeader>
+              </div>
+            </div>
           </Card>
         ))}
-      </div>
-
-      {/* Quick Select Dropdown */}
-      <div className="max-w-md mx-auto">
-        <Label htmlFor="term-select">Or select from dropdown:</Label>
-        <Select onValueChange={onSelectTerm}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a term" />
-          </SelectTrigger>
-          <SelectContent>
-            {TERMS.map((term) => (
-              <SelectItem key={term.id} value={term.id}>
-                {term.name} {!loading && `(${termCounts[term.id] || 0} resources)`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
     </div>
   );
