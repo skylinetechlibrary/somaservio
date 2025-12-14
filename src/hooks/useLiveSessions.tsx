@@ -155,7 +155,10 @@ export const useLiveSessions = () => {
         }
       }
 
-      const roomName = `live_${classLevel}_${subject}_${user.id}_${Date.now()}`;
+      // Agora channel name must be <= 64 bytes - use short hash
+      const shortId = user.id.substring(0, 8);
+      const timestamp = Date.now().toString(36); // Base36 for shorter string
+      const roomName = `s${shortId}${timestamp}`; // Max ~20 chars
 
       const { data, error } = await supabase
         .from("live_sessions")
