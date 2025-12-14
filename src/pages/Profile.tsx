@@ -415,17 +415,17 @@ const Profile = () => {
               <div className="h-20 bg-gradient-to-r from-primary via-secondary to-accent" />
               <CardContent className="pt-0">
                 <div className="flex flex-col items-center -mt-12">
-                  <div className="relative">
-                    <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
-                      <AvatarImage src={profile?.avatar_url || ""} />
-                      <AvatarFallback className="text-2xl bg-muted">
-                        {profile?.first_name?.[0]}{profile?.last_name?.[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <VerifiedBadge isVerified={profile?.is_verified} className="absolute bottom-0 right-0" />
-                  </div>
+                  <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
+                    <AvatarImage src={profile?.avatar_url || ""} />
+                    <AvatarFallback className="text-2xl bg-muted">
+                      {profile?.first_name?.[0]}{profile?.last_name?.[0]}
+                    </AvatarFallback>
+                  </Avatar>
                   <div className="text-center mt-3">
-                    <h2 className="text-xl font-bold">{profile?.first_name} {profile?.last_name}</h2>
+                    <h2 className="text-xl font-bold inline-flex items-center gap-1">
+                      {profile?.first_name} {profile?.last_name}
+                      <VerifiedBadge isVerified={profile?.is_verified} />
+                    </h2>
                     {profile?.title_at_workplace && (
                       <p className="text-sm text-muted-foreground">{profile.title_at_workplace}</p>
                     )}
