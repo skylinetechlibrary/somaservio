@@ -35,60 +35,97 @@ const JoinLive = () => {
 
   useEffect(() => {
     const fetchSession = async () => {
-      const { data: sessionData, error: sessionError } = await supabase
-        .from("live_sessions")
-        .select("*")
-        .eq("id", sessionId)
-        .eq("is_active", true)
-        .single();
+      try {
+        const { data: sessionData, error: sessionError } = await supabase
+          .from("live_sessions")
+          .select("*")
+          .eq("id", sessionId)
+          .eq("is_active", true)
+          .single();
 
-      if (sessionError || !sessionData) {
-        toast({
-          title: "Session ended",
-          description: "This live session has ended or is no longer available",
-          variant: "destructive",
+        if (sessionError || !sessionData) {
+          toast({
+            title: "Session ended",
+            description: "This live session has ended or is no longer available",
+            variant: "destructive",
+          });
+          navigate("/live-now");
+          return;
+        }
+
+        const { data: teacherData } = await supabase
+          .from("profiles")
+          .select("first_name, last_name, avatar_url")
+          .eq("id", sessionData.teacher_id)
+          .single();
+
+        setSession(sessionData);
+        setTeacher(teacherData);
+        setLoading(false);
+
+        // Increment viewer count
+        await supabase
+          .from("live_sessions")
+          .update({ viewer_count: (sessionData.viewer_count || 0) + 1 })
+          .eq("id", sessionId);
+
+        // Ensure room_name is short enough (max 64 bytes)
+        let channelName = sessionData.room_name;
+        if (channelName.length > 60) {
+          channelName = `s${sessionData.id.substring(0, 12)}`;
+        }
+
+        console.log('Joining channel:', channelName);
+
+        // Get Agora token with numeric UID
+        const numericUid = Math.floor(Math.random() * 100000) + 1;
+        const { data: tokenData, error: tokenError } = await supabase.functions.invoke('agora-token', {
+          body: {
+            channelName: channelName,
+            uid: numericUid,
+            role: 2, // Audience role
+          },
         });
-        navigate("/live-now");
-        return;
-      }
 
-      const { data: teacherData } = await supabase
-        .from("profiles")
-        .select("first_name, last_name, avatar_url")
-        .eq("id", sessionData.teacher_id)
-        .single();
+        if (tokenError) {
+          console.error('Token error:', tokenError);
+          toast({
+            title: "Connection Error",
+            description: "Failed to join the live session",
+            variant: "destructive",
+          });
+          return;
+        }
 
-      setSession(sessionData);
-      setTeacher(teacherData);
-      setLoading(false);
-
-      // Increment viewer count
-      await supabase
-        .from("live_sessions")
-        .update({ viewer_count: (sessionData.viewer_count || 0) + 1 })
-        .eq("id", sessionId);
-
-      // Get Agora token
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: tokenData } = await supabase.functions.invoke('agora-token', {
-        body: {
-          channelName: sessionData.room_name,
-          uid: user?.id || '0',
-          role: 2, // Audience role
-        },
-      });
-
-      if (tokenData) {
-        await joinChannel({
-          appId: tokenData.appId,
-          token: tokenData.token,
-          channelName: tokenData.channelName,
-          uid: tokenData.uid,
+        if (tokenData && tokenData.token) {
+          console.log('Token received, joining as viewer...');
+          await joinChannel({
+            appId: tokenData.appId,
+            token: tokenData.token,
+            channelName: tokenData.channelName,
+            uid: String(tokenData.uid),
+          });
+        } else {
+          console.error('No token in response:', tokenData);
+          toast({
+            title: "Connection Error",
+            description: tokenData?.error || "Failed to join the live session",
+            variant: "destructive",
+          });
+        }
+      } catch (err) {
+        console.error('Error joining session:', err);
+        toast({
+          title: "Error",
+          description: "Something went wrong",
+          variant: "destructive",
         });
       }
     };
 
-    fetchSession();
+    if (sessionId) {
+      fetchSession();
+    }
 
     // Subscribe to session changes
     const channel = supabase
@@ -118,14 +155,16 @@ const JoinLive = () => {
     return () => {
       // Decrement viewer count on leave
       leaveChannel();
-      supabase
-        .from("live_sessions")
-        .update({ viewer_count: Math.max((session?.viewer_count || 1) - 1, 0) })
-        .eq("id", sessionId);
+      if (sessionId) {
+        supabase
+          .from("live_sessions")
+          .update({ viewer_count: Math.max((session?.viewer_count || 1) - 1, 0) })
+          .eq("id", sessionId);
+      }
       
       supabase.removeChannel(channel);
     };
-  }, [sessionId, joinChannel, leaveChannel, navigate, toast]);
+  }, [sessionId]);
 
   const handleSendMessage = async () => {
     if (!chatInput.trim()) return;
