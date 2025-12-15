@@ -3,15 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAITutor } from '@/hooks/useAITutor';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { 
   Send, 
@@ -27,12 +26,17 @@ import {
   Image,
   FileText,
   Download,
-  Maximize2,
   GraduationCap,
   BookOpen,
-  ArrowLeft,
   Loader2,
-  X
+  X,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  ChevronDown,
+  ChevronUp,
+  Trash
 } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
@@ -70,13 +74,23 @@ const AITutor = () => {
     currentSessionId,
     isLoading,
     isGeneratingImage,
+    isRecording,
+    isTranscribing,
+    isSpeaking,
     loadSessions,
     loadSessionMessages,
     sendMessage,
     generateImage,
     bookmarkMessage,
+    toggleCollapseMessage,
+    deleteMessage,
     deleteSession,
-    startNewChat
+    deleteAllHistory,
+    startNewChat,
+    startRecording,
+    stopRecording,
+    speakText,
+    stopSpeaking
   } = useAITutor();
 
   useEffect(() => {
@@ -116,6 +130,17 @@ const AITutor = () => {
     }
   };
 
+  const handleVoiceRecord = async () => {
+    if (isRecording) {
+      const text = await stopRecording();
+      if (text) {
+        setInputMessage(text);
+      }
+    } else {
+      await startRecording();
+    }
+  };
+
   const downloadImage = (url: string, filename: string) => {
     const link = document.createElement('a');
     link.href = url;
@@ -147,11 +172,11 @@ const AITutor = () => {
                 <SheetHeader className="p-4 border-b">
                   <SheetTitle>Chat History</SheetTitle>
                 </SheetHeader>
-                <div className="p-2">
+                <div className="p-2 flex flex-col h-[calc(100vh-80px)]">
                   <Button onClick={() => { startNewChat(); setSidebarOpen(false); }} className="w-full mb-2" variant="outline">
                     <Plus className="h-4 w-4 mr-2" /> New Chat
                   </Button>
-                  <ScrollArea className="h-[calc(100vh-140px)]">
+                  <ScrollArea className="flex-1">
                     {sessions.map(session => (
                       <div 
                         key={session.id}
@@ -170,6 +195,29 @@ const AITutor = () => {
                       </div>
                     ))}
                   </ScrollArea>
+                  {sessions.length > 0 && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="sm" className="w-full mt-2 text-destructive hover:text-destructive">
+                          <Trash2 className="h-4 w-4 mr-2" /> Delete All History
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete all chat history?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will permanently delete all your conversations. This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={deleteAllHistory} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            Delete All
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
                 </div>
               </SheetContent>
             </Sheet>
@@ -210,6 +258,31 @@ const AITutor = () => {
               </div>
             ))}
           </ScrollArea>
+          {sessions.length > 0 && (
+            <div className="p-2 border-t">
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" size="sm" className="w-full text-destructive hover:text-destructive">
+                    <Trash2 className="h-4 w-4 mr-2" /> Delete All History
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete all chat history?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete all your conversations. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={deleteAllHistory} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      Delete All
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          )}
         </aside>
 
         {/* Main Content */}
@@ -310,31 +383,73 @@ const AITutor = () => {
                           ? 'bg-primary text-primary-foreground' 
                           : 'bg-muted'
                       }`}>
-                        <p className="text-sm whitespace-pre-wrap">{message.content || (isLoading ? '...' : '')}</p>
-                        {message.imageUrl && (
-                          <div className="mt-2">
-                            <img 
-                              src={message.imageUrl} 
-                              alt="Generated diagram" 
-                              className="rounded-lg max-w-full cursor-pointer"
-                              onClick={() => setFullscreenImage(message.imageUrl!)}
-                            />
-                          </div>
+                        {message.isCollapsed ? (
+                          <p className="text-sm text-muted-foreground italic">Answer hidden</p>
+                        ) : (
+                          <>
+                            <p className="text-sm whitespace-pre-wrap">{message.content || (isLoading ? '...' : '')}</p>
+                            {message.imageUrl && (
+                              <div className="mt-2">
+                                <img 
+                                  src={message.imageUrl} 
+                                  alt="Generated diagram" 
+                                  className="rounded-lg max-w-full cursor-pointer"
+                                  onClick={() => setFullscreenImage(message.imageUrl!)}
+                                />
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                       {message.role === 'assistant' && message.content && (
-                        <div className="flex gap-1 mt-1">
+                        <div className="flex gap-1 mt-1 flex-wrap">
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
                             onClick={() => bookmarkMessage(message.id)}
+                            title="Bookmark"
                           >
                             {message.isBookmarked ? (
                               <BookmarkCheck className="h-3 w-3 text-primary" />
                             ) : (
                               <Bookmark className="h-3 w-3" />
                             )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => toggleCollapseMessage(message.id)}
+                            title={message.isCollapsed ? "Show answer" : "Hide answer"}
+                          >
+                            {message.isCollapsed ? (
+                              <ChevronDown className="h-3 w-3" />
+                            ) : (
+                              <ChevronUp className="h-3 w-3" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => isSpeaking ? stopSpeaking() : speakText(message.content)}
+                            title={isSpeaking ? "Stop speaking" : "Listen to answer"}
+                          >
+                            {isSpeaking ? (
+                              <VolumeX className="h-3 w-3 text-primary" />
+                            ) : (
+                              <Volume2 className="h-3 w-3" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-destructive hover:text-destructive"
+                            onClick={() => deleteMessage(message.id)}
+                            title="Delete message"
+                          >
+                            <Trash className="h-3 w-3" />
                           </Button>
                         </div>
                       )}
@@ -371,12 +486,13 @@ const AITutor = () => {
 
           {/* Input */}
           <div className="p-4 border-t border-border bg-background">
-            <div className="flex gap-2 max-w-3xl mx-auto">
+            <div className="flex gap-2 max-w-3xl mx-auto items-end">
               <Textarea
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                placeholder={mode === 'teacher' ? "Ask for lesson plans, exam questions, marking guides..." : "Ask any question about your subjects..."}
-                className="min-h-[44px] max-h-32 resize-none"
+                placeholder={isTranscribing ? "Transcribing..." : mode === 'teacher' ? "Ask for lesson plans, exam questions, marking guides..." : "Ask any question about your subjects..."}
+                className="min-h-[44px] max-h-32 resize-none flex-1"
+                disabled={isTranscribing}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -384,10 +500,35 @@ const AITutor = () => {
                   }
                 }}
               />
-              <Button onClick={handleSend} disabled={isLoading || !inputMessage.trim()} className="shrink-0">
+              <Button
+                variant={isRecording ? "destructive" : "outline"}
+                size="icon"
+                className="shrink-0 h-11 w-11"
+                onClick={handleVoiceRecord}
+                disabled={isLoading || isTranscribing}
+                title={isRecording ? "Stop recording" : "Start voice input"}
+              >
+                {isTranscribing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isRecording ? (
+                  <MicOff className="h-4 w-4" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </Button>
+              <Button 
+                onClick={handleSend} 
+                disabled={isLoading || !inputMessage.trim() || isRecording} 
+                className="shrink-0 h-11"
+              >
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
+            {isRecording && (
+              <p className="text-center text-xs text-destructive mt-2 animate-pulse">
+                Recording... Tap mic to stop
+              </p>
+            )}
           </div>
         </main>
       </div>

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -9,6 +9,7 @@ interface Message {
   hasImage?: boolean;
   imageUrl?: string;
   isBookmarked?: boolean;
+  isCollapsed?: boolean;
   createdAt: Date;
 }
 
@@ -28,6 +29,12 @@ export const useAITutor = () => {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const loadSessions = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -67,6 +74,7 @@ export const useAITutor = () => {
         hasImage: m.has_image || false,
         imageUrl: m.image_url || undefined,
         isBookmarked: m.is_bookmarked || false,
+        isCollapsed: false,
         createdAt: new Date(m.created_at)
       })));
       setCurrentSessionId(sessionId);
@@ -221,7 +229,6 @@ export const useAITutor = () => {
                 ));
               }
             } catch {
-              // Incomplete JSON, put back
               buffer = line + '\n' + buffer;
               break;
             }
@@ -279,6 +286,133 @@ export const useAITutor = () => {
     }
   }, []);
 
+  // Voice recording functions
+  const startRecording = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (error) {
+      console.error('Error starting recording:', error);
+      toast.error('Failed to access microphone');
+    }
+  }, []);
+
+  const stopRecording = useCallback(async (): Promise<string | null> => {
+    return new Promise((resolve) => {
+      if (!mediaRecorderRef.current) {
+        resolve(null);
+        return;
+      }
+
+      mediaRecorderRef.current.onstop = async () => {
+        setIsRecording(false);
+        setIsTranscribing(true);
+
+        try {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const reader = new FileReader();
+          
+          reader.onloadend = async () => {
+            const base64 = (reader.result as string).split(',')[1];
+            
+            try {
+              const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor-stt`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A`
+                },
+                body: JSON.stringify({ audio: base64 })
+              });
+
+              if (!response.ok) {
+                throw new Error('Failed to transcribe audio');
+              }
+
+              const data = await response.json();
+              resolve(data.text || null);
+            } catch (error) {
+              console.error('Transcription error:', error);
+              toast.error('Failed to transcribe audio');
+              resolve(null);
+            } finally {
+              setIsTranscribing(false);
+            }
+          };
+
+          reader.readAsDataURL(audioBlob);
+        } catch (error) {
+          console.error('Error processing audio:', error);
+          setIsTranscribing(false);
+          resolve(null);
+        }
+
+        // Stop all tracks
+        mediaRecorderRef.current?.stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorderRef.current.stop();
+    });
+  }, []);
+
+  // Text to speech function
+  const speakText = useCallback(async (text: string) => {
+    if (isSpeaking) {
+      audioRef.current?.pause();
+      setIsSpeaking(false);
+      return;
+    }
+
+    setIsSpeaking(true);
+    try {
+      const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor-tts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A`
+        },
+        body: JSON.stringify({ text, voice: 'alloy' })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate speech');
+      }
+
+      const data = await response.json();
+      const audioBlob = new Blob(
+        [Uint8Array.from(atob(data.audioContent), c => c.charCodeAt(0))],
+        { type: 'audio/mp3' }
+      );
+      const audioUrl = URL.createObjectURL(audioBlob);
+      
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+      audio.onended = () => setIsSpeaking(false);
+      audio.onerror = () => setIsSpeaking(false);
+      await audio.play();
+    } catch (error) {
+      console.error('TTS error:', error);
+      toast.error('Failed to play audio');
+      setIsSpeaking(false);
+    }
+  }, [isSpeaking]);
+
+  const stopSpeaking = useCallback(() => {
+    audioRef.current?.pause();
+    setIsSpeaking(false);
+  }, []);
+
   const bookmarkMessage = useCallback(async (messageId: string) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
@@ -299,6 +433,24 @@ export const useAITutor = () => {
     }
   }, [messages]);
 
+  const toggleCollapseMessage = useCallback((messageId: string) => {
+    setMessages(prev => prev.map(m => 
+      m.id === messageId ? { ...m, isCollapsed: !m.isCollapsed } : m
+    ));
+  }, []);
+
+  const deleteMessage = useCallback(async (messageId: string) => {
+    const { error } = await supabase
+      .from('ai_tutor_messages')
+      .delete()
+      .eq('id', messageId);
+
+    if (!error) {
+      setMessages(prev => prev.filter(m => m.id !== messageId));
+      toast.success('Message deleted');
+    }
+  }, []);
+
   const deleteSession = useCallback(async (sessionId: string) => {
     const { error } = await supabase
       .from('ai_tutor_sessions')
@@ -315,6 +467,23 @@ export const useAITutor = () => {
     }
   }, [currentSessionId]);
 
+  const deleteAllHistory = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { error } = await supabase
+      .from('ai_tutor_sessions')
+      .delete()
+      .eq('user_id', user.id);
+
+    if (!error) {
+      setSessions([]);
+      setCurrentSessionId(null);
+      setMessages([]);
+      toast.success('All chat history deleted');
+    }
+  }, []);
+
   const startNewChat = useCallback(() => {
     setCurrentSessionId(null);
     setMessages([]);
@@ -326,14 +495,24 @@ export const useAITutor = () => {
     currentSessionId,
     isLoading,
     isGeneratingImage,
+    isRecording,
+    isTranscribing,
+    isSpeaking,
     loadSessions,
     loadSessionMessages,
     createSession,
     sendMessage,
     generateImage,
     bookmarkMessage,
+    toggleCollapseMessage,
+    deleteMessage,
     deleteSession,
+    deleteAllHistory,
     startNewChat,
-    setCurrentSessionId
+    setCurrentSessionId,
+    startRecording,
+    stopRecording,
+    speakText,
+    stopSpeaking
   };
 };
