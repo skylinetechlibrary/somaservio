@@ -1,0 +1,138 @@
+export interface School {
+  id: string;
+  owner_id: string;
+  name: string;
+  slug: string;
+  category: 'nursery' | 'primary' | 'secondary' | 'mixed';
+  district: string;
+  curriculum: 'local' | 'cambridge' | 'international' | 'mixed';
+  motto?: string;
+  description?: string;
+  about?: string;
+  mission?: string;
+  vision?: string;
+  history?: string;
+  facilities?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+  logo_url?: string;
+  cover_image_url?: string;
+  location_lat?: number;
+  location_lng?: number;
+  facebook?: string;
+  twitter?: string;
+  instagram?: string;
+  youtube?: string;
+  whatsapp?: string;
+  is_verified: boolean;
+  is_active: boolean;
+  view_count: number;
+  created_at: string;
+  updated_at: string;
+  average_rating?: number;
+  followers_count?: number;
+  ratings_count?: number;
+}
+
+export interface SchoolAdministration {
+  id: string;
+  school_id: string;
+  role: string;
+  name: string;
+  title?: string;
+  photo_url?: string;
+  bio?: string;
+  display_order: number;
+  created_at: string;
+}
+
+export interface SchoolRating {
+  id: string;
+  school_id: string;
+  user_id: string;
+  rating: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SchoolReview {
+  id: string;
+  school_id: string;
+  user_id: string;
+  content: string;
+  is_approved: boolean;
+  created_at: string;
+  updated_at: string;
+  user?: {
+    first_name: string;
+    last_name: string;
+    avatar_url?: string;
+  };
+}
+
+export interface SchoolUpdate {
+  id: string;
+  school_id: string;
+  title: string;
+  content: string;
+  update_type: 'announcement' | 'event' | 'news' | 'academic';
+  event_date?: string;
+  image_url?: string;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SchoolMedia {
+  id: string;
+  school_id: string;
+  media_type: 'photo' | 'video';
+  url: string;
+  title?: string;
+  description?: string;
+  event_name?: string;
+  event_date?: string;
+  created_at: string;
+}
+
+export interface SchoolAcademics {
+  id: string;
+  school_id: string;
+  academic_year?: string;
+  performance_summary?: string;
+  subjects_offered?: string[];
+  admission_requirements?: string;
+  fees_structure_url?: string;
+  circulars?: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SchoolFilters {
+  search: string;
+  category: string;
+  district: string;
+  curriculum: string;
+}
+
+export const SCHOOL_CATEGORIES = [
+  { value: 'nursery', label: 'Nursery' },
+  { value: 'primary', label: 'Primary' },
+  { value: 'secondary', label: 'Secondary' },
+  { value: 'mixed', label: 'Mixed' },
+] as const;
+
+export const CURRICULUM_TYPES = [
+  { value: 'local', label: 'Local' },
+  { value: 'cambridge', label: 'Cambridge' },
+  { value: 'international', label: 'International' },
+  { value: 'mixed', label: 'Mixed' },
+] as const;
+
+export const UGANDA_DISTRICTS = [
+  'Kampala', 'Wakiso', 'Mukono', 'Jinja', 'Entebbe', 'Mbarara', 'Gulu', 'Lira',
+  'Mbale', 'Soroti', 'Fort Portal', 'Kasese', 'Kabale', 'Masaka', 'Hoima',
+  'Arua', 'Tororo', 'Iganga', 'Mityana', 'Luweero', 'Kayunga', 'Busia', 'Other'
+] as const;
