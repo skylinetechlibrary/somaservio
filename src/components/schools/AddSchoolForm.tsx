@@ -1,0 +1,446 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Loader2, Upload } from 'lucide-react';
+import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
+
+const AddSchoolForm = () => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    category: '',
+    district: '',
+    curriculum: '',
+    motto: '',
+    description: '',
+    about: '',
+    mission: '',
+    vision: '',
+    address: '',
+    phone: '',
+    email: '',
+    website: '',
+    facebook: '',
+    twitter: '',
+    instagram: '',
+    youtube: '',
+    whatsapp: '',
+  });
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+
+  const generateSlug = (name: string) => {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).substring(2, 7);
+  };
+
+  const uploadFile = async (file: File, bucket: string): Promise<string | null> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+    
+    const { error } = await supabase.storage
+      .from(bucket)
+      .upload(fileName, file);
+
+    if (error) {
+      console.error('Upload error:', error);
+      return null;
+    }
+
+    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(fileName);
+    return urlData.publicUrl;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast.error('Please login to add a school');
+      navigate('/auth');
+      return;
+    }
+
+    if (!formData.name || !formData.category || !formData.district || !formData.curriculum) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      let logoUrl = null;
+      let coverUrl = null;
+
+      if (logoFile) {
+        logoUrl = await uploadFile(logoFile, 'school-logos');
+      }
+      if (coverFile) {
+        coverUrl = await uploadFile(coverFile, 'school-covers');
+      }
+
+      const slug = generateSlug(formData.name);
+
+      const { error } = await supabase
+        .from('schools')
+        .insert({
+          owner_id: user.id,
+          slug,
+          name: formData.name,
+          category: formData.category as any,
+          district: formData.district,
+          curriculum: formData.curriculum as any,
+          motto: formData.motto || null,
+          description: formData.description || null,
+          about: formData.about || null,
+          mission: formData.mission || null,
+          vision: formData.vision || null,
+          address: formData.address || null,
+          phone: formData.phone || null,
+          email: formData.email || null,
+          website: formData.website || null,
+          facebook: formData.facebook || null,
+          twitter: formData.twitter || null,
+          instagram: formData.instagram || null,
+          youtube: formData.youtube || null,
+          whatsapp: formData.whatsapp || null,
+          logo_url: logoUrl,
+          cover_image_url: coverUrl,
+        });
+
+      if (error) throw error;
+
+      toast.success('School added successfully!');
+      navigate(`/schools/${slug}`);
+    } catch (err: any) {
+      console.error('Error adding school:', err);
+      toast.error(err.message || 'Failed to add school');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl mx-auto">
+      <Card>
+        <CardHeader>
+          <CardTitle>Basic Information</CardTitle>
+          <CardDescription>Enter the school's basic details</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">School Name *</Label>
+            <Input
+              id="name"
+              value={formData.name}
+              onChange={(e) => handleChange('name', e.target.value)}
+              placeholder="e.g., St. Mary's Primary School"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label>Category *</Label>
+              <Select value={formData.category} onValueChange={(v) => handleChange('category', v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCHOOL_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>District *</Label>
+              <Select value={formData.district} onValueChange={(v) => handleChange('district', v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select district" />
+                </SelectTrigger>
+                <SelectContent>
+                  {UGANDA_DISTRICTS.map((district) => (
+                    <SelectItem key={district} value={district}>
+                      {district}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Curriculum *</Label>
+              <Select value={formData.curriculum} onValueChange={(v) => handleChange('curriculum', v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select curriculum" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRICULUM_TYPES.map((curr) => (
+                    <SelectItem key={curr.value} value={curr.value}>
+                      {curr.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="motto">School Motto</Label>
+            <Input
+              id="motto"
+              value={formData.motto}
+              onChange={(e) => handleChange('motto', e.target.value)}
+              placeholder="e.g., Knowledge is Power"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Short Description</Label>
+            <Textarea
+              id="description"
+              value={formData.description}
+              onChange={(e) => handleChange('description', e.target.value)}
+              placeholder="Brief description of the school"
+              rows={3}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Images</CardTitle>
+          <CardDescription>Upload school logo and cover image</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>School Logo/Badge</Label>
+              <div className="border-2 border-dashed rounded-lg p-4 text-center">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                  id="logo-upload"
+                />
+                <label htmlFor="logo-upload" className="cursor-pointer">
+                  <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground">
+                    {logoFile ? logoFile.name : 'Click to upload logo'}
+                  </p>
+                </label>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Cover Image</Label>
+              <div className="border-2 border-dashed rounded-lg p-4 text-center">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                  id="cover-upload"
+                />
+                <label htmlFor="cover-upload" className="cursor-pointer">
+                  <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground">
+                    {coverFile ? coverFile.name : 'Click to upload cover'}
+                  </p>
+                </label>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>About the School</CardTitle>
+          <CardDescription>Tell parents more about your school</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="about">About</Label>
+            <Textarea
+              id="about"
+              value={formData.about}
+              onChange={(e) => handleChange('about', e.target.value)}
+              placeholder="Detailed information about the school"
+              rows={4}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="mission">Mission</Label>
+              <Textarea
+                id="mission"
+                value={formData.mission}
+                onChange={(e) => handleChange('mission', e.target.value)}
+                placeholder="School's mission statement"
+                rows={3}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="vision">Vision</Label>
+              <Textarea
+                id="vision"
+                value={formData.vision}
+                onChange={(e) => handleChange('vision', e.target.value)}
+                placeholder="School's vision statement"
+                rows={3}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Contact Information</CardTitle>
+          <CardDescription>How can parents reach the school?</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="address">Address</Label>
+            <Textarea
+              id="address"
+              value={formData.address}
+              onChange={(e) => handleChange('address', e.target.value)}
+              placeholder="Physical address of the school"
+              rows={2}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone</Label>
+              <Input
+                id="phone"
+                value={formData.phone}
+                onChange={(e) => handleChange('phone', e.target.value)}
+                placeholder="+256 700 000 000"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => handleChange('email', e.target.value)}
+                placeholder="info@school.ac.ug"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="website">Website</Label>
+            <Input
+              id="website"
+              value={formData.website}
+              onChange={(e) => handleChange('website', e.target.value)}
+              placeholder="https://www.school.ac.ug"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="whatsapp">WhatsApp</Label>
+            <Input
+              id="whatsapp"
+              value={formData.whatsapp}
+              onChange={(e) => handleChange('whatsapp', e.target.value)}
+              placeholder="+256 700 000 000"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Social Media</CardTitle>
+          <CardDescription>Connect your school's social media profiles</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="facebook">Facebook</Label>
+              <Input
+                id="facebook"
+                value={formData.facebook}
+                onChange={(e) => handleChange('facebook', e.target.value)}
+                placeholder="https://facebook.com/..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="twitter">Twitter/X</Label>
+              <Input
+                id="twitter"
+                value={formData.twitter}
+                onChange={(e) => handleChange('twitter', e.target.value)}
+                placeholder="https://twitter.com/..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="instagram">Instagram</Label>
+              <Input
+                id="instagram"
+                value={formData.instagram}
+                onChange={(e) => handleChange('instagram', e.target.value)}
+                placeholder="https://instagram.com/..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="youtube">YouTube</Label>
+              <Input
+                id="youtube"
+                value={formData.youtube}
+                onChange={(e) => handleChange('youtube', e.target.value)}
+                placeholder="https://youtube.com/..."
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        {loading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Adding School...
+          </>
+        ) : (
+          'Add School'
+        )}
+      </Button>
+    </form>
+  );
+};
+
+export default AddSchoolForm;

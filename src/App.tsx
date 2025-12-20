@@ -30,6 +30,8 @@ import GoLive from "./pages/GoLive";
 import HostLive from "./pages/HostLive";
 import JoinLive from "./pages/JoinLive";
 import AITutor from "./pages/AITutor";
+import Schools from "./pages/Schools";
+import SchoolProfile from "./pages/SchoolProfile";
 
 // Handle JWT errors globally
 const handleJWTError = async () => {
@@ -137,6 +139,8 @@ const App = () => (
               <AITutor />
             </ProtectedRoute>
           } />
+          <Route path="/schools" element={<Schools />} />
+          <Route path="/schools/:slug" element={<SchoolProfile />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>

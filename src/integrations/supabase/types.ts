@@ -1213,6 +1213,35 @@ export type Database = {
           },
         ]
       }
+      saved_schools: {
+        Row: {
+          created_at: string | null
+          id: string
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          school_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_schools_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       scheduled_sessions: {
         Row: {
           class_level: string
@@ -1265,6 +1294,395 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      school_academics: {
+        Row: {
+          academic_year: string | null
+          admission_requirements: string | null
+          circulars: string[] | null
+          created_at: string | null
+          fees_structure_url: string | null
+          id: string
+          performance_summary: string | null
+          school_id: string
+          subjects_offered: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          academic_year?: string | null
+          admission_requirements?: string | null
+          circulars?: string[] | null
+          created_at?: string | null
+          fees_structure_url?: string | null
+          id?: string
+          performance_summary?: string | null
+          school_id: string
+          subjects_offered?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          academic_year?: string | null
+          admission_requirements?: string | null
+          circulars?: string[] | null
+          created_at?: string | null
+          fees_structure_url?: string | null
+          id?: string
+          performance_summary?: string | null
+          school_id?: string
+          subjects_offered?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_academics_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_administration: {
+        Row: {
+          bio: string | null
+          created_at: string | null
+          display_order: number | null
+          id: string
+          name: string
+          photo_url: string | null
+          role: string
+          school_id: string
+          title: string | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          name: string
+          photo_url?: string | null
+          role: string
+          school_id: string
+          title?: string | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          name?: string
+          photo_url?: string | null
+          role?: string
+          school_id?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_administration_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_followers: {
+        Row: {
+          created_at: string | null
+          id: string
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          school_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_followers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_media: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          event_date: string | null
+          event_name: string | null
+          id: string
+          media_type: string
+          school_id: string
+          title: string | null
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          event_date?: string | null
+          event_name?: string | null
+          id?: string
+          media_type: string
+          school_id: string
+          title?: string | null
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          event_date?: string | null
+          event_name?: string | null
+          id?: string
+          media_type?: string
+          school_id?: string
+          title?: string | null
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_media_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_ratings: {
+        Row: {
+          created_at: string | null
+          id: string
+          rating: number
+          school_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          rating: number
+          school_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          rating?: number
+          school_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_ratings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_reviews: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          is_approved: boolean | null
+          school_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          is_approved?: boolean | null
+          school_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          is_approved?: boolean | null
+          school_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_reviews_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_updates: {
+        Row: {
+          content: string
+          created_at: string | null
+          event_date: string | null
+          id: string
+          image_url: string | null
+          is_published: boolean | null
+          school_id: string
+          title: string
+          update_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          event_date?: string | null
+          id?: string
+          image_url?: string | null
+          is_published?: boolean | null
+          school_id: string
+          title: string
+          update_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          event_date?: string | null
+          id?: string
+          image_url?: string | null
+          is_published?: boolean | null
+          school_id?: string
+          title?: string
+          update_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_updates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schools: {
+        Row: {
+          about: string | null
+          address: string | null
+          category: Database["public"]["Enums"]["school_category"]
+          cover_image_url: string | null
+          created_at: string | null
+          curriculum: Database["public"]["Enums"]["curriculum_type"]
+          description: string | null
+          district: string
+          email: string | null
+          facebook: string | null
+          facilities: string | null
+          history: string | null
+          id: string
+          instagram: string | null
+          is_active: boolean | null
+          is_verified: boolean | null
+          location_lat: number | null
+          location_lng: number | null
+          logo_url: string | null
+          mission: string | null
+          motto: string | null
+          name: string
+          owner_id: string
+          phone: string | null
+          slug: string
+          twitter: string | null
+          updated_at: string | null
+          view_count: number | null
+          vision: string | null
+          website: string | null
+          whatsapp: string | null
+          youtube: string | null
+        }
+        Insert: {
+          about?: string | null
+          address?: string | null
+          category: Database["public"]["Enums"]["school_category"]
+          cover_image_url?: string | null
+          created_at?: string | null
+          curriculum: Database["public"]["Enums"]["curriculum_type"]
+          description?: string | null
+          district: string
+          email?: string | null
+          facebook?: string | null
+          facilities?: string | null
+          history?: string | null
+          id?: string
+          instagram?: string | null
+          is_active?: boolean | null
+          is_verified?: boolean | null
+          location_lat?: number | null
+          location_lng?: number | null
+          logo_url?: string | null
+          mission?: string | null
+          motto?: string | null
+          name: string
+          owner_id: string
+          phone?: string | null
+          slug: string
+          twitter?: string | null
+          updated_at?: string | null
+          view_count?: number | null
+          vision?: string | null
+          website?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
+        }
+        Update: {
+          about?: string | null
+          address?: string | null
+          category?: Database["public"]["Enums"]["school_category"]
+          cover_image_url?: string | null
+          created_at?: string | null
+          curriculum?: Database["public"]["Enums"]["curriculum_type"]
+          description?: string | null
+          district?: string
+          email?: string | null
+          facebook?: string | null
+          facilities?: string | null
+          history?: string | null
+          id?: string
+          instagram?: string | null
+          is_active?: boolean | null
+          is_verified?: boolean | null
+          location_lat?: number | null
+          location_lng?: number | null
+          logo_url?: string | null
+          mission?: string | null
+          motto?: string | null
+          name?: string
+          owner_id?: string
+          phone?: string | null
+          slug?: string
+          twitter?: string | null
+          updated_at?: string | null
+          view_count?: number | null
+          vision?: string | null
+          website?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
+        }
+        Relationships: []
       }
       typing_indicators: {
         Row: {
@@ -1475,6 +1893,14 @@ export type Database = {
         Args: { other_user_id: string }
         Returns: string
       }
+      get_school_average_rating: {
+        Args: { school_uuid: string }
+        Returns: number
+      }
+      get_school_followers_count: {
+        Args: { school_uuid: string }
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1510,6 +1936,7 @@ export type Database = {
         | "senior_four"
         | "senior_five"
         | "senior_six"
+      curriculum_type: "local" | "cambridge" | "international" | "mixed"
       exam_type: "softcopy" | "hardcopy"
       job_type: "full_time" | "part_time" | "remote" | "contract"
       order_status: "pending" | "processing" | "completed" | "cancelled"
@@ -1522,6 +1949,7 @@ export type Database = {
         | "uneb_reports"
         | "uneb_timetables"
         | "reading_books"
+      school_category: "nursery" | "primary" | "secondary" | "mixed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1668,6 +2096,7 @@ export const Constants = {
         "senior_five",
         "senior_six",
       ],
+      curriculum_type: ["local", "cambridge", "international", "mixed"],
       exam_type: ["softcopy", "hardcopy"],
       job_type: ["full_time", "part_time", "remote", "contract"],
       order_status: ["pending", "processing", "completed", "cancelled"],
@@ -1681,6 +2110,7 @@ export const Constants = {
         "uneb_timetables",
         "reading_books",
       ],
+      school_category: ["nursery", "primary", "secondary", "mixed"],
     },
   },
 } as const
