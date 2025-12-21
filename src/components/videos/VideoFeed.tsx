@@ -45,6 +45,7 @@ interface VideoFeedProps {
   onSave: (videoId: string) => Promise<void>;
   onShare: (video: Video) => void;
   onFollow: (userId: string) => Promise<void>;
+  onUpload: () => void;
   followingUsers: Set<string>;
   loading: boolean;
 }
@@ -58,6 +59,7 @@ const VideoFeed = ({
   onSave,
   onShare,
   onFollow,
+  onUpload,
   followingUsers,
   loading
 }: VideoFeedProps) => {
@@ -165,6 +167,7 @@ const VideoFeed = ({
               onComment={() => openComments(video.id)}
               onShare={() => onShare(video)}
               onFollow={() => video.user_id && onFollow(video.user_id)}
+              onUpload={onUpload}
             />
           </div>
         ))}

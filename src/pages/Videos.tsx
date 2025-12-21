@@ -6,6 +6,7 @@ import VideoFeed from "@/components/videos/VideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import LiveVideoCard from "@/components/videos/LiveVideoCard";
+import Navigation from "@/components/Navigation";
 
 const Videos = () => {
   const navigate = useNavigate();
@@ -143,6 +144,15 @@ const Videos = () => {
     } catch (error) { console.error(error); }
   };
 
+  const handleUpload = () => {
+    if (!user) {
+      toast.error("Please login to upload videos");
+      navigate("/auth");
+      return;
+    }
+    toast.info("Video upload coming soon!");
+  };
+
   const getFilteredVideos = () => {
     let filtered = [...videos];
     
@@ -168,7 +178,7 @@ const Videos = () => {
 
   if (activeTab === "live") {
     return (
-      <div className="h-screen bg-black flex flex-col">
+      <div className="h-screen bg-black flex flex-col pb-14">
         <VideoTabs activeTab={activeTab} onTabChange={setActiveTab} searchQuery={searchQuery} onSearchChange={setSearchQuery} selectedCategory={selectedCategory} onCategorySelect={setSelectedCategory} liveCounts={liveSessions.length} />
         <div className="flex-1 overflow-y-scroll snap-y snap-mandatory">
           {liveSessions.length === 0 ? (
@@ -183,12 +193,13 @@ const Videos = () => {
             ))
           )}
         </div>
+        <Navigation />
       </div>
     );
   }
 
   return (
-    <div className="h-screen bg-black flex flex-col">
+    <div className="h-screen bg-black flex flex-col pb-14">
       <VideoTabs activeTab={activeTab} onTabChange={setActiveTab} searchQuery={searchQuery} onSearchChange={setSearchQuery} selectedCategory={selectedCategory} onCategorySelect={setSelectedCategory} liveCounts={liveSessions.length} />
       <div className="flex-1 overflow-hidden">
         <VideoFeed
@@ -200,11 +211,13 @@ const Videos = () => {
           onSave={handleSave}
           onShare={(video) => setShareVideo(video)}
           onFollow={handleFollow}
+          onUpload={handleUpload}
           followingUsers={followingUsers}
           loading={loading}
         />
       </div>
       <VideoShareDialog isOpen={!!shareVideo} onClose={() => setShareVideo(null)} video={shareVideo} />
+      <Navigation />
     </div>
   );
 };
