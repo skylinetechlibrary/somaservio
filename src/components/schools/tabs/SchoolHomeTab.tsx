@@ -120,10 +120,10 @@ const SchoolHomeTab = ({
                 <img
                   src={school.logo_url}
                   alt={`${school.name} logo`}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-white object-cover bg-white"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border-4 border-white object-cover bg-white"
                 />
               ) : (
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-white bg-white flex items-center justify-center">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg border-4 border-white bg-white flex items-center justify-center">
                   <span className="text-2xl font-bold text-primary">
                     {school.name.charAt(0)}
                   </span>
