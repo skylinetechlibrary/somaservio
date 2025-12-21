@@ -1,0 +1,232 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Plus, Trash2, Calendar } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
+import type { SchoolUpdate } from '@/components/schools/types';
+
+interface SchoolUpdatesTabProps {
+  schoolId: string;
+}
+
+export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
+  const [updates, setUpdates] = useState<SchoolUpdate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    title: '',
+    content: '',
+    update_type: 'announcement',
+    event_date: '',
+    is_published: true,
+  });
+
+  useEffect(() => {
+    fetchUpdates();
+  }, [schoolId]);
+
+  const fetchUpdates = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('school_updates')
+        .select('*')
+        .eq('school_id', schoolId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setUpdates(data as SchoolUpdate[]);
+    } catch (err) {
+      console.error('Error fetching updates:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.title || !formData.content) {
+      toast.error('Title and content are required');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('school_updates')
+        .insert({
+          school_id: schoolId,
+          title: formData.title,
+          content: formData.content,
+          update_type: formData.update_type,
+          event_date: formData.event_date || null,
+          is_published: formData.is_published,
+        });
+
+      if (error) throw error;
+      toast.success('Update posted');
+      setShowAddDialog(false);
+      setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+      fetchUpdates();
+    } catch (err) {
+      toast.error('Failed to post update');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (updateId: string) => {
+    if (!confirm('Delete this update?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('school_updates')
+        .delete()
+        .eq('id', updateId);
+
+      if (error) throw error;
+      toast.success('Update deleted');
+      fetchUpdates();
+    } catch (err) {
+      toast.error('Failed to delete update');
+    }
+  };
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case 'event': return 'bg-blue-500';
+      case 'announcement': return 'bg-green-500';
+      case 'news': return 'bg-purple-500';
+      case 'achievement': return 'bg-yellow-500';
+      default: return 'bg-gray-500';
+    }
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">School Updates</h2>
+        <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+          <DialogTrigger asChild>
+            <Button size="sm">
+              <Plus className="h-4 w-4 mr-1" />
+              Post Update
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Post Update</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleAdd} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="title">Title *</Label>
+                <Input
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="update_type">Type</Label>
+                <Select 
+                  value={formData.update_type}
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, update_type: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="announcement">Announcement</SelectItem>
+                    <SelectItem value="event">Event</SelectItem>
+                    <SelectItem value="news">News</SelectItem>
+                    <SelectItem value="achievement">Achievement</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {formData.update_type === 'event' && (
+                <div className="space-y-2">
+                  <Label htmlFor="event_date">Event Date</Label>
+                  <Input
+                    id="event_date"
+                    type="date"
+                    value={formData.event_date}
+                    onChange={(e) => setFormData(prev => ({ ...prev, event_date: e.target.value }))}
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="content">Content *</Label>
+                <Textarea
+                  id="content"
+                  value={formData.content}
+                  onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                  rows={4}
+                  required
+                />
+              </div>
+              <Button type="submit" disabled={saving} className="w-full">
+                {saving ? 'Posting...' : 'Post Update'}
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {loading ? (
+        <div className="text-center py-8 text-muted-foreground">Loading...</div>
+      ) : updates.length === 0 ? (
+        <Card>
+          <CardContent className="py-8 text-center text-muted-foreground">
+            No updates posted yet. Share news, events, and announcements with your followers.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {updates.map((update) => (
+            <Card key={update.id}>
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge className={`${getTypeColor(update.update_type)} text-white text-xs`}>
+                        {update.update_type}
+                      </Badge>
+                      {update.event_date && (
+                        <span className="text-xs text-muted-foreground flex items-center">
+                          <Calendar className="h-3 w-3 mr-1" />
+                          {format(new Date(update.event_date), 'MMM d, yyyy')}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-medium">{update.title}</h3>
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{update.content}</p>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Posted {format(new Date(update.created_at), 'MMM d, yyyy')}
+                    </p>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={() => handleDelete(update.id)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

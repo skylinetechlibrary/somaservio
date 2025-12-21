@@ -11,7 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, Upload } from 'lucide-react';
 import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
 
-const AddSchoolForm = () => {
+interface AddSchoolFormProps {
+  onSuccess?: () => void;
+}
+
+const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
