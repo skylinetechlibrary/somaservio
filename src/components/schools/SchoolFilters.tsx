@@ -14,26 +14,27 @@ const SchoolFiltersComponent = ({ filters, onFiltersChange }: SchoolFiltersProps
   };
 
   return (
-    <div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border py-4">
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          {/* Search */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search schools by name..."
-              value={filters.search}
-              onChange={(e) => handleChange('search', e.target.value)}
-              className="pl-9"
-            />
-          </div>
+    <div className="bg-background py-4">
+      <div className="container mx-auto px-4 space-y-3">
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search schools by name..."
+            value={filters.search}
+            onChange={(e) => handleChange('search', e.target.value)}
+            className="pl-9"
+          />
+        </div>
 
+        {/* Filters in a single row */}
+        <div className="grid grid-cols-3 gap-2">
           {/* Category Filter */}
           <Select value={filters.category} onValueChange={(v) => handleChange('category', v)}>
-            <SelectTrigger className="w-full sm:w-[150px]">
-              <SelectValue placeholder="Category" />
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Categories" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-popover z-50">
               <SelectItem value="all">All Categories</SelectItem>
               {SCHOOL_CATEGORIES.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>
@@ -45,10 +46,10 @@ const SchoolFiltersComponent = ({ filters, onFiltersChange }: SchoolFiltersProps
 
           {/* District Filter */}
           <Select value={filters.district} onValueChange={(v) => handleChange('district', v)}>
-            <SelectTrigger className="w-full sm:w-[150px]">
-              <SelectValue placeholder="District" />
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Districts" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-popover z-50">
               <SelectItem value="all">All Districts</SelectItem>
               {UGANDA_DISTRICTS.map((district) => (
                 <SelectItem key={district} value={district}>
@@ -60,10 +61,10 @@ const SchoolFiltersComponent = ({ filters, onFiltersChange }: SchoolFiltersProps
 
           {/* Curriculum Filter */}
           <Select value={filters.curriculum} onValueChange={(v) => handleChange('curriculum', v)}>
-            <SelectTrigger className="w-full sm:w-[150px]">
-              <SelectValue placeholder="Curriculum" />
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Curricula" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-popover z-50">
               <SelectItem value="all">All Curricula</SelectItem>
               {CURRICULUM_TYPES.map((curr) => (
                 <SelectItem key={curr.value} value={curr.value}>
