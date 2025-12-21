@@ -1932,6 +1932,35 @@ export type Database = {
           },
         ]
       }
+      video_shares: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_shares_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_views: {
         Row: {
           id: string
@@ -1963,6 +1992,7 @@ export type Database = {
       }
       videos: {
         Row: {
+          bookmarks_count: number
           category: string | null
           class: string | null
           comments_count: number | null
@@ -1974,6 +2004,7 @@ export type Database = {
           level: string | null
           likes_count: number | null
           school_id: string | null
+          shares_count: number
           subcategory: string | null
           subject: string | null
           subtopic: string | null
@@ -1985,6 +2016,7 @@ export type Database = {
           views_count: number | null
         }
         Insert: {
+          bookmarks_count?: number
           category?: string | null
           class?: string | null
           comments_count?: number | null
@@ -1996,6 +2028,7 @@ export type Database = {
           level?: string | null
           likes_count?: number | null
           school_id?: string | null
+          shares_count?: number
           subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
@@ -2007,6 +2040,7 @@ export type Database = {
           views_count?: number | null
         }
         Update: {
+          bookmarks_count?: number
           category?: string | null
           class?: string | null
           comments_count?: number | null
@@ -2018,6 +2052,7 @@ export type Database = {
           level?: string | null
           likes_count?: number | null
           school_id?: string | null
+          shares_count?: number
           subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
