@@ -51,6 +51,7 @@ interface VideoCardProps {
   onComment: () => void;
   onShare: () => void;
   onFollow: () => void;
+  onUpload: () => void;
 }
 
 const VideoCard = ({
@@ -64,7 +65,8 @@ const VideoCard = ({
   onSave,
   onComment,
   onShare,
-  onFollow
+  onFollow,
+  onUpload
 }: VideoCardProps) => {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -195,7 +197,7 @@ const VideoCard = ({
         {/* Profile */}
         <div className="relative">
           <button
-            onClick={() => video.uploader && navigate(`/user/${video.uploader.id}`)}
+            onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}
             className="block"
           >
             <Avatar className="h-12 w-12 border-2 border-white">
@@ -250,6 +252,13 @@ const VideoCard = ({
             <Share2 className="h-7 w-7" />
           </div>
         </button>
+
+        {/* Upload */}
+        <button onClick={onUpload} className="flex flex-col items-center">
+          <div className="p-2 rounded-full bg-primary text-primary-foreground">
+            <Plus className="h-7 w-7" />
+          </div>
+        </button>
       </div>
 
       {/* Bottom info */}
@@ -257,7 +266,7 @@ const VideoCard = ({
         {/* Uploader name */}
         <div className="flex items-center gap-2 mb-2">
           <button
-            onClick={() => video.uploader && navigate(`/user/${video.uploader.id}`)}
+            onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}
             className="font-bold text-white text-base flex items-center gap-1"
           >
             @{video.uploader?.first_name} {video.uploader?.last_name}

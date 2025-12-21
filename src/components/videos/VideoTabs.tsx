@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Search, X, Radio, BookOpen, Sparkles, School, MoreHorizontal } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -38,11 +38,11 @@ const VideoTabs = ({
   const [moreOpen, setMoreOpen] = useState(false);
 
   const tabs = [
-    { id: "live" as VideoTab, label: "Live", icon: Radio, count: liveCounts },
-    { id: "educ" as VideoTab, label: "Educ", icon: BookOpen },
-    { id: "fy" as VideoTab, label: "FY", icon: Sparkles },
-    { id: "schools" as VideoTab, label: "Schools", icon: School },
-    { id: "more" as VideoTab, label: "More", icon: MoreHorizontal }
+    { id: "live" as VideoTab, label: "Live", count: liveCounts },
+    { id: "educ" as VideoTab, label: "Educ" },
+    { id: "fy" as VideoTab, label: "FY" },
+    { id: "schools" as VideoTab, label: "Schools" },
+    { id: "more" as VideoTab, label: "More" }
   ];
 
   const handleTabClick = (tabId: VideoTab) => {
@@ -84,9 +84,8 @@ const VideoTabs = ({
       ) : (
         <div className="flex items-center justify-between px-2 py-2">
           {/* Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide flex-1">
+          <div className="flex items-center flex-1">
             {tabs.map((tab) => {
-              const Icon = tab.icon;
               const isActive = activeTab === tab.id || (tab.id === "more" && selectedCategory);
               
               return (
@@ -94,19 +93,18 @@ const VideoTabs = ({
                   key={tab.id}
                   onClick={() => handleTabClick(tab.id)}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap",
+                    "flex flex-col items-center px-2 py-1 rounded-lg text-xs font-medium transition-colors flex-1",
                     isActive
                       ? "bg-white text-black"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   )}
                 >
-                  <Icon className={cn("h-4 w-4", tab.id === "live" && liveCounts > 0 && "text-red-500")} />
-                  {tab.label}
                   {tab.id === "live" && liveCounts > 0 && (
-                    <span className="ml-1 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">
+                    <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full mb-0.5">
                       {liveCounts}
                     </span>
                   )}
+                  {tab.label}
                 </button>
               );
             })}
