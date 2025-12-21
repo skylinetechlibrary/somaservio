@@ -18,7 +18,9 @@ import {
   Twitter, 
   Instagram, 
   Youtube,
-  MessageCircle
+  MessageCircle,
+  Eye,
+  FileText
 } from 'lucide-react';
 import StarRating from '../StarRating';
 import type { School, SchoolAdministration, SchoolReview } from '../types';
@@ -161,6 +163,22 @@ const SchoolHomeTab = ({
           <Button
             variant="outline"
             size="sm"
+            className="flex-1"
+          >
+            <FileText className="h-4 w-4 mr-1" />
+            Apply
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1"
+          >
+            <Eye className="h-4 w-4" />
+            <span className="text-xs">{school.view_count || 0}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={onToggleSave}
           >
             <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
@@ -261,13 +279,13 @@ const SchoolHomeTab = ({
           <CardContent className="space-y-3">
             {school.address && (
               <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
+                <MapPin className="h-5 w-5 text-red-500 mt-0.5" />
                 <p className="text-sm">{school.address}</p>
               </div>
             )}
             {school.phone && (
               <div className="flex items-center gap-3">
-                <Phone className="h-5 w-5 text-muted-foreground" />
+                <Phone className="h-5 w-5 text-blue-500" />
                 <a href={`tel:${school.phone}`} className="text-sm text-primary hover:underline">
                   {school.phone}
                 </a>
@@ -275,7 +293,7 @@ const SchoolHomeTab = ({
             )}
             {school.email && (
               <div className="flex items-center gap-3">
-                <Mail className="h-5 w-5 text-muted-foreground" />
+                <Mail className="h-5 w-5 text-orange-500" />
                 <a href={`mailto:${school.email}`} className="text-sm text-primary hover:underline">
                   {school.email}
                 </a>
@@ -283,7 +301,7 @@ const SchoolHomeTab = ({
             )}
             {school.website && (
               <div className="flex items-center gap-3">
-                <Globe className="h-5 w-5 text-muted-foreground" />
+                <Globe className="h-5 w-5 text-sky-500" />
                 <a 
                   href={school.website} 
                   target="_blank" 
@@ -296,7 +314,7 @@ const SchoolHomeTab = ({
             )}
             {school.whatsapp && (
               <div className="flex items-center gap-3">
-                <MessageCircle className="h-5 w-5 text-muted-foreground" />
+                <MessageCircle className="h-5 w-5 text-green-500" />
                 <a 
                   href={`https://wa.me/${school.whatsapp.replace(/\D/g, '')}`}
                   target="_blank" 
@@ -320,29 +338,29 @@ const SchoolHomeTab = ({
               <div className="flex gap-3">
                 {school.facebook && (
                   <a href={school.facebook} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="icon">
-                      <Facebook className="h-5 w-5" />
+                    <Button variant="outline" size="icon" className="hover:bg-blue-50 dark:hover:bg-blue-950">
+                      <Facebook className="h-5 w-5 text-[#1877F2]" />
                     </Button>
                   </a>
                 )}
                 {school.twitter && (
                   <a href={school.twitter} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="icon">
-                      <Twitter className="h-5 w-5" />
+                    <Button variant="outline" size="icon" className="hover:bg-sky-50 dark:hover:bg-sky-950">
+                      <Twitter className="h-5 w-5 text-[#1DA1F2]" />
                     </Button>
                   </a>
                 )}
                 {school.instagram && (
                   <a href={school.instagram} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="icon">
-                      <Instagram className="h-5 w-5" />
+                    <Button variant="outline" size="icon" className="hover:bg-pink-50 dark:hover:bg-pink-950">
+                      <Instagram className="h-5 w-5 text-[#E4405F]" />
                     </Button>
                   </a>
                 )}
                 {school.youtube && (
                   <a href={school.youtube} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="icon">
-                      <Youtube className="h-5 w-5" />
+                    <Button variant="outline" size="icon" className="hover:bg-red-50 dark:hover:bg-red-950">
+                      <Youtube className="h-5 w-5 text-[#FF0000]" />
                     </Button>
                   </a>
                 )}
