@@ -1,15 +1,19 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School } from "lucide-react";
+import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
+import { useUserRole } from "@/hooks/useUserRole";
+
 const Navigation = () => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const unreadCount = useUnreadMessagesCount();
+  const { isAdmin, isExamBoard } = useUserRole();
+
   useEffect(() => {
     checkAuth();
     const {
@@ -21,6 +25,7 @@ const Navigation = () => {
     });
     return () => subscription.unsubscribe();
   }, []);
+
   const checkAuth = async () => {
     const {
       data: {
@@ -29,6 +34,7 @@ const Navigation = () => {
     } = await supabase.auth.getUser();
     setIsAuthenticated(!!user);
   };
+
   const navItems = [{
     path: "/library",
     icon: BookOpen,
@@ -39,6 +45,16 @@ const Navigation = () => {
     icon: School,
     label: "Schools",
     title: "Schools"
+  }, {
+    path: "/videos",
+    icon: Video,
+    label: "Videos",
+    title: "Videos"
+  }, {
+    path: "/exams",
+    icon: FileText,
+    label: "Exams",
+    title: "Exams"
   }, {
     path: "/ai-tutor",
     icon: Bot,
@@ -57,20 +73,40 @@ const Navigation = () => {
     title: "Messages",
     requiresAuth: true
   }, {
+    path: "/admin",
+    icon: Shield,
+    label: "Admin",
+    title: "Admin",
+    requiresAuth: true,
+    requiresAdmin: true
+  }, {
+    path: "/exam-board",
+    icon: GraduationCap,
+    label: "E-Board",
+    title: "E-Board",
+    requiresAuth: true,
+    requiresExamBoard: true
+  }, {
     path: "/profile",
     icon: User,
     label: "Profile",
     title: "Profile"
   }];
-  const filteredNavItems = navItems.filter(item => !item.requiresAuth || isAuthenticated);
+
+  const filteredNavItems = navItems.filter(item => {
+    if (item.requiresAuth && !isAuthenticated) return false;
+    if (item.requiresAdmin && !isAdmin) return false;
+    if (item.requiresExamBoard && !isExamBoard) return false;
+    return true;
+  });
+
   return <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50 md:hidden">
-      <div className="w-full mx-0 my-0 px-[6px] py-[6px] flex items-center overflow-x-auto scrollbar-hide gap-1">
+      <div className="w-full px-1 py-1 flex items-center overflow-x-auto scrollbar-hide">
         {filteredNavItems.map(item => {
         const Icon = item.icon;
         const isActive = location.pathname === item.path;
-        const isProfile = item.path === "/profile";
-        return <Link key={item.path} to={item.path} className="flex-shrink-0 min-w-[60px]">
-            <Button variant={isActive ? "default" : "ghost"} size="sm" className={cn("w-full flex flex-col items-center gap-0 h-auto py-1 px-2 relative", isActive && "bg-primary text-primary-foreground")}>
+        return <Link key={item.path} to={item.path} className="flex-shrink-0 min-w-[48px]">
+            <Button variant={isActive ? "default" : "ghost"} size="sm" className={cn("w-full flex flex-col items-center gap-0 h-auto py-1 px-1 relative", isActive && "bg-primary text-primary-foreground")}>
               <div className="relative">
                 <Icon className="h-4 w-4" />
                 {item.title === "Messages" && unreadCount > 0 && <Badge variant="destructive" className="absolute -top-2 -right-2 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
@@ -84,4 +120,5 @@ const Navigation = () => {
       </div>
     </nav>;
 };
+
 export default Navigation;
