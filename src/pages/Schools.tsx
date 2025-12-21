@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Plus, GraduationCap } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
@@ -14,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { SchoolFilters } from '@/components/schools/types';
 
 const Schools = () => {
-  const [activeTab, setActiveTab] = useState('discover');
+  const [showAddForm, setShowAddForm] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [filters, setFilters] = useState<SchoolFilters>({
     search: '',
@@ -54,51 +53,44 @@ const Schools = () => {
               <GraduationCap className="h-6 w-6 text-primary" />
               <h1 className="text-xl font-bold">Schools</h1>
             </div>
+            {isAuthenticated && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAddForm(!showAddForm)}
+                className="text-primary"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add
+              </Button>
+            )}
           </div>
           <UserMenu />
         </div>
       </header>
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      {/* Add School Form (conditional) */}
+      {showAddForm && isAuthenticated && (
+        <section className="py-6 border-b border-border">
+          <div className="container mx-auto px-4">
+            <AddSchoolForm />
+          </div>
+        </section>
+      )}
+
+      {/* Filters */}
+      <SchoolFiltersComponent filters={filters} onFiltersChange={setFilters} />
+
+      {/* Trending Schools */}
+      <TrendingSchools />
+
+      {/* All Schools */}
+      <section className="py-6">
         <div className="container mx-auto px-4">
-          <TabsList className="w-full justify-start mt-4 mb-2 bg-muted/50">
-            <TabsTrigger value="discover" className="flex-1 sm:flex-none">
-              Discover
-            </TabsTrigger>
-            {isAuthenticated && (
-              <TabsTrigger value="add" className="flex-1 sm:flex-none">
-                <Plus className="h-4 w-4 mr-1" />
-                Add School
-              </TabsTrigger>
-            )}
-          </TabsList>
+          <h2 className="text-xl font-bold mb-4">All Schools</h2>
+          <SchoolsList schools={schools} loading={loading} />
         </div>
-
-        <TabsContent value="discover" className="mt-0">
-          {/* Filters */}
-          <SchoolFiltersComponent filters={filters} onFiltersChange={setFilters} />
-
-          {/* Trending Schools */}
-          <TrendingSchools />
-
-          {/* All Schools */}
-          <section className="py-6">
-            <div className="container mx-auto px-4">
-              <h2 className="text-xl font-bold mb-4">All Schools</h2>
-              <SchoolsList schools={schools} loading={loading} />
-            </div>
-          </section>
-        </TabsContent>
-
-        <TabsContent value="add" className="mt-0">
-          <section className="py-6">
-            <div className="container mx-auto px-4">
-              <AddSchoolForm />
-            </div>
-          </section>
-        </TabsContent>
-      </Tabs>
+      </section>
 
       <Navigation />
     </div>
