@@ -50,7 +50,7 @@ export const SchoolApplicationDialog = ({ school, open, onOpenChange }: SchoolAp
     setLoading(true);
     try {
       const { error } = await supabase
-        .from('school_applications')
+        .from('school_applications' as any)
         .insert({
           school_id: school.id,
           user_id: session.user.id,

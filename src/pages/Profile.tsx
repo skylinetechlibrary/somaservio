@@ -37,6 +37,7 @@ const Profile = () => {
   const [downloads, setDownloads] = useState<any[]>([]);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
+  const [mySchools, setMySchools] = useState<any[]>([]);
   const [editingResource, setEditingResource] = useState<any>(null);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
@@ -79,10 +80,24 @@ const Profile = () => {
       await fetchDownloads(session.user.id);
       await fetchUploads(session.user.id);
       await fetchVideos(session.user.id);
+      await fetchMySchools(session.user.id);
     } catch (error) {
       console.error("Error checking user:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchMySchools = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("schools")
+      .select("id, name, slug, logo_url")
+      .eq("owner_id", userId);
+
+    if (error) {
+      console.error("Error fetching schools:", error);
+    } else {
+      setMySchools(data || []);
     }
   };
 
@@ -498,6 +513,46 @@ const Profile = () => {
                 )}
               </CardContent>
             </Card>
+
+            {/* My Schools Section */}
+            {mySchools.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-base">My Schools</CardTitle>
+                    </div>
+                    <Link to="/school-dashboard">
+                      <Button variant="ghost" size="sm">
+                        Manage All
+                      </Button>
+                    </Link>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {mySchools.map((school) => (
+                    <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        {school.logo_url ? (
+                          <img src={school.logo_url} alt={school.name} className="w-10 h-10 rounded-lg object-cover" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <span className="text-sm font-bold text-primary">{school.name.charAt(0)}</span>
+                          </div>
+                        )}
+                        <span className="font-medium text-sm">{school.name}</span>
+                      </div>
+                      <Link to="/school-dashboard">
+                        <Button variant="outline" size="sm">
+                          Dashboard
+                        </Button>
+                      </Link>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Theme Section */}
             <Card>

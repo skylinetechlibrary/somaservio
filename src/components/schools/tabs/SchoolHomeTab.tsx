@@ -26,6 +26,7 @@ import StarRating from '../StarRating';
 import type { School, SchoolAdministration, SchoolReview } from '../types';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { SchoolApplicationDialog } from '../SchoolApplicationDialog';
 
 interface SchoolHomeTabProps {
   school: School;
@@ -54,6 +55,7 @@ const SchoolHomeTab = ({
 }: SchoolHomeTabProps) => {
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [showApplyDialog, setShowApplyDialog] = useState(false);
 
   const categoryLabels = {
     nursery: 'Nursery',
@@ -164,6 +166,7 @@ const SchoolHomeTab = ({
             variant="outline"
             size="sm"
             className="flex-1"
+            onClick={() => setShowApplyDialog(true)}
           >
             <FileText className="h-4 w-4 mr-1" />
             Apply
@@ -451,6 +454,13 @@ const SchoolHomeTab = ({
           </CardContent>
         </Card>
       </div>
+
+      {/* Application Dialog */}
+      <SchoolApplicationDialog 
+        school={school} 
+        open={showApplyDialog} 
+        onOpenChange={setShowApplyDialog} 
+      />
     </div>
   );
 };

@@ -49,13 +49,13 @@ export const SchoolApplicationsTab = ({ schoolId }: SchoolApplicationsTabProps) 
   const fetchApplications = async () => {
     try {
       const { data, error } = await supabase
-        .from('school_applications')
+        .from('school_applications' as any)
         .select('*')
         .eq('school_id', schoolId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setApplications(data || []);
+      setApplications((data as unknown as SchoolApplication[]) || []);
     } catch (error) {
       console.error('Error fetching applications:', error);
     } finally {
@@ -67,7 +67,7 @@ export const SchoolApplicationsTab = ({ schoolId }: SchoolApplicationsTabProps) 
     setUpdating(true);
     try {
       const { error } = await supabase
-        .from('school_applications')
+        .from('school_applications' as any)
         .update({ 
           status: newStatus, 
           admin_notes: adminNotes || selectedApp?.admin_notes,
