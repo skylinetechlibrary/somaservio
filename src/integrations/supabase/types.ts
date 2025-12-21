@@ -1242,6 +1242,35 @@ export type Database = {
           },
         ]
       }
+      saved_videos: {
+        Row: {
+          created_at: string | null
+          id: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_videos_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       scheduled_sessions: {
         Row: {
           class_level: string
@@ -1826,6 +1855,54 @@ export type Database = {
         }
         Relationships: []
       }
+      video_comments: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          likes_count: number | null
+          parent_id: string | null
+          updated_at: string | null
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          likes_count?: number | null
+          parent_id?: string | null
+          updated_at?: string | null
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          likes_count?: number | null
+          parent_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "video_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_comments_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_likes: {
         Row: {
           created_at: string | null
@@ -1888,6 +1965,7 @@ export type Database = {
         Row: {
           category: string | null
           class: string | null
+          comments_count: number | null
           contact: string | null
           created_at: string | null
           description: string | null
@@ -1895,6 +1973,7 @@ export type Database = {
           id: string
           level: string | null
           likes_count: number | null
+          school_id: string | null
           subcategory: string | null
           subject: string | null
           subtopic: string | null
@@ -1908,6 +1987,7 @@ export type Database = {
         Insert: {
           category?: string | null
           class?: string | null
+          comments_count?: number | null
           contact?: string | null
           created_at?: string | null
           description?: string | null
@@ -1915,6 +1995,7 @@ export type Database = {
           id?: string
           level?: string | null
           likes_count?: number | null
+          school_id?: string | null
           subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
@@ -1928,6 +2009,7 @@ export type Database = {
         Update: {
           category?: string | null
           class?: string | null
+          comments_count?: number | null
           contact?: string | null
           created_at?: string | null
           description?: string | null
@@ -1935,6 +2017,7 @@ export type Database = {
           id?: string
           level?: string | null
           likes_count?: number | null
+          school_id?: string | null
           subcategory?: string | null
           subject?: string | null
           subtopic?: string | null
@@ -1945,7 +2028,15 @@ export type Database = {
           video_url?: string
           views_count?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "videos_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
