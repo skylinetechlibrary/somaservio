@@ -1386,6 +1386,74 @@ export type Database = {
           },
         ]
       }
+      school_applications: {
+        Row: {
+          admin_notes: string | null
+          applying_for_class: string
+          created_at: string
+          id: string
+          parent_address: string | null
+          parent_email: string | null
+          parent_name: string
+          parent_phone: string
+          previous_school: string | null
+          reason_for_joining: string | null
+          school_id: string
+          status: string
+          student_dob: string | null
+          student_gender: string | null
+          student_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          applying_for_class: string
+          created_at?: string
+          id?: string
+          parent_address?: string | null
+          parent_email?: string | null
+          parent_name: string
+          parent_phone: string
+          previous_school?: string | null
+          reason_for_joining?: string | null
+          school_id: string
+          status?: string
+          student_dob?: string | null
+          student_gender?: string | null
+          student_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          applying_for_class?: string
+          created_at?: string
+          id?: string
+          parent_address?: string | null
+          parent_email?: string | null
+          parent_name?: string
+          parent_phone?: string
+          previous_school?: string | null
+          reason_for_joining?: string | null
+          school_id?: string
+          status?: string
+          student_dob?: string | null
+          student_gender?: string | null
+          student_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_applications_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_followers: {
         Row: {
           created_at: string | null
