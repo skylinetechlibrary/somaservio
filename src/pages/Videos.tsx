@@ -223,6 +223,8 @@ const Videos = () => {
     if (activeTab === "educ") {
       filtered = filtered.filter((v) => v.level && v.subject);
     } else if (activeTab === "schools") {
+      // Schools tab now shows videos from school_media (handled separately)
+      // For now filter videos that have school_id 
       filtered = filtered.filter((v) => v.school_id);
     } else if (activeTab === "more" && selectedCategory) {
       filtered = filtered.filter(
@@ -236,7 +238,8 @@ const Videos = () => {
         (v) =>
           v.title?.toLowerCase().includes(q) ||
           v.description?.toLowerCase().includes(q) ||
-          v.subject?.toLowerCase().includes(q)
+          v.subject?.toLowerCase().includes(q) ||
+          v.category?.toLowerCase().includes(q)
       );
     }
 
