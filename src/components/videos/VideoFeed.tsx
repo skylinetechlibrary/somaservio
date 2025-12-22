@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import VideoCard from "./VideoCard";
 import VideoComments from "./VideoComments";
 import { Button } from "@/components/ui/button";
-
 
 interface Video {
   id: string;
@@ -15,6 +15,8 @@ interface Video {
   views_count: number;
   likes_count: number;
   comments_count: number;
+  bookmarks_count?: number;
+  shares_count?: number;
   level: string | null;
   class: string | null;
   subject: string | null;
@@ -49,6 +51,9 @@ interface VideoFeedProps {
   onUpload: () => void;
   followingUsers: Set<string>;
   loading: boolean;
+  setVideos?: React.Dispatch<React.SetStateAction<Video[]>>;
+  setLikedVideos?: React.Dispatch<React.SetStateAction<Set<string>>>;
+  setSavedVideos?: React.Dispatch<React.SetStateAction<Set<string>>>;
 }
 
 const VideoFeed = ({
@@ -63,12 +68,32 @@ const VideoFeed = ({
   onUpload,
   followingUsers,
   loading,
+  setVideos,
+  setLikedVideos,
+  setSavedVideos,
 }: VideoFeedProps) => {
+  const [localVideos, setLocalVideos] = useState(videos);
+  const [localLiked, setLocalLiked] = useState(likedVideos);
+  const [localSaved, setLocalSaved] = useState(savedVideos);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const viewedVideos = useRef<Set<string>>(new Set());
+
+  // Sync with props
+  useEffect(() => {
+    setLocalVideos(videos);
+  }, [videos]);
+
+  useEffect(() => {
+    setLocalLiked(likedVideos);
+  }, [likedVideos]);
+
+  useEffect(() => {
+    setLocalSaved(savedVideos);
+  }, [savedVideos]);
 
   const handleScroll = useCallback(() => {
     if (!containerRef.current) return;
@@ -78,10 +103,10 @@ const VideoFeed = ({
     const viewportHeight = container.clientHeight;
     const newIndex = Math.round(scrollTop / viewportHeight);
 
-    if (newIndex !== currentIndex && newIndex >= 0 && newIndex < videos.length) {
+    if (newIndex !== currentIndex && newIndex >= 0 && newIndex < localVideos.length) {
       setCurrentIndex(newIndex);
     }
-  }, [currentIndex, videos.length]);
+  }, [currentIndex, localVideos.length]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -93,10 +118,12 @@ const VideoFeed = ({
 
   // Track view when video changes
   useEffect(() => {
-    if (videos[currentIndex]) {
-      trackView(videos[currentIndex].id);
+    const video = localVideos[currentIndex];
+    if (video && !viewedVideos.current.has(video.id)) {
+      viewedVideos.current.add(video.id);
+      trackView(video.id);
     }
-  }, [currentIndex, videos]);
+  }, [currentIndex, localVideos]);
 
   const trackView = async (videoId: string) => {
     try {
@@ -104,25 +131,192 @@ const VideoFeed = ({
         video_id: videoId,
         user_id: currentUser?.id || null,
       });
-
-      // Update views count
-      const video = videos.find((v) => v.id === videoId);
-      if (video) {
-        await supabase
-          .from("videos")
-          .update({
-            views_count: (video.views_count || 0) + 1,
-          })
-          .eq("id", videoId);
-      }
+      // Trigger will handle view count update
     } catch (error) {
       console.error("Error tracking view:", error);
+    }
+  };
+
+  // Optimistic like handler with instant UI update
+  const handleOptimisticLike = async (videoId: string) => {
+    if (!currentUser) {
+      toast.error("Please login to like videos");
+      return;
+    }
+
+    const isCurrentlyLiked = localLiked.has(videoId);
+
+    // Instant UI update
+    setLocalLiked(prev => {
+      const newSet = new Set(prev);
+      if (isCurrentlyLiked) {
+        newSet.delete(videoId);
+      } else {
+        newSet.add(videoId);
+      }
+      return newSet;
+    });
+
+    setLocalVideos(prev => prev.map(v =>
+      v.id === videoId
+        ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? -1 : 1) }
+        : v
+    ));
+
+    // Also update parent state if available
+    if (setLikedVideos) {
+      setLikedVideos(prev => {
+        const newSet = new Set(prev);
+        if (isCurrentlyLiked) {
+          newSet.delete(videoId);
+        } else {
+          newSet.add(videoId);
+        }
+        return newSet;
+      });
+    }
+
+    if (setVideos) {
+      setVideos(prev => prev.map(v =>
+        v.id === videoId
+          ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? -1 : 1) }
+          : v
+      ));
+    }
+
+    // Database operation (triggers handle count)
+    try {
+      if (isCurrentlyLiked) {
+        await supabase.from("video_likes").delete()
+          .eq("video_id", videoId)
+          .eq("user_id", currentUser.id);
+      } else {
+        await supabase.from("video_likes").insert({
+          video_id: videoId,
+          user_id: currentUser.id
+        });
+      }
+    } catch (err) {
+      // Revert on error
+      setLocalLiked(prev => {
+        const newSet = new Set(prev);
+        if (isCurrentlyLiked) {
+          newSet.add(videoId);
+        } else {
+          newSet.delete(videoId);
+        }
+        return newSet;
+      });
+      setLocalVideos(prev => prev.map(v =>
+        v.id === videoId
+          ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? 1 : -1) }
+          : v
+      ));
+      toast.error("Failed to update like");
+    }
+  };
+
+  // Optimistic save handler with instant UI update
+  const handleOptimisticSave = async (videoId: string) => {
+    if (!currentUser) {
+      toast.error("Please login to save videos");
+      return;
+    }
+
+    const isCurrentlySaved = localSaved.has(videoId);
+
+    // Instant UI update
+    setLocalSaved(prev => {
+      const newSet = new Set(prev);
+      if (isCurrentlySaved) {
+        newSet.delete(videoId);
+      } else {
+        newSet.add(videoId);
+      }
+      return newSet;
+    });
+
+    setLocalVideos(prev => prev.map(v =>
+      v.id === videoId
+        ? { ...v, bookmarks_count: (v.bookmarks_count || 0) + (isCurrentlySaved ? -1 : 1) }
+        : v
+    ));
+
+    // Also update parent state if available
+    if (setSavedVideos) {
+      setSavedVideos(prev => {
+        const newSet = new Set(prev);
+        if (isCurrentlySaved) {
+          newSet.delete(videoId);
+        } else {
+          newSet.add(videoId);
+        }
+        return newSet;
+      });
+    }
+
+    if (setVideos) {
+      setVideos(prev => prev.map(v =>
+        v.id === videoId
+          ? { ...v, bookmarks_count: (v.bookmarks_count || 0) + (isCurrentlySaved ? -1 : 1) }
+          : v
+      ));
+    }
+
+    toast.success(isCurrentlySaved ? "Removed from saved" : "Saved!");
+
+    // Database operation (triggers handle count)
+    try {
+      if (isCurrentlySaved) {
+        await supabase.from("saved_videos").delete()
+          .eq("video_id", videoId)
+          .eq("user_id", currentUser.id);
+      } else {
+        await supabase.from("saved_videos").insert({
+          video_id: videoId,
+          user_id: currentUser.id
+        });
+      }
+    } catch (err) {
+      // Revert on error
+      setLocalSaved(prev => {
+        const newSet = new Set(prev);
+        if (isCurrentlySaved) {
+          newSet.add(videoId);
+        } else {
+          newSet.delete(videoId);
+        }
+        return newSet;
+      });
+      setLocalVideos(prev => prev.map(v =>
+        v.id === videoId
+          ? { ...v, bookmarks_count: (v.bookmarks_count || 0) + (isCurrentlySaved ? 1 : -1) }
+          : v
+      ));
+      toast.error("Failed to update save");
     }
   };
 
   const openComments = (videoId: string) => {
     setSelectedVideoId(videoId);
     setCommentsOpen(true);
+  };
+
+  const handleCommentAdded = () => {
+    if (selectedVideoId) {
+      setLocalVideos(prev => prev.map(v =>
+        v.id === selectedVideoId
+          ? { ...v, comments_count: v.comments_count + 1 }
+          : v
+      ));
+      if (setVideos) {
+        setVideos(prev => prev.map(v =>
+          v.id === selectedVideoId
+            ? { ...v, comments_count: v.comments_count + 1 }
+            : v
+        ));
+      }
+    }
   };
 
   if (loading) {
@@ -133,7 +327,7 @@ const VideoFeed = ({
     );
   }
 
-  if (videos.length === 0) {
+  if (localVideos.length === 0) {
     return (
       <div className="h-full flex items-center justify-center bg-black text-white">
         <div className="text-center p-8">
@@ -154,7 +348,7 @@ const VideoFeed = ({
         className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
         style={{ scrollBehavior: "smooth" }}
       >
-        {videos.map((video, index) => (
+        {localVideos.map((video, index) => (
           <div
             key={video.id}
             ref={(el) => {
@@ -165,12 +359,12 @@ const VideoFeed = ({
             <VideoCard
               video={video}
               isActive={index === currentIndex}
-              isLiked={likedVideos.has(video.id)}
-              isSaved={savedVideos.has(video.id)}
+              isLiked={localLiked.has(video.id)}
+              isSaved={localSaved.has(video.id)}
               isFollowing={video.user_id ? followingUsers.has(video.user_id) : false}
               currentUser={currentUser}
-              onLike={() => onLike(video.id)}
-              onSave={() => onSave(video.id)}
+              onLike={() => handleOptimisticLike(video.id)}
+              onSave={() => handleOptimisticSave(video.id)}
               onComment={() => openComments(video.id)}
               onShare={() => onShare(video)}
               onFollow={() => video.user_id && onFollow(video.user_id)}
@@ -185,10 +379,10 @@ const VideoFeed = ({
         onClose={() => setCommentsOpen(false)}
         videoId={selectedVideoId}
         currentUser={currentUser}
+        onCommentAdded={handleCommentAdded}
       />
     </>
   );
 };
 
 export default VideoFeed;
-
