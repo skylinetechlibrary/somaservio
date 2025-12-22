@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import VideoFeed from "@/components/videos/VideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
+import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import LiveVideoCard from "@/components/videos/LiveVideoCard";
 import Navigation from "@/components/Navigation";
 
@@ -21,6 +22,7 @@ const Videos = () => {
   const [savedVideos, setSavedVideos] = useState<Set<string>>(new Set());
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   useEffect(() => {
     checkUser();
@@ -37,7 +39,9 @@ const Videos = () => {
   }, [user]);
 
   const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     setUser(session?.user || null);
   };
 
@@ -50,17 +54,19 @@ const Videos = () => {
       if (error) throw error;
 
       // Fetch uploader profiles
-      const userIds = [...new Set((data || []).map(v => v.user_id).filter(Boolean))];
+      const userIds = [
+        ...new Set((data || []).map((v) => v.user_id).filter(Boolean)),
+      ];
       const { data: profiles } = await supabase
         .from("profiles")
         .select("id, first_name, last_name, avatar_url, is_verified")
         .in("id", userIds);
 
-      const profileMap = new Map((profiles || []).map(p => [p.id, p]));
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
-      const videosWithUploaders = (data || []).map(v => ({
+      const videosWithUploaders = (data || []).map((v) => ({
         ...v,
-        uploader: profileMap.get(v.user_id)
+        uploader: profileMap.get(v.user_id),
       }));
 
       setVideos(videosWithUploaders);
@@ -75,7 +81,9 @@ const Videos = () => {
     try {
       const { data, error } = await supabase
         .from("live_sessions")
-        .select("*, teacher:profiles!live_sessions_teacher_id_fkey(id, first_name, last_name, avatar_url, is_verified)")
+        .select(
+          "*, teacher:profiles!live_sessions_teacher_id_fkey(id, first_name, last_name, avatar_url, is_verified)"
+        )
         .eq("is_active", true);
       if (error) throw error;
       setLiveSessions(data || []);
@@ -86,62 +94,118 @@ const Videos = () => {
 
   const fetchLikedVideos = async () => {
     if (!user) return;
-    const { data } = await supabase.from("video_likes").select("video_id").eq("user_id", user.id);
-    setLikedVideos(new Set((data || []).map(l => l.video_id)));
+    const { data } = await supabase
+      .from("video_likes")
+      .select("video_id")
+      .eq("user_id", user.id);
+    setLikedVideos(new Set((data || []).map((l) => l.video_id)));
   };
 
   const fetchSavedVideos = async () => {
     if (!user) return;
-    const { data } = await supabase.from("saved_videos").select("video_id").eq("user_id", user.id);
-    setSavedVideos(new Set((data || []).map(s => s.video_id)));
+    const { data } = await supabase
+      .from("saved_videos")
+      .select("video_id")
+      .eq("user_id", user.id);
+    setSavedVideos(new Set((data || []).map((s) => s.video_id)));
   };
 
   const fetchFollowing = async () => {
     if (!user) return;
-    const { data } = await supabase.from("followers").select("following_id").eq("follower_id", user.id);
-    setFollowingUsers(new Set((data || []).map(f => f.following_id)));
+    const { data } = await supabase
+      .from("followers")
+      .select("following_id")
+      .eq("follower_id", user.id);
+    setFollowingUsers(new Set((data || []).map((f) => f.following_id)));
   };
 
   const handleLike = async (videoId: string) => {
-    if (!user) { toast.error("Please login"); navigate("/auth"); return; }
+    if (!user) {
+      toast.error("Please login");
+      navigate("/auth");
+      return;
+    }
     const isLiked = likedVideos.has(videoId);
     try {
       if (isLiked) {
-        await supabase.from("video_likes").delete().eq("video_id", videoId).eq("user_id", user.id);
-        setLikedVideos(prev => { const n = new Set(prev); n.delete(videoId); return n; });
+        await supabase
+          .from("video_likes")
+          .delete()
+          .eq("video_id", videoId)
+          .eq("user_id", user.id);
+        setLikedVideos((prev) => {
+          const n = new Set(prev);
+          n.delete(videoId);
+          return n;
+        });
       } else {
-        await supabase.from("video_likes").insert({ video_id: videoId, user_id: user.id });
-        setLikedVideos(prev => new Set(prev).add(videoId));
+        await supabase
+          .from("video_likes")
+          .insert({ video_id: videoId, user_id: user.id });
+        setLikedVideos((prev) => new Set(prev).add(videoId));
       }
-      const video = videos.find(v => v.id === videoId);
-      await supabase.from("videos").update({ likes_count: isLiked ? Math.max(0, (video?.likes_count || 1) - 1) : (video?.likes_count || 0) + 1 }).eq("id", videoId);
+      const video = videos.find((v) => v.id === videoId);
+      await supabase
+        .from("videos")
+        .update({
+          likes_count: isLiked
+            ? Math.max(0, (video?.likes_count || 1) - 1)
+            : (video?.likes_count || 0) + 1,
+        })
+        .eq("id", videoId);
       fetchVideos();
-    } catch (error) { console.error(error); }
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const handleSave = async (videoId: string) => {
-    if (!user) { toast.error("Please login"); navigate("/auth"); return; }
+    if (!user) {
+      toast.error("Please login");
+      navigate("/auth");
+      return;
+    }
     const isSaved = savedVideos.has(videoId);
     try {
       if (isSaved) {
-        await supabase.from("saved_videos").delete().eq("video_id", videoId).eq("user_id", user.id);
-        setSavedVideos(prev => { const n = new Set(prev); n.delete(videoId); return n; });
+        await supabase
+          .from("saved_videos")
+          .delete()
+          .eq("video_id", videoId)
+          .eq("user_id", user.id);
+        setSavedVideos((prev) => {
+          const n = new Set(prev);
+          n.delete(videoId);
+          return n;
+        });
         toast.success("Removed from saved");
       } else {
-        await supabase.from("saved_videos").insert({ video_id: videoId, user_id: user.id });
-        setSavedVideos(prev => new Set(prev).add(videoId));
+        await supabase
+          .from("saved_videos")
+          .insert({ video_id: videoId, user_id: user.id });
+        setSavedVideos((prev) => new Set(prev).add(videoId));
         toast.success("Saved!");
       }
-    } catch (error) { console.error(error); }
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const handleFollow = async (userId: string) => {
-    if (!user) { toast.error("Please login"); navigate("/auth"); return; }
+    if (!user) {
+      toast.error("Please login");
+      navigate("/auth");
+      return;
+    }
     try {
-      await supabase.from("followers").insert({ follower_id: user.id, following_id: userId });
-      setFollowingUsers(prev => new Set(prev).add(userId));
+      await supabase
+        .from("followers")
+        .insert({ follower_id: user.id, following_id: userId });
+      setFollowingUsers((prev) => new Set(prev).add(userId));
       toast.success("Following!");
-    } catch (error) { console.error(error); }
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const handleUpload = () => {
@@ -150,26 +214,29 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-    toast.info("Video upload coming soon!");
+    setUploadOpen(true);
   };
 
   const getFilteredVideos = () => {
     let filtered = [...videos];
-    
+
     if (activeTab === "educ") {
-      filtered = filtered.filter(v => v.level && v.subject);
+      filtered = filtered.filter((v) => v.level && v.subject);
     } else if (activeTab === "schools") {
-      filtered = filtered.filter(v => v.school_id);
+      filtered = filtered.filter((v) => v.school_id);
     } else if (activeTab === "more" && selectedCategory) {
-      filtered = filtered.filter(v => v.category === selectedCategory || v.subcategory === selectedCategory);
+      filtered = filtered.filter(
+        (v) => v.category === selectedCategory || v.subcategory === selectedCategory
+      );
     }
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      filtered = filtered.filter(v => 
-        v.title?.toLowerCase().includes(q) || 
-        v.description?.toLowerCase().includes(q) ||
-        v.subject?.toLowerCase().includes(q)
+      filtered = filtered.filter(
+        (v) =>
+          v.title?.toLowerCase().includes(q) ||
+          v.description?.toLowerCase().includes(q) ||
+          v.subject?.toLowerCase().includes(q)
       );
     }
 
@@ -179,14 +246,22 @@ const Videos = () => {
   if (activeTab === "live") {
     return (
       <div className="h-screen bg-black flex flex-col pb-14">
-        <VideoTabs activeTab={activeTab} onTabChange={setActiveTab} searchQuery={searchQuery} onSearchChange={setSearchQuery} selectedCategory={selectedCategory} onCategorySelect={setSelectedCategory} liveCounts={liveSessions.length} />
+        <VideoTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onCategorySelect={setSelectedCategory}
+          liveCounts={liveSessions.length}
+        />
         <div className="flex-1 overflow-y-scroll snap-y snap-mandatory">
           {liveSessions.length === 0 ? (
             <div className="h-full flex items-center justify-center text-white">
               <p>No live sessions right now</p>
             </div>
           ) : (
-            liveSessions.map(session => (
+            liveSessions.map((session) => (
               <div key={session.id} className="h-full w-full snap-start">
                 <LiveVideoCard session={session} />
               </div>
@@ -200,7 +275,15 @@ const Videos = () => {
 
   return (
     <div className="h-screen bg-black flex flex-col pb-14">
-      <VideoTabs activeTab={activeTab} onTabChange={setActiveTab} searchQuery={searchQuery} onSearchChange={setSearchQuery} selectedCategory={selectedCategory} onCategorySelect={setSelectedCategory} liveCounts={liveSessions.length} />
+      <VideoTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        selectedCategory={selectedCategory}
+        onCategorySelect={setSelectedCategory}
+        liveCounts={liveSessions.length}
+      />
       <div className="flex-1 overflow-hidden">
         <VideoFeed
           videos={getFilteredVideos()}
@@ -216,7 +299,17 @@ const Videos = () => {
           loading={loading}
         />
       </div>
-      <VideoShareDialog isOpen={!!shareVideo} onClose={() => setShareVideo(null)} video={shareVideo} />
+      <UploadVideoDialog
+        open={uploadOpen}
+        onOpenChange={setUploadOpen}
+        user={user}
+        onUploaded={fetchVideos}
+      />
+      <VideoShareDialog
+        isOpen={!!shareVideo}
+        onClose={() => setShareVideo(null)}
+        video={shareVideo}
+      />
       <Navigation />
     </div>
   );

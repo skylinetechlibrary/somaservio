@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import VideoCard from "./VideoCard";
 import VideoComments from "./VideoComments";
-import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+
 
 interface Video {
   id: string;
@@ -61,7 +62,7 @@ const VideoFeed = ({
   onFollow,
   onUpload,
   followingUsers,
-  loading
+  loading,
 }: VideoFeedProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -86,8 +87,8 @@ const VideoFeed = ({
     const container = containerRef.current;
     if (!container) return;
 
-    container.addEventListener('scroll', handleScroll);
-    return () => container.removeEventListener('scroll', handleScroll);
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
   }, [handleScroll]);
 
   // Track view when video changes
@@ -101,15 +102,18 @@ const VideoFeed = ({
     try {
       await supabase.from("video_views").insert({
         video_id: videoId,
-        user_id: currentUser?.id || null
+        user_id: currentUser?.id || null,
       });
-      
+
       // Update views count
-      const video = videos.find(v => v.id === videoId);
+      const video = videos.find((v) => v.id === videoId);
       if (video) {
-        await supabase.from("videos").update({
-          views_count: (video.views_count || 0) + 1
-        }).eq("id", videoId);
+        await supabase
+          .from("videos")
+          .update({
+            views_count: (video.views_count || 0) + 1,
+          })
+          .eq("id", videoId);
       }
     } catch (error) {
       console.error("Error tracking view:", error);
@@ -135,6 +139,9 @@ const VideoFeed = ({
         <div className="text-center p-8">
           <p className="text-lg mb-2">No videos found</p>
           <p className="text-sm text-gray-400">Try a different category or filter</p>
+          <Button className="mt-4" onClick={onUpload}>
+            Upload a video
+          </Button>
         </div>
       </div>
     );
@@ -145,7 +152,7 @@ const VideoFeed = ({
       <div
         ref={containerRef}
         className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
-        style={{ scrollBehavior: 'smooth' }}
+        style={{ scrollBehavior: "smooth" }}
       >
         {videos.map((video, index) => (
           <div
@@ -184,3 +191,4 @@ const VideoFeed = ({
 };
 
 export default VideoFeed;
+
