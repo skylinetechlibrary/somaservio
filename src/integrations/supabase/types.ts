@@ -1066,6 +1066,303 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_gallery: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          event_name: string | null
+          id: string
+          media_type: string
+          provider_id: string
+          title: string | null
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          event_name?: string | null
+          id?: string
+          media_type?: string
+          provider_id: string
+          title?: string | null
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          event_name?: string | null
+          id?: string
+          media_type?: string
+          provider_id?: string
+          title?: string | null
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_gallery_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_quote_requests: {
+        Row: {
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string | null
+          id: string
+          message: string
+          provider_id: string
+          provider_response: string | null
+          school_name: string | null
+          service_id: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          id?: string
+          message: string
+          provider_id: string
+          provider_response?: string | null
+          school_name?: string | null
+          service_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          id?: string
+          message?: string
+          provider_id?: string
+          provider_response?: string | null
+          school_name?: string | null
+          service_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_quote_requests_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_quote_requests_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "provider_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_ratings: {
+        Row: {
+          created_at: string | null
+          id: string
+          provider_id: string
+          rating: number
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          provider_id: string
+          rating: number
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          provider_id?: string
+          rating?: number
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_ratings_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_reports: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          provider_id: string
+          reason: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          provider_id: string
+          reason: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          provider_id?: string
+          reason?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_reports_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_reviews: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          is_approved: boolean | null
+          is_school_verified: boolean | null
+          provider_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          is_approved?: boolean | null
+          is_school_verified?: boolean | null
+          provider_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          is_approved?: boolean | null
+          is_school_verified?: boolean | null
+          provider_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_reviews_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_schools_served: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_verified: boolean | null
+          provider_id: string
+          school_name: string
+          testimonial: string | null
+          year_started: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_verified?: boolean | null
+          provider_id: string
+          school_name: string
+          testimonial?: string | null
+          year_started?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_verified?: boolean | null
+          provider_id?: string
+          school_name?: string
+          testimonial?: string | null
+          year_started?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_schools_served_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_services: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          images: string[] | null
+          is_active: boolean | null
+          name: string
+          price: number | null
+          price_type: string | null
+          provider_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          images?: string[] | null
+          is_active?: boolean | null
+          name: string
+          price?: number | null
+          price_type?: string | null
+          provider_id: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          images?: string[] | null
+          is_active?: boolean | null
+          name?: string
+          price?: number | null
+          price_type?: string | null
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_services_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resources: {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
@@ -1180,6 +1477,35 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_providers: {
+        Row: {
+          created_at: string | null
+          id: string
+          provider_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          provider_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          provider_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_providers_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
             referencedColumns: ["id"]
           },
         ]
@@ -1781,6 +2107,170 @@ export type Database = {
         }
         Relationships: []
       }
+      service_categories: {
+        Row: {
+          created_at: string | null
+          icon: string | null
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string | null
+          icon?: string | null
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string | null
+          icon?: string | null
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      service_providers: {
+        Row: {
+          address: string | null
+          admin_notes: string | null
+          business_name: string
+          category_id: string
+          cover_image_url: string | null
+          created_at: string | null
+          description: string | null
+          district: string
+          email: string | null
+          id: string
+          is_active: boolean | null
+          is_verified: boolean | null
+          location_lat: number | null
+          location_lng: number | null
+          logo_url: string | null
+          phone: string | null
+          serves_primary: boolean | null
+          serves_secondary: boolean | null
+          slug: string
+          status: string | null
+          subcategory_id: string | null
+          updated_at: string | null
+          user_id: string
+          view_count: number | null
+          website: string | null
+          whatsapp: string | null
+          working_hours: string | null
+          years_experience: number | null
+        }
+        Insert: {
+          address?: string | null
+          admin_notes?: string | null
+          business_name: string
+          category_id: string
+          cover_image_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          district: string
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_verified?: boolean | null
+          location_lat?: number | null
+          location_lng?: number | null
+          logo_url?: string | null
+          phone?: string | null
+          serves_primary?: boolean | null
+          serves_secondary?: boolean | null
+          slug: string
+          status?: string | null
+          subcategory_id?: string | null
+          updated_at?: string | null
+          user_id: string
+          view_count?: number | null
+          website?: string | null
+          whatsapp?: string | null
+          working_hours?: string | null
+          years_experience?: number | null
+        }
+        Update: {
+          address?: string | null
+          admin_notes?: string | null
+          business_name?: string
+          category_id?: string
+          cover_image_url?: string | null
+          created_at?: string | null
+          description?: string | null
+          district?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_verified?: boolean | null
+          location_lat?: number | null
+          location_lng?: number | null
+          logo_url?: string | null
+          phone?: string | null
+          serves_primary?: boolean | null
+          serves_secondary?: boolean | null
+          slug?: string
+          status?: string | null
+          subcategory_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+          view_count?: number | null
+          website?: string | null
+          whatsapp?: string | null
+          working_hours?: string | null
+          years_experience?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_providers_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_providers_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "service_subcategories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_subcategories: {
+        Row: {
+          category_id: string
+          created_at: string | null
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string | null
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_subcategories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       typing_indicators: {
         Row: {
           conversation_id: string
@@ -2086,6 +2576,10 @@ export type Database = {
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
+      }
+      get_provider_average_rating: {
+        Args: { provider_uuid: string }
+        Returns: number
       }
       get_school_average_rating: {
         Args: { school_uuid: string }
