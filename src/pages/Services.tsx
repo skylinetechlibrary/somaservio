@@ -10,6 +10,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import Navigation from "@/components/Navigation";
 import { ServiceProviderCard } from "@/components/services/ServiceProviderCard";
 import { AddServiceDialog } from "@/components/services/AddServiceDialog";
@@ -24,7 +25,8 @@ import {
   Compass,
   Star,
   BadgeCheck,
-  TrendingUp
+  TrendingUp,
+  X
 } from "lucide-react";
 import { UGANDA_DISTRICTS } from "@/components/schools/types";
 import { toast } from "sonner";
@@ -51,6 +53,7 @@ interface Provider {
   logo_url: string;
   district: string;
   is_verified: boolean;
+  status: string;
   category: Category;
   subcategory: Subcategory;
   avg_rating?: number;
@@ -76,6 +79,7 @@ const Services = () => {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<string>("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [minRating, setMinRating] = useState<number>(0);
   const [activeTab, setActiveTab] = useState("all");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -136,26 +140,35 @@ const Services = () => {
       setProviders(providersWithRatings);
     } catch (error) {
       console.error('Error fetching providers:', error);
+      toast.error("Failed to load providers");
     } finally {
       setLoading(false);
     }
   };
 
   const filteredProviders = providers.filter(provider => {
+    // Search filter - searches in name, description, and district
     const matchesSearch = searchQuery === "" || 
       provider.business_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      provider.description?.toLowerCase().includes(searchQuery.toLowerCase());
+      provider.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      provider.district?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      provider.category?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      provider.subcategory?.name?.toLowerCase().includes(searchQuery.toLowerCase());
     
     const matchesCategory = !selectedCategory || provider.category?.id === selectedCategory;
     const matchesSubcategory = !selectedSubcategory || provider.subcategory?.id === selectedSubcategory;
     const matchesDistrict = !selectedDistrict || provider.district === selectedDistrict;
     const matchesVerified = !verifiedOnly || provider.is_verified;
+    const matchesRating = minRating === 0 || (provider.avg_rating || 0) >= minRating;
 
-    return matchesSearch && matchesCategory && matchesSubcategory && matchesDistrict && matchesVerified;
+    return matchesSearch && matchesCategory && matchesSubcategory && matchesDistrict && matchesVerified && matchesRating;
   });
 
   const verifiedProviders = filteredProviders.filter(p => p.is_verified);
-  const topRatedProviders = [...filteredProviders].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0)).slice(0, 10);
+  const topRatedProviders = [...filteredProviders]
+    .filter(p => (p.avg_rating || 0) > 0)
+    .sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0))
+    .slice(0, 10);
 
   const handleAddService = () => {
     if (!user) {
@@ -171,20 +184,83 @@ const Services = () => {
     setSelectedSubcategory(null);
     setSelectedDistrict("");
     setVerifiedOnly(false);
+    setMinRating(0);
+    setSearchQuery("");
   };
+
+  const hasActiveFilters = selectedCategory || selectedSubcategory || selectedDistrict || verifiedOnly || minRating > 0;
 
   const filteredSubcategories = selectedCategory 
     ? subcategories.filter(s => s.category_id === selectedCategory)
     : subcategories;
 
+  const ProvidersList = ({ providersList }: { providersList: Provider[] }) => {
+    if (loading) {
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <Card key={i} className="overflow-hidden">
+              <CardContent className="p-3">
+                <div className="flex gap-3">
+                  <Skeleton className="h-12 w-12 rounded-lg flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-3 w-full" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      );
+    }
+
+    if (providersList.length === 0) {
+      return (
+        <div className="text-center py-12">
+          <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <h3 className="font-semibold mb-2">No providers found</h3>
+          <p className="text-muted-foreground text-sm mb-4">
+            {searchQuery || hasActiveFilters ? "Try adjusting your search or filters" : "Be the first to add a service!"}
+          </p>
+          {hasActiveFilters && (
+            <Button variant="outline" onClick={clearFilters} className="mb-4">
+              <X className="h-4 w-4 mr-1" />
+              Clear Filters
+            </Button>
+          )}
+          <div>
+            <Button onClick={handleAddService}>
+              <Plus className="h-4 w-4 mr-1" />
+              Add Service
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {providersList.map(provider => (
+          <ServiceProviderCard 
+            key={provider.id} 
+            provider={provider} 
+            onClick={() => navigate(`/services/${provider.slug}`)}
+          />
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background border-b border-border">
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h1 className="text-xl font-bold">Services & Supplies</h1>
-            <Button size="sm" onClick={handleAddService}>
+        <div className="p-3">
+          <div className="flex items-center justify-between mb-2">
+            <h1 className="text-lg font-bold">Services & Supplies</h1>
+            <Button size="sm" onClick={handleAddService} className="h-8">
               <Plus className="h-4 w-4 mr-1" />
               Add
             </Button>
@@ -195,16 +271,27 @@ const Services = () => {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search services..."
+                placeholder="Search providers, services, location..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-10 h-9"
               />
+              {searchQuery && (
+                <button 
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                >
+                  <X className="h-4 w-4 text-muted-foreground" />
+                </button>
+              )}
             </div>
             <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon">
+                <Button variant="outline" size="icon" className="h-9 w-9 relative">
                   <Filter className="h-4 w-4" />
+                  {hasActiveFilters && (
+                    <span className="absolute -top-1 -right-1 h-2 w-2 bg-primary rounded-full" />
+                  )}
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-80">
@@ -230,7 +317,7 @@ const Services = () => {
                     </Select>
                   </div>
 
-                  {selectedCategory && (
+                  {selectedCategory && filteredSubcategories.length > 0 && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Subcategory</label>
                       <Select value={selectedSubcategory || ""} onValueChange={(v) => setSelectedSubcategory(v || null)}>
@@ -262,6 +349,21 @@ const Services = () => {
                     </Select>
                   </div>
 
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Minimum Rating</label>
+                    <Select value={minRating.toString()} onValueChange={(v) => setMinRating(Number(v))}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Any rating" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="0">Any rating</SelectItem>
+                        <SelectItem value="3">3+ stars</SelectItem>
+                        <SelectItem value="4">4+ stars</SelectItem>
+                        <SelectItem value="4.5">4.5+ stars</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div className="flex items-center gap-2">
                     <Checkbox
                       id="verified"
@@ -271,9 +373,14 @@ const Services = () => {
                     <label htmlFor="verified" className="text-sm">Verified providers only</label>
                   </div>
 
-                  <Button variant="outline" className="w-full" onClick={clearFilters}>
-                    Clear Filters
-                  </Button>
+                  <div className="flex gap-2 pt-2">
+                    <Button variant="outline" className="flex-1" onClick={clearFilters}>
+                      Clear All
+                    </Button>
+                    <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
+                      Apply
+                    </Button>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
@@ -282,7 +389,7 @@ const Services = () => {
 
         {/* Category Pills */}
         <ScrollArea className="w-full">
-          <div className="flex gap-2 px-4 pb-3">
+          <div className="flex gap-1.5 px-3 pb-2">
             <Button
               variant={!selectedCategory ? "default" : "outline"}
               size="sm"
@@ -290,7 +397,7 @@ const Services = () => {
                 setSelectedCategory(null);
                 setSelectedSubcategory(null);
               }}
-              className="whitespace-nowrap"
+              className="whitespace-nowrap h-7 text-xs px-2.5"
             >
               All
             </Button>
@@ -305,7 +412,7 @@ const Services = () => {
                     setSelectedCategory(cat.id);
                     setSelectedSubcategory(null);
                   }}
-                  className="whitespace-nowrap"
+                  className="whitespace-nowrap h-7 text-xs px-2.5"
                 >
                   <Icon className="h-3 w-3 mr-1" />
                   {cat.name}
@@ -317,94 +424,64 @@ const Services = () => {
         </ScrollArea>
       </div>
 
+      {/* Results count */}
+      {!loading && (
+        <div className="px-3 py-2 text-xs text-muted-foreground">
+          {filteredProviders.length} provider{filteredProviders.length !== 1 ? 's' : ''} found
+          {hasActiveFilters && (
+            <Button variant="link" size="sm" className="text-xs h-auto p-0 ml-2" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Main Content */}
-      <div className="p-4">
+      <div className="px-3">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full mb-4">
-            <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
-            <TabsTrigger value="verified" className="flex-1">
-              <BadgeCheck className="h-3 w-3 mr-1" />
-              Verified
+          <TabsList className="w-full mb-3 h-9">
+            <TabsTrigger value="all" className="flex-1 text-xs">
+              All ({filteredProviders.length})
             </TabsTrigger>
-            <TabsTrigger value="top" className="flex-1">
+            <TabsTrigger value="verified" className="flex-1 text-xs">
+              <BadgeCheck className="h-3 w-3 mr-1" />
+              Verified ({verifiedProviders.length})
+            </TabsTrigger>
+            <TabsTrigger value="top" className="flex-1 text-xs">
               <TrendingUp className="h-3 w-3 mr-1" />
               Top Rated
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="all">
-            {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[1, 2, 3, 4, 5, 6].map(i => (
-                  <Card key={i} className="h-48 animate-pulse bg-muted" />
-                ))}
-              </div>
-            ) : filteredProviders.length === 0 ? (
-              <div className="text-center py-12">
-                <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="font-semibold mb-2">No providers found</h3>
-                <p className="text-muted-foreground text-sm mb-4">
-                  {searchQuery ? "Try a different search term" : "Be the first to add a service!"}
-                </p>
-                <Button onClick={handleAddService}>
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add Service
-                </Button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredProviders.map(provider => (
-                  <ServiceProviderCard 
-                    key={provider.id} 
-                    provider={provider} 
-                    onClick={() => navigate(`/services/${provider.slug}`)}
-                  />
-                ))}
-              </div>
-            )}
+          <TabsContent value="all" className="mt-0">
+            <ProvidersList providersList={filteredProviders} />
           </TabsContent>
 
-          <TabsContent value="verified">
-            {verifiedProviders.length === 0 ? (
+          <TabsContent value="verified" className="mt-0">
+            {verifiedProviders.length === 0 && !loading ? (
               <div className="text-center py-12">
                 <BadgeCheck className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <h3 className="font-semibold mb-2">No verified providers yet</h3>
                 <p className="text-muted-foreground text-sm">
-                  Verified providers will appear here
+                  Verified providers will appear here after admin approval
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {verifiedProviders.map(provider => (
-                  <ServiceProviderCard 
-                    key={provider.id} 
-                    provider={provider} 
-                    onClick={() => navigate(`/services/${provider.slug}`)}
-                  />
-                ))}
-              </div>
+              <ProvidersList providersList={verifiedProviders} />
             )}
           </TabsContent>
 
-          <TabsContent value="top">
-            {topRatedProviders.length === 0 ? (
+          <TabsContent value="top" className="mt-0">
+            {topRatedProviders.length === 0 && !loading ? (
               <div className="text-center py-12">
                 <Star className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <h3 className="font-semibold mb-2">No rated providers yet</h3>
                 <p className="text-muted-foreground text-sm">
-                  Top rated providers will appear here
+                  Rate providers to see them ranked here
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {topRatedProviders.map(provider => (
-                  <ServiceProviderCard 
-                    key={provider.id} 
-                    provider={provider} 
-                    onClick={() => navigate(`/services/${provider.slug}`)}
-                  />
-                ))}
-              </div>
+              <ProvidersList providersList={topRatedProviders} />
             )}
           </TabsContent>
         </Tabs>
@@ -417,7 +494,7 @@ const Services = () => {
         subcategories={subcategories}
         onSuccess={() => {
           fetchProviders();
-          toast.success("Service submitted for approval!");
+          toast.success("Service submitted for approval! You'll be notified once it's reviewed.");
         }}
       />
 

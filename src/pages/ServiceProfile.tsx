@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import Navigation from "@/components/Navigation";
 import StarRating from "@/components/schools/StarRating";
 import { toast } from "sonner";
@@ -33,7 +34,9 @@ import {
   Video,
   Send,
   Building,
-  Users
+  Users,
+  AlertCircle,
+  Package
 } from "lucide-react";
 
 interface Provider {
@@ -55,6 +58,7 @@ interface Provider {
   serves_primary: boolean;
   serves_secondary: boolean;
   is_verified: boolean;
+  status: string;
   category: { id: string; name: string };
   subcategory: { id: string; name: string };
 }
@@ -116,6 +120,7 @@ const ServiceProfile = () => {
   const [quoteSchool, setQuoteSchool] = useState("");
   const [submittingQuote, setSubmittingQuote] = useState(false);
   const [activeTab, setActiveTab] = useState("home");
+  const [hasReviewed, setHasReviewed] = useState(false);
 
   useEffect(() => {
     checkUser();
@@ -125,16 +130,13 @@ const ServiceProfile = () => {
   const checkUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setUser(user);
-    if (user && provider) {
-      checkIfSaved(user.id, provider.id);
-      fetchUserRating(user.id, provider.id);
-    }
   };
 
   useEffect(() => {
     if (user && provider) {
       checkIfSaved(user.id, provider.id);
       fetchUserRating(user.id, provider.id);
+      checkIfReviewed(user.id, provider.id);
     }
   }, [user, provider]);
 
@@ -154,6 +156,13 @@ const ServiceProfile = () => {
       if (error) throw error;
       if (!data) {
         toast.error("Provider not found");
+        navigate('/services');
+        return;
+      }
+
+      // Check if provider is approved and active
+      if (data.status !== 'approved' || !data.is_active) {
+        toast.error("This provider is not available");
         navigate('/services');
         return;
       }
@@ -238,141 +247,263 @@ const ServiceProfile = () => {
     setUserRating(data?.rating || 0);
   };
 
+  const checkIfReviewed = async (userId: string, providerId: string) => {
+    const { data } = await supabase
+      .from('provider_reviews')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('provider_id', providerId)
+      .maybeSingle();
+    setHasReviewed(!!data);
+  };
+
   const handleSave = async () => {
     if (!user) {
       toast.error("Please login to save providers");
+      navigate('/auth');
       return;
     }
     if (!provider) return;
 
-    if (isSaved) {
-      await supabase
-        .from('saved_providers')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('provider_id', provider.id);
-      setIsSaved(false);
-      toast.success("Removed from saved");
-    } else {
-      await supabase
-        .from('saved_providers')
-        .insert({ user_id: user.id, provider_id: provider.id });
-      setIsSaved(true);
-      toast.success("Saved!");
+    try {
+      if (isSaved) {
+        await supabase
+          .from('saved_providers')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('provider_id', provider.id);
+        setIsSaved(false);
+        toast.success("Removed from saved");
+      } else {
+        await supabase
+          .from('saved_providers')
+          .insert({ user_id: user.id, provider_id: provider.id });
+        setIsSaved(true);
+        toast.success("Saved!");
+      }
+    } catch (error) {
+      toast.error("Failed to update saved status");
     }
   };
 
   const handleRate = async (rating: number) => {
     if (!user) {
       toast.error("Please login to rate");
+      navigate('/auth');
       return;
     }
     if (!provider) return;
 
-    const { error } = await supabase
-      .from('provider_ratings')
-      .upsert({
-        user_id: user.id,
-        provider_id: provider.id,
-        rating
-      }, { onConflict: 'provider_id,user_id' });
+    try {
+      // Check if user has already rated
+      const { data: existingRating } = await supabase
+        .from('provider_ratings')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('provider_id', provider.id)
+        .maybeSingle();
 
-    if (!error) {
+      if (existingRating) {
+        // Update existing rating
+        const { error } = await supabase
+          .from('provider_ratings')
+          .update({ rating, updated_at: new Date().toISOString() })
+          .eq('id', existingRating.id);
+        if (error) throw error;
+      } else {
+        // Insert new rating
+        const { error } = await supabase
+          .from('provider_ratings')
+          .insert({
+            user_id: user.id,
+            provider_id: provider.id,
+            rating
+          });
+        if (error) throw error;
+      }
+
       setUserRating(rating);
       // Refresh average rating
       const { data: ratingData } = await supabase
         .rpc('get_provider_average_rating', { provider_uuid: provider.id });
       setAvgRating(ratingData || 0);
       toast.success("Rating submitted!");
+    } catch (error) {
+      console.error('Error rating:', error);
+      toast.error("Failed to submit rating");
     }
   };
 
   const handleSubmitReview = async () => {
     if (!user) {
       toast.error("Please login to review");
+      navigate('/auth');
       return;
     }
     if (!provider || !reviewText.trim()) return;
 
-    setSubmittingReview(true);
-    const { error } = await supabase
-      .from('provider_reviews')
-      .insert({
-        user_id: user.id,
-        provider_id: provider.id,
-        content: reviewText.trim()
-      });
+    if (hasReviewed) {
+      toast.error("You have already reviewed this provider");
+      return;
+    }
 
-    if (!error) {
+    setSubmittingReview(true);
+    try {
+      const { error } = await supabase
+        .from('provider_reviews')
+        .insert({
+          user_id: user.id,
+          provider_id: provider.id,
+          content: reviewText.trim()
+        });
+
+      if (error) throw error;
+      
       toast.success("Review submitted!");
       setReviewText("");
+      setHasReviewed(true);
       fetchProvider();
-    } else {
-      toast.error("Failed to submit review");
+    } catch (error: any) {
+      if (error.code === '23505') {
+        toast.error("You have already reviewed this provider");
+        setHasReviewed(true);
+      } else {
+        toast.error("Failed to submit review");
+      }
+    } finally {
+      setSubmittingReview(false);
     }
-    setSubmittingReview(false);
   };
 
   const handleSubmitQuote = async () => {
     if (!user) {
       toast.error("Please login to request a quote");
+      navigate('/auth');
       return;
     }
-    if (!provider || !quoteMessage.trim()) return;
+    if (!provider || !quoteMessage.trim()) {
+      toast.error("Please enter a message");
+      return;
+    }
 
     setSubmittingQuote(true);
-    const { error } = await supabase
-      .from('provider_quote_requests')
-      .insert({
-        user_id: user.id,
-        provider_id: provider.id,
-        message: quoteMessage.trim(),
-        contact_phone: quotePhone,
-        contact_email: quoteEmail,
-        school_name: quoteSchool
-      });
+    try {
+      const { error } = await supabase
+        .from('provider_quote_requests')
+        .insert({
+          user_id: user.id,
+          provider_id: provider.id,
+          message: quoteMessage.trim(),
+          contact_phone: quotePhone || null,
+          contact_email: quoteEmail || null,
+          school_name: quoteSchool || null
+        });
 
-    if (!error) {
-      toast.success("Quote request sent!");
+      if (error) throw error;
+      
+      toast.success("Quote request sent! The provider will contact you soon.");
       setShowQuoteDialog(false);
       setQuoteMessage("");
       setQuotePhone("");
       setQuoteEmail("");
       setQuoteSchool("");
-    } else {
+    } catch (error) {
+      console.error('Error submitting quote:', error);
       toast.error("Failed to send quote request");
+    } finally {
+      setSubmittingQuote(false);
     }
-    setSubmittingQuote(false);
   };
 
   const handleWhatsApp = () => {
     if (provider?.whatsapp) {
-      window.open(`https://wa.me/${provider.whatsapp.replace(/\D/g, '')}`, '_blank');
+      const phone = provider.whatsapp.replace(/\D/g, '');
+      window.open(`https://wa.me/${phone}?text=Hello, I found your service on SOMA and would like to inquire about your services.`, '_blank');
+    } else {
+      toast.error("WhatsApp not available. Try requesting a quote instead.");
     }
   };
 
   const handleCall = () => {
     if (provider?.phone) {
-      window.open(`tel:${provider.phone}`, '_self');
+      window.location.href = `tel:${provider.phone}`;
+    } else {
+      toast.error("Phone number not available");
     }
   };
 
-  const handleShare = () => {
+  const handleEmail = () => {
+    if (provider?.email) {
+      window.location.href = `mailto:${provider.email}?subject=Inquiry from SOMA`;
+    } else {
+      toast.error("Email not available");
+    }
+  };
+
+  const handleMessage = async () => {
+    if (!user) {
+      toast.error("Please login to send messages");
+      navigate('/auth');
+      return;
+    }
+    // Navigate to messages with provider's user ID
+    if (provider?.user_id) {
+      navigate(`/messages?user=${provider.user_id}`);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: provider?.business_name,
+      text: `Check out ${provider?.business_name} on SOMA - School Services & Supplies`,
+      url: window.location.href
+    };
+
     if (navigator.share) {
-      navigator.share({
-        title: provider?.business_name,
-        url: window.location.href
-      });
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        // User cancelled or share failed
+        navigator.clipboard.writeText(window.location.href);
+        toast.success("Link copied!");
+      }
     } else {
       navigator.clipboard.writeText(window.location.href);
       toast.success("Link copied!");
     }
   };
 
+  const hasContactInfo = provider?.phone || provider?.email || provider?.whatsapp;
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="min-h-screen bg-background pb-20">
+        <div className="sticky top-0 z-40 bg-background border-b border-border">
+          <div className="flex items-center justify-between p-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div className="flex gap-2">
+              <Skeleton className="h-9 w-9" />
+              <Skeleton className="h-9 w-9" />
+            </div>
+          </div>
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="flex gap-4">
+            <Skeleton className="h-20 w-20 rounded-xl" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-10 flex-1" />
+            <Skeleton className="h-10 flex-1" />
+            <Skeleton className="h-10 flex-1" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -383,11 +514,11 @@ const ServiceProfile = () => {
     <div className="min-h-screen bg-background pb-20">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background border-b border-border">
-        <div className="flex items-center justify-between p-4">
+        <div className="flex items-center justify-between p-3">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="flex gap-2">
+          <div className="flex gap-1">
             <Button variant="ghost" size="icon" onClick={handleShare}>
               <Share2 className="h-5 w-5" />
             </Button>
@@ -404,32 +535,32 @@ const ServiceProfile = () => {
 
       {/* Provider Header */}
       <div className="p-4">
-        <div className="flex gap-4">
-          <Avatar className="h-20 w-20 rounded-xl">
-            <AvatarImage src={provider.logo_url} />
-            <AvatarFallback className="rounded-xl bg-primary/10 text-primary text-xl font-bold">
+        <div className="flex gap-3">
+          <Avatar className="h-16 w-16 rounded-xl flex-shrink-0">
+            <AvatarImage src={provider.logo_url} className="object-cover" />
+            <AvatarFallback className="rounded-xl bg-primary/10 text-primary text-lg font-bold">
               {provider.business_name.substring(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold">{provider.business_name}</h1>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-lg font-bold truncate">{provider.business_name}</h1>
               {provider.is_verified && (
-                <BadgeCheck className="h-5 w-5 text-primary" />
+                <BadgeCheck className="h-5 w-5 text-primary flex-shrink-0" />
               )}
             </div>
-            <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
-              <MapPin className="h-4 w-4" />
-              <span>{provider.district}</span>
+            <div className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
+              <MapPin className="h-3.5 w-3.5" />
+              <span className="truncate">{provider.district}</span>
             </div>
-            <div className="flex items-center gap-2 mt-2">
-              <div className="flex items-center gap-1">
-                <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
-                <span className="font-medium">{avgRating.toFixed(1)}</span>
+            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              <div className="flex items-center gap-1 bg-muted px-2 py-0.5 rounded">
+                <Star className="h-3.5 w-3.5 fill-yellow-500 text-yellow-500" />
+                <span className="text-sm font-medium">{avgRating.toFixed(1)}</span>
               </div>
-              <Badge variant="secondary">{provider.category?.name}</Badge>
+              <Badge variant="secondary" className="text-xs">{provider.category?.name}</Badge>
               {provider.subcategory && (
-                <Badge variant="outline">{provider.subcategory.name}</Badge>
+                <Badge variant="outline" className="text-xs">{provider.subcategory.name}</Badge>
               )}
             </div>
           </div>
@@ -437,58 +568,78 @@ const ServiceProfile = () => {
 
         {/* Quick Actions */}
         <div className="flex gap-2 mt-4">
-          <Button className="flex-1" onClick={handleCall}>
-            <Phone className="h-4 w-4 mr-2" />
-            Call
-          </Button>
-          <Button className="flex-1" variant="outline" onClick={handleWhatsApp}>
-            <MessageCircle className="h-4 w-4 mr-2" />
-            WhatsApp
-          </Button>
+          {provider.phone ? (
+            <Button className="flex-1 h-9 text-sm" onClick={handleCall}>
+              <Phone className="h-4 w-4 mr-1.5" />
+              Call
+            </Button>
+          ) : (
+            <Button className="flex-1 h-9 text-sm" variant="outline" disabled>
+              <Phone className="h-4 w-4 mr-1.5" />
+              No phone
+            </Button>
+          )}
+          
+          {provider.whatsapp ? (
+            <Button className="flex-1 h-9 text-sm" variant="outline" onClick={handleWhatsApp}>
+              <MessageCircle className="h-4 w-4 mr-1.5" />
+              WhatsApp
+            </Button>
+          ) : (
+            <Button className="flex-1 h-9 text-sm" variant="outline" onClick={handleMessage}>
+              <MessageCircle className="h-4 w-4 mr-1.5" />
+              Message
+            </Button>
+          )}
+          
           <Dialog open={showQuoteDialog} onOpenChange={setShowQuoteDialog}>
             <DialogTrigger asChild>
-              <Button className="flex-1" variant="secondary">
-                <Send className="h-4 w-4 mr-2" />
+              <Button className="flex-1 h-9 text-sm" variant="secondary">
+                <Send className="h-4 w-4 mr-1.5" />
                 Quote
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-sm">
               <DialogHeader>
                 <DialogTitle>Request Quote</DialogTitle>
               </DialogHeader>
-              <div className="space-y-4 mt-4">
+              <div className="space-y-3 mt-3">
                 <div>
-                  <Label>School Name (optional)</Label>
+                  <Label className="text-sm">School Name (optional)</Label>
                   <Input
                     value={quoteSchool}
                     onChange={(e) => setQuoteSchool(e.target.value)}
                     placeholder="Your school name"
+                    className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label>Message *</Label>
+                  <Label className="text-sm">Message *</Label>
                   <Textarea
                     value={quoteMessage}
                     onChange={(e) => setQuoteMessage(e.target.value)}
                     placeholder="Describe what you need..."
                     rows={3}
+                    className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label>Phone</Label>
+                  <Label className="text-sm">Phone</Label>
                   <Input
                     value={quotePhone}
                     onChange={(e) => setQuotePhone(e.target.value)}
                     placeholder="+256..."
+                    className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label>Email</Label>
+                  <Label className="text-sm">Email</Label>
                   <Input
                     type="email"
                     value={quoteEmail}
                     onChange={(e) => setQuoteEmail(e.target.value)}
                     placeholder="email@example.com"
+                    className="mt-1"
                   />
                 </div>
                 <Button 
@@ -496,90 +647,122 @@ const ServiceProfile = () => {
                   onClick={handleSubmitQuote}
                   disabled={submittingQuote || !quoteMessage.trim()}
                 >
-                  Send Request
+                  {submittingQuote ? "Sending..." : "Send Request"}
                 </Button>
               </div>
             </DialogContent>
           </Dialog>
         </div>
+
+        {!hasContactInfo && (
+          <div className="mt-3 p-3 bg-muted rounded-lg flex items-start gap-2">
+            <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <p className="text-xs text-muted-foreground">
+              This provider prefers in-app messaging. Use the Message button or request a quote to get in touch.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="px-4">
-        <TabsList className="w-full">
-          <TabsTrigger value="home" className="flex-1">Home</TabsTrigger>
-          <TabsTrigger value="services" className="flex-1">Services</TabsTrigger>
-          <TabsTrigger value="schools" className="flex-1">Schools</TabsTrigger>
-          <TabsTrigger value="gallery" className="flex-1">Gallery</TabsTrigger>
-          <TabsTrigger value="reviews" className="flex-1">Reviews</TabsTrigger>
+        <TabsList className="w-full h-9">
+          <TabsTrigger value="home" className="flex-1 text-xs">Home</TabsTrigger>
+          <TabsTrigger value="services" className="flex-1 text-xs">Services</TabsTrigger>
+          <TabsTrigger value="schools" className="flex-1 text-xs">Schools</TabsTrigger>
+          <TabsTrigger value="gallery" className="flex-1 text-xs">Gallery</TabsTrigger>
+          <TabsTrigger value="reviews" className="flex-1 text-xs">Reviews</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="home" className="mt-4 space-y-4">
+        <TabsContent value="home" className="mt-4 space-y-3">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">About</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">About</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">{provider.description}</p>
+              <p className="text-sm text-muted-foreground">{provider.description || "No description provided."}</p>
             </CardContent>
           </Card>
 
           {provider.years_experience > 0 && (
             <Card>
-              <CardContent className="p-4 flex items-center gap-3">
+              <CardContent className="p-3 flex items-center gap-3">
                 <Calendar className="h-5 w-5 text-primary" />
-                <span>{provider.years_experience} years of experience</span>
+                <span className="text-sm">{provider.years_experience} years of experience</span>
               </CardContent>
             </Card>
           )}
 
           {provider.working_hours && (
             <Card>
-              <CardContent className="p-4 flex items-center gap-3">
+              <CardContent className="p-3 flex items-center gap-3">
                 <Clock className="h-5 w-5 text-primary" />
-                <span>{provider.working_hours}</span>
+                <span className="text-sm">{provider.working_hours}</span>
+              </CardContent>
+            </Card>
+          )}
+
+          {(provider.serves_primary || provider.serves_secondary) && (
+            <Card>
+              <CardContent className="p-3 flex items-center gap-3">
+                <Users className="h-5 w-5 text-primary" />
+                <span className="text-sm">
+                  Serves: {[provider.serves_primary && 'Primary', provider.serves_secondary && 'Secondary'].filter(Boolean).join(' & ')} Schools
+                </span>
               </CardContent>
             </Card>
           )}
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Contact</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Contact</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-2">
               {provider.phone && (
-                <div className="flex items-center gap-3">
+                <button 
+                  onClick={handleCall}
+                  className="flex items-center gap-3 w-full text-left hover:bg-muted p-2 rounded -m-2"
+                >
                   <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{provider.phone}</span>
-                </div>
+                  <span className="text-sm text-primary">{provider.phone}</span>
+                </button>
               )}
               {provider.email && (
-                <div className="flex items-center gap-3">
+                <button 
+                  onClick={handleEmail}
+                  className="flex items-center gap-3 w-full text-left hover:bg-muted p-2 rounded -m-2"
+                >
                   <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{provider.email}</span>
-                </div>
+                  <span className="text-sm text-primary">{provider.email}</span>
+                </button>
               )}
               {provider.website && (
-                <div className="flex items-center gap-3">
+                <a 
+                  href={provider.website.startsWith('http') ? provider.website : `https://${provider.website}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 hover:bg-muted p-2 rounded -m-2"
+                >
                   <Globe className="h-4 w-4 text-muted-foreground" />
-                  <a href={provider.website} target="_blank" className="text-sm text-primary hover:underline">
-                    {provider.website}
-                  </a>
-                </div>
+                  <span className="text-sm text-primary truncate">{provider.website}</span>
+                </a>
               )}
               {provider.address && (
-                <div className="flex items-center gap-3">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-3 p-2 -m-2">
+                  <MapPin className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                   <span className="text-sm">{provider.address}</span>
                 </div>
+              )}
+              {!hasContactInfo && !provider.address && (
+                <p className="text-sm text-muted-foreground italic">No contact information provided. Use in-app messaging.</p>
               )}
             </CardContent>
           </Card>
 
           {/* Rate this provider */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Rate this provider</CardTitle>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Rate this provider</CardTitle>
             </CardHeader>
             <CardContent>
               <StarRating
@@ -587,38 +770,42 @@ const ServiceProfile = () => {
                 onRate={handleRate}
                 interactive
               />
+              {userRating > 0 && (
+                <p className="text-xs text-muted-foreground mt-2">Your rating: {userRating} stars</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="services" className="mt-4 space-y-4">
+        <TabsContent value="services" className="mt-4 space-y-3">
           {services.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No services listed yet
+              <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No services listed yet</p>
             </div>
           ) : (
             services.map(service => (
               <Card key={service.id}>
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-medium">{service.name}</h4>
+                <CardContent className="p-3">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-medium text-sm">{service.name}</h4>
                       {service.description && (
-                        <p className="text-sm text-muted-foreground mt-1">{service.description}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{service.description}</p>
                       )}
                     </div>
                     {service.price && (
-                      <Badge variant="secondary">
+                      <Badge variant="secondary" className="text-xs flex-shrink-0">
                         UGX {service.price.toLocaleString()}
                         {service.price_type === 'per_item' && '/item'}
                       </Badge>
                     )}
                   </div>
                   {service.images && service.images.length > 0 && (
-                    <ScrollArea className="w-full mt-3">
+                    <ScrollArea className="w-full mt-2">
                       <div className="flex gap-2">
                         {service.images.map((img, i) => (
-                          <img key={i} src={img} alt="" className="h-20 w-20 object-cover rounded" />
+                          <img key={i} src={img} alt="" className="h-16 w-16 object-cover rounded" />
                         ))}
                       </div>
                       <ScrollBar orientation="horizontal" />
@@ -630,24 +817,25 @@ const ServiceProfile = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="schools" className="mt-4 space-y-4">
+        <TabsContent value="schools" className="mt-4 space-y-3">
           {schoolsServed.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No schools listed yet
+              <Building className="h-10 w-10 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No schools listed yet</p>
             </div>
           ) : (
             schoolsServed.map(school => (
               <Card key={school.id}>
-                <CardContent className="p-4">
+                <CardContent className="p-3">
                   <div className="flex items-center gap-2">
-                    <Building className="h-4 w-4 text-primary" />
-                    <span className="font-medium">{school.school_name}</span>
+                    <Building className="h-4 w-4 text-primary flex-shrink-0" />
+                    <span className="font-medium text-sm">{school.school_name}</span>
                     {school.is_verified && (
                       <BadgeCheck className="h-4 w-4 text-primary" />
                     )}
                   </div>
                   {school.testimonial && (
-                    <p className="text-sm text-muted-foreground mt-2 italic">
+                    <p className="text-xs text-muted-foreground mt-2 italic">
                       "{school.testimonial}"
                     </p>
                   )}
@@ -665,10 +853,11 @@ const ServiceProfile = () => {
         <TabsContent value="gallery" className="mt-4">
           {gallery.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No gallery items yet
+              <ImageIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No gallery items yet</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {gallery.map(item => (
                 <div key={item.id} className="aspect-square relative rounded-lg overflow-hidden">
                   {item.media_type === 'video' ? (
@@ -677,8 +866,8 @@ const ServiceProfile = () => {
                     <img src={item.url} alt={item.title || ''} className="w-full h-full object-cover" />
                   )}
                   {item.event_name && (
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2">
-                      <p className="text-white text-xs truncate">{item.event_name}</p>
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
+                      <p className="text-white text-[10px] truncate">{item.event_name}</p>
                     </div>
                   )}
                 </div>
@@ -687,56 +876,66 @@ const ServiceProfile = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="reviews" className="mt-4 space-y-4">
+        <TabsContent value="reviews" className="mt-4 space-y-3">
           {/* Add review */}
-          <Card>
-            <CardContent className="p-4">
-              <Textarea
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                placeholder="Write a review..."
-                rows={3}
-              />
-              <Button 
-                className="mt-2 w-full"
-                onClick={handleSubmitReview}
-                disabled={submittingReview || !reviewText.trim()}
-              >
-                Submit Review
-              </Button>
-            </CardContent>
-          </Card>
+          {!hasReviewed ? (
+            <Card>
+              <CardContent className="p-3">
+                <Textarea
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder="Write a review..."
+                  rows={3}
+                  className="text-sm"
+                />
+                <Button 
+                  className="mt-2 w-full h-9 text-sm"
+                  onClick={handleSubmitReview}
+                  disabled={submittingReview || !reviewText.trim()}
+                >
+                  {submittingReview ? "Submitting..." : "Submit Review"}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-3 text-center">
+                <p className="text-sm text-muted-foreground">✓ You've already reviewed this provider</p>
+              </CardContent>
+            </Card>
+          )}
 
           {reviews.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No reviews yet. Be the first!
+              <Star className="h-10 w-10 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No reviews yet. Be the first!</p>
             </div>
           ) : (
             reviews.map(review => (
               <Card key={review.id}>
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={review.profile?.avatar_url} />
-                      <AvatarFallback>
+                      <AvatarFallback className="text-xs">
                         {review.profile?.first_name?.[0] || 'U'}
                       </AvatarFallback>
                     </Avatar>
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="font-medium text-sm">
+                        <span className="font-medium text-sm truncate">
                           {review.profile?.first_name} {review.profile?.last_name}
                         </span>
                         {review.is_school_verified && (
-                          <Badge variant="secondary" className="text-xs">School</Badge>
+                          <Badge variant="secondary" className="text-[10px] h-4">School</Badge>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[10px] text-muted-foreground">
                         {new Date(review.created_at).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm mt-3">{review.content}</p>
+                  <p className="text-sm mt-2">{review.content}</p>
                 </CardContent>
               </Card>
             ))

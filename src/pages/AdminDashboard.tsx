@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, UserMinus, ArrowLeft } from "lucide-react";
+import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,6 +96,17 @@ interface Exam {
   } | null;
 }
 
+interface ServiceProvider {
+  id: string;
+  business_name: string;
+  district: string;
+  status: string;
+  is_verified: boolean;
+  is_active: boolean;
+  created_at: string;
+  category: { name: string } | null;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -106,9 +117,10 @@ const AdminDashboard = () => {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [examBoards, setExamBoards] = useState<ExamBoard[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
+  const [serviceProviders, setServiceProviders] = useState<ServiceProvider[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "resource" | "video" | "job" | "examBoard" | "exam" | null;
+    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | null;
     id: string | null;
     title: string;
   }>({ open: false, type: null, id: null, title: "" });
@@ -152,9 +164,74 @@ const AdminDashboard = () => {
       loadVideos(), 
       loadJobs(),
       loadExamBoards(),
-      loadExams()
+      loadExams(),
+      loadServiceProviders()
     ]);
     setLoading(false);
+  };
+
+  const loadServiceProviders = async () => {
+    const { data, error } = await supabase
+      .from("service_providers")
+      .select(`
+        id,
+        business_name,
+        district,
+        status,
+        is_verified,
+        is_active,
+        created_at,
+        category:service_categories(name)
+      `)
+      .order("created_at", { ascending: false });
+
+    if (!error && data) {
+      setServiceProviders(data as any);
+    }
+  };
+
+  const updateProviderStatus = async (providerId: string, status: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from("service_providers")
+      .update({ status, is_active: isActive })
+      .eq("id", providerId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update provider status.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `Provider ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.`,
+    });
+    await loadServiceProviders();
+  };
+
+  const toggleProviderVerification = async (providerId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("service_providers")
+      .update({ is_verified: !currentStatus })
+      .eq("id", providerId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update verification status.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `Provider ${!currentStatus ? 'verified' : 'unverified'} successfully.`,
+    });
+    await loadServiceProviders();
   };
 
   const loadUsers = async () => {
@@ -358,6 +435,8 @@ const AdminDashboard = () => {
       ({ error } = await supabase.from("exam_boards").delete().eq("id", deleteDialog.id));
     } else if (deleteDialog.type === "exam") {
       ({ error } = await supabase.from("exams").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "provider") {
+      ({ error } = await supabase.from("service_providers").delete().eq("id", deleteDialog.id));
     }
 
     if (error) {
@@ -442,6 +521,10 @@ const AdminDashboard = () => {
           <TabsList className="mb-6 flex-wrap h-auto">
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="examOrders">Exam Orders</TabsTrigger>
+            <TabsTrigger value="providers">
+              <ShoppingBag className="h-3 w-3 mr-1" />
+              Providers
+            </TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="examBoards">Exam Boards</TabsTrigger>
             <TabsTrigger value="resources">Resources</TabsTrigger>
@@ -456,6 +539,128 @@ const AdminDashboard = () => {
 
           <TabsContent value="examOrders">
             <ExamOrdersAnalytics />
+          </TabsContent>
+
+          <TabsContent value="providers">
+            <Card>
+              <CardHeader>
+                <CardTitle>Service Providers Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Business Name</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>District</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Verified</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {serviceProviders.map((provider) => (
+                      <TableRow key={provider.id}>
+                        <TableCell className="font-medium">{provider.business_name}</TableCell>
+                        <TableCell>{provider.category?.name || "N/A"}</TableCell>
+                        <TableCell>{provider.district}</TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant={
+                              provider.status === 'approved' ? 'default' : 
+                              provider.status === 'pending' ? 'secondary' : 
+                              'destructive'
+                            }
+                          >
+                            {provider.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant={provider.is_verified ? "default" : "outline"}
+                            onClick={() => toggleProviderVerification(provider.id, provider.is_verified)}
+                            disabled={provider.status !== 'approved'}
+                          >
+                            {provider.is_verified ? (
+                              <>
+                                <BadgeCheck className="h-3 w-3 mr-1" />
+                                Verified
+                              </>
+                            ) : "Verify"}
+                          </Button>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1 flex-wrap">
+                            {provider.status === 'pending' && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={() => updateProviderStatus(provider.id, 'approved', true)}
+                                >
+                                  <CheckCircle className="h-3 w-3 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() => updateProviderStatus(provider.id, 'rejected', false)}
+                                >
+                                  <XCircle className="h-3 w-3 mr-1" />
+                                  Reject
+                                </Button>
+                              </>
+                            )}
+                            {provider.status === 'approved' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateProviderStatus(provider.id, 'suspended', false)}
+                              >
+                                <Pause className="h-3 w-3 mr-1" />
+                                Suspend
+                              </Button>
+                            )}
+                            {(provider.status === 'rejected' || provider.status === 'suspended') && (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                onClick={() => updateProviderStatus(provider.id, 'approved', true)}
+                              >
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Reactivate
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() =>
+                                setDeleteDialog({
+                                  open: true,
+                                  type: "provider",
+                                  id: provider.id,
+                                  title: provider.business_name,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {serviceProviders.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground">
+                          No service providers yet
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="users">
