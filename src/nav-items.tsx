@@ -12,6 +12,8 @@ import Videos from "./pages/Videos";
 import Messages from "./pages/Messages";
 import UserProfile from "./pages/UserProfile";
 import NotFound from "./pages/NotFound";
+import Services from "./pages/Services";
+import ServiceProfile from "./pages/ServiceProfile";
 
 export const navItems = [
   {
@@ -73,6 +75,16 @@ export const navItems = [
     title: "Messages",
     to: "/messages",
     page: <Messages />,
+  },
+  {
+    title: "Services",
+    to: "/services",
+    page: <Services />,
+  },
+  {
+    title: "Service Profile",
+    to: "/services/:slug",
+    page: <ServiceProfile />,
   },
   {
     title: "User Profile",

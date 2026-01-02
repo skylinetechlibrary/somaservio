@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText } from "lucide-react";
+import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,6 +55,11 @@ const Navigation = () => {
     icon: FileText,
     label: "Exams",
     title: "Exams"
+  }, {
+    path: "/services",
+    icon: ShoppingBag,
+    label: "SSS",
+    title: "Services & Supplies"
   }, {
     path: "/ai-tutor",
     icon: Bot,
