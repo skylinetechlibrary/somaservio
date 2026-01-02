@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,6 +38,7 @@ const Profile = () => {
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
   const [mySchools, setMySchools] = useState<any[]>([]);
+  const [savedProviders, setSavedProviders] = useState<any[]>([]);
   const [editingResource, setEditingResource] = useState<any>(null);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
@@ -81,6 +82,7 @@ const Profile = () => {
       await fetchUploads(session.user.id);
       await fetchVideos(session.user.id);
       await fetchMySchools(session.user.id);
+      await fetchSavedProviders(session.user.id);
     } catch (error) {
       console.error("Error checking user:", error);
     } finally {
@@ -98,6 +100,32 @@ const Profile = () => {
       console.error("Error fetching schools:", error);
     } else {
       setMySchools(data || []);
+    }
+  };
+
+  const fetchSavedProviders = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("saved_providers")
+      .select(`
+        id,
+        created_at,
+        provider:service_providers(
+          id,
+          business_name,
+          slug,
+          logo_url,
+          district,
+          is_verified,
+          category:service_categories(name)
+        )
+      `)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching saved providers:", error);
+    } else {
+      setSavedProviders(data || []);
     }
   };
 
@@ -417,11 +445,12 @@ const Profile = () => {
 
       <main className="container mx-auto p-4 md:p-6 pb-24">
         <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6">
+          <TabsList className="grid w-full grid-cols-5 mb-6">
             <TabsTrigger value="info" className="text-xs md:text-sm">Profile</TabsTrigger>
             <TabsTrigger value="downloads" className="text-xs md:text-sm">Downloads</TabsTrigger>
             <TabsTrigger value="uploads" className="text-xs md:text-sm">Uploads</TabsTrigger>
             <TabsTrigger value="videos" className="text-xs md:text-sm">Videos</TabsTrigger>
+            <TabsTrigger value="saved" className="text-xs md:text-sm">Saved</TabsTrigger>
           </TabsList>
 
           <TabsContent value="info" className="space-y-4">
@@ -978,6 +1007,53 @@ const Profile = () => {
                           </Button>
                         </div>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="saved">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bookmark className="h-5 w-5" />
+                  Saved Providers
+                </CardTitle>
+                <CardDescription>Service providers you've bookmarked</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {savedProviders.length === 0 ? (
+                  <p className="text-muted-foreground text-center py-8">
+                    No saved providers yet. Browse <Link to="/services" className="text-primary hover:underline">Services & Supplies</Link> to find and save providers.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {savedProviders.map((saved) => (
+                      <Link 
+                        key={saved.id} 
+                        to={`/services/${saved.provider?.slug}`}
+                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                      >
+                        <Avatar className="h-10 w-10 rounded-lg">
+                          <AvatarImage src={saved.provider?.logo_url} />
+                          <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                            {saved.provider?.business_name?.substring(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1">
+                            <p className="font-medium text-sm truncate">{saved.provider?.business_name}</p>
+                            {saved.provider?.is_verified && (
+                              <VerifiedBadge isVerified />
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {saved.provider?.category?.name} • {saved.provider?.district}
+                          </p>
+                        </div>
+                      </Link>
                     ))}
                   </div>
                 )}
