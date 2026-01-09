@@ -11,8 +11,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Navigation from "@/components/Navigation";
 import { ServiceProviderCard } from "@/components/services/ServiceProviderCard";
+import { ServiceProductCard } from "@/components/services/ServiceProductCard";
 import { AddServiceDialog } from "@/components/services/AddServiceDialog";
 import { 
   Search, 
@@ -26,7 +28,10 @@ import {
   Star,
   BadgeCheck,
   TrendingUp,
-  X
+  X,
+  Wrench,
+  Store,
+  Users
 } from "lucide-react";
 import { UGANDA_DISTRICTS } from "@/components/schools/types";
 import { toast } from "sonner";
@@ -54,9 +59,32 @@ interface Provider {
   district: string;
   is_verified: boolean;
   status: string;
+  followers_count: number;
   category: Category;
   subcategory: Subcategory;
   avg_rating?: number;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  description: string;
+  price: number | null;
+  price_type: string;
+  post_type: string;
+  availability: string;
+  delivery_option: string;
+  images: string[] | null;
+  view_count: number;
+  provider: {
+    id: string;
+    slug: string;
+    business_name: string;
+    logo_url: string;
+    is_verified: boolean;
+    district: string;
+    category: { name: string } | null;
+  };
 }
 
 const CATEGORY_ICONS: Record<string, any> = {
@@ -73,14 +101,17 @@ const Services = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<string>("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [minRating, setMinRating] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useState("products");
+  const [productTypeFilter, setProductTypeFilter] = useState<"all" | "product" | "service">("all");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -88,6 +119,7 @@ const Services = () => {
     checkUser();
     fetchCategories();
     fetchProviders();
+    fetchProducts();
   }, []);
 
   const checkUser = async () => {
@@ -124,6 +156,7 @@ const Services = () => {
         .eq('is_active', true)
         .eq('status', 'approved')
         .order('is_verified', { ascending: false })
+        .order('followers_count', { ascending: false })
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -146,8 +179,40 @@ const Services = () => {
     }
   };
 
+  const fetchProducts = async () => {
+    setProductsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('provider_services')
+        .select(`
+          *,
+          provider:service_providers!inner(
+            id,
+            slug,
+            business_name,
+            logo_url,
+            is_verified,
+            district,
+            status,
+            is_active,
+            category:service_categories(name)
+          )
+        `)
+        .eq('is_active', true)
+        .eq('provider.status', 'approved')
+        .eq('provider.is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setProducts((data || []) as unknown as Product[]);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
+
   const filteredProviders = providers.filter(provider => {
-    // Search filter - searches in name, description, and district
     const matchesSearch = searchQuery === "" || 
       provider.business_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       provider.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -164,11 +229,28 @@ const Services = () => {
     return matchesSearch && matchesCategory && matchesSubcategory && matchesDistrict && matchesVerified && matchesRating;
   });
 
+  const filteredProducts = products.filter(product => {
+    const matchesSearch = searchQuery === "" || 
+      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.provider.business_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.provider.district?.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesDistrict = !selectedDistrict || product.provider.district === selectedDistrict;
+    const matchesVerified = !verifiedOnly || product.provider.is_verified;
+    const matchesType = productTypeFilter === "all" || product.post_type === productTypeFilter;
+
+    return matchesSearch && matchesDistrict && matchesVerified && matchesType;
+  });
+
   const verifiedProviders = filteredProviders.filter(p => p.is_verified);
   const topRatedProviders = [...filteredProviders]
     .filter(p => (p.avg_rating || 0) > 0)
     .sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0))
     .slice(0, 10);
+
+  // Featured providers for horizontal scroll
+  const featuredProviders = providers.filter(p => p.is_verified).slice(0, 8);
 
   const handleAddService = () => {
     if (!user) {
@@ -186,13 +268,58 @@ const Services = () => {
     setVerifiedOnly(false);
     setMinRating(0);
     setSearchQuery("");
+    setProductTypeFilter("all");
   };
 
-  const hasActiveFilters = selectedCategory || selectedSubcategory || selectedDistrict || verifiedOnly || minRating > 0;
+  const hasActiveFilters = selectedCategory || selectedSubcategory || selectedDistrict || verifiedOnly || minRating > 0 || productTypeFilter !== "all";
 
   const filteredSubcategories = selectedCategory 
     ? subcategories.filter(s => s.category_id === selectedCategory)
     : subcategories;
+
+  const ProductsList = () => {
+    if (productsLoading) {
+      return (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <Card key={i} className="overflow-hidden">
+              <Skeleton className="aspect-[4/3] w-full" />
+              <CardContent className="p-3">
+                <Skeleton className="h-4 w-3/4 mb-2" />
+                <Skeleton className="h-3 w-1/2" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      );
+    }
+
+    if (filteredProducts.length === 0) {
+      return (
+        <div className="text-center py-12">
+          <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <h3 className="font-semibold mb-2">No products or services found</h3>
+          <p className="text-muted-foreground text-sm mb-4">
+            {searchQuery || hasActiveFilters ? "Try adjusting your search or filters" : "Be the first to post!"}
+          </p>
+          {hasActiveFilters && (
+            <Button variant="outline" onClick={clearFilters} className="mb-4">
+              <X className="h-4 w-4 mr-1" />
+              Clear Filters
+            </Button>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        {filteredProducts.map(product => (
+          <ServiceProductCard key={product.id} product={product} />
+        ))}
+      </div>
+    );
+  };
 
   const ProvidersList = ({ providersList }: { providersList: Provider[] }) => {
     if (loading) {
@@ -219,7 +346,7 @@ const Services = () => {
     if (providersList.length === 0) {
       return (
         <div className="text-center py-12">
-          <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <Store className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
           <h3 className="font-semibold mb-2">No providers found</h3>
           <p className="text-muted-foreground text-sm mb-4">
             {searchQuery || hasActiveFilters ? "Try adjusting your search or filters" : "Be the first to add a service!"}
@@ -271,7 +398,7 @@ const Services = () => {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search providers, services, location..."
+                placeholder="Search products, services, providers..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 h-9"
@@ -299,25 +426,43 @@ const Services = () => {
                   <SheetTitle>Filters</SheetTitle>
                 </SheetHeader>
                 <div className="space-y-4 mt-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Category</label>
-                    <Select value={selectedCategory || ""} onValueChange={(v) => {
-                      setSelectedCategory(v || null);
-                      setSelectedSubcategory(null);
-                    }}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All categories" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">All categories</SelectItem>
-                        {categories.map(cat => (
-                          <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {activeTab === "products" && (
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Type</label>
+                      <Select value={productTypeFilter} onValueChange={(v) => setProductTypeFilter(v as any)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All</SelectItem>
+                          <SelectItem value="product">Products only</SelectItem>
+                          <SelectItem value="service">Services only</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
-                  {selectedCategory && filteredSubcategories.length > 0 && (
+                  {activeTab === "providers" && (
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Category</label>
+                      <Select value={selectedCategory || ""} onValueChange={(v) => {
+                        setSelectedCategory(v || null);
+                        setSelectedSubcategory(null);
+                      }}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All categories" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">All categories</SelectItem>
+                          {categories.map(cat => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {activeTab === "providers" && selectedCategory && filteredSubcategories.length > 0 && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Subcategory</label>
                       <Select value={selectedSubcategory || ""} onValueChange={(v) => setSelectedSubcategory(v || null)}>
@@ -349,20 +494,22 @@ const Services = () => {
                     </Select>
                   </div>
 
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Minimum Rating</label>
-                    <Select value={minRating.toString()} onValueChange={(v) => setMinRating(Number(v))}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Any rating" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="0">Any rating</SelectItem>
-                        <SelectItem value="3">3+ stars</SelectItem>
-                        <SelectItem value="4">4+ stars</SelectItem>
-                        <SelectItem value="4.5">4.5+ stars</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {activeTab === "providers" && (
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Minimum Rating</label>
+                      <Select value={minRating.toString()} onValueChange={(v) => setMinRating(Number(v))}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Any rating" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">Any rating</SelectItem>
+                          <SelectItem value="3">3+ stars</SelectItem>
+                          <SelectItem value="4">4+ stars</SelectItem>
+                          <SelectItem value="4.5">4.5+ stars</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-2">
                     <Checkbox
@@ -387,9 +534,104 @@ const Services = () => {
           </div>
         </div>
 
-        {/* Category Pills */}
-        <ScrollArea className="w-full">
-          <div className="flex gap-1.5 px-3 pb-2">
+        {/* Main Tabs: Products vs Providers */}
+        <div className="px-3 pb-2">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-2 h-9">
+              <TabsTrigger value="products" className="text-xs">
+                <Package className="h-3.5 w-3.5 mr-1.5" />
+                Products & Services
+              </TabsTrigger>
+              <TabsTrigger value="providers" className="text-xs">
+                <Store className="h-3.5 w-3.5 mr-1.5" />
+                Providers
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+      </div>
+
+      {/* Featured Providers - Horizontal Scroll */}
+      {activeTab === "products" && featuredProviders.length > 0 && (
+        <div className="py-3 border-b border-border">
+          <div className="px-3 flex items-center justify-between mb-2">
+            <h2 className="text-sm font-semibold">Featured Providers</h2>
+            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setActiveTab("providers")}>
+              View all
+            </Button>
+          </div>
+          <ScrollArea className="w-full">
+            <div className="flex gap-3 px-3">
+              {featuredProviders.map(provider => (
+                <Card 
+                  key={provider.id}
+                  className="flex-shrink-0 w-32 cursor-pointer hover:border-primary/50 transition-colors"
+                  onClick={() => navigate(`/services/${provider.slug}`)}
+                >
+                  <CardContent className="p-3 flex flex-col items-center text-center">
+                    <Avatar className="h-12 w-12 mb-2">
+                      <AvatarImage src={provider.logo_url} />
+                      <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                        {provider.business_name.substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex items-center gap-1 mb-0.5">
+                      <span className="text-xs font-medium line-clamp-1">{provider.business_name}</span>
+                      {provider.is_verified && (
+                        <BadgeCheck className="h-3 w-3 text-primary flex-shrink-0" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Users className="h-2.5 w-2.5" />
+                      <span>{provider.followers_count || 0}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </div>
+      )}
+
+      {/* Type Filter Pills for Products */}
+      {activeTab === "products" && (
+        <div className="px-3 py-2 border-b border-border">
+          <div className="flex gap-1.5">
+            <Button
+              variant={productTypeFilter === "all" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setProductTypeFilter("all")}
+              className="h-7 text-xs px-2.5"
+            >
+              All
+            </Button>
+            <Button
+              variant={productTypeFilter === "product" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setProductTypeFilter("product")}
+              className="h-7 text-xs px-2.5"
+            >
+              <Package className="h-3 w-3 mr-1" />
+              Products
+            </Button>
+            <Button
+              variant={productTypeFilter === "service" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setProductTypeFilter("service")}
+              className="h-7 text-xs px-2.5"
+            >
+              <Wrench className="h-3 w-3 mr-1" />
+              Services
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Category Pills for Providers */}
+      {activeTab === "providers" && (
+        <ScrollArea className="w-full border-b border-border">
+          <div className="flex gap-1.5 px-3 py-2">
             <Button
               variant={!selectedCategory ? "default" : "outline"}
               size="sm"
@@ -422,69 +664,79 @@ const Services = () => {
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
-      </div>
+      )}
 
       {/* Results count */}
-      {!loading && (
-        <div className="px-3 py-2 text-xs text-muted-foreground">
-          {filteredProviders.length} provider{filteredProviders.length !== 1 ? 's' : ''} found
-          {hasActiveFilters && (
-            <Button variant="link" size="sm" className="text-xs h-auto p-0 ml-2" onClick={clearFilters}>
-              Clear filters
-            </Button>
-          )}
-        </div>
-      )}
+      <div className="px-3 py-2 text-xs text-muted-foreground">
+        {activeTab === "products" ? (
+          <>
+            {filteredProducts.length} {productTypeFilter === "all" ? "item" : productTypeFilter}{filteredProducts.length !== 1 ? 's' : ''} found
+          </>
+        ) : (
+          <>
+            {filteredProviders.length} provider{filteredProviders.length !== 1 ? 's' : ''} found
+          </>
+        )}
+        {hasActiveFilters && (
+          <Button variant="link" size="sm" className="text-xs h-auto p-0 ml-2" onClick={clearFilters}>
+            Clear filters
+          </Button>
+        )}
+      </div>
 
       {/* Main Content */}
       <div className="px-3">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full mb-3 h-9">
-            <TabsTrigger value="all" className="flex-1 text-xs">
-              All ({filteredProviders.length})
-            </TabsTrigger>
-            <TabsTrigger value="verified" className="flex-1 text-xs">
-              <BadgeCheck className="h-3 w-3 mr-1" />
-              Verified ({verifiedProviders.length})
-            </TabsTrigger>
-            <TabsTrigger value="top" className="flex-1 text-xs">
-              <TrendingUp className="h-3 w-3 mr-1" />
-              Top Rated
-            </TabsTrigger>
-          </TabsList>
+        {activeTab === "products" ? (
+          <ProductsList />
+        ) : (
+          <Tabs defaultValue="all">
+            <TabsList className="w-full mb-3 h-9">
+              <TabsTrigger value="all" className="flex-1 text-xs">
+                All ({filteredProviders.length})
+              </TabsTrigger>
+              <TabsTrigger value="verified" className="flex-1 text-xs">
+                <BadgeCheck className="h-3 w-3 mr-1" />
+                Verified ({verifiedProviders.length})
+              </TabsTrigger>
+              <TabsTrigger value="top" className="flex-1 text-xs">
+                <TrendingUp className="h-3 w-3 mr-1" />
+                Top Rated
+              </TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="all" className="mt-0">
-            <ProvidersList providersList={filteredProviders} />
-          </TabsContent>
+            <TabsContent value="all" className="mt-0">
+              <ProvidersList providersList={filteredProviders} />
+            </TabsContent>
 
-          <TabsContent value="verified" className="mt-0">
-            {verifiedProviders.length === 0 && !loading ? (
-              <div className="text-center py-12">
-                <BadgeCheck className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="font-semibold mb-2">No verified providers yet</h3>
-                <p className="text-muted-foreground text-sm">
-                  Verified providers will appear here after admin approval
-                </p>
-              </div>
-            ) : (
-              <ProvidersList providersList={verifiedProviders} />
-            )}
-          </TabsContent>
+            <TabsContent value="verified" className="mt-0">
+              {verifiedProviders.length === 0 && !loading ? (
+                <div className="text-center py-12">
+                  <BadgeCheck className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="font-semibold mb-2">No verified providers yet</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Verified providers will appear here after admin approval
+                  </p>
+                </div>
+              ) : (
+                <ProvidersList providersList={verifiedProviders} />
+              )}
+            </TabsContent>
 
-          <TabsContent value="top" className="mt-0">
-            {topRatedProviders.length === 0 && !loading ? (
-              <div className="text-center py-12">
-                <Star className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="font-semibold mb-2">No rated providers yet</h3>
-                <p className="text-muted-foreground text-sm">
-                  Rate providers to see them ranked here
-                </p>
-              </div>
-            ) : (
-              <ProvidersList providersList={topRatedProviders} />
-            )}
-          </TabsContent>
-        </Tabs>
+            <TabsContent value="top" className="mt-0">
+              {topRatedProviders.length === 0 && !loading ? (
+                <div className="text-center py-12">
+                  <Star className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="font-semibold mb-2">No rated providers yet</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Rate providers to see them ranked here
+                  </p>
+                </div>
+              ) : (
+                <ProvidersList providersList={topRatedProviders} />
+              )}
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
 
       <AddServiceDialog

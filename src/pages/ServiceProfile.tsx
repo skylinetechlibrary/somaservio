@@ -59,6 +59,7 @@ interface Provider {
   serves_secondary: boolean;
   is_verified: boolean;
   status: string;
+  followers_count: number;
   category: { id: string; name: string };
   subcategory: { id: string; name: string };
 }
@@ -111,9 +112,13 @@ const ServiceProfile = () => {
   const [avgRating, setAvgRating] = useState(0);
   const [userRating, setUserRating] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followLoading, setFollowLoading] = useState(false);
   const [reviewText, setReviewText] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
+  const [showPostDialog, setShowPostDialog] = useState(false);
   const [quoteMessage, setQuoteMessage] = useState("");
   const [quotePhone, setQuotePhone] = useState("");
   const [quoteEmail, setQuoteEmail] = useState("");
@@ -133,12 +138,60 @@ const ServiceProfile = () => {
   };
 
   useEffect(() => {
-    if (user && provider) {
-      checkIfSaved(user.id, provider.id);
-      fetchUserRating(user.id, provider.id);
-      checkIfReviewed(user.id, provider.id);
+    if (provider) {
+      setFollowersCount(provider.followers_count || 0);
+      if (user) {
+        checkIfSaved(user.id, provider.id);
+        fetchUserRating(user.id, provider.id);
+        checkIfReviewed(user.id, provider.id);
+        checkIfFollowing(user.id, provider.id);
+      }
     }
   }, [user, provider]);
+
+  const checkIfFollowing = async (userId: string, providerId: string) => {
+    const { data } = await supabase
+      .from('provider_followers')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('provider_id', providerId)
+      .maybeSingle();
+    setIsFollowing(!!data);
+  };
+
+  const handleFollow = async () => {
+    if (!user) {
+      toast.error("Please login to follow providers");
+      navigate('/auth');
+      return;
+    }
+    if (!provider) return;
+
+    setFollowLoading(true);
+    try {
+      if (isFollowing) {
+        await supabase
+          .from('provider_followers')
+          .delete()
+          .eq('provider_id', provider.id)
+          .eq('user_id', user.id);
+        setIsFollowing(false);
+        setFollowersCount(prev => Math.max(0, prev - 1));
+        toast.success("Unfollowed");
+      } else {
+        await supabase
+          .from('provider_followers')
+          .insert({ provider_id: provider.id, user_id: user.id });
+        setIsFollowing(true);
+        setFollowersCount(prev => prev + 1);
+        toast.success("Following!");
+      }
+    } catch (error) {
+      toast.error("Failed to update follow status");
+    } finally {
+      setFollowLoading(false);
+    }
+  };
 
   const fetchProvider = async () => {
     setLoading(true);
