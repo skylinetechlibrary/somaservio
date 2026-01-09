@@ -1066,6 +1066,35 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_followers: {
+        Row: {
+          created_at: string | null
+          id: string
+          provider_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          provider_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          provider_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_followers_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "service_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_gallery: {
         Row: {
           created_at: string | null
@@ -1321,37 +1350,52 @@ export type Database = {
       }
       provider_services: {
         Row: {
+          availability: string | null
           created_at: string | null
+          delivery_option: string | null
           description: string | null
           id: string
           images: string[] | null
           is_active: boolean | null
           name: string
+          post_type: string | null
           price: number | null
           price_type: string | null
           provider_id: string
+          updated_at: string | null
+          view_count: number | null
         }
         Insert: {
+          availability?: string | null
           created_at?: string | null
+          delivery_option?: string | null
           description?: string | null
           id?: string
           images?: string[] | null
           is_active?: boolean | null
           name: string
+          post_type?: string | null
           price?: number | null
           price_type?: string | null
           provider_id: string
+          updated_at?: string | null
+          view_count?: number | null
         }
         Update: {
+          availability?: string | null
           created_at?: string | null
+          delivery_option?: string | null
           description?: string | null
           id?: string
           images?: string[] | null
           is_active?: boolean | null
           name?: string
+          post_type?: string | null
           price?: number | null
           price_type?: string | null
           provider_id?: string
+          updated_at?: string | null
+          view_count?: number | null
         }
         Relationships: [
           {
@@ -2142,6 +2186,7 @@ export type Database = {
           description: string | null
           district: string
           email: string | null
+          followers_count: number | null
           id: string
           is_active: boolean | null
           is_verified: boolean | null
@@ -2172,6 +2217,7 @@ export type Database = {
           description?: string | null
           district: string
           email?: string | null
+          followers_count?: number | null
           id?: string
           is_active?: boolean | null
           is_verified?: boolean | null
@@ -2202,6 +2248,7 @@ export type Database = {
           description?: string | null
           district?: string
           email?: string | null
+          followers_count?: number | null
           id?: string
           is_active?: boolean | null
           is_verified?: boolean | null
@@ -2581,6 +2628,10 @@ export type Database = {
         Args: { provider_uuid: string }
         Returns: number
       }
+      get_provider_followers_count: {
+        Args: { provider_uuid: string }
+        Returns: number
+      }
       get_school_average_rating: {
         Args: { school_uuid: string }
         Returns: number
@@ -2599,6 +2650,10 @@ export type Database = {
       increment_viewer_count: {
         Args: { session_id: string }
         Returns: undefined
+      }
+      is_following_provider: {
+        Args: { provider_uuid: string; user_uuid: string }
+        Returns: boolean
       }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
