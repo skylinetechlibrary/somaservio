@@ -48,12 +48,19 @@ export const useLiveSessions = () => {
         .from("live_sessions")
         .select("*")
         .eq("is_active", true)
+        .is("ended_at", null)
         .order("started_at", { ascending: false });
 
       if (sessionsError) throw sessionsError;
 
       // Fetch teacher profiles separately
       const teacherIds = [...new Set(sessionsData?.map(s => s.teacher_id) || [])];
+      
+      if (teacherIds.length === 0) {
+        setLiveSessions([]);
+        return;
+      }
+
       const { data: profilesData } = await supabase
         .from("profiles")
         .select("id, first_name, last_name, avatar_url")
@@ -65,8 +72,8 @@ export const useLiveSessions = () => {
         const teacher = profilesMap.get(session.teacher_id);
         return {
           ...session,
-          streaming_platform: (session as any).streaming_platform || 'agora',
-          youtube_video_id: (session as any).youtube_video_id,
+          streaming_platform: session.streaming_platform || 'agora',
+          youtube_video_id: session.youtube_video_id,
           teacher: teacher ? {
             first_name: teacher.first_name,
             last_name: teacher.last_name,

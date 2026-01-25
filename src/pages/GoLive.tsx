@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useLiveSessions } from "@/hooks/useLiveSessions";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
-import { Video, Youtube, Radio } from "lucide-react";
+import { Video, Youtube, Radio, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,12 +22,43 @@ const GoLive = () => {
   const [platform, setPlatform] = useState<"youtube" | "agora">("youtube");
   const [youtubeVideoId, setYoutubeVideoId] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingExisting, setCheckingExisting] = useState(true);
+  const [existingSession, setExistingSession] = useState<any>(null);
+
+  // Check for existing active session on mount
+  useEffect(() => {
+    const checkExistingSession = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          setCheckingExisting(false);
+          return;
+        }
+
+        const { data: activeSession } = await supabase
+          .from("live_sessions")
+          .select("*")
+          .eq("teacher_id", user.id)
+          .eq("is_active", true)
+          .maybeSingle();
+
+        if (activeSession) {
+          setExistingSession(activeSession);
+        }
+      } catch (error) {
+        console.error("Error checking existing session:", error);
+      } finally {
+        setCheckingExisting(false);
+      }
+    };
+
+    checkExistingSession();
+  }, []);
 
   // Extract YouTube video ID from various URL formats
   const extractYoutubeId = (input: string): string => {
     if (!input) return '';
     
-    // If it's already just an ID
     if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
       return input;
     }
@@ -43,6 +74,36 @@ const GoLive = () => {
     }
 
     return input;
+  };
+
+  const handleResumeSession = () => {
+    if (existingSession) {
+      navigate(`/host-live/${existingSession.id}`);
+    }
+  };
+
+  const handleEndExistingSession = async () => {
+    if (!existingSession) return;
+    
+    try {
+      await supabase
+        .from("live_sessions")
+        .update({ is_active: false, ended_at: new Date().toISOString() })
+        .eq("id", existingSession.id);
+
+      setExistingSession(null);
+      toast({
+        title: "Session ended",
+        description: "You can now start a new live session",
+      });
+    } catch (error) {
+      console.error("Error ending session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to end the existing session",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleGoLive = async () => {
@@ -69,6 +130,25 @@ const GoLive = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
+
+      // Double-check no active session exists
+      const { data: activeCheck } = await supabase
+        .from("live_sessions")
+        .select("id")
+        .eq("teacher_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (activeCheck) {
+        toast({
+          title: "Active session exists",
+          description: "You already have an active live session. End it first.",
+          variant: "destructive",
+        });
+        setExistingSession(activeCheck);
+        setLoading(false);
+        return;
+      }
 
       // Ensure user has a profile
       const { data: existingProfile } = await supabase
@@ -99,6 +179,7 @@ const GoLive = () => {
         title: title,
         room_name: roomName,
         streaming_platform: platform,
+        is_active: true,
       };
 
       if (platform === "youtube") {
@@ -131,12 +212,41 @@ const GoLive = () => {
     }
   };
 
+  if (checkingExisting) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background pb-20">
       <Navigation />
       
       <div className="container mx-auto px-4 py-6 max-w-lg">
-        <Card>
+        {/* Existing Session Alert */}
+        {existingSession && (
+          <Alert className="mb-4 border-destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="ml-2">
+              <p className="font-medium mb-2">You have an active live session</p>
+              <p className="text-sm text-muted-foreground mb-3">
+                "{existingSession.title}" - {existingSession.subject}
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={handleResumeSession}>
+                  Resume Session
+                </Button>
+                <Button size="sm" variant="destructive" onClick={handleEndExistingSession}>
+                  End Session
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Card className={existingSession ? "opacity-50 pointer-events-none" : ""}>
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Video className="h-5 w-5 text-red-500" />
@@ -235,7 +345,7 @@ const GoLive = () => {
 
             <Button
               onClick={handleGoLive}
-              disabled={!classLevel || !subject || !title || loading || (platform === "youtube" && !youtubeVideoId)}
+              disabled={!classLevel || !subject || !title || loading || (platform === "youtube" && !youtubeVideoId) || !!existingSession}
               className="w-full bg-red-500 hover:bg-red-600"
               size="lg"
             >
