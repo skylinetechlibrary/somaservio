@@ -1,13 +1,24 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useLiveClassroom } from "@/hooks/useLiveClassroom";
 import { useAgoraLive } from "@/hooks/useAgoraLive";
-import { ArrowLeft, Users, VideoOff, RefreshCw } from "lucide-react";
+import { ArrowLeft, Users, VideoOff, RefreshCw, PhoneOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import YouTubePlayer from "@/components/live/YouTubePlayer";
 import StudentControls from "@/components/live/StudentControls";
@@ -23,6 +34,8 @@ const JoinLive = () => {
   const [loading, setLoading] = useState(true);
   const [sessionEnded, setSessionEnded] = useState(false);
   const [youtubeError, setYoutubeError] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [ending, setEnding] = useState(false);
   const videoRef = useRef<HTMLDivElement>(null);
   const hasJoinedRef = useRef(false);
 
@@ -44,6 +57,8 @@ const JoinLive = () => {
     if (!sessionId) return;
 
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+
       const { data: sessionData, error } = await supabase
         .from("live_sessions")
         .select("*")
@@ -60,6 +75,20 @@ const JoinLive = () => {
         setSessionEnded(true);
         setSession(sessionData);
         setLoading(false);
+        return;
+      }
+
+      // Check if current user is the owner
+      const ownerCheck = user && sessionData.teacher_id === user.id;
+      setIsOwner(ownerCheck);
+
+      // Auto-redirect owners to host page
+      if (ownerCheck) {
+        toast({
+          title: "Redirecting to host controls",
+          description: "You're the host of this session",
+        });
+        navigate(`/host-live/${sessionId}`, { replace: true });
         return;
       }
 
@@ -120,6 +149,39 @@ const JoinLive = () => {
       setLoading(false);
     }
   }, [sessionId, joinSession, joinChannel, joined]);
+
+  const handleEndSession = async () => {
+    if (!sessionId || !isOwner) return;
+    
+    setEnding(true);
+    
+    try {
+      const { error } = await supabase
+        .from("live_sessions")
+        .update({ 
+          is_active: false, 
+          ended_at: new Date().toISOString() 
+        })
+        .eq("id", sessionId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Live session ended",
+        description: "Your class has been ended successfully",
+      });
+      
+      navigate("/live-now");
+    } catch (error) {
+      console.error("Error ending live session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to end live session",
+        variant: "destructive",
+      });
+      setEnding(false);
+    }
+  };
 
   useEffect(() => {
     checkSessionStatus();
@@ -282,6 +344,39 @@ const JoinLive = () => {
       {/* Sidebar - Classroom Tabs */}
       <div className="w-full md:w-80 h-[40vh] md:h-full border-t md:border-t-0 md:border-l bg-card flex flex-col">
         <StudentClassroomTabs sessionId={sessionId || ''} />
+        
+        {/* Emergency End Button for Owner */}
+        {isOwner && (
+          <div className="p-3 border-t bg-card">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="w-full gap-1"
+                  disabled={ending}
+                >
+                  <PhoneOff className="h-4 w-4" />
+                  {ending ? "Ending..." : "End Live"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>End Live Session?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will end the live session for all viewers.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleEndSession} className="bg-destructive text-destructive-foreground">
+                    End Session
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
       </div>
     </div>
   );
