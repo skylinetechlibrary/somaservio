@@ -2,13 +2,15 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { useAgoraLive } from "@/hooks/useAgoraLive";
-import { PhoneOff, Users, Mic, MicOff, Video, VideoOff, Monitor, Send, Hand } from "lucide-react";
+import { PhoneOff, Users, Mic, MicOff, Video, VideoOff, Monitor, Youtube } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import YouTubePlayer from "@/components/live/YouTubePlayer";
+import TeacherDashboard from "@/components/live/TeacherDashboard";
+import ReactionOverlay from "@/components/live/ReactionOverlay";
+import { useLiveClassroom } from "@/hooks/useLiveClassroom";
 
 const HostLive = () => {
   const { sessionId } = useParams();
@@ -17,25 +19,21 @@ const HostLive = () => {
   const { toast } = useToast();
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [chatInput, setChatInput] = useState('');
   const videoRef = useRef<HTMLDivElement>(null);
+
+  const { recentReactions } = useLiveClassroom(sessionId || '', true);
   
   const {
     localVideoTrack,
-    remoteUsers,
     isMuted,
     isVideoOff,
     isScreenSharing,
-    chatMessages,
-    raisedHands,
     joined,
     joinChannel,
     leaveChannel,
     toggleMicrophone,
     toggleCamera,
     toggleScreenShare,
-    sendChatMessage,
-    lowerHand,
   } = useAgoraLive(sessionId || '', true);
 
   useEffect(() => {
@@ -68,7 +66,6 @@ const HostLive = () => {
           return;
         }
 
-        // Check if current user is the host
         if (data.teacher_id !== user.id) {
           toast({
             title: "Error",
@@ -82,49 +79,40 @@ const HostLive = () => {
         setSession(data);
         setLoading(false);
 
-        // Ensure room_name is short enough (max 64 bytes)
-        let channelName = data.room_name;
-        if (channelName.length > 60) {
-          channelName = `s${data.id.substring(0, 12)}`;
-        }
+        // Only join Agora if using Agora platform
+        if (data.streaming_platform === 'agora') {
+          let channelName = data.room_name;
+          if (channelName.length > 60) {
+            channelName = `s${data.id.substring(0, 12)}`;
+          }
 
-        console.log('Requesting Agora token for channel:', channelName);
-
-        // Get Agora token with numeric UID for better compatibility
-        const numericUid = Math.floor(Math.random() * 100000) + 1;
-        const { data: tokenData, error: tokenError } = await supabase.functions.invoke('agora-token', {
-          body: {
-            channelName: channelName,
-            uid: numericUid,
-            role: 1, // Host role
-          },
-        });
-
-        if (tokenError) {
-          console.error('Token error:', tokenError);
-          toast({
-            title: "Connection Error",
-            description: "Failed to get streaming token",
-            variant: "destructive",
+          const numericUid = Math.floor(Math.random() * 100000) + 1;
+          const { data: tokenData, error: tokenError } = await supabase.functions.invoke('agora-token', {
+            body: {
+              channelName: channelName,
+              uid: numericUid,
+              role: 1,
+            },
           });
-          return;
-        }
 
-        if (tokenData && tokenData.token) {
-          console.log('Token received, joining channel...');
-          await joinChannel({
-            appId: tokenData.appId,
-            token: tokenData.token,
-            channelName: tokenData.channelName,
-            uid: String(tokenData.uid),
-          });
-        } else {
-          console.error('No token in response:', tokenData);
-          toast({
-            title: "Connection Error",
-            description: tokenData?.error || "Failed to get streaming token",
-            variant: "destructive",
-          });
+          if (tokenError) {
+            console.error('Token error:', tokenError);
+            toast({
+              title: "Connection Error",
+              description: "Failed to get streaming token",
+              variant: "destructive",
+            });
+            return;
+          }
+
+          if (tokenData?.token) {
+            await joinChannel({
+              appId: tokenData.appId,
+              token: tokenData.token,
+              channelName: tokenData.channelName,
+              uid: String(tokenData.uid),
+            });
+          }
         }
       } catch (err) {
         console.error('Error in fetchSession:', err);
@@ -158,154 +146,122 @@ const HostLive = () => {
       .subscribe();
 
     return () => {
-      leaveChannel();
+      if (session?.streaming_platform === 'agora') {
+        leaveChannel();
+      }
       supabase.removeChannel(channel);
     };
   }, [sessionId]);
 
   const handleEndSession = async () => {
     if (sessionId) {
-      await leaveChannel();
+      if (session?.streaming_platform === 'agora') {
+        await leaveChannel();
+      }
       await endLiveSession(sessionId);
       navigate("/live-now");
     }
   };
 
-  const handleSendMessage = async () => {
-    if (!chatInput.trim()) return;
-    await sendChatMessage(chatInput);
-    setChatInput('');
-  };
-
-  // Play local video
+  // Play local video for Agora
   useEffect(() => {
-    if (localVideoTrack && videoRef.current && joined) {
+    if (session?.streaming_platform === 'agora' && localVideoTrack && videoRef.current && joined) {
       localVideoTrack.play(videoRef.current);
     }
-  }, [localVideoTrack, joined]);
+  }, [localVideoTrack, joined, session]);
 
   if (loading || !session) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
+  const isYouTube = session.streaming_platform === 'youtube';
+
   return (
-    <div className="h-screen flex bg-background">
+    <div className="h-screen flex flex-col md:flex-row bg-background">
       {/* Main Video Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-h-0">
         {/* Header */}
-        <div className="bg-card border-b p-3 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-semibold">{session.title}</h1>
-            <p className="text-sm text-muted-foreground">
-              {session.class_level.replace("_", " ").toUpperCase()} • {session.subject}
+        <div className="bg-card border-b p-3 flex items-center justify-between flex-shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              {isYouTube && <Youtube className="h-4 w-4 text-red-500 flex-shrink-0" />}
+              <h1 className="text-sm font-semibold truncate">{session.title}</h1>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {session.class_level.replace("_", " ")} • {session.subject}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Badge variant="secondary" className="flex items-center gap-1">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Badge variant="secondary" className="flex items-center gap-1 text-xs">
               <Users className="h-3 w-3" />
-              {session.viewer_count || 0} watching
+              {session.viewer_count || 0}
             </Badge>
-            <Badge className="bg-red-500">LIVE</Badge>
+            <Badge className="bg-red-500 text-xs">LIVE</Badge>
           </div>
         </div>
 
         {/* Video Container */}
-        <div className="flex-1 relative bg-black">
-          <div ref={videoRef} className="w-full h-full" />
+        <div className="flex-1 relative bg-black min-h-0">
+          {isYouTube ? (
+            <div className="h-full flex flex-col">
+              <YouTubePlayer videoId={session.youtube_video_id} className="flex-1" />
+              <div className="p-4 bg-card border-t">
+                <p className="text-sm text-muted-foreground text-center">
+                  Your YouTube Live stream is being displayed to students. Manage your stream from YouTube Studio.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div ref={videoRef} className="w-full h-full" />
+          )}
+          <ReactionOverlay reactions={recentReactions} />
         </div>
 
         {/* Controls */}
-        <div className="bg-card border-t p-4 flex items-center justify-center gap-3">
-          <Button
-            onClick={toggleMicrophone}
-            variant={isMuted ? "destructive" : "secondary"}
-            size="lg"
-          >
-            {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-          </Button>
-          
-          <Button
-            onClick={toggleCamera}
-            variant={isVideoOff ? "destructive" : "secondary"}
-            size="lg"
-          >
-            {isVideoOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
-          </Button>
+        <div className="bg-card border-t p-3 flex items-center justify-center gap-2 flex-shrink-0">
+          {!isYouTube && (
+            <>
+              <Button
+                onClick={toggleMicrophone}
+                variant={isMuted ? "destructive" : "secondary"}
+                size="sm"
+              >
+                {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </Button>
+              
+              <Button
+                onClick={toggleCamera}
+                variant={isVideoOff ? "destructive" : "secondary"}
+                size="sm"
+              >
+                {isVideoOff ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
+              </Button>
 
-          <Button
-            onClick={toggleScreenShare}
-            variant={isScreenSharing ? "default" : "secondary"}
-            size="lg"
-          >
-            <Monitor className="h-5 w-5" />
-          </Button>
+              <Button
+                onClick={toggleScreenShare}
+                variant={isScreenSharing ? "default" : "secondary"}
+                size="sm"
+              >
+                <Monitor className="h-4 w-4" />
+              </Button>
+            </>
+          )}
 
           <Button
             onClick={handleEndSession}
             variant="destructive"
-            size="lg"
-            className="gap-2 ml-auto"
+            size="sm"
+            className="gap-1 ml-auto"
           >
-            <PhoneOff className="h-5 w-5" />
-            End Live
+            <PhoneOff className="h-4 w-4" />
+            End
           </Button>
         </div>
       </div>
 
-      {/* Chat Sidebar */}
-      <div className="w-80 border-l bg-card flex flex-col">
-        {/* Chat Header */}
-        <div className="p-3 border-b">
-          <h3 className="font-semibold">Live Chat</h3>
-        </div>
-
-        {/* Raised Hands */}
-        {raisedHands.size > 0 && (
-          <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border-b">
-            <div className="flex items-center gap-2 text-sm">
-              <Hand className="h-4 w-4 text-yellow-600" />
-              <span className="font-medium">{raisedHands.size} hand(s) raised</span>
-            </div>
-          </div>
-        )}
-
-        {/* Messages */}
-        <ScrollArea className="flex-1 p-3">
-          {chatMessages.map((msg) => (
-            <div key={msg.id} className="mb-3">
-              <div className="flex items-start gap-2">
-                <div className="flex-1">
-                  <p className="text-xs font-medium">{msg.userName}</p>
-                  <p className="text-sm">{msg.message}</p>
-                </div>
-                {raisedHands.has(msg.userId) && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => lowerHand(msg.userId)}
-                  >
-                    <Hand className="h-4 w-4 text-yellow-600" />
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </ScrollArea>
-
-        {/* Chat Input */}
-        <div className="p-3 border-t">
-          <div className="flex gap-2">
-            <Input
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Type a message..."
-              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-            />
-            <Button onClick={handleSendMessage} size="icon">
-              <Send className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      {/* Teacher Dashboard Sidebar */}
+      <div className="w-full md:w-80 h-[50vh] md:h-full border-t md:border-t-0 md:border-l">
+        <TeacherDashboard sessionId={sessionId || ''} />
       </div>
     </div>
   );

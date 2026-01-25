@@ -11,6 +11,8 @@ export interface LiveSession {
   room_name: string;
   viewer_count: number;
   started_at: string;
+  streaming_platform?: string;
+  youtube_video_id?: string;
   teacher?: {
     first_name: string;
     last_name: string;
@@ -63,6 +65,8 @@ export const useLiveSessions = () => {
         const teacher = profilesMap.get(session.teacher_id);
         return {
           ...session,
+          streaming_platform: (session as any).streaming_platform || 'agora',
+          youtube_video_id: (session as any).youtube_video_id,
           teacher: teacher ? {
             first_name: teacher.first_name,
             last_name: teacher.last_name,

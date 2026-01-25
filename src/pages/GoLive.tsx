@@ -6,53 +6,194 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
-import { Video } from "lucide-react";
+import { Video, Youtube, Radio } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const GoLive = () => {
   const navigate = useNavigate();
-  const { startLiveSession } = useLiveSessions();
+  const { toast } = useToast();
   const [classLevel, setClassLevel] = useState("");
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
+  const [platform, setPlatform] = useState<"youtube" | "agora">("youtube");
+  const [youtubeVideoId, setYoutubeVideoId] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Extract YouTube video ID from various URL formats
+  const extractYoutubeId = (input: string): string => {
+    if (!input) return '';
+    
+    // If it's already just an ID
+    if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
+      return input;
+    }
+
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+      /youtube\.com\/watch\?.*v=([a-zA-Z0-9_-]{11})/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = input.match(pattern);
+      if (match) return match[1];
+    }
+
+    return input;
+  };
 
   const handleGoLive = async () => {
     if (!classLevel || !subject || !title) {
+      toast({
+        title: "Missing fields",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (platform === "youtube" && !youtubeVideoId) {
+      toast({
+        title: "Missing YouTube URL",
+        description: "Please enter your YouTube Live URL or Video ID",
+        variant: "destructive",
+      });
       return;
     }
 
     setLoading(true);
-    const session = await startLiveSession(classLevel, subject, title);
-    setLoading(false);
 
-    if (session) {
-      navigate(`/host-live/${session.id}`);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      // Ensure user has a profile
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .single();
+
+      if (!existingProfile) {
+        await supabase
+          .from("profiles")
+          .insert({
+            id: user.id,
+            first_name: user.user_metadata?.first_name || "User",
+            last_name: user.user_metadata?.last_name || "",
+            email: user.email,
+          });
+      }
+
+      const shortId = user.id.substring(0, 8);
+      const timestamp = Date.now().toString(36);
+      const roomName = `s${shortId}${timestamp}`;
+
+      const sessionData: any = {
+        teacher_id: user.id,
+        class_level: classLevel,
+        subject: subject,
+        title: title,
+        room_name: roomName,
+        streaming_platform: platform,
+      };
+
+      if (platform === "youtube") {
+        sessionData.youtube_video_id = extractYoutubeId(youtubeVideoId);
+      }
+
+      const { data, error } = await supabase
+        .from("live_sessions")
+        .insert(sessionData)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Live session started!",
+        description: "Students can now join your class",
+      });
+
+      navigate(`/host-live/${data.id}`);
+    } catch (error) {
+      console.error("Error starting live session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to start live session",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20">
       <Navigation />
       
-      <div className="container mx-auto px-4 py-8 max-w-2xl">
+      <div className="container mx-auto px-4 py-6 max-w-lg">
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
               <Video className="h-5 w-5 text-red-500" />
               Start Live Class
             </CardTitle>
-            <CardDescription>
-              Set up your live teaching session and start broadcasting to students
+            <CardDescription className="text-sm">
+              Set up your live teaching session
             </CardDescription>
           </CardHeader>
           
           <CardContent className="space-y-4">
+            {/* Platform Selection */}
             <div className="space-y-2">
-              <Label htmlFor="class">Class Level</Label>
+              <Label className="text-sm">Streaming Platform</Label>
+              <RadioGroup 
+                value={platform} 
+                onValueChange={(v) => setPlatform(v as "youtube" | "agora")}
+                className="flex gap-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="youtube" id="youtube" />
+                  <Label htmlFor="youtube" className="flex items-center gap-1 cursor-pointer text-sm">
+                    <Youtube className="h-4 w-4 text-red-500" />
+                    YouTube Live
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="agora" id="agora" />
+                  <Label htmlFor="agora" className="flex items-center gap-1 cursor-pointer text-sm">
+                    <Radio className="h-4 w-4 text-primary" />
+                    In-App (Agora)
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* YouTube Video ID */}
+            {platform === "youtube" && (
+              <div className="space-y-2">
+                <Label htmlFor="youtubeUrl" className="text-sm">YouTube Live URL</Label>
+                <Input
+                  id="youtubeUrl"
+                  placeholder="e.g., https://youtube.com/live/abc123..."
+                  value={youtubeVideoId}
+                  onChange={(e) => setYoutubeVideoId(e.target.value)}
+                  className="h-9"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Paste your YouTube Live URL or Video ID
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="class" className="text-sm">Class Level</Label>
               <Select value={classLevel} onValueChange={setClassLevel}>
-                <SelectTrigger id="class">
+                <SelectTrigger id="class" className="h-9">
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
@@ -66,9 +207,9 @@ const GoLive = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="subject">Subject</Label>
+              <Label htmlFor="subject" className="text-sm">Subject</Label>
               <Select value={subject} onValueChange={setSubject}>
-                <SelectTrigger id="subject">
+                <SelectTrigger id="subject" className="h-9">
                   <SelectValue placeholder="Select subject" />
                 </SelectTrigger>
                 <SelectContent>
@@ -82,18 +223,19 @@ const GoLive = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="title">Lesson Title</Label>
+              <Label htmlFor="title" className="text-sm">Lesson Title</Label>
               <Input
                 id="title"
                 placeholder="e.g., Introduction to Fractions"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                className="h-9"
               />
             </div>
 
             <Button
               onClick={handleGoLive}
-              disabled={!classLevel || !subject || !title || loading}
+              disabled={!classLevel || !subject || !title || loading || (platform === "youtube" && !youtubeVideoId)}
               className="w-full bg-red-500 hover:bg-red-600"
               size="lg"
             >
