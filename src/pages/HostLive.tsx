@@ -1,24 +1,38 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { useAgoraLive } from "@/hooks/useAgoraLive";
-import { PhoneOff, Users, Mic, MicOff, Video, VideoOff, Monitor, Youtube } from "lucide-react";
+import { PhoneOff, Users, Mic, MicOff, Video, VideoOff, Monitor, Youtube, Loader2, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import YouTubePlayer from "@/components/live/YouTubePlayer";
 import TeacherDashboard from "@/components/live/TeacherDashboard";
 import ReactionOverlay from "@/components/live/ReactionOverlay";
 import { useLiveClassroom } from "@/hooks/useLiveClassroom";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const HostLive = () => {
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const { endLiveSession } = useLiveSessions();
   const { toast } = useToast();
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [ending, setEnding] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const [youtubeError, setYoutubeError] = useState(false);
   const videoRef = useRef<HTMLDivElement>(null);
 
   const { recentReactions } = useLiveClassroom(sessionId || '', true);
@@ -36,101 +50,114 @@ const HostLive = () => {
     toggleScreenShare,
   } = useAgoraLive(sessionId || '', true);
 
-  useEffect(() => {
-    const fetchSession = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          toast({
-            title: "Error",
-            description: "You must be logged in",
-            variant: "destructive",
-          });
-          navigate("/auth");
-          return;
-        }
+  // Check session status
+  const checkSessionStatus = useCallback(async () => {
+    if (!sessionId) return;
 
-        const { data, error } = await supabase
-          .from("live_sessions")
-          .select("*")
-          .eq("id", sessionId)
-          .single();
-
-        if (error || !data) {
-          toast({
-            title: "Error",
-            description: "Live session not found",
-            variant: "destructive",
-          });
-          navigate("/live-now");
-          return;
-        }
-
-        if (data.teacher_id !== user.id) {
-          toast({
-            title: "Error",
-            description: "You are not the host of this session",
-            variant: "destructive",
-          });
-          navigate("/live-now");
-          return;
-        }
-
-        setSession(data);
-        setLoading(false);
-
-        // Only join Agora if using Agora platform
-        if (data.streaming_platform === 'agora') {
-          let channelName = data.room_name;
-          if (channelName.length > 60) {
-            channelName = `s${data.id.substring(0, 12)}`;
-          }
-
-          const numericUid = Math.floor(Math.random() * 100000) + 1;
-          const { data: tokenData, error: tokenError } = await supabase.functions.invoke('agora-token', {
-            body: {
-              channelName: channelName,
-              uid: numericUid,
-              role: 1,
-            },
-          });
-
-          if (tokenError) {
-            console.error('Token error:', tokenError);
-            toast({
-              title: "Connection Error",
-              description: "Failed to get streaming token",
-              variant: "destructive",
-            });
-            return;
-          }
-
-          if (tokenData?.token) {
-            await joinChannel({
-              appId: tokenData.appId,
-              token: tokenData.token,
-              channelName: tokenData.channelName,
-              uid: String(tokenData.uid),
-            });
-          }
-        }
-      } catch (err) {
-        console.error('Error in fetchSession:', err);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
         toast({
           title: "Error",
-          description: "Something went wrong",
+          description: "You must be logged in",
           variant: "destructive",
         });
+        navigate("/auth");
+        return;
       }
-    };
 
-    if (sessionId) {
-      fetchSession();
+      const { data, error } = await supabase
+        .from("live_sessions")
+        .select("*")
+        .eq("id", sessionId)
+        .single();
+
+      if (error || !data) {
+        toast({
+          title: "Error",
+          description: "Live session not found",
+          variant: "destructive",
+        });
+        navigate("/live-now");
+        return;
+      }
+
+      // Check if session is ended
+      if (!data.is_active) {
+        setSessionEnded(true);
+        setSession(data);
+        setLoading(false);
+        return;
+      }
+
+      // Check if user is the owner
+      const ownerCheck = data.teacher_id === user.id;
+      setIsOwner(ownerCheck);
+
+      if (!ownerCheck) {
+        toast({
+          title: "Error",
+          description: "You are not the host of this session",
+          variant: "destructive",
+        });
+        navigate("/live-now");
+        return;
+      }
+
+      setSession(data);
+      setLoading(false);
+
+      // Only join Agora if using Agora platform
+      if (data.streaming_platform === 'agora' && !joined) {
+        let channelName = data.room_name;
+        if (channelName.length > 60) {
+          channelName = `s${data.id.substring(0, 12)}`;
+        }
+
+        const numericUid = Math.floor(Math.random() * 100000) + 1;
+        const { data: tokenData, error: tokenError } = await supabase.functions.invoke('agora-token', {
+          body: {
+            channelName: channelName,
+            uid: numericUid,
+            role: 1,
+          },
+        });
+
+        if (tokenError) {
+          console.error('Token error:', tokenError);
+          toast({
+            title: "Connection Error",
+            description: "Failed to get streaming token",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (tokenData?.token) {
+          await joinChannel({
+            appId: tokenData.appId,
+            token: tokenData.token,
+            channelName: tokenData.channelName,
+            uid: String(tokenData.uid),
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Error in fetchSession:', err);
+      toast({
+        title: "Error",
+        description: "Something went wrong",
+        variant: "destructive",
+      });
     }
+  }, [sessionId, navigate, toast, joinChannel, joined]);
 
-    // Subscribe to viewer count changes
+  useEffect(() => {
+    checkSessionStatus();
+
+    // Subscribe to session changes
     const channel = supabase
-      .channel(`live_session_${sessionId}`)
+      .channel(`host_live_session_${sessionId}`)
       .on(
         "postgres_changes",
         {
@@ -140,6 +167,9 @@ const HostLive = () => {
           filter: `id=eq.${sessionId}`,
         },
         (payload) => {
+          if (!payload.new.is_active) {
+            setSessionEnded(true);
+          }
           setSession(payload.new);
         }
       )
@@ -154,12 +184,39 @@ const HostLive = () => {
   }, [sessionId]);
 
   const handleEndSession = async () => {
-    if (sessionId) {
+    if (!sessionId || !isOwner) return;
+    
+    setEnding(true);
+    
+    try {
       if (session?.streaming_platform === 'agora') {
         await leaveChannel();
       }
-      await endLiveSession(sessionId);
+      
+      const { error } = await supabase
+        .from("live_sessions")
+        .update({ 
+          is_active: false, 
+          ended_at: new Date().toISOString() 
+        })
+        .eq("id", sessionId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Live session ended",
+        description: "Your class has been ended successfully",
+      });
+      
       navigate("/live-now");
+    } catch (error) {
+      console.error("Error ending live session:", error);
+      toast({
+        title: "Error",
+        description: "Failed to end live session",
+        variant: "destructive",
+      });
+      setEnding(false);
     }
   };
 
@@ -170,8 +227,32 @@ const HostLive = () => {
     }
   }, [localVideoTrack, joined, session]);
 
+  // Session ended view for host
+  if (sessionEnded) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-6 text-center">
+            <VideoOff className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Live session ended</h2>
+            <p className="text-muted-foreground mb-6">
+              This live session has been ended.
+            </p>
+            <Button onClick={() => navigate("/live-now")}>
+              Back to Live Sessions
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (loading || !session) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   const isYouTube = session.streaming_platform === 'youtube';
@@ -203,14 +284,31 @@ const HostLive = () => {
         {/* Video Container */}
         <div className="flex-1 relative bg-black min-h-0">
           {isYouTube ? (
-            <div className="h-full flex flex-col">
-              <YouTubePlayer videoId={session.youtube_video_id} className="flex-1" />
-              <div className="p-4 bg-card border-t">
-                <p className="text-sm text-muted-foreground text-center">
-                  Your YouTube Live stream is being displayed to students. Manage your stream from YouTube Studio.
+            youtubeError ? (
+              <div className="h-full flex flex-col items-center justify-center text-white p-4">
+                <AlertTriangle className="h-12 w-12 mb-4 text-yellow-500" />
+                <p className="text-lg mb-2">YouTube stream issue</p>
+                <p className="text-sm opacity-70 mb-4 text-center">
+                  The stream may have ended or there's a connection issue
                 </p>
+                <Button variant="outline" size="sm" onClick={() => setYoutubeError(false)}>
+                  Try Again
+                </Button>
               </div>
-            </div>
+            ) : (
+              <div className="h-full flex flex-col">
+                <YouTubePlayer 
+                  videoId={session.youtube_video_id} 
+                  className="flex-1"
+                  onError={() => setYoutubeError(true)}
+                />
+                <div className="p-4 bg-card border-t">
+                  <p className="text-sm text-muted-foreground text-center">
+                    Your YouTube Live stream is being displayed to students. Manage your stream from YouTube Studio.
+                  </p>
+                </div>
+              </div>
+            )
           ) : (
             <div ref={videoRef} className="w-full h-full" />
           )}
@@ -247,15 +345,35 @@ const HostLive = () => {
             </>
           )}
 
-          <Button
-            onClick={handleEndSession}
-            variant="destructive"
-            size="sm"
-            className="gap-1 ml-auto"
-          >
-            <PhoneOff className="h-4 w-4" />
-            End
-          </Button>
+          {isOwner && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="gap-1 ml-auto"
+                  disabled={ending}
+                >
+                  <PhoneOff className="h-4 w-4" />
+                  {ending ? "Ending..." : "End Live"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>End Live Session?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will end the live session for all viewers. They will see a message that the session has ended.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleEndSession} className="bg-destructive text-destructive-foreground">
+                    End Session
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
 
