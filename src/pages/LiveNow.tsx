@@ -9,7 +9,8 @@ import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
-import { Video } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Video, Youtube, Radio } from "lucide-react";
 
 const LiveNow = () => {
   const navigate = useNavigate();
@@ -36,14 +37,19 @@ const LiveNow = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20">
       <Navigation />
       
-      <div className="container mx-auto px-4 py-6 max-w-6xl">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold mb-2">Live Classes</h1>
-          <p className="text-sm text-muted-foreground">
-            {liveSessions.length} teacher{liveSessions.length !== 1 ? "s" : ""} live now
+      <div className="container mx-auto px-4 py-4 max-w-6xl">
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-xl font-bold">Live Classes</h1>
+            <Badge variant="secondary" className="text-xs">
+              {liveSessions.length} live
+            </Badge>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Watch live lessons from teachers
           </p>
         </div>
 
@@ -56,71 +62,84 @@ const LiveNow = () => {
 
         {loading ? (
           <div className="space-y-6">
-            <div className="flex gap-4 overflow-x-auto pb-4">
+            <div className="flex gap-3 overflow-x-auto pb-4">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-32 w-64 flex-shrink-0" />
+                <Skeleton key={i} className="h-28 w-56 flex-shrink-0 rounded-lg" />
               ))}
             </div>
           </div>
         ) : (
           <>
             {primarySessions.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-lg font-semibold mb-4">Primary & Early Years</h2>
-                <div className="flex gap-4 overflow-x-auto pb-4">
-                  {primarySessions.map((session) => (
-                    <LiveProfileCard
-                      key={session.id}
-                      teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
-                      avatarUrl={session.teacher?.avatar_url}
-                      classLevel={session.class_level.replace("_", " ").toUpperCase()}
-                      subject={session.subject}
-                      title={session.title}
-                      viewerCount={session.viewer_count}
-                      onClick={() => navigate(`/join-live/${session.id}`)}
-                    />
+              <div className="mb-6">
+                <h2 className="text-sm font-semibold mb-3">Primary & Early Years</h2>
+                <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4">
+                  {primarySessions.map((session: any) => (
+                    <div key={session.id} className="flex-shrink-0">
+                      <LiveProfileCard
+                        teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
+                        avatarUrl={session.teacher?.avatar_url}
+                        classLevel={session.class_level.replace("_", " ").toUpperCase()}
+                        subject={session.subject}
+                        title={session.title}
+                        viewerCount={session.viewer_count}
+                        onClick={() => navigate(`/join-live/${session.id}`)}
+                      />
+                      {session.streaming_platform === 'youtube' && (
+                        <div className="flex items-center justify-center gap-1 mt-1">
+                          <Youtube className="h-3 w-3 text-red-500" />
+                          <span className="text-[10px] text-muted-foreground">YouTube</span>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
             )}
 
             {secondarySessions.length > 0 && (
-              <div className="mb-8">
-                <h2 className="text-lg font-semibold mb-4">Secondary</h2>
-                <div className="flex gap-4 overflow-x-auto pb-4">
-                  {secondarySessions.map((session) => (
-                    <LiveProfileCard
-                      key={session.id}
-                      teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
-                      avatarUrl={session.teacher?.avatar_url}
-                      classLevel={session.class_level.replace("_", " ").toUpperCase()}
-                      subject={session.subject}
-                      title={session.title}
-                      viewerCount={session.viewer_count}
-                      onClick={() => navigate(`/join-live/${session.id}`)}
-                    />
+              <div className="mb-6">
+                <h2 className="text-sm font-semibold mb-3">Secondary</h2>
+                <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4">
+                  {secondarySessions.map((session: any) => (
+                    <div key={session.id} className="flex-shrink-0">
+                      <LiveProfileCard
+                        teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
+                        avatarUrl={session.teacher?.avatar_url}
+                        classLevel={session.class_level.replace("_", " ").toUpperCase()}
+                        subject={session.subject}
+                        title={session.title}
+                        viewerCount={session.viewer_count}
+                        onClick={() => navigate(`/join-live/${session.id}`)}
+                      />
+                      {session.streaming_platform === 'youtube' && (
+                        <div className="flex items-center justify-center gap-1 mt-1">
+                          <Youtube className="h-3 w-3 text-red-500" />
+                          <span className="text-[10px] text-muted-foreground">YouTube</span>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
             )}
 
             {filteredSessions.length === 0 && (
-              <div className="text-center py-16">
-                <div className="max-w-md mx-auto">
-                  <div className="bg-muted/50 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6">
-                    <Video className="h-10 w-10 text-muted-foreground" />
+              <div className="text-center py-12">
+                <div className="max-w-sm mx-auto">
+                  <div className="bg-muted/50 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                    <Video className="h-8 w-8 text-muted-foreground" />
                   </div>
-                  <h3 className="text-xl font-semibold mb-2">No live classes right now</h3>
-                  <p className="text-muted-foreground mb-8">
-                    Be the first to start teaching! Share your knowledge with students.
+                  <h3 className="text-lg font-semibold mb-2">No live classes right now</h3>
+                  <p className="text-sm text-muted-foreground mb-6">
+                    Be the first to start teaching!
                   </p>
                   {role !== "admin" && (
                     <Button
                       onClick={() => navigate("/go-live")}
-                      size="lg"
                       className="bg-red-500 hover:bg-red-600"
                     >
-                      <Video className="h-5 w-5 mr-2" />
+                      <Video className="h-4 w-4 mr-2" />
                       Start Live Class
                     </Button>
                   )}
@@ -131,9 +150,9 @@ const LiveNow = () => {
         )}
 
         {scheduledSessions.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-lg font-semibold mb-4">Upcoming Classes</h2>
-            <div className="grid gap-3 md:grid-cols-2">
+          <div className="mt-8">
+            <h2 className="text-sm font-semibold mb-3">Upcoming Classes</h2>
+            <div className="grid gap-2 md:grid-cols-2">
               {scheduledSessions.map((session) => (
                 <ScheduledSessionCard
                   key={session.id}

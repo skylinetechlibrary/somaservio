@@ -779,6 +779,269 @@ export type Database = {
           },
         ]
       }
+      live_attendance: {
+        Row: {
+          created_at: string | null
+          id: string
+          joined_at: string | null
+          left_at: string | null
+          session_id: string
+          total_minutes: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          joined_at?: string | null
+          left_at?: string | null
+          session_id: string
+          total_minutes?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          joined_at?: string | null
+          left_at?: string | null
+          session_id?: string
+          total_minutes?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_attendance_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_blocked_users: {
+        Row: {
+          blocked_by: string
+          blocked_feature: string
+          created_at: string | null
+          id: string
+          reason: string | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          blocked_by: string
+          blocked_feature: string
+          created_at?: string | null
+          id?: string
+          reason?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          blocked_by?: string
+          blocked_feature?: string
+          created_at?: string | null
+          id?: string
+          reason?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_blocked_users_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_hands: {
+        Row: {
+          answered_at: string | null
+          created_at: string | null
+          id: string
+          raised_at: string | null
+          session_id: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          answered_at?: string | null
+          created_at?: string | null
+          id?: string
+          raised_at?: string | null
+          session_id: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string | null
+          id?: string
+          raised_at?: string | null
+          session_id?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_hands_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_poll_responses: {
+        Row: {
+          created_at: string | null
+          id: string
+          poll_id: string
+          response: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          poll_id: string
+          response: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          poll_id?: string
+          response?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_poll_responses_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "live_polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_polls: {
+        Row: {
+          created_at: string | null
+          ended_at: string | null
+          id: string
+          is_active: boolean | null
+          options: Json | null
+          poll_type: string | null
+          question: string
+          session_id: string
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          options?: Json | null
+          poll_type?: string | null
+          question: string
+          session_id: string
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          options?: Json | null
+          poll_type?: string | null
+          question?: string
+          session_id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_polls_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_questions: {
+        Row: {
+          answered_at: string | null
+          created_at: string | null
+          id: string
+          is_pinned: boolean | null
+          question: string
+          session_id: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          answered_at?: string | null
+          created_at?: string | null
+          id?: string
+          is_pinned?: boolean | null
+          question: string
+          session_id: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string | null
+          id?: string
+          is_pinned?: boolean | null
+          question?: string
+          session_id?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_questions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_reactions: {
+        Row: {
+          created_at: string | null
+          id: string
+          reaction: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          reaction: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          reaction?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_reactions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_sessions: {
         Row: {
           class_level: string
@@ -788,10 +1051,12 @@ export type Database = {
           is_active: boolean | null
           room_name: string
           started_at: string | null
+          streaming_platform: string | null
           subject: string
           teacher_id: string
           title: string
           viewer_count: number | null
+          youtube_video_id: string | null
         }
         Insert: {
           class_level: string
@@ -801,10 +1066,12 @@ export type Database = {
           is_active?: boolean | null
           room_name: string
           started_at?: string | null
+          streaming_platform?: string | null
           subject: string
           teacher_id: string
           title: string
           viewer_count?: number | null
+          youtube_video_id?: string | null
         }
         Update: {
           class_level?: string
@@ -814,10 +1081,12 @@ export type Database = {
           is_active?: boolean | null
           room_name?: string
           started_at?: string | null
+          streaming_platform?: string | null
           subject?: string
           teacher_id?: string
           title?: string
           viewer_count?: number | null
+          youtube_video_id?: string | null
         }
         Relationships: [
           {
@@ -2653,6 +2922,10 @@ export type Database = {
       }
       is_following_provider: {
         Args: { provider_uuid: string; user_uuid: string }
+        Returns: boolean
+      }
+      is_user_blocked_in_session: {
+        Args: { _feature: string; _session_id: string; _user_id: string }
         Returns: boolean
       }
       user_is_in_conversation: {
