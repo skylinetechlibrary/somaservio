@@ -49,10 +49,11 @@ const getFileIcon = (fileType: string) => {
 
 const formatFileSize = (bytes: number) => {
   if (!bytes || bytes === 0) return "0 B";
+  const displayBytes = bytes / 4;
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+  const i = Math.floor(Math.log(displayBytes) / Math.log(k));
+  return `${parseFloat((displayBytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 };
 
 const getFileExtension = (fileType: string, filePath?: string) => {
@@ -161,39 +162,38 @@ const ResourceCard = ({
   };
 
   return (
-    <div className="rounded-xl overflow-hidden bg-card border border-border/50 shadow-sm">
-      {/* TOP: Document first-page preview */}
-      <div
-        className="relative w-full h-44 bg-white cursor-pointer overflow-hidden"
-        onClick={handlePreviewClick}>
-
-        {thumbnailUrl ? (
-          <img
-            src={thumbnailUrl}
-            alt={resource.title}
-            className="w-full h-auto object-cover object-top"
-            loading="lazy" />
-        ) : pdfUrl ? (
-          <div className="w-full h-full overflow-hidden">
-            <PdfThumbnail url={pdfUrl} className="w-full" />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
-            <FileIcon className={`h-16 w-16 ${iconColor}`} />
-            <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
-          </div>
-        )}
+    <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md">
+      {/* TOP: Framed document preview */}
+      <div className="p-3 pb-0">
+        <div
+          className="relative w-full h-36 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
+          onClick={handlePreviewClick}>
+          {thumbnailUrl ? (
+            <img
+              src={thumbnailUrl}
+              alt={resource.title}
+              className="w-full h-full object-cover object-top"
+              loading="lazy" />
+          ) : pdfUrl ? (
+            <div className="w-full h-full overflow-hidden">
+              <PdfThumbnail url={pdfUrl} className="w-full" />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
+              <FileIcon className={`h-14 w-14 ${iconColor}`} />
+              <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* BOTTOM: Info Panel */}
-      <div className="border-t border-border/30 p-3 space-y-2 bg-secondary-foreground">
-        {/* Avatar + Title + Uploader row */}
+      <div className="p-3 pt-2.5 space-y-2">
         <div className="flex items-start gap-2.5">
           <div
             className="relative cursor-pointer flex-shrink-0"
             onClick={handleProfileClick}>
-
-            <Avatar className="h-10 w-10">
+            <Avatar className="h-9 w-9">
               <AvatarImage src={uploaderProfile?.avatar_url || ''} />
               <AvatarFallback className="text-xs bg-primary/10 text-primary">
                 {uploaderProfile ? `${uploaderProfile.first_name[0]}${uploaderProfile.last_name[0]}` : '?'}
@@ -202,17 +202,16 @@ const ResourceCard = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-foreground text-sm leading-tight line-clamp-1">
+            <h3 className="font-semibold text-primary text-sm leading-tight line-clamp-1">
               {resource.title}
             </h3>
-            <div className="flex items-center gap-1 mt-0.5">
+            <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {isOnline &&
-              <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
               }
               <span
                 className="text-xs text-muted-foreground truncate cursor-pointer hover:underline"
                 onClick={handleProfileClick}>
-
                 {currentUserId === uploaderId ? 'You' : uploaderName}
               </span>
               {uploaderProfile?.is_verified && <VerifiedBadge isVerified className="h-3 w-3" />}
@@ -229,34 +228,26 @@ const ResourceCard = ({
             onClick={handleLike}
             disabled={likeLoading}
             className="flex items-center gap-1 text-xs transition-colors hover:opacity-80">
-
             <Heart
               className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-
             <span className={isLiked ? 'text-red-500 font-medium' : 'text-muted-foreground'}>
               {likeCount || 0}
             </span>
           </button>
-
           <button
             onClick={handlePreviewClick}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-
             <Eye className="h-4 w-4" />
-            <span>Preview {resource.preview_count || 0}</span>
+            <span>{resource.preview_count || 0}</span>
           </button>
-
           <button
             onClick={onShare}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-
             <Share2 className="h-4 w-4" />
           </button>
-
           <button
             onClick={onDownload}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-
             <Download className="h-4 w-4" />
             <span>{resource.download_count || 0}</span>
           </button>
