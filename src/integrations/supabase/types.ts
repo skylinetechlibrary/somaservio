@@ -1676,6 +1676,35 @@ export type Database = {
           },
         ]
       }
+      resource_likes: {
+        Row: {
+          created_at: string
+          id: string
+          resource_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          resource_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          resource_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_likes_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resources: {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
@@ -1689,6 +1718,8 @@ export type Database = {
           file_size: number | null
           file_type: string | null
           id: string
+          like_count: number | null
+          preview_count: number | null
           rejection_reason: string | null
           resource_type: Database["public"]["Enums"]["resource_type"]
           reviewed_at: string | null
@@ -1715,6 +1746,8 @@ export type Database = {
           file_size?: number | null
           file_type?: string | null
           id?: string
+          like_count?: number | null
+          preview_count?: number | null
           rejection_reason?: string | null
           resource_type: Database["public"]["Enums"]["resource_type"]
           reviewed_at?: string | null
@@ -1741,6 +1774,8 @@ export type Database = {
           file_size?: number | null
           file_type?: string | null
           id?: string
+          like_count?: number | null
+          preview_count?: number | null
           rejection_reason?: string | null
           resource_type?: Database["public"]["Enums"]["resource_type"]
           reviewed_at?: string | null
