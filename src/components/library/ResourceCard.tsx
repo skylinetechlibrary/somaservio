@@ -1,11 +1,12 @@
 import { Download, Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { usePresence } from "@/hooks/usePresence";
+import PdfThumbnail from "@/components/library/PdfThumbnail";
 
 interface ResourceCardProps {
   resource: {
@@ -95,6 +96,14 @@ const ResourceCard = ({
   supabase.storage.from('thumbnails').getPublicUrl(resource.thumbnail_path).data.publicUrl :
   null;
 
+  const isPdf = (resource.file_type || '').toLowerCase().includes('pdf');
+  const pdfUrl = useMemo(() => {
+    if (isPdf && resource.file_path) {
+      return supabase.storage.from('library-resources').getPublicUrl(resource.file_path).data.publicUrl;
+    }
+    return null;
+  }, [isPdf, resource.file_path]);
+
   useEffect(() => {
     if (currentUserId) {
       checkLikeStatus();
@@ -153,24 +162,27 @@ const ResourceCard = ({
 
   return (
     <div className="rounded-xl overflow-hidden bg-card border border-border/50 shadow-sm">
-      {/* TOP: Thumbnail / Document Preview */}
+      {/* TOP: Document first-page preview */}
       <div
-        className="relative w-full h-44 bg-muted/30 cursor-pointer flex items-center justify-center overflow-hidden"
+        className="relative w-full h-44 bg-white cursor-pointer overflow-hidden"
         onClick={handlePreviewClick}>
 
-        {thumbnailUrl ?
-        <img
-          src={thumbnailUrl}
-          alt={resource.title}
-          className="w-full h-full object-cover"
-          loading="lazy" /> :
-
-
-        <div className="flex flex-col items-center gap-2">
+        {thumbnailUrl ? (
+          <img
+            src={thumbnailUrl}
+            alt={resource.title}
+            className="w-full h-auto object-cover object-top"
+            loading="lazy" />
+        ) : pdfUrl ? (
+          <div className="w-full h-full overflow-hidden">
+            <PdfThumbnail url={pdfUrl} className="w-full" />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
             <FileIcon className={`h-16 w-16 ${iconColor}`} />
             <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
           </div>
-        }
+        )}
       </div>
 
       {/* BOTTOM: Info Panel */}
