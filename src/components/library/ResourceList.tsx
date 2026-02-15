@@ -262,8 +262,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      // Refresh resources to get updated download count from server
-      await fetchResources();
+      // Update count locally without full refresh
+      setResources(prev => prev.map(r => 
+        r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
+      ));
 
       toast({
         title: "Downloaded",

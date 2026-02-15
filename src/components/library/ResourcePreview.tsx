@@ -247,8 +247,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   };
 
   return (
-    <div className="fixed inset-0 bg-background z-50 overflow-auto">
-      <div className={`min-h-screen ${isMobile ? 'p-2' : 'p-4'}`}>
+    <div className="fixed inset-0 bg-background z-[60] overflow-auto">
+      <div className={`min-h-screen ${isMobile ? 'p-2 pb-24' : 'p-4'}`}>
         <div className={`${isMobile ? 'w-full' : 'max-w-6xl mx-auto'}`}>
           {/* Header */}
           <Card className={`${isMobile ? 'mb-2' : 'mb-4'}`}>
@@ -307,7 +307,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
           </Card>
 
           {/* Navigation and Action Buttons */}
-          <div className={`flex ${isMobile ? 'flex-col gap-3' : 'items-center justify-between gap-2'}`}>
+          <div className={`flex ${isMobile ? 'flex-col gap-3 mb-20' : 'items-center justify-between gap-2'}`}>
             {/* Page Navigation - Only show on desktop for PDFs */}
             {isPdfFile(resource.file_type) && !isMobile && (
               <div className="flex items-center gap-2">
