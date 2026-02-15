@@ -2951,6 +2951,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_preview_count: {
+        Args: { resource_uuid: string }
+        Returns: undefined
+      }
       increment_viewer_count: {
         Args: { session_id: string }
         Returns: undefined
