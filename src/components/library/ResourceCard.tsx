@@ -187,9 +187,6 @@ const ResourceCard = ({
                 {uploaderProfile ? `${uploaderProfile.first_name[0]}${uploaderProfile.last_name[0]}` : '?'}
               </AvatarFallback>
             </Avatar>
-            {isOnline && (
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-card" />
-            )}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -207,10 +204,10 @@ const ResourceCard = ({
                 {currentUserId === uploaderId ? 'You' : uploaderName}
               </span>
               {uploaderProfile?.is_verified && <VerifiedBadge isVerified className="h-3 w-3" />}
+              <span className="text-[11px] text-muted-foreground">
+                {formatFileSize(resource.file_size)} · {fileExt}
+              </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              {formatFileSize(resource.file_size)} • {fileExt}
-            </p>
           </div>
         </div>
 
