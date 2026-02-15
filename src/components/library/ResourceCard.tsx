@@ -1,5 +1,4 @@
 import { Download, Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useEffect } from "react";
@@ -44,7 +43,7 @@ const getFileIcon = (fileType: string) => {
   if (type.includes('excel') || type.includes('sheet') || type.includes('xls')) return { Icon: FileSpreadsheet, color: 'text-green-400' };
   if (type.includes('presentation') || type.includes('powerpoint') || type.includes('ppt')) return { Icon: Presentation, color: 'text-orange-400' };
   if (type.includes('image') || type.includes('jpg') || type.includes('png')) return { Icon: FileImage, color: 'text-purple-400' };
-  return { Icon: File, color: 'text-gray-400' };
+  return { Icon: File, color: 'text-muted-foreground' };
 };
 
 const formatFileSize = (bytes: number) => {
@@ -121,13 +120,10 @@ const ResourceCard = ({
       }
       return;
     }
-
     setLikeLoading(true);
-    // Optimistic update
     const wasLiked = isLiked;
     setIsLiked(!wasLiked);
     setLikeCount(prev => wasLiked ? Math.max(0, prev - 1) : prev + 1);
-
     try {
       if (wasLiked) {
         await supabase.from("resource_likes").delete()
@@ -137,7 +133,6 @@ const ResourceCard = ({
           .insert({ user_id: currentUserId, resource_id: resource.id });
       }
     } catch {
-      // Revert on error
       setIsLiked(wasLiked);
       setLikeCount(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
     } finally {
@@ -146,26 +141,21 @@ const ResourceCard = ({
   };
 
   const handlePreviewClick = async () => {
-    // Increment preview count optimistically
     try {
       await supabase.rpc('increment_preview_count' as any, { resource_uuid: resource.id });
-    } catch {
-      // Silently fail - preview still works
-    }
+    } catch {}
     onPreview();
   };
 
   const handleProfileClick = () => {
-    if (uploaderId) {
-      navigate(`/profile/${uploaderId}`);
-    }
+    if (uploaderId) navigate(`/profile/${uploaderId}`);
   };
 
   return (
     <div className="rounded-xl overflow-hidden bg-card border border-border/50 shadow-sm">
-      {/* TOP: Thumbnail / File Icon Preview */}
+      {/* TOP: Thumbnail / Document Preview */}
       <div
-        className="relative w-full h-40 bg-muted/30 cursor-pointer flex items-center justify-center overflow-hidden"
+        className="relative w-full h-44 bg-muted/30 cursor-pointer flex items-center justify-center overflow-hidden"
         onClick={handlePreviewClick}
       >
         {thumbnailUrl ? (
@@ -183,27 +173,17 @@ const ResourceCard = ({
         )}
       </div>
 
-      {/* BOTTOM: Dark Info Panel */}
-      <div className="bg-[hsl(var(--card))] border-t border-border/30 p-3 space-y-2.5">
-        {/* File Name & Metadata */}
-        <div>
-          <h3 className="font-semibold text-foreground text-sm leading-tight line-clamp-2">
-            {resource.title}
-          </h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {formatFileSize(resource.file_size)} • {fileExt}
-          </p>
-        </div>
-
-        {/* Uploader Profile */}
-        <div
-          className="flex items-center gap-2 cursor-pointer"
-          onClick={handleProfileClick}
-        >
-          <div className="relative">
-            <Avatar className="h-7 w-7">
+      {/* BOTTOM: Info Panel */}
+      <div className="bg-card border-t border-border/30 p-3 space-y-2">
+        {/* Avatar + Title + Uploader row */}
+        <div className="flex items-start gap-2.5">
+          <div
+            className="relative cursor-pointer flex-shrink-0"
+            onClick={handleProfileClick}
+          >
+            <Avatar className="h-10 w-10">
               <AvatarImage src={uploaderProfile?.avatar_url || ''} />
-              <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+              <AvatarFallback className="text-xs bg-primary/10 text-primary">
                 {uploaderProfile ? `${uploaderProfile.first_name[0]}${uploaderProfile.last_name[0]}` : '?'}
               </AvatarFallback>
             </Avatar>
@@ -211,19 +191,31 @@ const ResourceCard = ({
               <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-card" />
             )}
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-medium text-foreground truncate">
+
+          <div className="min-w-0 flex-1">
+            <h3 className="font-bold text-foreground text-sm leading-tight line-clamp-1">
+              {resource.title}
+            </h3>
+            <div className="flex items-center gap-1 mt-0.5">
+              {isOnline && (
+                <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
+              )}
+              <span
+                className="text-xs text-muted-foreground truncate cursor-pointer hover:underline"
+                onClick={handleProfileClick}
+              >
                 {currentUserId === uploaderId ? 'You' : uploaderName}
               </span>
               {uploaderProfile?.is_verified && <VerifiedBadge isVerified className="h-3 w-3" />}
             </div>
-            <span className="text-[10px] text-primary">View Profile</span>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              {formatFileSize(resource.file_size)} • {fileExt}
+            </p>
           </div>
         </div>
 
         {/* Engagement Actions Row */}
-        <div className="flex items-center justify-between pt-1 border-t border-border/30">
+        <div className="flex items-center justify-between pt-1.5 border-t border-border/30">
           <button
             onClick={handleLike}
             disabled={likeLoading}
@@ -246,18 +238,18 @@ const ResourceCard = ({
           </button>
 
           <button
+            onClick={onShare}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+
+          <button
             onClick={onDownload}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             <Download className="h-4 w-4" />
             <span>{resource.download_count || 0}</span>
-          </button>
-
-          <button
-            onClick={onShare}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Share2 className="h-4 w-4" />
           </button>
         </div>
       </div>
