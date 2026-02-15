@@ -1,4 +1,4 @@
-import { Download, Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
+import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useEffect, useMemo } from "react";
@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { usePresence } from "@/hooks/usePresence";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
+import DownloadButton from "@/components/library/DownloadButton";
 
 interface ResourceCardProps {
   resource: {
@@ -245,12 +246,7 @@ const ResourceCard = ({
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
             <Share2 className="h-4 w-4" />
           </button>
-          <button
-            onClick={onDownload}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-            <Download className="h-4 w-4" />
-            <span>{resource.download_count || 0}</span>
-          </button>
+          <DownloadButton count={resource.download_count} onClick={onDownload} />
         </div>
       </div>
     </div>);

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
+import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -22,8 +23,15 @@ const Auth = () => {
   const [lastName, setLastName] = useState("");
 
   useEffect(() => {
-    // Check if user is already logged in and redirect based on role
+    // Check if user is already logged in and redirect
     const checkUserAndRedirect = async (userId: string) => {
+      // First check for stored redirect path
+      const redirectPath = getRedirectAfterLogin();
+      if (redirectPath) {
+        navigate(redirectPath);
+        return;
+      }
+
       const { data: roles } = await supabase
         .from('user_roles')
         .select('role')
