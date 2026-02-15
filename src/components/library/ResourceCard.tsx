@@ -75,7 +75,7 @@ const ResourceCard = ({
   currentUserId,
   onPreview,
   onShare,
-  onDownload,
+  onDownload
 }: ResourceCardProps) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
@@ -85,15 +85,15 @@ const ResourceCard = ({
 
   const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
   const { isOnline } = usePresence(uploaderId || null);
-  const uploaderName = uploaderProfile
-    ? `${uploaderProfile.first_name} ${uploaderProfile.last_name}`
-    : "Unknown";
+  const uploaderName = uploaderProfile ?
+  `${uploaderProfile.first_name} ${uploaderProfile.last_name}` :
+  "Unknown";
 
   const { Icon: FileIcon, color: iconColor } = getFileIcon(resource.file_type);
   const fileExt = getFileExtension(resource.file_type, resource.file_path);
-  const thumbnailUrl = resource.thumbnail_path
-    ? supabase.storage.from('thumbnails').getPublicUrl(resource.thumbnail_path).data.publicUrl
-    : null;
+  const thumbnailUrl = resource.thumbnail_path ?
+  supabase.storage.from('thumbnails').getPublicUrl(resource.thumbnail_path).data.publicUrl :
+  null;
 
   useEffect(() => {
     if (currentUserId) {
@@ -103,12 +103,12 @@ const ResourceCard = ({
 
   const checkLikeStatus = async () => {
     if (!currentUserId) return;
-    const { data } = await supabase
-      .from("resource_likes")
-      .select("id")
-      .eq("user_id", currentUserId)
-      .eq("resource_id", resource.id)
-      .maybeSingle();
+    const { data } = await supabase.
+    from("resource_likes").
+    select("id").
+    eq("user_id", currentUserId).
+    eq("resource_id", resource.id).
+    maybeSingle();
     setIsLiked(!!data);
   };
 
@@ -123,18 +123,18 @@ const ResourceCard = ({
     setLikeLoading(true);
     const wasLiked = isLiked;
     setIsLiked(!wasLiked);
-    setLikeCount(prev => wasLiked ? Math.max(0, prev - 1) : prev + 1);
+    setLikeCount((prev) => wasLiked ? Math.max(0, prev - 1) : prev + 1);
     try {
       if (wasLiked) {
-        await supabase.from("resource_likes").delete()
-          .eq("user_id", currentUserId).eq("resource_id", resource.id);
+        await supabase.from("resource_likes").delete().
+        eq("user_id", currentUserId).eq("resource_id", resource.id);
       } else {
-        await supabase.from("resource_likes")
-          .insert({ user_id: currentUserId, resource_id: resource.id });
+        await supabase.from("resource_likes").
+        insert({ user_id: currentUserId, resource_id: resource.id });
       }
     } catch {
       setIsLiked(wasLiked);
-      setLikeCount(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1));
+      setLikeCount((prev) => wasLiked ? prev + 1 : Math.max(0, prev - 1));
     } finally {
       setLikeLoading(false);
     }
@@ -156,31 +156,31 @@ const ResourceCard = ({
       {/* TOP: Thumbnail / Document Preview */}
       <div
         className="relative w-full h-44 bg-muted/30 cursor-pointer flex items-center justify-center overflow-hidden"
-        onClick={handlePreviewClick}
-      >
-        {thumbnailUrl ? (
-          <img
-            src={thumbnailUrl}
-            alt={resource.title}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex flex-col items-center gap-2">
+        onClick={handlePreviewClick}>
+
+        {thumbnailUrl ?
+        <img
+          src={thumbnailUrl}
+          alt={resource.title}
+          className="w-full h-full object-cover"
+          loading="lazy" /> :
+
+
+        <div className="flex flex-col items-center gap-2">
             <FileIcon className={`h-16 w-16 ${iconColor}`} />
             <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
           </div>
-        )}
+        }
       </div>
 
       {/* BOTTOM: Info Panel */}
-      <div className="bg-card border-t border-border/30 p-3 space-y-2">
+      <div className="border-t border-border/30 p-3 space-y-2 bg-secondary-foreground">
         {/* Avatar + Title + Uploader row */}
         <div className="flex items-start gap-2.5">
           <div
             className="relative cursor-pointer flex-shrink-0"
-            onClick={handleProfileClick}
-          >
+            onClick={handleProfileClick}>
+
             <Avatar className="h-10 w-10">
               <AvatarImage src={uploaderProfile?.avatar_url || ''} />
               <AvatarFallback className="text-xs bg-primary/10 text-primary">
@@ -194,13 +194,13 @@ const ResourceCard = ({
               {resource.title}
             </h3>
             <div className="flex items-center gap-1 mt-0.5">
-              {isOnline && (
-                <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
-              )}
+              {isOnline &&
+              <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
+              }
               <span
                 className="text-xs text-muted-foreground truncate cursor-pointer hover:underline"
-                onClick={handleProfileClick}
-              >
+                onClick={handleProfileClick}>
+
                 {currentUserId === uploaderId ? 'You' : uploaderName}
               </span>
               {uploaderProfile?.is_verified && <VerifiedBadge isVerified className="h-3 w-3" />}
@@ -216,11 +216,11 @@ const ResourceCard = ({
           <button
             onClick={handleLike}
             disabled={likeLoading}
-            className="flex items-center gap-1 text-xs transition-colors hover:opacity-80"
-          >
+            className="flex items-center gap-1 text-xs transition-colors hover:opacity-80">
+
             <Heart
-              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`}
-            />
+              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
+
             <span className={isLiked ? 'text-red-500 font-medium' : 'text-muted-foreground'}>
               {likeCount || 0}
             </span>
@@ -228,30 +228,30 @@ const ResourceCard = ({
 
           <button
             onClick={handlePreviewClick}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+
             <Eye className="h-4 w-4" />
             <span>Preview {resource.preview_count || 0}</span>
           </button>
 
           <button
             onClick={onShare}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+
             <Share2 className="h-4 w-4" />
           </button>
 
           <button
             onClick={onDownload}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+
             <Download className="h-4 w-4" />
             <span>{resource.download_count || 0}</span>
           </button>
         </div>
       </div>
-    </div>
-  );
+    </div>);
+
 };
 
 export default ResourceCard;
