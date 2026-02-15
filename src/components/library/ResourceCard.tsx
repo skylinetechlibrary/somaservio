@@ -6,8 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { usePresence } from "@/hooks/usePresence";
+import { useIsMobile } from "@/hooks/use-mobile";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
 import DownloadButton from "@/components/library/DownloadButton";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Copy, Check } from "lucide-react";
+import somaLogo from "@/assets/soma-logo-new.png";
 
 interface ResourceCardProps {
   resource: {
@@ -34,7 +39,6 @@ interface ResourceCardProps {
   };
   currentUserId?: string;
   onPreview: () => void;
-  onShare: () => void;
   onDownload: () => void;
 }
 
@@ -77,14 +81,16 @@ const ResourceCard = ({
   uploaderProfile,
   currentUserId,
   onPreview,
-  onShare,
   onDownload
 }: ResourceCardProps) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
   const [likeLoading, setLikeLoading] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
   const { isOnline } = usePresence(uploaderId || null);
@@ -160,6 +166,44 @@ const ResourceCard = ({
 
   const handleProfileClick = () => {
     if (uploaderId) navigate(`/profile/${uploaderId}`);
+  };
+
+  const generateShareLink = () => {
+    const baseUrl = window.location.origin;
+    return `${baseUrl}/library?resource=${resource.id}`;
+  };
+
+  const socialPlatforms = [
+    { name: "WhatsApp", icon: "💬", url: (t: string, u: string) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}`, color: "hover:bg-emerald-500/10 hover:text-emerald-500" },
+    { name: "Facebook", icon: "f", url: (_: string, u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`, color: "hover:bg-blue-500/10 hover:text-blue-500" },
+    { name: "Twitter/X", icon: "𝕏", url: (t: string, u: string) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(u)}`, color: "hover:bg-foreground/10 hover:text-foreground" },
+    { name: "Telegram", icon: "✈️", url: (t: string, u: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`, color: "hover:bg-blue-400/10 hover:text-blue-400" },
+    { name: "LinkedIn", icon: "in", url: (_: string, u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`, color: "hover:bg-blue-600/10 hover:text-blue-600" },
+    { name: "Email", icon: "📧", url: (t: string, u: string) => `mailto:?subject=${encodeURIComponent(t)}&body=${encodeURIComponent(`Download educational resources on SOMA: ${u}`)}`, color: "hover:bg-muted hover:text-foreground" },
+  ];
+
+  const handleShare = async () => {
+    const shareUrl = generateShareLink();
+    const shareText = `Check out: ${resource.title}`;
+    if (navigator.share && isMobile) {
+      try {
+        await navigator.share({ title: resource.title, text: "Download educational resources on SOMA", url: shareUrl });
+        return;
+      } catch {}
+    }
+    setShareOpen(true);
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(generateShareLink());
+      setCopied(true);
+      toast({ title: "Link copied!" });
+      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setShareOpen(false), 1000);
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
   };
 
   return (
@@ -241,11 +285,39 @@ const ResourceCard = ({
             <Eye className="h-4 w-4" />
             <span>{resource.preview_count || 0}</span>
           </button>
-          <button
-            onClick={onShare}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-            <Share2 className="h-4 w-4" />
-          </button>
+          <Popover open={shareOpen} onOpenChange={setShareOpen}>
+            <PopoverTrigger asChild>
+              <button
+                onClick={handleShare}
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                <Share2 className="h-4 w-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 p-3" align="center" sideOffset={8}>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <img src={somaLogo} alt="SOMA" className="w-8 h-8 rounded-full border border-border" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium">Share Resource</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{resource.title}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {socialPlatforms.map((p) => (
+                    <Button key={p.name} variant="ghost" size="sm"
+                      className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
+                      onClick={() => { window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank'); setShareOpen(false); }}>
+                      <span className="text-sm">{p.icon}</span>
+                      <span>{p.name}</span>
+                    </Button>
+                  ))}
+                </div>
+                <Button variant="outline" size="sm" className="w-full" onClick={handleCopyLink}>
+                  {copied ? <><Check className="h-3.5 w-3.5 mr-1.5 text-emerald-500" /><span className="text-emerald-500">Copied!</span></> : <><Copy className="h-3.5 w-3.5 mr-1.5" />Copy Link</>}
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
           <DownloadButton count={resource.download_count} onClick={onDownload} />
         </div>
       </div>

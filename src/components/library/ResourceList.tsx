@@ -367,7 +367,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
               uploaderProfile={uploaderProfile}
               currentUserId={user?.id}
               onPreview={() => handlePreview(resource)}
-              onShare={() => setShareResource(resource)}
               onDownload={() => handleDownload(resource)}
             />
           );

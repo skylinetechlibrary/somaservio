@@ -320,7 +320,7 @@ export const themes: Record<ColorTheme, ThemeColors> = {
 };
 
 export function useColorTheme() {
-  const [colorTheme, setColorTheme] = useState<ColorTheme>("default");
+  const [colorTheme, setColorTheme] = useState<ColorTheme>("elegant-dark");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -331,6 +331,7 @@ export function useColorTheme() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
+        applyTheme("elegant-dark");
         setLoading(false);
         return;
       }
@@ -341,11 +342,9 @@ export function useColorTheme() {
         .eq("id", session.user.id)
         .single();
 
-      if (!error && data?.theme_preference) {
-        const theme = data.theme_preference as ColorTheme;
-        setColorTheme(theme);
-        applyTheme(theme);
-      }
+      const theme = (!error && data?.theme_preference) ? data.theme_preference as ColorTheme : "elegant-dark";
+      setColorTheme(theme);
+      applyTheme(theme);
     } catch (error) {
       console.error("Error loading theme:", error);
     } finally {
