@@ -1,129 +1,123 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag } from "lucide-react";
+import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 const Navigation = () => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const unreadCount = useUnreadMessagesCount();
   const { isAdmin, isExamBoard } = useUserRole();
 
   useEffect(() => {
     checkAuth();
-    const {
-      data: {
-        subscription
-      }
-    } = supabase.auth.onAuthStateChange(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
       checkAuth();
     });
     return () => subscription.unsubscribe();
   }, []);
 
   const checkAuth = async () => {
-    const {
-      data: {
-        user
-      }
-    } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
     setIsAuthenticated(!!user);
   };
 
-  const navItems = [{
-    path: "/library",
-    icon: BookOpen,
-    label: "Library",
-    title: "Library"
-  }, {
-    path: "/schools",
-    icon: School,
-    label: "Schools",
-    title: "Schools"
-  }, {
-    path: "/videos",
-    icon: Video,
-    label: "Videos",
-    title: "Videos"
-  }, {
-    path: "/exams",
-    icon: FileText,
-    label: "Exams",
-    title: "Exams"
-  }, {
-    path: "/services",
-    icon: ShoppingBag,
-    label: "SSS",
-    title: "Services & Supplies"
-  }, {
-    path: "/ai-tutor",
-    icon: Bot,
-    label: "AI Tutor",
-    title: "AI Tutor",
-    requiresAuth: true
-  }, {
-    path: "/jobs",
-    icon: Briefcase,
-    label: "Jobs",
-    title: "Jobs"
-  }, {
-    path: "/messages",
-    icon: MessageCircle,
-    label: "Chat",
-    title: "Messages",
-    requiresAuth: true
-  }, {
-    path: "/admin",
-    icon: Shield,
-    label: "Admin",
-    title: "Admin",
-    requiresAuth: true,
-    requiresAdmin: true
-  }, {
-    path: "/exam-board",
-    icon: GraduationCap,
-    label: "E-Board",
-    title: "E-Board",
-    requiresAuth: true,
-    requiresExamBoard: true
-  }, {
-    path: "/profile",
-    icon: User,
-    label: "Profile",
-    title: "Profile"
-  }];
+  const primaryTabs = [
+    { path: "/", icon: Home, label: "Home" },
+    { path: "/library", icon: BookOpen, label: "Library" },
+    { path: "/videos", icon: Video, label: "Videos" },
+    { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
+    { path: "/profile", icon: User, label: "Profile" },
+  ];
 
-  const filteredNavItems = navItems.filter(item => {
+  const menuItems = [
+    { path: "/schools", icon: School, label: "Schools" },
+    { path: "/exams", icon: FileText, label: "Exams" },
+    { path: "/services", icon: ShoppingBag, label: "Services & Supplies" },
+    { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
+    { path: "/jobs", icon: Briefcase, label: "Jobs" },
+    { path: "/admin", icon: Shield, label: "Admin", requiresAuth: true, requiresAdmin: true },
+    { path: "/exam-board", icon: GraduationCap, label: "Exam Board", requiresAuth: true, requiresExamBoard: true },
+  ];
+
+  const filterItem = (item: any) => {
     if (item.requiresAuth && !isAuthenticated) return false;
     if (item.requiresAdmin && !isAdmin) return false;
     if (item.requiresExamBoard && !isExamBoard) return false;
     return true;
-  });
+  };
 
-  return <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50 md:hidden">
-      <div className="w-full px-1 py-1 flex items-center overflow-x-auto scrollbar-hide">
-        {filteredNavItems.map(item => {
-        const Icon = item.icon;
-        const isActive = location.pathname === item.path;
-        return <Link key={item.path} to={item.path} className="flex-shrink-0 min-w-[48px]">
-            <Button variant={isActive ? "default" : "ghost"} size="sm" className={cn("w-full flex flex-col items-center gap-0 h-auto py-1 px-1 relative", isActive && "bg-primary text-primary-foreground")}>
-              <div className="relative">
-                <Icon className="h-4 w-4" />
-                {item.title === "Messages" && unreadCount > 0 && <Badge variant="destructive" className="absolute -top-2 -right-2 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </Badge>}
+  const visiblePrimary = primaryTabs.filter(filterItem);
+  const visibleMenu = menuItems.filter(filterItem);
+  const isMenuRouteActive = visibleMenu.some(item => location.pathname === item.path);
+
+  return (
+    <>
+      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50 md:hidden">
+        <div className="w-full px-2 py-1 flex items-center justify-around">
+          {visiblePrimary.map(item => {
+            const Icon = item.icon;
+            const isActive = location.pathname === item.path;
+            return (
+              <Link key={item.path} to={item.path} className="flex-1">
+                <Button variant="ghost" size="sm" className={cn("w-full flex flex-col items-center gap-0 h-auto py-1.5 px-1 relative rounded-xl", isActive && "bg-primary text-primary-foreground")}>
+                  <div className="relative">
+                    <Icon className="h-5 w-5" />
+                    {item.showBadge && unreadCount > 0 && (
+                      <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="text-[9px] leading-none mt-1 truncate w-full text-center">{item.label}</span>
+                </Button>
+              </Link>
+            );
+          })}
+
+          {/* More menu trigger */}
+          {visibleMenu.length > 0 && (
+            <button onClick={() => setMenuOpen(true)} className="flex-1">
+              <div className={cn("w-full flex flex-col items-center gap-0 h-auto py-1.5 px-1 rounded-xl", isMenuRouteActive ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+                <Menu className="h-5 w-5" />
+                <span className="text-[9px] leading-none mt-1">More</span>
               </div>
-              <span className="text-[8px] leading-none mt-0.5 truncate w-full text-center">{item.label}</span>
-            </Button>
-          </Link>;
-      })}
-      </div>
-    </nav>;
+            </button>
+          )}
+        </div>
+      </nav>
+
+      {/* More menu sheet */}
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl pb-8">
+          <SheetHeader>
+            <SheetTitle>More</SheetTitle>
+          </SheetHeader>
+          <div className="grid grid-cols-3 gap-3 pt-4">
+            {visibleMenu.map(item => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
+                  <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors", isActive ? "bg-primary text-primary-foreground" : "bg-muted/50 hover:bg-muted")}>
+                    <Icon className="h-6 w-6" />
+                    <span className="text-[10px] font-medium text-center leading-tight">{item.label}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
 };
 
 export default Navigation;
