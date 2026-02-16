@@ -41,9 +41,10 @@ interface ResourceListProps {
   subject: string | null;
   term: string | null;
   searchQuery: string;
+  educationLevel?: string | null;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, educationLevel }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(true);
@@ -78,7 +79,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
 
   useEffect(() => {
     fetchResources();
-  }, [classLevel, resourceType, subject, term, searchQuery, filters]);
+  }, [classLevel, resourceType, subject, term, searchQuery, filters, educationLevel]);
 
   const fetchResources = async () => {
     setLoading(true);
@@ -87,6 +88,16 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       from('resources').
       select('*').
       eq('status', 'approved');
+
+      // Filter by education level - get all class levels for this education level
+      if (educationLevel && !classLevel) {
+        const { CLASS_LEVELS_BY_EDUCATION } = await import("@/lib/constants");
+        const levelClasses = CLASS_LEVELS_BY_EDUCATION[educationLevel as keyof typeof CLASS_LEVELS_BY_EDUCATION];
+        if (levelClasses) {
+          const classIds = levelClasses.map((c: any) => c.id);
+          query = query.in('class_level', classIds);
+        }
+      }
 
       // Apply filters only if they are set
       if (classLevel) {
