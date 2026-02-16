@@ -416,7 +416,7 @@ const Profile = () => {
   };
 
   const getCurrentTheme = () => {
-    return colorThemes[colorTheme as ColorTheme] || colorThemes.default;
+    return colorThemes["elegant-dark"];
   };
 
   if (loading) {
@@ -640,33 +640,16 @@ const Profile = () => {
                       />
                     </div>
                     
-                    {/* Color Theme Options */}
-                    <div className="grid grid-cols-2 gap-2">
-                      {Object.entries(colorThemes).map(([key, themeData]) => (
-                        <button
-                          key={key}
-                          onClick={async () => {
-                            try {
-                              await saveTheme(key as ColorTheme);
-                              toast.success(`${themeData.name} applied!`);
-                            } catch {
-                              toast.error("Failed to save theme");
-                            }
-                          }}
-                          className={`p-3 rounded-lg border-2 transition-all ${
-                            colorTheme === key ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="flex gap-0.5">
-                              {[themeData.preview.primary, themeData.preview.secondary, themeData.preview.background].map((color, i) => (
-                                <div key={i} className="w-4 h-4 rounded-full border" style={{ backgroundColor: color }} />
-                              ))}
-                            </div>
-                            <span className="text-xs font-medium">{themeData.name}</span>
-                          </div>
-                        </button>
-                      ))}
+                    {/* Active Theme */}
+                    <div className="p-3 rounded-lg border-2 border-primary bg-primary/5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex gap-0.5">
+                          {[colorThemes["elegant-dark"].preview.primary, colorThemes["elegant-dark"].preview.secondary, colorThemes["elegant-dark"].preview.background].map((color, i) => (
+                            <div key={i} className="w-4 h-4 rounded-full border" style={{ backgroundColor: color }} />
+                          ))}
+                        </div>
+                        <span className="text-xs font-medium">Elegant Dark</span>
+                      </div>
                     </div>
                   </div>
                 )}
