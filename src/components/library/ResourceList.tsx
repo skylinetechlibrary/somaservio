@@ -51,7 +51,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   const [shareResource, setShareResource] = useState<Resource | null>(null);
   const [user, setUser] = useState<any>(null);
   const [filters, setFilters] = useState<FilterOptions>({});
-  const [examBoards, setExamBoards] = useState<{ id: string; board_name: string }[]>([]);
+  const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -66,11 +66,11 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   };
 
   const loadExamBoards = async () => {
-    const { data } = await supabase
-      .from('exam_boards')
-      .select('id, board_name')
-      .eq('is_verified', true);
-    
+    const { data } = await supabase.
+    from('exam_boards').
+    select('id, board_name').
+    eq('is_verified', true);
+
     if (data) {
       setExamBoards(data);
     }
@@ -83,10 +83,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
   const fetchResources = async () => {
     setLoading(true);
     try {
-      let query = supabase
-        .from('resources')
-        .select('*')
-        .eq('status', 'approved');
+      let query = supabase.
+      from('resources').
+      select('*').
+      eq('status', 'approved');
 
       // Apply filters only if they are set
       if (classLevel) {
@@ -118,7 +118,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       if (filters.dateRange) {
         const now = new Date();
         let startDate = new Date();
-        
+
         switch (filters.dateRange) {
           case 'today':
             startDate.setHours(0, 0, 0, 0);
@@ -133,7 +133,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
             startDate.setFullYear(now.getFullYear() - 1);
             break;
         }
-        
+
         if (filters.dateRange !== 'all') {
           query = query.gte('created_at', startDate.toISOString());
         }
@@ -168,18 +168,18 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       // Fetch uploader profiles
       if (data && data.length > 0) {
         const uploaderIds = [...new Set(
-          data.map(r => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
+          data.map((r) => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
         )] as string[];
 
         if (uploaderIds.length > 0) {
-          const { data: profiles } = await supabase
-            .from('profiles')
-            .select('id, first_name, last_name, avatar_url, is_verified')
-            .in('id', uploaderIds);
+          const { data: profiles } = await supabase.
+          from('profiles').
+          select('id, first_name, last_name, avatar_url, is_verified').
+          in('id', uploaderIds);
 
           if (profiles) {
             const profilesMap: Record<string, UploaderProfile> = {};
-            profiles.forEach(p => {
+            profiles.forEach((p) => {
               profilesMap[p.id] = p;
             });
             setUploaderProfiles(profilesMap);
@@ -191,7 +191,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       toast({
         title: "Error",
         description: "Failed to load resources. Please try again.",
-        variant: "destructive",
+        variant: "destructive"
       });
     } finally {
       setLoading(false);
@@ -203,7 +203,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       toast({
         title: "Login Required",
         description: "Please login to download resources.",
-        variant: "destructive",
+        variant: "destructive"
       });
       navigate("/auth");
       return;
@@ -221,7 +221,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
           toast({
             title: "Download Limit Reached",
             description: "You have reached the maximum number of downloads for this resource.",
-            variant: "destructive",
+            variant: "destructive"
           });
           return;
         }
@@ -232,7 +232,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       const pathName = (resource.file_path || '').split('/').pop() || '';
       const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
       const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
-      const fileName = titleHasExt ? resource.title : (ext ? `${resource.title}.${ext}` : resource.title);
+      const fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
 
       const mimeMap: Record<string, string> = {
         pdf: 'application/pdf',
@@ -248,7 +248,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
         jpeg: 'image/jpeg',
         png: 'image/png',
         gif: 'image/gif',
-        zip: 'application/zip',
+        zip: 'application/zip'
       };
 
       const mime = resource.file_type || mimeMap[ext] || 'application/octet-stream';
@@ -263,22 +263,22 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       URL.revokeObjectURL(url);
 
       // Update count locally without full refresh
-      setResources(prev => prev.map(r => 
-        r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
+      setResources((prev) => prev.map((r) =>
+      r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
       ));
 
       toast({
         title: "Downloaded",
-        description: resource.file_type === 'application/pdf' 
-          ? `${resource.title} has been downloaded with your license information.`
-          : `${resource.title} has been downloaded.`,
+        description: resource.file_type === 'application/pdf' ?
+        `${resource.title} has been downloaded with your license information.` :
+        `${resource.title} has been downloaded.`
       });
     } catch (error) {
       console.error('Error downloading resource:', error);
       toast({
         title: "Download Error",
         description: "Failed to download the resource. Please try again.",
-        variant: "destructive",
+        variant: "destructive"
       });
     }
   };
@@ -288,7 +288,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       toast({
         title: "Login Required",
         description: "Please login to view resources.",
-        variant: "destructive",
+        variant: "destructive"
       });
       navigate("/auth");
       return;
@@ -301,9 +301,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       <ResourcePreview
         resource={selectedResource}
         onClose={() => setSelectedResource(null)}
-        onDownload={() => handleDownload(selectedResource)}
-      />
-    );
+        onDownload={() => handleDownload(selectedResource)} />);
+
+
   }
 
   if (shareResource) {
@@ -311,8 +311,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       <div>
         <ResourceShare resource={shareResource} />
         <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setShareResource(null)} />
-      </div>
-    );
+      </div>);
+
   }
 
   if (loading) {
@@ -320,8 +320,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
       <div className="flex items-center justify-center py-12">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         <span className="ml-2 text-muted-foreground">Loading resources...</span>
-      </div>
-    );
+      </div>);
+
   }
 
   if (resources.length === 0) {
@@ -332,13 +332,13 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
           {searchQuery ? "No matching resources found" : "No resources available"}
         </h3>
         <p className="text-muted-foreground">
-          {searchQuery 
-            ? `No resources found matching "${searchQuery}"`
-            : "Be the first to upload resources to the library"
+          {searchQuery ?
+          `No resources found matching "${searchQuery}"` :
+          "Be the first to upload resources to the library"
           }
         </p>
-      </div>
-    );
+      </div>);
+
   }
 
   return (
@@ -349,17 +349,17 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
             {resources.length} resource{resources.length !== 1 ? 's' : ''} found
           </h3>
         </div>
-        <AdvancedFilters 
+        <AdvancedFilters
           onFiltersChange={setFilters}
-          examBoards={examBoards}
-        />
+          examBoards={examBoards} />
+
       </div>
 
       <div className="space-y-3">
         {resources.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
-          
+
           return (
             <ResourceCard
               key={resource.id}
@@ -367,13 +367,13 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery }: 
               uploaderProfile={uploaderProfile}
               currentUserId={user?.id}
               onPreview={() => handlePreview(resource)}
-              onDownload={() => handleDownload(resource)}
-            />
-          );
+              onDownload={() => handleDownload(resource)} className="bg-secondary text-primary-foreground" />);
+
+
         })}
       </div>
-    </div>
-  );
+    </div>);
+
 };
 
 export default ResourceList;

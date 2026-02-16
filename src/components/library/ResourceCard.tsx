@@ -174,13 +174,13 @@ const ResourceCard = ({
   };
 
   const socialPlatforms = [
-    { name: "WhatsApp", icon: "💬", url: (t: string, u: string) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}`, color: "hover:bg-emerald-500/10 hover:text-emerald-500" },
-    { name: "Facebook", icon: "f", url: (_: string, u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`, color: "hover:bg-blue-500/10 hover:text-blue-500" },
-    { name: "Twitter/X", icon: "𝕏", url: (t: string, u: string) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(u)}`, color: "hover:bg-foreground/10 hover:text-foreground" },
-    { name: "Telegram", icon: "✈️", url: (t: string, u: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`, color: "hover:bg-blue-400/10 hover:text-blue-400" },
-    { name: "LinkedIn", icon: "in", url: (_: string, u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`, color: "hover:bg-blue-600/10 hover:text-blue-600" },
-    { name: "Email", icon: "📧", url: (t: string, u: string) => `mailto:?subject=${encodeURIComponent(t)}&body=${encodeURIComponent(`Download educational resources on SOMA: ${u}`)}`, color: "hover:bg-muted hover:text-foreground" },
-  ];
+  { name: "WhatsApp", icon: "💬", url: (t: string, u: string) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}`, color: "hover:bg-emerald-500/10 hover:text-emerald-500" },
+  { name: "Facebook", icon: "f", url: (_: string, u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`, color: "hover:bg-blue-500/10 hover:text-blue-500" },
+  { name: "Twitter/X", icon: "𝕏", url: (t: string, u: string) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}&url=${encodeURIComponent(u)}`, color: "hover:bg-foreground/10 hover:text-foreground" },
+  { name: "Telegram", icon: "✈️", url: (t: string, u: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`, color: "hover:bg-blue-400/10 hover:text-blue-400" },
+  { name: "LinkedIn", icon: "in", url: (_: string, u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`, color: "hover:bg-blue-600/10 hover:text-blue-600" },
+  { name: "Email", icon: "📧", url: (t: string, u: string) => `mailto:?subject=${encodeURIComponent(t)}&body=${encodeURIComponent(`Download educational resources on SOMA: ${u}`)}`, color: "hover:bg-muted hover:text-foreground" }];
+
 
   const handleShare = async () => {
     const shareUrl = generateShareLink();
@@ -209,31 +209,31 @@ const ResourceCard = ({
   return (
     <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md">
       {/* TOP: Framed document preview */}
-      <div className="p-3 pb-0">
+      <div className="p-3 pb-0 bg-secondary">
         <div
           className="relative w-full h-36 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
           onClick={handlePreviewClick}>
-          {thumbnailUrl ? (
-            <img
-              src={thumbnailUrl}
-              alt={resource.title}
-              className="w-full h-full object-cover object-top"
-              loading="lazy" />
-          ) : pdfUrl ? (
-            <div className="w-full h-full overflow-hidden">
+          {thumbnailUrl ?
+          <img
+            src={thumbnailUrl}
+            alt={resource.title}
+            className="w-full h-full object-cover object-top"
+            loading="lazy" /> :
+          pdfUrl ?
+          <div className="w-full h-full overflow-hidden">
               <PdfThumbnail url={pdfUrl} className="w-full" />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
+            </div> :
+
+          <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
               <FileIcon className={`h-14 w-14 ${iconColor}`} />
               <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
             </div>
-          )}
+          }
         </div>
       </div>
 
       {/* BOTTOM: Info Panel */}
-      <div className="p-3 pt-2.5 space-y-2">
+      <div className="p-3 pt-2.5 space-y-2 bg-secondary">
         <div className="flex items-start gap-2.5">
           <div
             className="relative cursor-pointer flex-shrink-0"
@@ -252,7 +252,7 @@ const ResourceCard = ({
             </h3>
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {isOnline &&
-                <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
+              <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
               }
               <span
                 className="text-xs text-muted-foreground truncate cursor-pointer hover:underline"
@@ -303,14 +303,14 @@ const ResourceCard = ({
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {socialPlatforms.map((p) => (
-                    <Button key={p.name} variant="ghost" size="sm"
-                      className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
-                      onClick={() => { window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank'); setShareOpen(false); }}>
+                  {socialPlatforms.map((p) =>
+                  <Button key={p.name} variant="ghost" size="sm"
+                  className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
+                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');setShareOpen(false);}}>
                       <span className="text-sm">{p.icon}</span>
                       <span>{p.name}</span>
                     </Button>
-                  ))}
+                  )}
                 </div>
                 <Button variant="outline" size="sm" className="w-full" onClick={handleCopyLink}>
                   {copied ? <><Check className="h-3.5 w-3.5 mr-1.5 text-emerald-500" /><span className="text-emerald-500">Copied!</span></> : <><Copy className="h-3.5 w-3.5 mr-1.5" />Copy Link</>}
