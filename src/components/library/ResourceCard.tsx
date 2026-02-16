@@ -247,7 +247,7 @@ const ResourceCard = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-primary text-sm leading-tight line-clamp-1">
+            <h3 className="font-semibold text-sm leading-tight line-clamp-1 text-border">
               {resource.title}
             </h3>
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
@@ -255,12 +255,12 @@ const ResourceCard = ({
               <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
               }
               <span
-                className="text-xs text-muted-foreground truncate cursor-pointer hover:underline"
+                className="text-xs truncate cursor-pointer hover:underline text-slate-400"
                 onClick={handleProfileClick}>
                 {currentUserId === uploaderId ? 'You' : uploaderName}
               </span>
               {uploaderProfile?.is_verified && <VerifiedBadge isVerified className="h-3 w-3" />}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[11px] text-slate-400">
                 {formatFileSize(resource.file_size)} · {fileExt}
               </span>
             </div>
@@ -268,7 +268,7 @@ const ResourceCard = ({
         </div>
 
         {/* Engagement Actions Row */}
-        <div className="flex items-center justify-between pt-1.5 border-t border-border/30">
+        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-[sidebar-accent-foreground] text-gray-50">
           <button
             onClick={handleLike}
             disabled={likeLoading}
