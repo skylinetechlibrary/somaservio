@@ -6,11 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
+import { EDUCATION_LEVELS } from "@/lib/constants";
+import type { EducationLevel } from "@/lib/constants";
+import EducationLevelPicker from "@/components/EducationLevelPicker";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -21,32 +25,27 @@ const Auth = () => {
   const [signupPassword, setSignupPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
+  // State for prompting existing users who lack education_level
+  const [showLevelPicker, setShowLevelPicker] = useState(false);
+  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check if user is already logged in and redirect
     const checkUserAndRedirect = async (userId: string) => {
-      // First check for stored redirect path
-      const redirectPath = getRedirectAfterLogin();
-      if (redirectPath) {
-        navigate(redirectPath);
+      // Check if user has education_level set
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("education_level")
+        .eq("id", userId)
+        .single();
+
+      if (!profile?.education_level) {
+        setPendingUserId(userId);
+        setShowLevelPicker(true);
         return;
       }
 
-      const { data: roles } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId);
-      
-      const isAdmin = roles?.some(r => r.role === 'admin');
-      const isExamBoard = roles?.some(r => r.role === 'exam_board');
-      
-      if (isAdmin) {
-        navigate("/admin-dashboard");
-      } else if (isExamBoard) {
-        navigate("/exam-board-dashboard");
-      } else {
-        navigate("/library");
-      }
+      doRedirect(userId);
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -64,16 +63,56 @@ const Auth = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  const doRedirect = async (userId: string) => {
+    const redirectPath = getRedirectAfterLogin();
+    if (redirectPath) {
+      navigate(redirectPath);
+      return;
+    }
+
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+
+    const isAdmin = roles?.some((r) => r.role === "admin");
+    const isExamBoard = roles?.some((r) => r.role === "exam_board");
+
+    if (isAdmin) {
+      navigate("/admin-dashboard");
+    } else if (isExamBoard) {
+      navigate("/exam-board-dashboard");
+    } else {
+      navigate("/library");
+    }
+  };
+
+  const handleLevelSelected = async (level: EducationLevel) => {
+    if (!pendingUserId) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ education_level: level } as any)
+        .eq("id", pendingUserId);
+      if (error) throw error;
+      setShowLevelPicker(false);
+      doRedirect(pendingUserId);
+    } catch (error: any) {
+      toast.error("Failed to save education level");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email: loginEmail,
         password: loginPassword,
       });
-
       if (error) throw error;
       toast.success("Logged in successfully!");
     } catch (error: any) {
@@ -85,8 +124,11 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!signupLevel) {
+      toast.error("Please select your education level");
+      return;
+    }
     setLoading(true);
-
     try {
       const { data, error } = await supabase.auth.signUp({
         email: signupEmail,
@@ -95,14 +137,19 @@ const Auth = () => {
           data: {
             first_name: firstName,
             last_name: lastName,
+            education_level: signupLevel,
           },
           emailRedirectTo: `${window.location.origin}/library`,
         },
       });
-
       if (error) throw error;
 
       if (data.user) {
+        // Update profile with education_level
+        await supabase
+          .from("profiles")
+          .update({ education_level: signupLevel } as any)
+          .eq("id", data.user.id);
         toast.success("Account created successfully! Please check your email to verify.");
       }
     } catch (error: any) {
@@ -111,6 +158,22 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  if (showLevelPicker) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
+          <div className="container mx-auto flex items-center gap-3">
+            <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-white rounded-full border border-muted shadow-sm" />
+            <h1 className="font-bold text-white drop-shadow-sm text-xl">Welcome to SOMA</h1>
+          </div>
+        </header>
+        <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
+          <EducationLevelPicker onSelect={handleLevelSelected} loading={loading} />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -204,6 +267,22 @@ const Auth = () => {
                       onChange={(e) => setSignupEmail(e.target.value)}
                       required
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-level">Education Level</Label>
+                    <Select value={signupLevel} onValueChange={(v) => setSignupLevel(v as EducationLevel)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EDUCATION_LEVELS.map((level) => (
+                          <SelectItem key={level.id} value={level.id}>
+                            {level.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-2">
