@@ -268,7 +268,7 @@ const ResourceCard = ({
         </div>
 
         {/* Engagement Actions Row */}
-        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-[sidebar-accent-foreground] text-gray-50">
+        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-[sidebar-accent-foreground] text-slate-400">
           <button
             onClick={handleLike}
             disabled={likeLoading}
