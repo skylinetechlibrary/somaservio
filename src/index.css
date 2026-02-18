@@ -8,65 +8,65 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Professional color scheme based on SOMA logo colors */
-    --background: 0 0% 98%;
-    --foreground: 0 0% 5%;
+    /* Premium EdTech light theme */
+    --background: 220 20% 97%;
+    --foreground: 220 20% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 5%;
+    --card-foreground: 220 20% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 5%;
+    --popover-foreground: 220 20% 10%;
 
-    /* Primary: Professional Black from logo */
-    --primary: 0 0% 5%;
+    /* Primary: Professional Dark */
+    --primary: 220 20% 12%;
     --primary-foreground: 0 0% 98%;
 
-    /* Secondary: Rich Gold from logo */
-    --secondary: 48 88% 60%;
-    --secondary-foreground: 0 0% 5%;
+    /* Secondary: SOMA Gold */
+    --secondary: 43 90% 55%;
+    --secondary-foreground: 220 20% 10%;
 
-    /* Accent: Deep Red from logo */
-    --accent: 0 75% 45%;
+    /* Accent: Warm Gold */
+    --accent: 43 90% 55%;
     --accent-foreground: 0 0% 98%;
 
-    /* Muted tones for subtle elements */
-    --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 40%;
+    /* Muted tones */
+    --muted: 220 14% 94%;
+    --muted-foreground: 220 10% 46%;
 
-    /* Destructive remains functional red */
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
 
-    /* Borders and inputs with subtle warmth */
-    --border: 45 20% 88%;
-    --input: 45 20% 88%;
-    --ring: 48 88% 60%;
+    --border: 220 14% 90%;
+    --input: 220 14% 90%;
+    --ring: 43 90% 55%;
 
-    --radius: 0.75rem;
+    --radius: 1.125rem;
 
-    /* Sidebar using logo colors */
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 0 0% 15%;
-    --sidebar-primary: 0 0% 5%;
+    /* Sidebar */
+    --sidebar-background: 220 20% 97%;
+    --sidebar-foreground: 220 20% 15%;
+    --sidebar-primary: 220 20% 12%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 48 88% 95%;
-    --sidebar-accent-foreground: 0 0% 5%;
-    --sidebar-border: 45 20% 88%;
-    --sidebar-ring: 48 88% 60%;
+    --sidebar-accent: 43 90% 95%;
+    --sidebar-accent-foreground: 220 20% 10%;
+    --sidebar-border: 220 14% 90%;
+    --sidebar-ring: 43 90% 55%;
 
-    /* Professional gradients using logo colors */
-    --gradient-primary: linear-gradient(135deg, hsl(0 0% 5%), hsl(48 88% 35%));
-    --gradient-hero: linear-gradient(135deg, hsl(0 0% 5%) 0%, hsl(48 88% 60%) 50%, hsl(0 75% 45%) 100%);
-    --gradient-card: linear-gradient(135deg, hsl(48 88% 95%), hsl(0 0% 100%));
+    /* Premium gradients */
+    --gradient-gold: linear-gradient(135deg, hsl(43 90% 55%), hsl(38 85% 48%));
+    --gradient-hero: linear-gradient(180deg, hsl(220 20% 97%) 0%, hsl(220 16% 94%) 100%);
+    --gradient-card: linear-gradient(135deg, hsl(0 0% 100%), hsl(220 14% 97%));
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0.4));
 
-    /* Professional shadows */
-    --shadow-elegant: 0 10px 30px -10px hsl(0 0% 5% / 0.15);
-    --shadow-card: 0 4px 20px -4px hsl(0 0% 5% / 0.1);
+    /* Premium shadows */
+    --shadow-elegant: 0 4px 24px -6px hsl(220 20% 12% / 0.08);
+    --shadow-card: 0 2px 12px -3px hsl(220 20% 12% / 0.06);
+    --shadow-soft: 0 1px 3px 0 hsl(220 20% 12% / 0.04);
   }
 
   .dark {
-    --background: 228 20% 7%;
+    --background: 225 18% 7%;
     --foreground: 0 0% 95%;
 
     --card: 225 15% 11%;
@@ -75,17 +75,14 @@ All colors MUST be HSL.
     --popover: 225 15% 11%;
     --popover-foreground: 0 0% 95%;
 
-    /* Primary: Bright Gold for dark theme */
-    --primary: 48 88% 65%;
-    --primary-foreground: 228 20% 7%;
+    --primary: 43 90% 60%;
+    --primary-foreground: 225 18% 7%;
 
-    /* Secondary: Dark background with gold accent */
     --secondary: 225 12% 17%;
     --secondary-foreground: 0 0% 85%;
 
-    /* Accent: Bright Red for dark theme */
-    --accent: 0 75% 55%;
-    --accent-foreground: 0 0% 95%;
+    --accent: 43 90% 55%;
+    --accent-foreground: 225 18% 7%;
 
     --muted: 225 12% 14%;
     --muted-foreground: 220 10% 62%;
@@ -95,24 +92,25 @@ All colors MUST be HSL.
 
     --border: 225 12% 18%;
     --input: 225 12% 18%;
-    --ring: 48 88% 65%;
+    --ring: 43 90% 60%;
 
-    --sidebar-background: 228 20% 5%;
+    --sidebar-background: 225 18% 5%;
     --sidebar-foreground: 0 0% 90%;
-    --sidebar-primary: 48 88% 65%;
-    --sidebar-primary-foreground: 228 20% 5%;
+    --sidebar-primary: 43 90% 60%;
+    --sidebar-primary-foreground: 225 18% 5%;
     --sidebar-accent: 225 12% 14%;
     --sidebar-accent-foreground: 0 0% 90%;
     --sidebar-border: 225 12% 18%;
-    --sidebar-ring: 48 88% 65%;
+    --sidebar-ring: 43 90% 60%;
 
-    /* Dark theme gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(228 20% 7%), hsl(48 88% 40%));
-    --gradient-hero: linear-gradient(135deg, hsl(228 20% 7%) 0%, hsl(48 88% 40%) 50%, hsl(0 75% 35%) 100%);
+    --gradient-gold: linear-gradient(135deg, hsl(43 90% 55%), hsl(38 85% 42%));
+    --gradient-hero: linear-gradient(180deg, hsl(225 18% 7%) 0%, hsl(225 15% 10%) 100%);
     --gradient-card: linear-gradient(135deg, hsl(225 15% 11%), hsl(225 15% 14%));
+    --gradient-glass: linear-gradient(135deg, hsl(225 15% 14% / 0.7), hsl(225 15% 11% / 0.4));
 
-    --shadow-elegant: 0 10px 30px -10px hsl(0 0% 0% / 0.3);
-    --shadow-card: 0 4px 20px -4px hsl(0 0% 0% / 0.2);
+    --shadow-elegant: 0 4px 24px -6px hsl(0 0% 0% / 0.3);
+    --shadow-card: 0 2px 12px -3px hsl(0 0% 0% / 0.2);
+    --shadow-soft: 0 1px 3px 0 hsl(0 0% 0% / 0.15);
   }
 }
 
@@ -123,5 +121,16 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
 }

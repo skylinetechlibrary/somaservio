@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, X } from "lucide-react";
+import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,24 +60,32 @@ const Navigation = () => {
 
   return (
     <>
-      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50 md:hidden">
-        <div className="w-full px-2 py-1 flex items-center justify-around">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
+        {/* Glass background */}
+        <div className="absolute inset-0 backdrop-blur-xl bg-card/80 border-t border-border/50 shadow-[0_-4px_20px_-4px_hsl(var(--foreground)/0.06)]" />
+        <div className="relative w-full px-2 py-1.5 flex items-center justify-around">
           {visiblePrimary.map(item => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
             return (
               <Link key={item.path} to={item.path} className="flex-1">
-                <Button variant="ghost" size="sm" className={cn("w-full flex flex-col items-center gap-0 h-auto py-1.5 px-1 relative rounded-xl", isActive && "bg-primary text-primary-foreground")}>
+                <div className={cn(
+                  "flex flex-col items-center gap-0 py-1.5 px-1 relative rounded-xl transition-all duration-200",
+                  isActive ? "text-accent" : "text-muted-foreground"
+                )}>
                   <div className="relative">
-                    <Icon className="h-5 w-5" />
+                    {isActive && (
+                      <div className="absolute -inset-1.5 rounded-lg bg-accent/10" />
+                    )}
+                    <Icon className={cn("h-5 w-5 relative z-10", isActive && "stroke-[2.5]")} />
                     {item.showBadge && unreadCount > 0 && (
-                      <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
+                      <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center z-20">
                         {unreadCount > 99 ? '99+' : unreadCount}
                       </Badge>
                     )}
                   </div>
-                  <span className="text-[9px] leading-none mt-1 truncate w-full text-center">{item.label}</span>
-                </Button>
+                  <span className={cn("text-[9px] leading-none mt-1 truncate w-full text-center", isActive && "font-semibold")}>{item.label}</span>
+                </div>
               </Link>
             );
           })}
@@ -85,7 +93,10 @@ const Navigation = () => {
           {/* More menu trigger */}
           {visibleMenu.length > 0 && (
             <button onClick={() => setMenuOpen(true)} className="flex-1">
-              <div className={cn("w-full flex flex-col items-center gap-0 h-auto py-1.5 px-1 rounded-xl", isMenuRouteActive ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
+              <div className={cn(
+                "flex flex-col items-center gap-0 py-1.5 px-1 rounded-xl transition-all duration-200",
+                isMenuRouteActive ? "text-accent" : "text-muted-foreground"
+              )}>
                 <Menu className="h-5 w-5" />
                 <span className="text-[9px] leading-none mt-1">More</span>
               </div>
@@ -106,7 +117,7 @@ const Navigation = () => {
               const isActive = location.pathname === item.path;
               return (
                 <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
-                  <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors", isActive ? "bg-primary text-primary-foreground" : "bg-muted/50 hover:bg-muted")}>
+                  <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors", isActive ? "bg-accent/10 text-accent" : "bg-muted/50 hover:bg-muted")}>
                     <Icon className="h-6 w-6" />
                     <span className="text-[10px] font-medium text-center leading-tight">{item.label}</span>
                   </div>
