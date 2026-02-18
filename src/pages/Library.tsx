@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useIsMobile } from "@/hooks/use-mobile";
 import ResourceList from "@/components/library/ResourceList";
 import UploadForm from "@/components/library/UploadForm";
-import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS, RESOURCE_TYPES, TERMS, SUBJECTS_BY_CLASS } from "@/lib/constants";
+import { CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, TERMS, SUBJECTS_BY_CLASS } from "@/lib/constants";
 import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
@@ -76,16 +76,16 @@ const Library = () => {
   if (showUpload) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
+        <header className="bg-card border-b border-border p-4 shadow-lg">
           <div className="container mx-auto">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
-                <Button variant="ghost" size="sm" onClick={() => setShowUpload(false)} className="text-white hover:bg-white/10">
+                <Button variant="ghost" size="sm" onClick={() => setShowUpload(false)} className="hover:bg-muted">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <img src={somaLogo} alt="SOMA" className="h-6 w-6 bg-white rounded-full border border-muted shadow-sm" />
-                <h1 className={`font-bold text-white drop-shadow-sm ${isMobile ? 'text-lg' : 'text-xl'}`}>Upload Resource</h1>
+                <img src={somaLogo} alt="SOMA" className="h-6 w-6 bg-card rounded-full border border-border shadow-sm" />
+                <h1 className={`font-bold text-foreground ${isMobile ? 'text-lg' : 'text-xl'}`}>Upload Resource</h1>
               </div>
             </div>
           </div>
@@ -99,18 +99,18 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg">
+      <header className="bg-card border-b border-border p-3 shadow-lg">
         <div className="container mx-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <Link to="/">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8">
+                <Button variant="ghost" size="sm" className="hover:bg-muted h-8">
                   <ArrowLeft className="h-4 w-4 mr-1" />
                   {!isMobile && 'Home'}
                 </Button>
               </Link>
-              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-white rounded-full border border-muted shadow-sm" />
-              <h1 className={`font-bold truncate text-white drop-shadow-sm ${isMobile ? 'text-sm' : 'text-xl'}`}>
+              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-card rounded-full border border-border shadow-sm" />
+              <h1 className={`font-bold truncate text-foreground ${isMobile ? 'text-sm' : 'text-xl'}`}>
                 {isMobile ? "Library" : "SOMA Library"}
               </h1>
             </div>
@@ -129,20 +129,6 @@ const Library = () => {
       <div className="sticky top-0 z-50 bg-card border-b border-border shadow-sm">
         <div className="container mx-auto px-2 py-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-            {/* Education Level - All */}
-            <Select value={educationLevel || ""} onValueChange={handleLevelChange}>
-              <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent className="bg-popover z-[60]">
-                {EDUCATION_LEVELS.map((level) => (
-                  <SelectItem key={level.id} value={level.id} className="text-xs">
-                    {level.name.split('/')[0]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
             {/* Class */}
             <Select value={selectedClass || "all"} onValueChange={handleClassChange} disabled={!educationLevel}>
               <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">

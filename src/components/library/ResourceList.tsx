@@ -354,16 +354,15 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, ed
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
           <h3 className="text-base font-medium text-foreground">
             {resources.length} resource{resources.length !== 1 ? 's' : ''} found
           </h3>
+          <AdvancedFilters
+            onFiltersChange={setFilters}
+            examBoards={examBoards} />
         </div>
-        <AdvancedFilters
-          onFiltersChange={setFilters}
-          examBoards={examBoards} />
-
       </div>
 
       <div className="space-y-3">

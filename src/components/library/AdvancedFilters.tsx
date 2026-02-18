@@ -41,7 +41,7 @@ const AdvancedFilters = ({ onFiltersChange, examBoards = [] }: AdvancedFiltersPr
   const activeFilterCount = Object.keys(filters).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
