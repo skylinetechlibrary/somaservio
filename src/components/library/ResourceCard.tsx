@@ -209,7 +209,7 @@ const ResourceCard = ({
   return (
     <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md">
       {/* TOP: Framed document preview */}
-      <div className="p-3 pb-0 bg-card-foreground">
+      <div className="p-3 pb-0 bg-slate-700">
         <div
           className="relative w-full h-36 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
           onClick={handlePreviewClick}>
@@ -233,7 +233,7 @@ const ResourceCard = ({
       </div>
 
       {/* BOTTOM: Info Panel */}
-      <div className="p-3 pt-2.5 space-y-2 bg-foreground">
+      <div className="p-3 pt-2.5 space-y-2 bg-slate-700">
         <div className="flex items-start gap-2.5">
           <div
             className="relative cursor-pointer flex-shrink-0"
