@@ -37,6 +37,7 @@ import SchoolOwnerDashboard from "./pages/SchoolOwnerDashboard";
 import Services from "./pages/Services";
 import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
+import Onboarding from "./pages/Onboarding";
 
 // Handle JWT errors globally
 const handleJWTError = async () => {
@@ -70,6 +71,7 @@ const App = () => (
           <RouteTracker />
           <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/library" element={<Library />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/profile" element={
