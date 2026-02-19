@@ -162,10 +162,10 @@ const Auth = () => {
   if (showLevelPicker) {
     return (
       <div className="min-h-screen bg-background">
-        <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
+        <header className="bg-card border-b border-border p-4 shadow-sm">
           <div className="container mx-auto flex items-center gap-3">
-            <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-white rounded-full border border-muted shadow-sm" />
-            <h1 className="font-bold text-white drop-shadow-sm text-xl">Welcome to SOMA</h1>
+            <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-card rounded-full border border-border shadow-sm" />
+            <h1 className="font-bold text-foreground text-xl">Welcome to SOMA</h1>
           </div>
         </header>
         <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
@@ -177,16 +177,16 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
+      <header className="bg-card border-b border-border p-4 shadow-sm">
         <div className="container mx-auto flex items-center gap-3">
-          <Link to="/">
-            <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Home
-            </Button>
+          <Link to="/onboarding">
+            <button className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 text-sm">
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
           </Link>
-          <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-white rounded-full border border-muted shadow-sm" />
-          <h1 className="font-bold text-white drop-shadow-sm text-xl">SOMA Login</h1>
+          <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-card rounded-full border border-border shadow-sm" />
+          <h1 className="font-bold text-foreground text-xl">SOMA</h1>
         </div>
       </header>
 
