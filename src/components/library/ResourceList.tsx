@@ -377,7 +377,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, ed
               uploaderProfile={uploaderProfile}
               currentUserId={user?.id}
               onPreview={() => handlePreview(resource)}
-              onDownload={() => handleDownload(resource)} className="bg-card-foreground" />);
+              onDownload={() => handleDownload(resource)} />);
 
 
         })}
