@@ -47,17 +47,23 @@ const LiveVideoCard = ({ session }: LiveVideoCardProps) => {
         </Badge>
       </div>
 
-      {/* Teacher avatar with live ring */}
+      {/* Teacher avatar with TikTok-style animated ring */}
       <div className="relative mb-6">
-        <div className="absolute inset-0 rounded-full bg-gradient-to-r from-red-500 via-pink-500 to-purple-500 animate-spin-slow blur-sm scale-110" />
+        {/* Outer glow pulse */}
+        <div className="absolute -inset-4 rounded-full bg-gradient-to-r from-red-500/30 via-pink-500/30 to-purple-500/30 animate-[pulse_2s_ease-in-out_infinite] blur-xl" />
+        {/* Spinning gradient ring */}
+        <div className="absolute -inset-2 rounded-full bg-gradient-to-tr from-red-500 via-pink-500 to-purple-500 animate-[spin_3s_linear_infinite]" />
+        {/* Background cutout */}
+        <div className="absolute -inset-1 rounded-full bg-gradient-to-br from-red-900 via-purple-900 to-black" />
+        
         <div className="relative">
-          <Avatar className="h-32 w-32 border-4 border-background">
+          <Avatar className="h-32 w-32 border-2 border-background">
             <AvatarImage src={session.teacher.avatar_url || ""} />
             <AvatarFallback className="text-4xl bg-primary text-primary-foreground">
               {session.teacher.first_name?.[0]}
             </AvatarFallback>
           </Avatar>
-          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs px-3 py-0.5 rounded-full font-bold">
+          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs px-3 py-0.5 rounded-full font-bold border-2 border-background">
             LIVE
           </div>
         </div>

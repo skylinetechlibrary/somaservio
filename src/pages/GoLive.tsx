@@ -40,6 +40,7 @@ const GoLive = () => {
           .select("*")
           .eq("teacher_id", user.id)
           .eq("is_active", true)
+          .is("ended_at", null)
           .maybeSingle();
 
         if (activeSession) {
@@ -55,24 +56,17 @@ const GoLive = () => {
     checkExistingSession();
   }, []);
 
-  // Extract YouTube video ID from various URL formats
   const extractYoutubeId = (input: string): string => {
     if (!input) return '';
-    
-    if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
-      return input;
-    }
-
+    if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
     const patterns = [
       /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
       /youtube\.com\/watch\?.*v=([a-zA-Z0-9_-]{11})/,
     ];
-
     for (const pattern of patterns) {
       const match = input.match(pattern);
       if (match) return match[1];
     }
-
     return input;
   };
 
@@ -86,10 +80,12 @@ const GoLive = () => {
     if (!existingSession) return;
     
     try {
-      await supabase
+      const { error } = await supabase
         .from("live_sessions")
         .update({ is_active: false, ended_at: new Date().toISOString() })
         .eq("id", existingSession.id);
+
+      if (error) throw error;
 
       setExistingSession(null);
       toast({
@@ -137,6 +133,7 @@ const GoLive = () => {
         .select("id")
         .eq("teacher_id", user.id)
         .eq("is_active", true)
+        .is("ended_at", null)
         .maybeSingle();
 
       if (activeCheck) {
@@ -158,14 +155,12 @@ const GoLive = () => {
         .single();
 
       if (!existingProfile) {
-        await supabase
-          .from("profiles")
-          .insert({
-            id: user.id,
-            first_name: user.user_metadata?.first_name || "User",
-            last_name: user.user_metadata?.last_name || "",
-            email: user.email,
-          });
+        await supabase.from("profiles").insert({
+          id: user.id,
+          first_name: user.user_metadata?.first_name || "User",
+          last_name: user.user_metadata?.last_name || "",
+          email: user.email,
+        });
       }
 
       const shortId = user.id.substring(0, 8);
@@ -225,7 +220,6 @@ const GoLive = () => {
       <Navigation />
       
       <div className="container mx-auto px-4 py-6 max-w-lg">
-        {/* Existing Session Alert */}
         {existingSession && (
           <Alert className="mb-4 border-destructive">
             <AlertCircle className="h-4 w-4" />
@@ -258,7 +252,6 @@ const GoLive = () => {
           </CardHeader>
           
           <CardContent className="space-y-4">
-            {/* Platform Selection */}
             <div className="space-y-2">
               <Label className="text-sm">Streaming Platform</Label>
               <RadioGroup 
@@ -283,7 +276,6 @@ const GoLive = () => {
               </RadioGroup>
             </div>
 
-            {/* YouTube Video ID */}
             {platform === "youtube" && (
               <div className="space-y-2">
                 <Label htmlFor="youtubeUrl" className="text-sm">YouTube Live URL</Label>
