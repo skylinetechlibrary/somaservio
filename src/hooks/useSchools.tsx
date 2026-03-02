@@ -17,7 +17,7 @@ export const useSchools = (filters?: SchoolFilters) => {
       setLoading(true);
       let query = supabase
         .from('schools')
-        .select('*')
+        .select('id, name, slug, district, category, curriculum, logo_url, cover_image_url, motto, view_count, is_active, created_at')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
@@ -25,46 +25,58 @@ export const useSchools = (filters?: SchoolFilters) => {
         query = query.or(`name.ilike.%${filters.search}%,district.ilike.%${filters.search}%`);
       }
       if (filters?.category && filters.category !== 'all') {
-        query = query.eq('category', filters.category as 'nursery' | 'primary' | 'secondary' | 'mixed');
+        query = query.eq('category', filters.category as any);
       }
       if (filters?.district && filters.district !== 'all') {
         query = query.eq('district', filters.district);
       }
       if (filters?.curriculum && filters.curriculum !== 'all') {
-        query = query.eq('curriculum', filters.curriculum as 'local' | 'cambridge' | 'international' | 'mixed');
+        query = query.eq('curriculum', filters.curriculum as any);
       }
 
       const { data, error } = await query;
-      
       if (error) throw error;
 
-      // Fetch ratings for each school
-      const schoolsWithRatings = await Promise.all(
-        (data || []).map(async (school) => {
-          const { data: ratings } = await supabase
-            .from('school_ratings')
-            .select('rating')
-            .eq('school_id', school.id);
-          
-          const { count: followersCount } = await supabase
-            .from('school_followers')
-            .select('*', { count: 'exact', head: true })
-            .eq('school_id', school.id);
+      if (!data || data.length === 0) {
+        setSchools([]);
+        return;
+      }
 
-          const avgRating = ratings?.length 
-            ? ratings.reduce((acc, r) => acc + r.rating, 0) / ratings.length 
-            : 0;
+      // Batch fetch ratings & followers for all schools at once
+      const schoolIds = data.map(s => s.id);
 
-          return {
-            ...school,
-            average_rating: Math.round(avgRating * 10) / 10,
-            ratings_count: ratings?.length || 0,
-            followers_count: followersCount || 0,
-          };
-        })
-      );
+      const [{ data: allRatings }, { data: followerCounts }] = await Promise.all([
+        supabase.from('school_ratings').select('school_id, rating').in('school_id', schoolIds),
+        supabase.from('school_followers').select('school_id').in('school_id', schoolIds),
+      ]);
 
-      setSchools(schoolsWithRatings as School[]);
+      // Aggregate ratings
+      const ratingMap = new Map<string, number[]>();
+      (allRatings || []).forEach(r => {
+        if (!ratingMap.has(r.school_id)) ratingMap.set(r.school_id, []);
+        ratingMap.get(r.school_id)!.push(r.rating);
+      });
+
+      // Aggregate follower counts
+      const followerMap = new Map<string, number>();
+      (followerCounts || []).forEach(f => {
+        followerMap.set(f.school_id, (followerMap.get(f.school_id) || 0) + 1);
+      });
+
+      const schoolsWithStats = data.map(school => {
+        const ratings = ratingMap.get(school.id) || [];
+        const avgRating = ratings.length
+          ? ratings.reduce((a, b) => a + b, 0) / ratings.length
+          : 0;
+        return {
+          ...school,
+          average_rating: Math.round(avgRating * 10) / 10,
+          ratings_count: ratings.length,
+          followers_count: followerMap.get(school.id) || 0,
+        };
+      });
+
+      setSchools(schoolsWithStats as School[]);
     } catch (err: any) {
       setError(err.message);
       toast.error('Failed to load schools');
@@ -85,31 +97,37 @@ export const useTrendingSchools = () => {
       try {
         const { data, error } = await supabase
           .from('schools')
-          .select('*')
+          .select('id, name, slug, district, category, logo_url, cover_image_url, motto, view_count')
           .eq('is_active', true)
           .order('view_count', { ascending: false })
           .limit(10);
 
         if (error) throw error;
+        if (!data || data.length === 0) { setSchools([]); return; }
 
-        const schoolsWithRatings = await Promise.all(
-          (data || []).map(async (school) => {
-            const { data: ratings } = await supabase
-              .from('school_ratings')
-              .select('rating')
-              .eq('school_id', school.id);
+        const schoolIds = data.map(s => s.id);
+        const { data: allRatings } = await supabase
+          .from('school_ratings')
+          .select('school_id, rating')
+          .in('school_id', schoolIds);
 
-            const avgRating = ratings?.length 
-              ? ratings.reduce((acc, r) => acc + r.rating, 0) / ratings.length 
-              : 0;
+        const ratingMap = new Map<string, number[]>();
+        (allRatings || []).forEach(r => {
+          if (!ratingMap.has(r.school_id)) ratingMap.set(r.school_id, []);
+          ratingMap.get(r.school_id)!.push(r.rating);
+        });
 
-            return {
-              ...school,
-              average_rating: Math.round(avgRating * 10) / 10,
-              ratings_count: ratings?.length || 0,
-            };
-          })
-        );
+        const schoolsWithRatings = data.map(school => {
+          const ratings = ratingMap.get(school.id) || [];
+          const avgRating = ratings.length
+            ? ratings.reduce((a, b) => a + b, 0) / ratings.length
+            : 0;
+          return {
+            ...school,
+            average_rating: Math.round(avgRating * 10) / 10,
+            ratings_count: ratings.length,
+          };
+        });
 
         setSchools(schoolsWithRatings as School[]);
       } catch (err) {
@@ -147,7 +165,6 @@ export const useSchool = (slugOrId: string) => {
     try {
       setLoading(true);
       
-      // Try to find by slug first, then by id
       let query = supabase.from('schools').select('*').eq('is_active', true);
       
       const { data: bySlug } = await query.eq('slug', slugOrId).single();
@@ -161,16 +178,24 @@ export const useSchool = (slugOrId: string) => {
       // Increment view count
       await supabase.from('schools').update({ view_count: (schoolData.view_count || 0) + 1 }).eq('id', schoolData.id);
 
-      // Fetch ratings
-      const { data: ratings } = await supabase
-        .from('school_ratings')
-        .select('rating')
-        .eq('school_id', schoolData.id);
-
-      const { count: followersCount } = await supabase
-        .from('school_followers')
-        .select('*', { count: 'exact', head: true })
-        .eq('school_id', schoolData.id);
+      // Batch fetch ratings, followers, and all related data in parallel
+      const [
+        { data: ratings },
+        { count: followersCount },
+        { data: adminData },
+        { data: reviewsData },
+        { data: updatesData },
+        { data: mediaData },
+        { data: academicsData },
+      ] = await Promise.all([
+        supabase.from('school_ratings').select('rating').eq('school_id', schoolData.id),
+        supabase.from('school_followers').select('*', { count: 'exact', head: true }).eq('school_id', schoolData.id),
+        supabase.from('school_administration').select('*').eq('school_id', schoolData.id).order('display_order', { ascending: true }),
+        supabase.from('school_reviews').select('*').eq('school_id', schoolData.id).eq('is_approved', true).order('created_at', { ascending: false }),
+        supabase.from('school_updates').select('*').eq('school_id', schoolData.id).eq('is_published', true).order('created_at', { ascending: false }),
+        supabase.from('school_media').select('*').eq('school_id', schoolData.id).order('created_at', { ascending: false }),
+        supabase.from('school_academics').select('*').eq('school_id', schoolData.id).single(),
+      ]);
 
       const avgRating = ratings?.length 
         ? ratings.reduce((acc, r) => acc + r.rating, 0) / ratings.length 
@@ -183,85 +208,40 @@ export const useSchool = (slugOrId: string) => {
         followers_count: followersCount || 0,
       } as School);
 
-      // Fetch administration
-      const { data: adminData } = await supabase
-        .from('school_administration')
-        .select('*')
-        .eq('school_id', schoolData.id)
-        .order('display_order', { ascending: true });
       setAdministration(adminData as SchoolAdministration[] || []);
 
-      // Fetch reviews with user profiles
-      const { data: reviewsData } = await supabase
-        .from('school_reviews')
-        .select('*')
-        .eq('school_id', schoolData.id)
-        .eq('is_approved', true)
-        .order('created_at', { ascending: false });
-      
-      // Fetch user profiles for reviews
-      const reviewsWithUsers = await Promise.all(
-        (reviewsData || []).map(async (review) => {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('first_name, last_name, avatar_url')
-            .eq('id', review.user_id)
-            .single();
-          return { ...review, user: profile };
-        })
-      );
-      setReviews(reviewsWithUsers as SchoolReview[]);
+      // Batch fetch user profiles for reviews
+      if (reviewsData && reviewsData.length > 0) {
+        const userIds = [...new Set(reviewsData.map(r => r.user_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, first_name, last_name, avatar_url')
+          .in('id', userIds);
+        
+        const profileMap = new Map((profiles || []).map(p => [p.id, p]));
+        const reviewsWithUsers = reviewsData.map(review => ({
+          ...review,
+          user: profileMap.get(review.user_id) || null,
+        }));
+        setReviews(reviewsWithUsers as SchoolReview[]);
+      } else {
+        setReviews([]);
+      }
 
-      // Fetch updates
-      const { data: updatesData } = await supabase
-        .from('school_updates')
-        .select('*')
-        .eq('school_id', schoolData.id)
-        .eq('is_published', true)
-        .order('created_at', { ascending: false });
       setUpdates(updatesData as SchoolUpdate[] || []);
-
-      // Fetch media
-      const { data: mediaData } = await supabase
-        .from('school_media')
-        .select('*')
-        .eq('school_id', schoolData.id)
-        .order('created_at', { ascending: false });
       setMedia(mediaData as SchoolMedia[] || []);
-
-      // Fetch academics
-      const { data: academicsData } = await supabase
-        .from('school_academics')
-        .select('*')
-        .eq('school_id', schoolData.id)
-        .single();
       setAcademics(academicsData as SchoolAcademics);
 
       // Check if user follows/saved
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { data: followData } = await supabase
-          .from('school_followers')
-          .select('id')
-          .eq('school_id', schoolData.id)
-          .eq('user_id', user.id)
-          .single();
+        const [{ data: followData }, { data: savedData }, { data: ratingData }] = await Promise.all([
+          supabase.from('school_followers').select('id').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
+          supabase.from('saved_schools').select('id').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
+          supabase.from('school_ratings').select('rating').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
+        ]);
         setIsFollowing(!!followData);
-
-        const { data: savedData } = await supabase
-          .from('saved_schools')
-          .select('id')
-          .eq('school_id', schoolData.id)
-          .eq('user_id', user.id)
-          .single();
         setIsSaved(!!savedData);
-
-        const { data: ratingData } = await supabase
-          .from('school_ratings')
-          .select('rating')
-          .eq('school_id', schoolData.id)
-          .eq('user_id', user.id)
-          .single();
         setUserRating(ratingData?.rating || null);
       }
 
@@ -281,17 +261,11 @@ export const useSchool = (slugOrId: string) => {
 
     try {
       if (isFollowing) {
-        await supabase
-          .from('school_followers')
-          .delete()
-          .eq('school_id', school.id)
-          .eq('user_id', user.id);
+        await supabase.from('school_followers').delete().eq('school_id', school.id).eq('user_id', user.id);
         setIsFollowing(false);
         toast.success('Unfollowed school');
       } else {
-        await supabase
-          .from('school_followers')
-          .insert({ school_id: school.id, user_id: user.id });
+        await supabase.from('school_followers').insert({ school_id: school.id, user_id: user.id });
         setIsFollowing(true);
         toast.success('Following school');
       }
@@ -310,17 +284,11 @@ export const useSchool = (slugOrId: string) => {
 
     try {
       if (isSaved) {
-        await supabase
-          .from('saved_schools')
-          .delete()
-          .eq('school_id', school.id)
-          .eq('user_id', user.id);
+        await supabase.from('saved_schools').delete().eq('school_id', school.id).eq('user_id', user.id);
         setIsSaved(false);
         toast.success('Removed from saved');
       } else {
-        await supabase
-          .from('saved_schools')
-          .insert({ school_id: school.id, user_id: user.id });
+        await supabase.from('saved_schools').insert({ school_id: school.id, user_id: user.id });
         setIsSaved(true);
         toast.success('Saved school');
       }
@@ -339,16 +307,8 @@ export const useSchool = (slugOrId: string) => {
     try {
       const { error } = await supabase
         .from('school_ratings')
-        .upsert({ 
-          school_id: school.id, 
-          user_id: user.id, 
-          rating 
-        }, { 
-          onConflict: 'school_id,user_id' 
-        });
-
+        .upsert({ school_id: school.id, user_id: user.id, rating }, { onConflict: 'school_id,user_id' });
       if (error) throw error;
-
       setUserRating(rating);
       toast.success('Rating submitted');
       fetchSchool();
@@ -367,14 +327,8 @@ export const useSchool = (slugOrId: string) => {
     try {
       const { error } = await supabase
         .from('school_reviews')
-        .insert({ 
-          school_id: school.id, 
-          user_id: user.id, 
-          content 
-        });
-
+        .insert({ school_id: school.id, user_id: user.id, content });
       if (error) throw error;
-
       toast.success('Review submitted');
       fetchSchool();
     } catch (err) {
@@ -383,20 +337,8 @@ export const useSchool = (slugOrId: string) => {
   };
 
   return {
-    school,
-    administration,
-    reviews,
-    updates,
-    media,
-    academics,
-    loading,
-    isFollowing,
-    isSaved,
-    userRating,
-    toggleFollow,
-    toggleSave,
-    rateSchool,
-    addReview,
-    refetch: fetchSchool,
+    school, administration, reviews, updates, media, academics, loading,
+    isFollowing, isSaved, userRating,
+    toggleFollow, toggleSave, rateSchool, addReview, refetch: fetchSchool,
   };
 };

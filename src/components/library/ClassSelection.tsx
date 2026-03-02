@@ -35,15 +35,19 @@ const ClassSelection = ({ onSelectClass, educationLevel }: ClassSelectionProps) 
   }, [educationLevel]);
 
   const fetchResourceCounts = async () => {
+    // Single query to get counts for all class levels
+    const classIds = classLevels.map(c => c.id);
+    const { data } = await supabase
+      .from('resources')
+      .select('class_level')
+      .eq('status', 'approved')
+      .in('class_level', classIds);
+    
     const counts: Record<string, number> = {};
-    for (const classLevel of classLevels) {
-      const { count } = await supabase
-        .from('resources')
-        .select('*', { count: 'exact', head: true })
-        .eq('class_level', classLevel.id)
-        .eq('status', 'approved');
-      counts[classLevel.id] = count || 0;
-    }
+    classIds.forEach(id => { counts[id] = 0; });
+    (data || []).forEach(r => {
+      counts[r.class_level] = (counts[r.class_level] || 0) + 1;
+    });
     setResourceCounts(counts);
   };
 
