@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from "react";
-import { X, Download, FileText, Calendar, User, Book, Eye, ChevronLeft, ChevronRight, Printer } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { X, FileText, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
 import PdfMobileViewer from "@/components/library/pdf/PdfMobileViewer";
+import ViewerControls from "@/components/library/viewer/ViewerControls";
+import BookletOpening from "@/components/library/viewer/BookletOpening";
+import PageFlipEffect from "@/components/library/viewer/PageFlipEffect";
+import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 
 interface Resource {
   id: string;
@@ -34,141 +37,106 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [showOpening, setShowOpening] = useState(true);
+  const [viewerReady, setViewerReady] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [bookletMode, setBookletMode] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [darkReading, setDarkReading] = useState(false);
+  const [flipDir, setFlipDir] = useState<"next" | "prev">("next");
+  const [flipping, setFlipping] = useState(false);
+  const [pendingPage, setPendingPage] = useState<number | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const isMobile = useIsMobile();
+  const playFlipSound = usePageFlipSound();
 
   useEffect(() => {
     loadPreview();
   }, [resource.file_path]);
 
-  const playPageFlipSound = () => {
-    // Create a simple page flip sound using Web Audio API
-    try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-      
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-      
-      oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-      oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.1);
-      
-      gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
-      
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.1);
-    } catch (error) {
-      // Fallback if Web Audio API is not supported
-      console.log('Audio context not supported');
+  const handleOpeningComplete = useCallback(() => {
+    setShowOpening(false);
+    setViewerReady(true);
+  }, []);
+
+  const doFlip = useCallback((dir: "next" | "prev", targetPage: number) => {
+    if (flipping) return;
+    if (soundEnabled) playFlipSound();
+    if (bookletMode) {
+      setFlipDir(dir);
+      setFlipping(true);
+      setPendingPage(targetPage);
+    } else {
+      setCurrentPage(targetPage);
     }
-  };
+  }, [flipping, soundEnabled, bookletMode, playFlipSound]);
+
+  const handleFlipComplete = useCallback(() => {
+    if (pendingPage !== null) setCurrentPage(pendingPage);
+    setFlipping(false);
+    setPendingPage(null);
+  }, [pendingPage]);
 
   const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(prev => prev + 1);
-      playPageFlipSound();
-    }
+    if (currentPage < totalPages) doFlip("next", currentPage + 1);
   };
-
   const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(prev => prev - 1);
-      playPageFlipSound();
-    }
-  };
-
-  const handlePrint = (printAll: boolean = false) => {
-    if (previewUrl) {
-      const printWindow = window.open(previewUrl, '_blank');
-      if (printWindow) {
-        printWindow.onload = () => {
-          if (!printAll && isPdfFile(resource.file_type)) {
-            // For single page PDF printing, we would need additional PDF.js integration
-            // For now, open the print dialog normally
-          }
-          printWindow.print();
-        };
-      }
-    }
+    if (currentPage > 1) doFlip("prev", currentPage - 1);
   };
 
   const loadPreview = async () => {
     setLoading(true);
     setError(null);
-    
     try {
       const { data, error: downloadError } = await supabase.storage
-        .from('library-resources')
-        .createSignedUrl(resource.file_path, 3600); // 1 hour expiry
-
-      if (downloadError) {
-        throw downloadError;
-      }
-
+        .from("library-resources")
+        .createSignedUrl(resource.file_path, 3600);
+      if (downloadError) throw downloadError;
       setPreviewUrl(data.signedUrl);
-      
-      // For PDFs, we'll estimate page count (this would need PDF.js for accurate count)
-      if (isPdfFile(resource.file_type)) {
-        setTotalPages(1);
-      }
+      if (isPdfFile(resource.file_type)) setTotalPages(1); // updated by PdfMobileViewer
     } catch (err) {
-      console.error('Preview loading error:', err);
-      setError('Failed to load preview');
+      console.error("Preview loading error:", err);
+      setError("Failed to load preview. Please retry.");
     } finally {
       setLoading(false);
     }
   };
 
-  const isImageFile = (fileType: string) => {
-    return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileType?.toLowerCase() || '');
-  };
-
-  const isPdfFile = (fileType: string) => {
-    return fileType?.toLowerCase() === 'pdf';
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
+  const isImageFile = (ft: string) => ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ft?.toLowerCase() || "");
+  const isPdfFile = (ft: string) => ft?.toLowerCase() === "pdf";
+  const isTextFile = (ft: string) => ["txt", "md", "csv", "json", "xml"].includes(ft?.toLowerCase() || "");
+  const isDocFile = (ft: string) => ["doc", "docx"].includes(ft?.toLowerCase() || "");
+  const isPptFile = (ft: string) => ["ppt", "pptx"].includes(ft?.toLowerCase() || "");
+  const isSupportedForViewing = (ft: string) =>
+    isPdfFile(ft) || isImageFile(ft) || isTextFile(ft) || isDocFile(ft) || isPptFile(ft);
 
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return "0 Bytes";
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
   const renderPreviewContent = () => {
-    const previewHeight = isMobile ? "calc(100vh - 140px)" : "75vh";
-    const minHeight = isMobile ? "calc(100vh - 140px)" : "560px";
-    
+    const previewHeight = isMobile ? "calc(100vh - 200px)" : "70vh";
+
     if (loading) {
       return (
-        <div className={`flex items-center justify-center bg-muted/10 rounded-lg`} style={{ height: previewHeight, minHeight }}>
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          <span className="ml-2 text-muted-foreground">Loading preview...</span>
+        <div className="flex flex-col items-center justify-center gap-3" style={{ height: previewHeight }}>
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
+          <span className="text-sm text-muted-foreground">Loading resource…</span>
         </div>
       );
     }
 
     if (error || !previewUrl) {
       return (
-        <div className={`flex flex-col items-center justify-center bg-muted/10 rounded-lg`} style={{ height: previewHeight, minHeight }}>
-          <FileText className="h-16 w-16 text-muted-foreground mb-4" />
-          <p className="text-muted-foreground mb-2">Preview not available</p>
-          <p className="text-sm text-muted-foreground">
-            {error || 'This file type cannot be previewed'}
-          </p>
-          <Button onClick={onDownload} className="mt-4">
-            <Download className="h-4 w-4 mr-2" />
-            Download to View
+        <div className="flex flex-col items-center justify-center gap-4" style={{ height: previewHeight }}>
+          <FileText className="h-14 w-14 text-muted-foreground" />
+          <p className="text-muted-foreground text-sm">{error || "Could not load this resource"}</p>
+          <Button onClick={loadPreview} variant="outline" size="sm">
+            <RefreshCw className="h-4 w-4 mr-2" /> Retry
           </Button>
         </div>
       );
@@ -176,12 +144,13 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
     if (isImageFile(resource.file_type)) {
       return (
-        <div className={`flex justify-center bg-muted/10 rounded-lg p-4 overflow-hidden`} style={{ height: previewHeight, minHeight }}>
-          <img 
-            src={previewUrl} 
+        <div className="flex justify-center overflow-auto" style={{ height: previewHeight }}>
+          <img
+            src={previewUrl}
             alt={resource.title}
-            className="max-h-full max-w-full object-contain rounded"
-            onError={() => setError('Failed to load image')}
+            className="max-h-full object-contain rounded"
+            style={{ transform: `scale(${zoom})`, transformOrigin: "center", transition: "transform 0.2s" }}
+            onError={() => setError("Failed to load image")}
           />
         </div>
       );
@@ -189,191 +158,162 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
     if (isPdfFile(resource.file_type)) {
       return (
-        <div className="bg-muted/10 rounded-lg relative" style={{ height: previewHeight, minHeight }}>
-          {isMobile ? (
-            <PdfMobileViewer url={previewUrl} page={currentPage} onPageCount={(n) => setTotalPages(n)} />
-          ) : (
-            <iframe 
-              ref={iframeRef}
-              src={`${previewUrl}#page=${currentPage}&toolbar=0&navpanes=0&scrollbar=0&zoom=page-fit`}
-              className="w-full h-full rounded-lg"
-              title={resource.title}
-            />
-          )}
-          
-          {isMobile && (
-            <>
-              <Button
-                onClick={handlePrevPage}
-                variant="secondary"
-                size="lg"
-                disabled={currentPage <= 1}
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-background/90 hover:bg-background shadow-lg z-10"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </Button>
-              <Button
-                onClick={handleNextPage}
-                variant="secondary"
-                size="lg"
-                disabled={currentPage >= totalPages}
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-background/90 hover:bg-background shadow-lg z-10"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </Button>
-              <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-background/90 px-3 py-1 rounded-full text-sm text-muted-foreground z-10">
-                Page {currentPage} of {totalPages}
-              </div>
-            </>
-          )}
+        <div className="relative overflow-hidden rounded-lg" style={{ height: previewHeight }}>
+          {bookletMode && <PageFlipEffect direction={flipDir} active={flipping} onComplete={handleFlipComplete} />}
+          <div style={{ transform: `scale(${zoom})`, transformOrigin: "top center", transition: "transform 0.2s", height: "100%" }}>
+            {isMobile || bookletMode ? (
+              <PdfMobileViewer url={previewUrl} page={currentPage} onPageCount={(n) => setTotalPages(n)} />
+            ) : (
+              <iframe
+                ref={iframeRef}
+                src={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=1`}
+                className="w-full h-full rounded-lg border-0"
+                title={resource.title}
+              />
+            )}
+          </div>
         </div>
       );
     }
 
-    // For other file types, show download option
+    // Word / PowerPoint / Text — render via Google Docs Viewer or inline
+    if (isDocFile(resource.file_type) || isPptFile(resource.file_type)) {
+      const viewerSrc = `https://docs.google.com/gview?url=${encodeURIComponent(previewUrl)}&embedded=true`;
+      return (
+        <div className="relative overflow-hidden rounded-lg" style={{ height: previewHeight }}>
+          <iframe
+            src={viewerSrc}
+            className="w-full h-full rounded-lg border-0"
+            title={resource.title}
+            onError={() => setError("Failed to load document preview")}
+          />
+        </div>
+      );
+    }
+
+    if (isTextFile(resource.file_type)) {
+      return <TextFileViewer url={previewUrl} height={previewHeight} zoom={zoom} />;
+    }
+
+    // Truly unsupported — still show info, not "download to view"
     return (
-      <div className={`flex flex-col items-center justify-center bg-muted/10 rounded-lg`} style={{ height: previewHeight, minHeight }}>
-        <FileText className="h-16 w-16 text-muted-foreground mb-4" />
-        <p className="text-muted-foreground mb-2">Preview not available for this file type</p>
-        <p className="text-sm text-muted-foreground mb-4">
-          {resource.file_type?.toUpperCase()} files cannot be previewed in browser
+      <div className="flex flex-col items-center justify-center gap-4" style={{ height: previewHeight }}>
+        <FileText className="h-14 w-14 text-muted-foreground" />
+        <p className="text-muted-foreground text-sm">
+          Preview is not available for .{resource.file_type?.toUpperCase()} files.
         </p>
-        <Button onClick={onDownload}>
-          <Download className="h-4 w-4 mr-2" />
-          Download to View
+        <Button onClick={onDownload} variant="outline" size="sm">
+          Download File
         </Button>
       </div>
     );
   };
 
   return (
-    <div className="fixed inset-0 bg-background z-[60] overflow-auto">
-      <div className={`min-h-screen ${isMobile ? 'p-2 pb-24' : 'p-4'}`}>
-        <div className={`${isMobile ? 'w-full' : 'max-w-6xl mx-auto'}`}>
-          {/* Header */}
-          <Card className={`${isMobile ? 'mb-2' : 'mb-4'}`}>
-            <CardHeader className={`${isMobile ? 'p-4' : 'p-6'}`}>
-              <div className="flex items-start justify-between">
-                <div className="space-y-2 flex-1 min-w-0">
-                  <CardTitle className={`${isMobile ? 'text-lg' : 'text-2xl'} truncate`}>{resource.title}</CardTitle>
+    <>
+      {showOpening && <BookletOpening title={resource.title} onComplete={handleOpeningComplete} />}
+
+      <div
+        className={`fixed inset-0 z-[60] overflow-auto transition-opacity duration-300 ${viewerReady ? "opacity-100" : "opacity-0"}`}
+        style={{
+          background: darkReading
+            ? "hsl(225 18% 7%)"
+            : "hsl(var(--background))",
+        }}
+      >
+        <div className={`min-h-screen ${isMobile ? "p-2 pb-24" : "p-4"}`}>
+          <div className={isMobile ? "w-full" : "max-w-5xl mx-auto"}>
+            {/* Header */}
+            <Card className={`${isMobile ? "mb-2" : "mb-3"} border-border/50`}>
+              <CardHeader className={`${isMobile ? "p-3" : "p-4"} flex flex-row items-center justify-between gap-2`}>
+                <div className="flex-1 min-w-0">
+                  <CardTitle className={`${isMobile ? "text-base" : "text-lg"} truncate`}>{resource.title}</CardTitle>
                   {!isMobile && (
-                    <>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
-                        <span>Class: {resource.class_level.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
-                        <span>•</span>
-                        <span>Type: {resource.resource_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
-                        {resource.subject && (
-                          <>
-                            <span>•</span>
-                            <span>Subject: {resource.subject}</span>
-                          </>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
-                        <span>Uploaded: {formatDate(resource.created_at)}</span>
-                        {resource.source_name && (
-                          <>
-                            <span>•</span>
-                            <span>Source: {resource.source_name}</span>
-                          </>
-                        )}
-                        <span>•</span>
-                        <span>{resource.download_count} downloads</span>
-                      </div>
-                    </>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {resource.class_level?.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())} •{" "}
+                      {resource.resource_type?.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
+                      {resource.subject && ` • ${resource.subject}`}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <Badge variant="outline">
-                    {resource.file_type?.toUpperCase() || 'FILE'}
+                  <Badge variant="outline" className="text-xs">
+                    {resource.file_type?.toUpperCase() || "FILE"} • {formatFileSize(resource.file_size || 0)}
                   </Badge>
-                  {!isMobile && (
-                    <span className="text-sm text-muted-foreground">
-                      {formatFileSize(resource.file_size || 0)}
-                    </span>
-                  )}
+                  <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
-              </div>
-            </CardHeader>
-          </Card>
+              </CardHeader>
+            </Card>
 
-          {/* Preview Content */}
-          <Card className={`${isMobile ? 'mb-2' : 'mb-4'}`}>
-            <CardContent className={`${isMobile ? 'p-2' : 'p-6'}`}>
-              <div className="bg-card rounded-lg overflow-hidden">
-                {renderPreviewContent()}
-              </div>
-            </CardContent>
-          </Card>
+            {/* Content */}
+            <Card className={`${isMobile ? "mb-2" : "mb-3"} border-border/50`}>
+              <CardContent className={`${isMobile ? "p-2" : "p-4"}`}>
+                <div
+                  className="rounded-lg overflow-hidden"
+                  style={{
+                    background: darkReading ? "hsl(225 15% 11%)" : "hsl(var(--card))",
+                    boxShadow: "inset 0 1px 4px hsl(var(--foreground) / 0.04)",
+                  }}
+                >
+                  {renderPreviewContent()}
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* Navigation and Action Buttons */}
-          <div className={`flex ${isMobile ? 'flex-col gap-3 mb-20' : 'items-center justify-between gap-2'}`}>
-            {/* Page Navigation - Only show on desktop for PDFs */}
-            {isPdfFile(resource.file_type) && !isMobile && (
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={handlePrevPage}
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage <= 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-sm text-muted-foreground min-w-[80px] text-center">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <Button
-                  onClick={handleNextPage}
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage >= totalPages}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-            
-            {/* Action Buttons */}
-            <div className={`flex items-center gap-2 ${isMobile ? 'w-full' : ''}`}>
-              {!isMobile && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <Printer className="h-4 w-4 mr-2" />
-                      Print
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem onClick={() => handlePrint(false)}>
-                      Print Current Page Only
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handlePrint(true)}>
-                      Print All Pages
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              
-              <Button
-                onClick={onDownload}
-                variant="default"
-                className={isMobile ? 'flex-1' : ''}
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Download
-              </Button>
-              <Button
-                onClick={onClose}
-                variant="outline"
-                className={isMobile ? 'flex-1' : ''}
-              >
-                <X className="h-4 w-4" />
-                {isMobile ? '' : ''}
-              </Button>
-            </div>
+            {/* Controls */}
+            <Card className="border-border/50">
+              <CardContent className={`${isMobile ? "p-3" : "p-4"}`}>
+                <ViewerControls
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPrevPage={handlePrevPage}
+                  onNextPage={handleNextPage}
+                  soundEnabled={soundEnabled}
+                  onToggleSound={() => setSoundEnabled(!soundEnabled)}
+                  bookletMode={bookletMode}
+                  onToggleMode={() => setBookletMode(!bookletMode)}
+                  zoom={zoom}
+                  onZoomIn={() => setZoom((z) => Math.min(z + 0.25, 3))}
+                  onZoomOut={() => setZoom((z) => Math.max(z - 0.25, 0.5))}
+                  darkReading={darkReading}
+                  onToggleDarkReading={() => setDarkReading(!darkReading)}
+                  onDownload={onDownload}
+                  isPdf={isPdfFile(resource.file_type)}
+                />
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
+    </>
+  );
+};
+
+// Inline text file viewer
+const TextFileViewer = ({ url, height, zoom }: { url: string; height: string; zoom: number }) => {
+  const [content, setContent] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(url)
+      .then((r) => r.text())
+      .then((t) => { setContent(t); setLoading(false); })
+      .catch(() => { setContent("Failed to load text file."); setLoading(false); });
+  }, [url]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center" style={{ height }}>
+        <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-auto p-4 font-mono text-sm whitespace-pre-wrap" style={{ height, transform: `scale(${zoom})`, transformOrigin: "top left" }}>
+      {content}
     </div>
   );
 };
