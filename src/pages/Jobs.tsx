@@ -63,7 +63,7 @@ const Jobs = () => {
       const {
         data: jobsData,
         error
-      } = await supabase.from("jobs").select(`*, job_categories(name), job_subcategories(name)`).order("created_at", {
+      } = await supabase.from("jobs").select(`id, job_title, job_description, job_type, location, contact, salary_min, salary_max, salary_scale, subject, class_level, requirements, responsibilities, application_deadline, created_at, user_id, category_id, subcategory_id, contact_instructions, emails, phone_numbers, job_categories(name), job_subcategories(name)`).order("created_at", {
         ascending: false
       });
       if (error) throw error;

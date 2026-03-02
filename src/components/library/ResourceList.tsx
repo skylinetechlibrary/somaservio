@@ -86,7 +86,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, ed
     try {
       let query = supabase.
       from('resources').
-      select('*').
+      select('id, title, class_level, resource_type, subject, term, source_name, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
       eq('status', 'approved');
 
       // Filter by education level - get all class levels for this education level

@@ -49,7 +49,7 @@ const Videos = () => {
     try {
       const { data, error } = await supabase
         .from("videos")
-        .select("*")
+        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, category, subcategory, school_id, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
 

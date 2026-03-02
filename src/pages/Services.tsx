@@ -149,9 +149,9 @@ const Services = () => {
       const { data, error } = await supabase
         .from('service_providers')
         .select(`
-          *,
-          category:service_categories(*),
-          subcategory:service_subcategories(*)
+          id, business_name, slug, description, logo_url, district, is_verified, status, followers_count, created_at,
+          category:service_categories(id, name, slug),
+          subcategory:service_subcategories(id, name, slug)
         `)
         .eq('is_active', true)
         .eq('status', 'approved')
@@ -161,16 +161,31 @@ const Services = () => {
 
       if (error) throw error;
 
-      // Fetch ratings for each provider
-      const providersWithRatings = await Promise.all(
-        (data || []).map(async (provider) => {
-          const { data: ratingData } = await supabase
-            .rpc('get_provider_average_rating', { provider_uuid: provider.id });
-          return { ...provider, avg_rating: ratingData || 0 };
-        })
-      );
+      if (!data || data.length === 0) {
+        setProviders([]);
+        return;
+      }
 
-      setProviders(providersWithRatings);
+      // Batch fetch ratings for all providers at once instead of N+1
+      const providerIds = data.map(p => p.id);
+      const { data: allRatings } = await supabase
+        .from('provider_ratings')
+        .select('provider_id, rating')
+        .in('provider_id', providerIds);
+
+      const ratingMap = new Map<string, number[]>();
+      (allRatings || []).forEach(r => {
+        if (!ratingMap.has(r.provider_id)) ratingMap.set(r.provider_id, []);
+        ratingMap.get(r.provider_id)!.push(r.rating);
+      });
+
+      const providersWithRatings = data.map(provider => {
+        const ratings = ratingMap.get(provider.id) || [];
+        const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
+        return { ...provider, avg_rating: Math.round(avg * 10) / 10 };
+      });
+
+      setProviders(providersWithRatings as unknown as Provider[]);
     } catch (error) {
       console.error('Error fetching providers:', error);
       toast.error("Failed to load providers");
@@ -185,16 +200,9 @@ const Services = () => {
       const { data, error } = await supabase
         .from('provider_services')
         .select(`
-          *,
+          id, name, description, price, price_type, post_type, availability, delivery_option, images, view_count, created_at,
           provider:service_providers!inner(
-            id,
-            slug,
-            business_name,
-            logo_url,
-            is_verified,
-            district,
-            status,
-            is_active,
+            id, slug, business_name, logo_url, is_verified, district, status, is_active,
             category:service_categories(name)
           )
         `)

@@ -21,6 +21,8 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
                 src={school.cover_image_url}
                 alt={school.name}
                 className="w-full h-full object-cover"
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-primary/30 to-secondary/30" />
@@ -46,6 +48,8 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
                       src={school.logo_url}
                       alt={`${school.name} logo`}
                       className="w-14 h-14 rounded-lg border-2 border-white object-cover bg-white shadow-md"
+                      loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <div className="w-14 h-14 rounded-lg border-2 border-white bg-muted flex items-center justify-center shadow-md">
@@ -104,6 +108,8 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
               src={school.cover_image_url}
               alt={school.name}
               className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
