@@ -78,14 +78,26 @@ const GoLive = () => {
 
   const handleEndExistingSession = async () => {
     if (!existingSession) return;
-    
+
     try {
-      const { error } = await supabase
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        throw new Error("Not authenticated");
+      }
+
+      const { data: endedSession, error } = await supabase
         .from("live_sessions")
-        .update({ is_active: false, ended_at: new Date().toISOString() })
-        .eq("id", existingSession.id);
+        .update({ is_active: false, ended_at: new Date().toISOString(), viewer_count: 0 })
+        .eq("id", existingSession.id)
+        .eq("teacher_id", user.id)
+        .select("id")
+        .maybeSingle();
 
       if (error) throw error;
+      if (!endedSession) throw new Error("No matching live session found to end");
 
       setExistingSession(null);
       toast({
