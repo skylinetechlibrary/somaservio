@@ -27,14 +27,20 @@ export const LiveProfileCard = ({
       className="w-full cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden"
     >
       <div className="flex items-center gap-3 p-3">
-        {/* Simple Avatar */}
-        <div className="flex-shrink-0">
-          <Avatar className="h-12 w-12 border-2 border-border">
-            <AvatarImage src={avatarUrl} alt={teacherName} />
-            <AvatarFallback className="bg-primary text-primary-foreground text-sm font-bold">
-              {teacherName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
-            </AvatarFallback>
-          </Avatar>
+        {/* Heartbeat Avatar */}
+        <div className="flex-shrink-0 relative">
+          {/* Outer glow pulse */}
+          <div className="absolute inset-0 rounded-full bg-red-500/30 blur-md animate-heartbeat-glow" />
+          
+          {/* Red ring with heartbeat */}
+          <div className="relative rounded-full p-[3px] bg-gradient-to-br from-red-500 to-red-600 animate-heartbeat">
+            <Avatar className="h-12 w-12 border-2 border-background animate-heartbeat-avatar">
+              <AvatarImage src={avatarUrl} alt={teacherName} />
+              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-bold">
+                {teacherName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+              </AvatarFallback>
+            </Avatar>
+          </div>
         </div>
 
         {/* Info */}
