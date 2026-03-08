@@ -139,7 +139,6 @@ const Library = () => {
           educationLevel={educationLevel}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
-          onChangeLevel={handleLevelChange}
         />
         <Navigation />
       </div>
