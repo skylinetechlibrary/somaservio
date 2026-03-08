@@ -2,9 +2,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import somaLogo from "@/assets/soma-logo-new.png";
-import woodShelf from "@/assets/wood-shelf.png";
-import libraryBg from "@/assets/library-bg.jpg";
-import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS } from "@/lib/constants";
+import { CLASS_LEVELS_BY_EDUCATION } from "@/lib/constants";
 import type { ClassLevel, EducationLevel } from "@/lib/constants";
 
 interface BookshelfSelectorProps {
@@ -27,10 +25,10 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const classes = CLASS_LEVELS_BY_EDUCATION[educationLevel] || [];
 
-  // Split classes into shelf rows of 3
+  // Split classes into shelf rows of 5
   const shelves: typeof classes[] = [];
-  for (let i = 0; i < classes.length; i += 3) {
-    shelves.push(classes.slice(i, i + 3) as any);
+  for (let i = 0; i < classes.length; i += 5) {
+    shelves.push(classes.slice(i, i + 5) as any);
   }
 
   const handleBookClick = (classId: string) => {
@@ -40,7 +38,6 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
     }, 500);
   };
 
-  // Format class name for book display
   const formatBookName = (name: string) => {
     const parts = name.split(' ');
     if (parts.length >= 2) {
@@ -50,41 +47,33 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
   };
 
   return (
-    <div
-      className="min-h-screen relative bg-cover bg-center bg-no-repeat pb-20"
-      style={{ backgroundImage: `url(${libraryBg})` }}
-    >
-      {/* Dark overlay for readability */}
-      <div className="absolute inset-0 bg-black/30" />
-
+    <div className="min-h-screen relative bg-background pb-20">
       {/* Content */}
       <div className="relative z-10">
         {/* Header bar */}
         <div className="flex items-center justify-between px-3 pt-3 pb-2">
-          <Button variant="ghost" size="sm" onClick={onBack} className="text-amber-200 hover:text-white hover:bg-amber-900/40">
+          <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground hover:text-foreground hover:bg-muted">
             <ArrowLeft className="h-4 w-4 mr-1" />
             Door
           </Button>
         </div>
 
-        {/* Title plaque */}
-        <div className="mx-auto w-fit mb-4">
-          <div className="bg-gradient-to-b from-amber-700 to-amber-800 border-2 border-amber-600 rounded-md px-6 py-2 shadow-lg">
-            <h2 className="text-amber-100 text-lg md:text-xl font-bold tracking-wider italic text-center" style={{ fontFamily: "'Georgia', serif" }}>
-              SOMA Learning Library
-            </h2>
-          </div>
+        {/* Title */}
+        <div className="mx-auto w-fit mb-6">
+          <h2 className="text-foreground text-base md:text-lg font-bold tracking-wide text-center">
+            Choose One Class From the Shelf to Continue:
+          </h2>
         </div>
 
         {/* Shelves */}
-        <div className="space-y-1 max-w-md mx-auto px-4 pb-28">
+        <div className="space-y-2 max-w-2xl mx-auto px-4 pb-28">
           {shelves.map((shelfClasses, shelfIdx) => (
             <div key={shelfIdx} className="relative">
               {/* Books on shelf */}
-              <div className="flex justify-center gap-2 px-2 pb-0 relative z-10">
+              <div className="flex justify-center gap-1.5 sm:gap-2 px-1 pb-0 relative z-10">
                 {shelfClasses.map((cls, bookIdx) => {
                   const isSelected = selectedBook === cls.id;
-                  const styleIdx = (shelfIdx * 3 + bookIdx) % BOOK_STYLES.length;
+                  const styleIdx = (shelfIdx * 5 + bookIdx) % BOOK_STYLES.length;
                   const style = BOOK_STYLES[styleIdx];
                   const { line1, line2 } = formatBookName(cls.name);
 
@@ -92,7 +81,7 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
                     <button
                       key={cls.id}
                       onClick={() => handleBookClick(cls.id)}
-                      className={`relative transition-all duration-500 ease-out flex-1 max-w-[120px] ${
+                      className={`relative transition-all duration-500 ease-out flex-1 max-w-[110px] ${
                         isSelected
                           ? "scale-110 -translate-y-8 z-20"
                           : "hover:-translate-y-2 hover:scale-[1.03]"
@@ -119,23 +108,21 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
 
                         {/* SOMA branding */}
                         <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1">
-                          <div className="relative">
-                            <div className="w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center shadow-sm">
-                              <svg viewBox="0 0 24 24" className="w-3 h-3 text-yellow-800" fill="currentColor">
-                                <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" />
-                              </svg>
-                            </div>
+                          <div className="w-5 h-5 bg-yellow-400 rounded-full flex items-center justify-center shadow-sm">
+                            <svg viewBox="0 0 24 24" className="w-3 h-3 text-yellow-800" fill="currentColor">
+                              <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" />
+                            </svg>
                           </div>
                           <span className="text-white font-bold text-[9px] drop-shadow-sm tracking-wide">SOMA</span>
                         </div>
 
                         {/* Class name */}
                         <div className="absolute inset-0 flex flex-col items-center justify-center pt-5 px-2">
-                          <p className="text-white font-extrabold text-sm md:text-base leading-tight text-center drop-shadow-md uppercase">
+                          <p className="text-white font-extrabold text-xs sm:text-sm leading-tight text-center drop-shadow-md uppercase">
                             {line1}
                           </p>
                           {line2 && (
-                            <p className="text-white font-extrabold text-base md:text-lg leading-tight text-center drop-shadow-md uppercase">
+                            <p className="text-white font-extrabold text-sm sm:text-base leading-tight text-center drop-shadow-md uppercase">
                               {line2}
                             </p>
                           )}
@@ -158,15 +145,45 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
                 })}
               </div>
 
-              {/* Wooden shelf */}
-              <div className="relative h-8 -mt-1 z-0">
-                <img
-                  src={woodShelf}
-                  alt=""
-                  className="w-full h-full object-fill"
+              {/* Wooden shelf — realistic plank style */}
+              <div className="relative -mt-0.5 z-0">
+                {/* Main shelf plank */}
+                <div className="relative h-5 rounded-b-sm overflow-hidden"
+                  style={{
+                    background: 'linear-gradient(180deg, #C87F3B 0%, #B5712F 30%, #A86424 60%, #9A5A20 100%)',
+                  }}
+                >
+                  {/* Wood grain lines */}
+                  <div className="absolute inset-0 opacity-20"
+                    style={{
+                      backgroundImage: `repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(0,0,0,0.08) 8px, rgba(0,0,0,0.08) 9px)`,
+                    }}
+                  />
+                  {/* Top highlight edge */}
+                  <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'rgba(255,220,160,0.5)' }} />
+                </div>
+                {/* Front lip of shelf */}
+                <div className="relative h-3 rounded-b-sm overflow-hidden"
+                  style={{
+                    background: 'linear-gradient(180deg, #8B4E1A 0%, #7A4518 50%, #6B3B14 100%)',
+                  }}
+                >
+                  {/* Wood grain on lip */}
+                  <div className="absolute inset-0 opacity-15"
+                    style={{
+                      backgroundImage: `repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(0,0,0,0.1) 12px, rgba(0,0,0,0.1) 13px)`,
+                    }}
+                  />
+                  {/* Bottom highlight */}
+                  <div className="absolute bottom-0 left-0 right-0 h-[1px]" style={{ background: 'rgba(139,78,26,0.6)' }} />
+                </div>
+                {/* Shadow below shelf */}
+                <div className="h-4 mx-2"
+                  style={{
+                    background: 'linear-gradient(180deg, rgba(0,0,0,0.12) 0%, transparent 100%)',
+                    borderRadius: '0 0 50% 50%',
+                  }}
                 />
-                {/* Shelf shadow below */}
-                <div className="absolute bottom-0 left-4 right-4 h-4 bg-gradient-to-b from-black/15 to-transparent translate-y-full" />
               </div>
             </div>
           ))}
