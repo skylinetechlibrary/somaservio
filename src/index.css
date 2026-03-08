@@ -83,9 +83,9 @@ All colors MUST be HSL.
     --secondary: 187 75% 48%;
     --secondary-foreground: 228 22% 7%;
 
-    /* Accent: Warm Amber */
-    --accent: 36 92% 56%;
-    --accent-foreground: 228 22% 7%;
+    /* Accent: Vibrant Emerald */
+    --accent: 145 75% 50%;
+    --accent-foreground: 0 0% 100%;
 
     /* Muted */
     --muted: 228 16% 15%;
