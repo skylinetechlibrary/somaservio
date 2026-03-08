@@ -270,11 +270,11 @@ const Index = () => {
                     className="h-24"
                   />
                   <div className="p-2.5">
-                    <p className="text-[10px] font-semibold text-accent truncate mb-0.5">{resource.subject || "Resource"}</p>
-                    <p className="text-[11px] font-medium leading-snug line-clamp-2">
+                    <p className="text-[11px] font-medium leading-snug line-clamp-2 mb-1">
                       {resource.title}
                       <span className="ml-1 uppercase text-[9px] font-medium bg-muted text-muted-foreground px-1 py-0.5 rounded">{typeLabel}</span>
                     </p>
+                    <p className="text-[10px] text-accent font-semibold truncate">{resource.subject || "Resource"}</p>
                     <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground">
                       <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-destructive fill-destructive" />{resource.like_count || 0}</span>
                       <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
