@@ -145,42 +145,54 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
                 })}
               </div>
 
-              {/* Wooden shelf — realistic plank style */}
+              {/* Wooden shelf — realistic plank style matching reference */}
               <div className="relative -mt-0.5 z-0">
-                {/* Main shelf plank */}
-                <div className="relative h-5 rounded-b-sm overflow-hidden"
+                {/* Side bracket left */}
+                <div className="absolute -left-1 -bottom-6 w-5 h-10 z-20"
                   style={{
-                    background: 'linear-gradient(180deg, #C87F3B 0%, #B5712F 30%, #A86424 60%, #9A5A20 100%)',
+                    background: 'linear-gradient(135deg, #C07830 0%, #A0612A 50%, #8B4E1A 100%)',
+                    clipPath: 'polygon(100% 0%, 100% 40%, 50% 100%, 0% 100%, 0% 0%)',
+                  }}
+                />
+                {/* Side bracket right */}
+                <div className="absolute -right-1 -bottom-6 w-5 h-10 z-20"
+                  style={{
+                    background: 'linear-gradient(225deg, #C07830 0%, #A0612A 50%, #8B4E1A 100%)',
+                    clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 50% 100%, 0% 40%)',
+                  }}
+                />
+                {/* Main shelf plank - top surface */}
+                <div className="relative h-3 overflow-hidden"
+                  style={{
+                    background: 'linear-gradient(180deg, #D4923A 0%, #C8842F 40%, #BF7A28 100%)',
                   }}
                 >
-                  {/* Wood grain lines */}
+                  <div className="absolute inset-0 opacity-30"
+                    style={{
+                      backgroundImage: `repeating-linear-gradient(90deg, transparent, transparent 15px, rgba(0,0,0,0.06) 15px, rgba(0,0,0,0.06) 16px)`,
+                    }}
+                  />
+                  <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: 'rgba(255,210,140,0.6)' }} />
+                </div>
+                {/* Front face of shelf - thicker visible edge */}
+                <div className="relative h-5 overflow-hidden"
+                  style={{
+                    background: 'linear-gradient(180deg, #B06A20 0%, #9A5A1A 30%, #8B4E18 60%, #7A4215 100%)',
+                  }}
+                >
                   <div className="absolute inset-0 opacity-20"
                     style={{
-                      backgroundImage: `repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(0,0,0,0.08) 8px, rgba(0,0,0,0.08) 9px)`,
+                      backgroundImage: `repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(0,0,0,0.08) 20px, rgba(0,0,0,0.08) 21px)`,
                     }}
                   />
-                  {/* Top highlight edge */}
-                  <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'rgba(255,220,160,0.5)' }} />
-                </div>
-                {/* Front lip of shelf */}
-                <div className="relative h-3 rounded-b-sm overflow-hidden"
-                  style={{
-                    background: 'linear-gradient(180deg, #8B4E1A 0%, #7A4518 50%, #6B3B14 100%)',
-                  }}
-                >
-                  {/* Wood grain on lip */}
-                  <div className="absolute inset-0 opacity-15"
-                    style={{
-                      backgroundImage: `repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(0,0,0,0.1) 12px, rgba(0,0,0,0.1) 13px)`,
-                    }}
-                  />
-                  {/* Bottom highlight */}
-                  <div className="absolute bottom-0 left-0 right-0 h-[1px]" style={{ background: 'rgba(139,78,26,0.6)' }} />
+                  {/* Subtle highlight on front face */}
+                  <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: 'rgba(200,150,80,0.4)' }} />
+                  <div className="absolute bottom-0 left-0 right-0 h-[1px]" style={{ background: 'rgba(60,30,10,0.5)' }} />
                 </div>
                 {/* Shadow below shelf */}
-                <div className="h-4 mx-2"
+                <div className="h-6 mx-4"
                   style={{
-                    background: 'linear-gradient(180deg, rgba(0,0,0,0.12) 0%, transparent 100%)',
+                    background: 'linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.05) 40%, transparent 100%)',
                     borderRadius: '0 0 50% 50%',
                   }}
                 />
