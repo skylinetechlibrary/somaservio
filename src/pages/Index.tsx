@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, ChevronRight, Eye, Heart, Download, Menu, Search, FileText } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
+import { useMemo } from "react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
