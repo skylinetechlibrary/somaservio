@@ -208,7 +208,7 @@ const Index = () => {
                   <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                     <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-red-500 fill-red-500" />{resource.like_count || 0}</span>
                     <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{resource.preview_count || 0}</span>
-                    <span className="flex items-center gap-0.5 uppercase text-[9px] font-medium bg-muted px-1 rounded">PDF</span>
+                    <span className="flex items-center gap-0.5 uppercase text-[9px] font-medium bg-muted px-1 rounded">{resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF"}</span>
                     <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
                   </div>
                 </div>
