@@ -377,7 +377,7 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
           value={videoUrl} 
           onChange={(e) => setVideoUrl(e.target.value)} 
         />
-        <p className="text-xs text-muted-foreground">YouTube, Vimeo, or any video URL</p>
+        <p className="text-xs text-muted-foreground">YouTube, Vimeo, TikTok, Facebook, Dailymotion, Google Drive, or direct video URL</p>
       </div>
 
       {/* Thumbnail */}
