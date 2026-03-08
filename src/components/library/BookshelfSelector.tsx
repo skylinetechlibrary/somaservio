@@ -11,7 +11,6 @@ interface BookshelfSelectorProps {
   educationLevel: EducationLevel;
   onSelectClass: (cls: ClassLevel) => void;
   onBack: () => void;
-  onChangeLevel: (level: EducationLevel) => void;
 }
 
 const BOOK_STYLES = [
