@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { HandMetal } from "lucide-react";
-import libraryDoor from "@/assets/library-door.png";
-import somaLogo from "@/assets/soma-logo-new.png";
+import libraryDoor from "@/assets/library-door-full.png";
 
 interface LibraryDoorProps {
   onOpen: () => void;
@@ -16,69 +15,36 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
   };
 
   return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center relative overflow-hidden">
-      {/* Ambient glow */}
-      <div className="absolute inset-0 bg-gradient-to-b from-amber-950/30 via-background to-background" />
-      
-      {/* Floating particles */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(6)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-amber-400/30 rounded-full animate-pulse"
-            style={{
-              left: `${15 + i * 15}%`,
-              top: `${20 + (i % 3) * 25}%`,
-              animationDelay: `${i * 0.5}s`,
-              animationDuration: `${2 + i * 0.5}s`,
-            }}
-          />
-        ))}
-      </div>
+    <div
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-amber-950 via-amber-900 to-amber-950 overflow-hidden"
+      onClick={handlePush}
+      style={{ cursor: "pointer" }}
+    >
+      {/* Warm ambient glow overlay */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(180,120,40,0.15)_0%,_transparent_70%)]" />
 
-      {/* Logo */}
-      <div className="relative z-10 mb-4">
-        <img src={somaLogo} alt="SOMA" className="h-12 w-12 rounded-full border-2 border-amber-600/50 shadow-lg shadow-amber-900/30" />
-      </div>
-
-      {/* Title */}
-      <h1 className="relative z-10 text-2xl md:text-3xl font-bold text-amber-100 mb-1 tracking-wide">
-        SOMA Library
-      </h1>
-      <p className="relative z-10 text-xs text-amber-300/60 mb-6">Welcome to your knowledge sanctuary</p>
-
-      {/* Door container */}
+      {/* Door image - fills most of screen */}
       <div
-        className={`relative z-10 cursor-pointer transition-all duration-[900ms] ease-in-out ${
+        className={`relative z-10 flex-1 flex items-center justify-center w-full transition-all duration-[900ms] ease-in-out ${
           isOpening
-            ? "scale-[2.5] opacity-0 blur-sm"
-            : "scale-100 opacity-100 hover:scale-[1.02]"
+            ? "scale-[3] opacity-0 blur-md"
+            : "scale-100 opacity-100"
         }`}
-        onClick={handlePush}
       >
-        <div className="relative">
-          {/* Door glow effect */}
-          <div className="absolute -inset-4 bg-amber-600/10 rounded-3xl blur-2xl" />
-          
-          <img
-            src={libraryDoor}
-            alt="Library Door"
-            className="h-[45vh] max-h-[400px] w-auto object-contain relative z-10 drop-shadow-2xl"
-          />
-
-          {/* Light coming from under the door */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/4 h-4 bg-amber-400/20 blur-xl rounded-full" />
-        </div>
+        <img
+          src={libraryDoor}
+          alt="Library Door"
+          className="h-[85vh] max-w-[95vw] object-contain drop-shadow-[0_0_40px_rgba(180,120,40,0.4)]"
+        />
       </div>
 
       {/* Push to open indicator */}
       {!isOpening && (
-        <div className="relative z-10 mt-6 flex flex-col items-center gap-2 animate-bounce">
-          <div className="flex items-center gap-2 bg-amber-900/40 backdrop-blur-sm border border-amber-600/30 rounded-full px-5 py-2.5 shadow-lg">
-            <span className="text-amber-200 font-semibold text-sm">Push to Open</span>
-            <HandMetal className="h-5 w-5 text-amber-400 animate-pulse" />
+        <div className="absolute bottom-12 z-20 flex flex-col items-center gap-2 animate-bounce">
+          <div className="flex items-center gap-2 bg-amber-950/80 backdrop-blur-sm border border-amber-600/40 rounded-full px-6 py-3 shadow-lg shadow-amber-900/50">
+            <span className="text-amber-200 font-bold text-base tracking-wide">Push to Open</span>
+            <HandMetal className="h-6 w-6 text-amber-400 animate-pulse" />
           </div>
-          {/* Arrow pointing up to door */}
           <svg width="24" height="32" viewBox="0 0 24 32" className="text-amber-400/60 rotate-180">
             <path d="M12 0 L12 24 M4 16 L12 24 L20 16" stroke="currentColor" strokeWidth="2" fill="none" />
           </svg>
