@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
 import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, ChevronRight, Eye, Heart, Download, Menu, Search, FileText } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
+import { useMemo } from "react";
+import ResourceThumbnail from "@/components/home/ResourceThumbnail";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import NotificationBell from "@/components/NotificationBell";
 import Navigation from "@/components/Navigation";
+import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -50,7 +53,7 @@ const Index = () => {
   const fetchTrending = async () => {
     const { data } = await supabase
       .from("resources")
-      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type")
+      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type, file_path, file_type")
       .eq("status", "approved")
       .order("like_count", { ascending: false })
       .limit(8);
@@ -60,7 +63,7 @@ const Index = () => {
   const fetchRecent = async () => {
     const { data } = await supabase
       .from("resources")
-      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level")
+      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level, file_path, file_type")
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(6);
@@ -185,35 +188,43 @@ const Index = () => {
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {recentResources.slice(0, 4).map(resource => (
+            {recentResources.slice(0, 4).map(resource => {
+              const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
+              return (
               <Link key={resource.id} to="/library">
-                <div className="rounded-[18px] border border-border/60 p-3 bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
-                  {/* Icon + title row */}
-                  <div className="flex items-start gap-2 mb-2">
-                    <div className="w-9 h-9 rounded-[10px] bg-muted flex items-center justify-center shrink-0">
-                      <BookOpen className="h-4 w-4 text-muted-foreground" />
+                <div className="rounded-[18px] border border-border/60 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
+                  {/* PDF Thumbnail */}
+                  <ResourceThumbnail
+                    filePath={resource.file_path}
+                    fileType={resource.file_type}
+                    thumbnailPath={resource.thumbnail_path}
+                    className="h-28"
+                  />
+                  <div className="p-2.5">
+                    {/* Title + type */}
+                    <p className="text-[11px] font-semibold leading-snug line-clamp-2 mb-1">
+                      {resource.title}
+                      <span className="ml-1 uppercase text-[9px] font-medium bg-muted text-muted-foreground px-1 py-0.5 rounded">{typeLabel}</span>
+                    </p>
+                    {/* Teacher */}
+                    {resource.source_name && (
+                      <div className="flex items-center gap-1 mb-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
+                        <p className="text-[10px] text-muted-foreground truncate">{resource.source_name}</p>
+                      </div>
+                    )}
+                    {/* Subject */}
+                    <p className="text-[10px] font-semibold text-foreground/80 mb-1.5 truncate">{resource.subject || "General"}</p>
+                    {/* Stats */}
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                      <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-destructive fill-destructive" />{resource.like_count || 0}</span>
+                      <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{resource.preview_count || 0}</span>
+                      <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
                     </div>
-                    <p className="text-[11px] font-semibold leading-snug line-clamp-2 flex-1">{resource.title}</p>
-                  </div>
-                  {/* Teacher */}
-                  {resource.source_name && (
-                    <div className="flex items-center gap-1 mb-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-                      <p className="text-[10px] text-muted-foreground truncate">{resource.source_name}</p>
-                    </div>
-                  )}
-                  {/* Subject */}
-                  <p className="text-[10px] font-semibold text-foreground/80 mb-2 truncate">{resource.subject || "General"}</p>
-                  {/* Stats */}
-                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                    <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-red-500 fill-red-500" />{resource.like_count || 0}</span>
-                    <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{resource.preview_count || 0}</span>
-                    <span className="flex items-center gap-0.5 uppercase text-[9px] font-medium bg-muted px-1 rounded">{resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF"}</span>
-                    <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
                   </div>
                 </div>
               </Link>
-            ))}
+            )})}
           </div>
         </section>
       )}
@@ -249,32 +260,32 @@ const Index = () => {
             </Link>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x snap-mandatory scrollbar-hide">
-            {trendingResources.map(resource => (
+            {trendingResources.map(resource => {
+              const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
+              return (
               <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40">
                 <div className="rounded-[16px] bg-card border border-border/50 shadow-sm overflow-hidden hover:shadow-md transition-all duration-200 active:scale-[0.98]">
                   {/* Thumbnail */}
-                  <div className="h-20 bg-muted flex items-center justify-center relative">
-                    {resource.thumbnail_path ? (
-                      <img src={resource.thumbnail_path} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <BookOpen className="h-7 w-7 text-muted-foreground/30" />
-                    )}
-                    {/* Type badge */}
-                    <div className="absolute bottom-1.5 right-1.5 bg-background/80 backdrop-blur-sm px-1.5 py-0.5 rounded text-[8px] font-semibold uppercase">
-                      {resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : "PDF"}
-                    </div>
-                  </div>
+                  <ResourceThumbnail
+                    filePath={resource.file_path}
+                    fileType={resource.file_type}
+                    thumbnailPath={resource.thumbnail_path}
+                    className="h-24"
+                  />
                   <div className="p-2.5">
                     <p className="text-[10px] font-semibold text-accent truncate mb-0.5">{resource.subject || "Resource"}</p>
-                    <p className="text-[11px] font-medium leading-snug line-clamp-2">{resource.title}</p>
+                    <p className="text-[11px] font-medium leading-snug line-clamp-2">
+                      {resource.title}
+                      <span className="ml-1 uppercase text-[9px] font-medium bg-muted text-muted-foreground px-1 py-0.5 rounded">{typeLabel}</span>
+                    </p>
                     <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground">
-                      <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-red-500 fill-red-500" />{resource.like_count || 0}</span>
+                      <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-destructive fill-destructive" />{resource.like_count || 0}</span>
                       <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
                     </div>
                   </div>
                 </div>
               </Link>
-            ))}
+            )})}
           </div>
         </section>
       )}
