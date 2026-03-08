@@ -88,11 +88,9 @@ const GoLive = () => {
         throw new Error("Not authenticated");
       }
 
-      const { error } = await supabase
-        .from("live_sessions")
-        .update({ is_active: false, ended_at: new Date().toISOString(), viewer_count: 0 })
-        .eq("id", existingSession.id)
-        .eq("teacher_id", user.id);
+      const { error } = await supabase.functions.invoke("end-live-session", {
+        body: { sessionId: existingSession.id },
+      });
 
       if (error) throw error;
 

@@ -21,3 +21,6 @@ verify_jwt = false
 
 [functions.ai-tutor-image]
 verify_jwt = false
+
+[functions.end-live-session]
+verify_jwt = false
