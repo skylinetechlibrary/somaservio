@@ -72,7 +72,7 @@ const VideoCard = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(true); // Start muted for autoplay, user can unmute
+  const [isMuted, setIsMuted] = useState(true);
   const [showMore, setShowMore] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
 
@@ -92,29 +92,29 @@ const VideoCard = ({
 
   const getEmbedUrl = (url: string): string => {
     switch (platform) {
-       case 'youtube': {
-         const videoId = url.includes("youtu.be")
-           ? url.split("/").pop()?.split("?")[0]
-           : new URL(url).searchParams.get("v") || url.match(/\/embed\/([^?/]+)/)?.[1];
-         return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=1&modestbranding=1&playsinline=1`;
-       }
-       case 'vimeo': {
-         const vimeoId = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
-         return `https://player.vimeo.com/video/${vimeoId}?autoplay=1&muted=1&loop=1&background=1`;
-       }
+      case 'youtube': {
+        const videoId = url.includes("youtu.be")
+          ? url.split("/").pop()?.split("?")[0]
+          : new URL(url).searchParams.get("v") || url.match(/\/embed\/([^?/]+)/)?.[1];
+        return `https://www.youtube.com/embed/${videoId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}&loop=1&playlist=${videoId}&controls=0&modestbranding=1&playsinline=1`;
+      }
+      case 'vimeo': {
+        const vimeoId = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
+        return `https://player.vimeo.com/video/${vimeoId}?autoplay=${isActive ? 1 : 0}&muted=${isMuted ? 1 : 0}&loop=1&background=0`;
+      }
       case 'tiktok': {
         const tiktokId = url.match(/\/video\/(\d+)/)?.[1];
         return `https://www.tiktok.com/embed/v2/${tiktokId}`;
       }
-       case 'facebook': {
-         return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&autoplay=1&mute=1&allowfullscreen=1`;
-       }
-       case 'dailymotion': {
-         const dmId = url.includes("dai.ly")
-           ? url.split("dai.ly/")[1]?.split("?")[0]
-           : url.match(/dailymotion\.com\/video\/([a-zA-Z0-9]+)/)?.[1];
-         return `https://www.dailymotion.com/embed/video/${dmId}?autoplay=1&mute=1`;
-       }
+      case 'facebook': {
+        return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&autoplay=${isActive}&mute=${isMuted ? 1 : 0}`;
+      }
+      case 'dailymotion': {
+        const dmId = url.includes("dai.ly")
+          ? url.split("dai.ly/")[1]?.split("?")[0]
+          : url.match(/dailymotion\.com\/video\/([a-zA-Z0-9]+)/)?.[1];
+        return `https://www.dailymotion.com/embed/video/${dmId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}`;
+      }
       case 'drive': {
         const fileId = url.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
         return `https://drive.google.com/file/d/${fileId}/preview`;
@@ -172,13 +172,13 @@ const VideoCard = ({
       {/* Video/Thumbnail */}
       <div className="absolute inset-0" onClick={togglePlay}>
         {isEmbeddable ? (
-           <iframe
-             ref={iframeRef}
-             src={getEmbedUrl(video.video_url)}
-             className="w-full h-full object-cover"
-             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; microphone; camera"
-             allowFullScreen
-           />
+          <iframe
+            ref={iframeRef}
+            src={getEmbedUrl(video.video_url)}
+            className="w-full h-full object-cover"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
         ) : (
           <>
             {video.thumbnail_url && !isActive && (
@@ -188,21 +188,20 @@ const VideoCard = ({
                 className="absolute inset-0 w-full h-full object-cover"
               />
             )}
-             <video
-               ref={videoRef}
-               src={video.video_url}
-               className={cn(
-                 "w-full h-full object-contain",
-                 !isActive && video.thumbnail_url && "opacity-0"
-               )}
-               autoPlay
-               loop
-               muted={isMuted}
-               playsInline
-               poster={video.thumbnail_url || undefined}
-               onWaiting={() => setIsBuffering(true)}
-               onPlaying={() => setIsBuffering(false)}
-             />
+            <video
+              ref={videoRef}
+              src={video.video_url}
+              className={cn(
+                "w-full h-full object-contain",
+                !isActive && video.thumbnail_url && "opacity-0"
+              )}
+              loop
+              muted={isMuted}
+              playsInline
+              poster={video.thumbnail_url || undefined}
+              onWaiting={() => setIsBuffering(true)}
+              onPlaying={() => setIsBuffering(false)}
+            />
           </>
         )}
 
