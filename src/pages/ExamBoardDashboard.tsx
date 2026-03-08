@@ -174,23 +174,22 @@ const ExamBoardDashboard = () => {
     <div className="min-h-screen bg-background">
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground p-6 shadow-lg">
         <div className="container mx-auto">
-          <div className="flex items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
+          <div className="flex items-start justify-between gap-4 flex-wrap sm:flex-nowrap">
+            <div className="flex items-start gap-4 min-w-0">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate("/")}
-                className="hover:bg-white/10"
+                className="hover:bg-primary-foreground/10 whitespace-nowrap"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Home
               </Button>
-              <div>
-                <div className="space-y-0">
-                  <h1 className="text-3xl font-bold leading-tight">Exam Board</h1>
-                  <h2 className="text-3xl font-bold leading-tight">Dashboard</h2>
-                </div>
-                <p className="text-xs uppercase tracking-wide opacity-95 mt-2">{examBoardInfo.board_name}</p>
+              <div className="min-w-0">
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Exam Board Dashboard</h1>
+                <p className="text-xs md:text-sm font-medium uppercase tracking-[0.18em] opacity-90 mt-2 truncate">
+                  {examBoardInfo.board_name}
+                </p>
               </div>
             </div>
           </div>
@@ -199,26 +198,26 @@ const ExamBoardDashboard = () => {
 
       <main className="container mx-auto p-6 pb-24 md:pb-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="overview">
-              <LayoutDashboard className="h-4 w-4 mr-2" />
-              Overview
+          <TabsList className="w-full h-auto p-1.5 bg-muted/70 flex gap-1 overflow-x-auto">
+            <TabsTrigger value="overview" className="shrink-0 min-w-[112px] gap-1.5">
+              <LayoutDashboard className="h-4 w-4" />
+              <span className="text-xs sm:text-sm">Overview</span>
             </TabsTrigger>
-            <TabsTrigger value="exams">
-              <FileText className="h-4 w-4 mr-2" />
-              My Exams
+            <TabsTrigger value="exams" className="shrink-0 min-w-[112px] gap-1.5">
+              <FileText className="h-4 w-4" />
+              <span className="text-xs sm:text-sm">My Exams</span>
             </TabsTrigger>
-            <TabsTrigger value="prices">
-              <DollarSign className="h-4 w-4 mr-2" />
-              Set Prices
+            <TabsTrigger value="prices" className="shrink-0 min-w-[112px] gap-1.5">
+              <DollarSign className="h-4 w-4" />
+              <span className="text-xs sm:text-sm">Set Prices</span>
             </TabsTrigger>
-            <TabsTrigger value="orders">
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              Orders
+            <TabsTrigger value="orders" className="shrink-0 min-w-[112px] gap-1.5">
+              <ShoppingCart className="h-4 w-4" />
+              <span className="text-xs sm:text-sm">Orders</span>
             </TabsTrigger>
-            <TabsTrigger value="profile">
-              <User className="h-4 w-4 mr-2" />
-              Profile
+            <TabsTrigger value="profile" className="shrink-0 min-w-[112px] gap-1.5">
+              <User className="h-4 w-4" />
+              <span className="text-xs sm:text-sm">Profile</span>
             </TabsTrigger>
           </TabsList>
 

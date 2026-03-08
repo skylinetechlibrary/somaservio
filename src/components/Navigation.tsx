@@ -40,7 +40,7 @@ const Navigation = () => {
   const menuItems = [
   { path: "/schools", icon: School, label: "Schools" },
   { path: "/exams", icon: FileText, label: "Exams" },
-  { path: "/services", icon: ShoppingBag, label: "Services & Supplies" },
+  { path: "/services", icon: ShoppingBag, label: "Services" },
   { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
   { path: "/jobs", icon: Briefcase, label: "Jobs" },
   { path: "/admin", icon: Shield, label: "Admin", requiresAuth: true, requiresAdmin: true },
@@ -84,7 +84,7 @@ const Navigation = () => {
                       </Badge>
                     }
                   </div>
-                  <span className={cn("text-[9px] leading-none mt-1 truncate w-full text-center", isActive && "font-semibold")}>{item.label}</span>
+                  <span className={cn("text-[10px] leading-tight mt-1 text-center whitespace-nowrap font-medium", isActive && "font-semibold")}>{item.label}</span>
                 </div>
               </Link>);
 
@@ -98,7 +98,7 @@ const Navigation = () => {
               isMenuRouteActive ? "text-accent" : "text-muted-foreground"
             )}>
                 <Menu className="h-5 w-5" />
-                <span className="text-[9px] leading-none mt-1">More</span>
+                <span className="text-[10px] leading-tight mt-1 font-medium">More</span>
               </div>
             </button>
           }
@@ -111,7 +111,7 @@ const Navigation = () => {
           <SheetHeader>
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
-          <div className="grid grid-cols-3 gap-3 pt-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4">
             {visibleMenu.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
@@ -119,9 +119,14 @@ const Navigation = () => {
                 <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
                   <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors", isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground")}>
                     <Icon className="h-6 w-6" />
-                    <span className="font-medium text-center leading-tight text-xs">{item.label}</span>
+                    <span className="font-medium text-center leading-tight text-[11px]">{item.label}</span>
                   </div>
                 </Link>);
+
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
 
             })}
           </div>
