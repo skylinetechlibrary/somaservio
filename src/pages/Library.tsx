@@ -170,8 +170,9 @@ const Library = () => {
   }
 
   // Resources phase (preserves existing logic)
+  const allClasses = educationLevel ? CLASS_LEVELS_BY_EDUCATION[educationLevel] : [];
   const selectedClassName = selectedClass
-    ? (CLASS_LEVELS_BY_EDUCATION[educationLevel!] || []).find(c => c.id === selectedClass)?.name || selectedClass
+    ? (allClasses as readonly { id: string; name: string; order: number }[]).find(c => c.id === selectedClass)?.name || selectedClass
     : "";
 
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
