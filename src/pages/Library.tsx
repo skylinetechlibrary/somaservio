@@ -83,12 +83,6 @@ const Library = () => {
     setPhase("door");
   };
 
-  const handleLevelChange = (level: EducationLevel) => {
-    setEducationLevel(level);
-    setSelectedClass(null);
-    setSelectedSubject(null);
-    setSelectedTerm(null);
-  };
 
   const handleResourceTypeChange = (val: string) => {
     setSelectedResourceType(val === "all" ? null : val as ResourceType);
@@ -145,7 +139,6 @@ const Library = () => {
           educationLevel={educationLevel}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
-          onChangeLevel={handleLevelChange}
         />
         <Navigation />
       </div>

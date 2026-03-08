@@ -11,7 +11,6 @@ interface BookshelfSelectorProps {
   educationLevel: EducationLevel;
   onSelectClass: (cls: ClassLevel) => void;
   onBack: () => void;
-  onChangeLevel: (level: EducationLevel) => void;
 }
 
 const BOOK_STYLES = [
@@ -24,7 +23,7 @@ const BOOK_STYLES = [
   { bg: "from-green-600 to-green-700", accent: "bg-green-800" },
 ];
 
-const BookshelfSelector = ({ educationLevel, onSelectClass, onBack, onChangeLevel }: BookshelfSelectorProps) => {
+const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfSelectorProps) => {
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const classes = CLASS_LEVELS_BY_EDUCATION[educationLevel] || [];
 
@@ -66,21 +65,6 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack, onChangeLeve
             <ArrowLeft className="h-4 w-4 mr-1" />
             Door
           </Button>
-          <div className="flex gap-1 overflow-x-auto scrollbar-none">
-            {EDUCATION_LEVELS.map((level) => (
-              <button
-                key={level.id}
-                onClick={() => onChangeLevel(level.id as EducationLevel)}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-medium whitespace-nowrap transition-all ${
-                  educationLevel === level.id
-                    ? "bg-amber-600 text-white shadow-md"
-                    : "bg-black/40 text-amber-200/80 hover:bg-black/50"
-                }`}
-              >
-                {level.name.replace(' Level', '').replace('/Nursery', '')}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Title plaque */}
