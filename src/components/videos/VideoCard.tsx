@@ -195,7 +195,7 @@ const VideoCard = ({
                  "w-full h-full object-contain",
                  !isActive && video.thumbnail_url && "opacity-0"
                )}
-               autoplay
+               autoPlay
                loop
                muted={isMuted}
                playsInline
