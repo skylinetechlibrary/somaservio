@@ -176,7 +176,7 @@ const HostLive = () => {
         await leaveChannel();
       }
 
-      const { data: updatedSession, error } = await supabase
+      const { error } = await supabase
         .from("live_sessions")
         .update({
           is_active: false,
@@ -184,12 +184,9 @@ const HostLive = () => {
           viewer_count: 0,
         })
         .eq("id", sessionId)
-        .eq("teacher_id", user.id)
-        .select("id, is_active, ended_at")
-        .maybeSingle();
+        .eq("teacher_id", user.id);
 
       if (error) throw error;
-      if (!updatedSession) throw new Error("No matching live session found to end");
 
       setSessionEnded(true);
       toast({
