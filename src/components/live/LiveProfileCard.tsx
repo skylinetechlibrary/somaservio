@@ -24,19 +24,12 @@ export const LiveProfileCard = ({
   return (
     <div
       onClick={onClick}
-      className="w-full cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden"
+      className="w-full cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden"
     >
       <div className="flex items-center gap-3 p-3">
-        {/* Avatar with heartbeat live ring */}
-        <div className="relative flex-shrink-0">
-          {/* Outer glow pulse - heartbeat */}
-          <div className="absolute -inset-2 rounded-full bg-gradient-to-tr from-red-500/40 via-pink-500/40 to-orange-400/40 animate-[heartbeat-glow_1.2s_ease-in-out_infinite] blur-md" />
-          {/* Gradient ring - heartbeat */}
-          <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-red-500 via-pink-500 to-orange-400 animate-[heartbeat_1.2s_ease-in-out_infinite]" />
-          {/* Card background cutout */}
-          <div className="absolute -inset-0.5 rounded-full bg-card" />
-          {/* Avatar with subtle heartbeat */}
-          <Avatar className="h-12 w-12 relative z-10 border-2 border-card animate-[heartbeat-avatar_1.2s_ease-in-out_infinite]">
+        {/* Simple Avatar */}
+        <div className="flex-shrink-0">
+          <Avatar className="h-12 w-12 border-2 border-border">
             <AvatarImage src={avatarUrl} alt={teacherName} />
             <AvatarFallback className="bg-primary text-primary-foreground text-sm font-bold">
               {teacherName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
