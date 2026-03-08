@@ -174,7 +174,7 @@ const ExamBoardDashboard = () => {
     <div className="min-h-screen bg-background">
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground p-6 shadow-lg">
         <div className="container mx-auto">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <Button
                 variant="ghost"
@@ -186,8 +186,11 @@ const ExamBoardDashboard = () => {
                 Home
               </Button>
               <div>
-                <h1 className="text-2xl font-bold">Exam Board Dashboard</h1>
-                <p className="text-sm opacity-90">{examBoardInfo.board_name}</p>
+                <div className="space-y-0">
+                  <h1 className="text-3xl font-bold leading-tight">Exam Board</h1>
+                  <h2 className="text-3xl font-bold leading-tight">Dashboard</h2>
+                </div>
+                <p className="text-xs uppercase tracking-wide opacity-95 mt-2">{examBoardInfo.board_name}</p>
               </div>
             </div>
           </div>
