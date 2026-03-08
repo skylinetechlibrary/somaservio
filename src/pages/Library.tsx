@@ -127,23 +127,32 @@ const Library = () => {
     );
   }
 
-  // Door phase - fullscreen, no nav
+  // Door phase
   if (phase === "door") {
-    return <LibraryDoor onOpen={handleDoorOpen} />;
+    return (
+      <div className="min-h-screen bg-background pb-20">
+        <LibraryDoor onOpen={handleDoorOpen} />
+        <Navigation />
+      </div>
+    );
   }
 
-  // Shelf phase - fullscreen background
+  // Shelf phase
   if (phase === "shelf") {
     return educationLevel ? (
-      <BookshelfSelector
-        educationLevel={educationLevel}
-        onSelectClass={handleClassSelect}
-        onBack={handleBackToDoor}
-        onChangeLevel={handleLevelChange}
-      />
+      <div className="min-h-screen bg-background pb-20">
+        <BookshelfSelector
+          educationLevel={educationLevel}
+          onSelectClass={handleClassSelect}
+          onBack={handleBackToDoor}
+          onChangeLevel={handleLevelChange}
+        />
+        <Navigation />
+      </div>
     ) : (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-background pb-20">
         <p className="text-muted-foreground">Loading your education level...</p>
+        <Navigation />
       </div>
     );
   }
