@@ -76,20 +76,56 @@ const VideoCard = ({
   const [showMore, setShowMore] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
 
-  const isYouTube = video.video_url?.includes("youtube.com") || video.video_url?.includes("youtu.be");
+  const detectPlatform = (url: string): 'youtube' | 'vimeo' | 'tiktok' | 'facebook' | 'dailymotion' | 'drive' | 'direct' => {
+    if (!url) return 'direct';
+    if (url.includes("youtube.com") || url.includes("youtu.be")) return 'youtube';
+    if (url.includes("vimeo.com")) return 'vimeo';
+    if (url.includes("tiktok.com")) return 'tiktok';
+    if (url.includes("facebook.com") || url.includes("fb.watch")) return 'facebook';
+    if (url.includes("dailymotion.com") || url.includes("dai.ly")) return 'dailymotion';
+    if (url.includes("drive.google.com")) return 'drive';
+    return 'direct';
+  };
 
-  const getEmbedUrl = (url: string) => {
-    if (url.includes("youtube.com") || url.includes("youtu.be")) {
-      const videoId = url.includes("youtu.be") 
-        ? url.split("/").pop()?.split("?")[0]
-        : new URL(url).searchParams.get("v");
-      return `https://www.youtube.com/embed/${videoId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}&loop=1&playlist=${videoId}&controls=0&modestbranding=1&playsinline=1`;
+  const platform = detectPlatform(video.video_url);
+  const isEmbeddable = platform !== 'direct';
+
+  const getEmbedUrl = (url: string): string => {
+    switch (platform) {
+      case 'youtube': {
+        const videoId = url.includes("youtu.be")
+          ? url.split("/").pop()?.split("?")[0]
+          : new URL(url).searchParams.get("v") || url.match(/\/embed\/([^?/]+)/)?.[1];
+        return `https://www.youtube.com/embed/${videoId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}&loop=1&playlist=${videoId}&controls=0&modestbranding=1&playsinline=1`;
+      }
+      case 'vimeo': {
+        const vimeoId = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
+        return `https://player.vimeo.com/video/${vimeoId}?autoplay=${isActive ? 1 : 0}&muted=${isMuted ? 1 : 0}&loop=1&background=0`;
+      }
+      case 'tiktok': {
+        const tiktokId = url.match(/\/video\/(\d+)/)?.[1];
+        return `https://www.tiktok.com/embed/v2/${tiktokId}`;
+      }
+      case 'facebook': {
+        return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&autoplay=${isActive}&mute=${isMuted ? 1 : 0}`;
+      }
+      case 'dailymotion': {
+        const dmId = url.includes("dai.ly")
+          ? url.split("dai.ly/")[1]?.split("?")[0]
+          : url.match(/dailymotion\.com\/video\/([a-zA-Z0-9]+)/)?.[1];
+        return `https://www.dailymotion.com/embed/video/${dmId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}`;
+      }
+      case 'drive': {
+        const fileId = url.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
+        return `https://drive.google.com/file/d/${fileId}/preview`;
+      }
+      default:
+        return url;
     }
-    return url;
   };
 
   useEffect(() => {
-    if (!isYouTube && videoRef.current) {
+    if (!isEmbeddable && videoRef.current) {
       if (isActive) {
         videoRef.current.play().catch(console.error);
         setIsPlaying(true);
@@ -99,10 +135,10 @@ const VideoCard = ({
         setIsPlaying(false);
       }
     }
-  }, [isActive, isYouTube]);
+  }, [isActive, isEmbeddable]);
 
   const togglePlay = () => {
-    if (!isYouTube && videoRef.current) {
+    if (!isEmbeddable && videoRef.current) {
       if (isPlaying) {
         videoRef.current.pause();
       } else {
@@ -113,7 +149,7 @@ const VideoCard = ({
   };
 
   const toggleMute = () => {
-    if (!isYouTube && videoRef.current) {
+    if (!isEmbeddable && videoRef.current) {
       videoRef.current.muted = !isMuted;
     }
     setIsMuted(!isMuted);
@@ -135,12 +171,12 @@ const VideoCard = ({
     <div className="relative h-full w-full bg-black flex items-center justify-center">
       {/* Video/Thumbnail */}
       <div className="absolute inset-0" onClick={togglePlay}>
-        {isYouTube ? (
+        {isEmbeddable ? (
           <iframe
             ref={iframeRef}
             src={getEmbedUrl(video.video_url)}
             className="w-full h-full object-cover"
-            allow="autoplay; encrypted-media"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
           />
         ) : (
@@ -177,7 +213,7 @@ const VideoCard = ({
         )}
 
         {/* Play/Pause overlay */}
-        {!isYouTube && !isPlaying && isActive && (
+        {!isEmbeddable && !isPlaying && isActive && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20">
             <Play className="h-16 w-16 text-white/80" fill="white" />
           </div>
