@@ -52,7 +52,7 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack, onChangeLeve
 
   return (
     <div
-      className="min-h-screen relative bg-cover bg-center bg-no-repeat"
+      className="min-h-screen relative bg-cover bg-center bg-no-repeat pb-20"
       style={{ backgroundImage: `url(${libraryBg})` }}
     >
       {/* Dark overlay for readability */}
