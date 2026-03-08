@@ -187,35 +187,32 @@ const Index = () => {
               View All <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {recentResources.slice(0, 4).map(resource => {
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x snap-mandatory scrollbar-hide">
+            {recentResources.slice(0, 6).map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
-              <Link key={resource.id} to="/library">
-                <div className="rounded-[18px] border border-border/60 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
-                  {/* PDF Thumbnail */}
+              <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40">
+                <div className="rounded-[16px] border border-border/50 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
                   <ResourceThumbnail
                     filePath={resource.file_path}
                     fileType={resource.file_type}
                     thumbnailPath={resource.thumbnail_path}
-                    className="h-28"
+                    className="h-24"
                   />
                   <div className="p-2.5">
-                    {/* Title + type */}
                     <p className="text-[11px] font-semibold leading-snug line-clamp-2 mb-1">
                       {resource.title}
                       <span className="ml-1 uppercase text-[9px] font-medium bg-muted text-muted-foreground px-1 py-0.5 rounded">{typeLabel}</span>
                     </p>
-                    {/* Teacher */}
-                    {resource.source_name && (
-                      <div className="flex items-center gap-1 mb-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
-                        <p className="text-[10px] text-muted-foreground truncate">{resource.source_name}</p>
-                      </div>
-                    )}
-                    {/* Subject */}
-                    <p className="text-[10px] font-semibold text-foreground/80 mb-1.5 truncate">{resource.subject || "General"}</p>
-                    {/* Stats */}
+                    <div className="flex items-center gap-1 mb-1.5 min-w-0">
+                      <p className="text-[10px] text-muted-foreground truncate">{resource.subject || "General"}</p>
+                      {resource.source_name && (
+                        <>
+                          <span className="text-[10px] text-muted-foreground shrink-0">•</span>
+                          <p className="text-[10px] text-muted-foreground truncate">{resource.source_name}</p>
+                        </>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                       <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-destructive fill-destructive" />{resource.like_count || 0}</span>
                       <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{resource.preview_count || 0}</span>
