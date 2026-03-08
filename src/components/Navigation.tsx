@@ -111,15 +111,15 @@ const Navigation = () => {
           <SheetHeader>
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
-          <div className="grid grid-cols-3 gap-3 pt-4 bg-[sidebar-primary-foreground] bg-slate-400">
+          <div className="grid grid-cols-3 gap-3 pt-4">
             {visibleMenu.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
               return (
                 <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
-                  <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors bg-slate-700", isActive ? "bg-accent/10 text-accent" : "bg-muted/50 hover:bg-muted")}>
+                  <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors", isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground")}>
                     <Icon className="h-6 w-6" />
-                    <span className="font-medium text-center leading-tight text-primary-foreground text-xs">{item.label}</span>
+                    <span className="font-medium text-center leading-tight text-xs">{item.label}</span>
                   </div>
                 </Link>);
 
