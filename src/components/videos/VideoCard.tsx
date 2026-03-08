@@ -125,7 +125,7 @@ const VideoCard = ({
   };
 
   useEffect(() => {
-    if (!isYouTube && videoRef.current) {
+    if (!isEmbeddable && videoRef.current) {
       if (isActive) {
         videoRef.current.play().catch(console.error);
         setIsPlaying(true);
