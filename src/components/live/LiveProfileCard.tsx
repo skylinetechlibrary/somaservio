@@ -24,47 +24,46 @@ export const LiveProfileCard = ({
   return (
     <div
       onClick={onClick}
-      className="flex-shrink-0 w-28 cursor-pointer transition-transform hover:scale-105 active:scale-95"
+      className="flex-shrink-0 w-72 cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden"
     >
-      {/* Avatar with animated live ring */}
-      <div className="relative flex items-center justify-center">
-        {/* Outer pulsing ring */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="h-[88px] w-[88px] rounded-full bg-gradient-to-tr from-red-500 via-pink-500 to-orange-400 animate-[pulse_2s_ease-in-out_infinite] opacity-80" />
-        </div>
-        {/* Inner spinning gradient ring */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="h-[84px] w-[84px] rounded-full bg-gradient-to-tr from-red-500 via-rose-500 to-orange-400 animate-[spin_4s_linear_infinite]" />
-        </div>
-        {/* Background cutout */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="h-[76px] w-[76px] rounded-full bg-background" />
+      <div className="flex items-center gap-3 p-3">
+        {/* Avatar with live ring */}
+        <div className="relative flex-shrink-0">
+          <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-red-500 via-pink-500 to-orange-400 animate-[spin_4s_linear_infinite]" />
+          <div className="absolute -inset-0.5 rounded-full bg-card" />
+          <Avatar className="h-12 w-12 relative z-10 border-2 border-card">
+            <AvatarImage src={avatarUrl} alt={teacherName} />
+            <AvatarFallback className="bg-primary text-primary-foreground text-sm font-bold">
+              {teacherName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+            </AvatarFallback>
+          </Avatar>
         </div>
 
-        {/* Avatar */}
-        <Avatar className="h-[72px] w-[72px] relative z-10 border-2 border-background">
-          <AvatarImage src={avatarUrl} alt={teacherName} />
-          <AvatarFallback className="bg-primary text-primary-foreground text-lg font-bold">
-            {teacherName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
-          </AvatarFallback>
-        </Avatar>
-        
-        {/* LIVE badge */}
-        <Badge className="absolute -bottom-1 left-1/2 -translate-x-1/2 z-20 bg-red-500 hover:bg-red-500 text-white text-[10px] px-2 py-0 h-4 font-bold border-2 border-background shadow-lg">
-          LIVE
-        </Badge>
-      </div>
+        {/* Info */}
+        <div className="flex-1 min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2">
+            <p className="font-semibold text-sm truncate text-foreground">{title}</p>
+          </div>
+          <p className="text-xs text-muted-foreground truncate">Tr. {teacherName}</p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 font-medium">
+              {classLevel}
+            </Badge>
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-medium">
+              {subject}
+            </Badge>
+          </div>
+        </div>
 
-      {/* Info */}
-      <div className="mt-3 text-center space-y-0.5">
-        <p className="font-semibold text-xs truncate px-1">{title}</p>
-        <p className="text-[10px] text-muted-foreground truncate">
-          {classLevel} • {subject}
-        </p>
-        <p className="text-[10px] font-medium text-foreground truncate">Tr. {teacherName}</p>
-        <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
-          <Users className="h-2.5 w-2.5" />
-          <span>{viewerCount}</span>
+        {/* Right side: LIVE + viewers */}
+        <div className="flex flex-col items-center gap-1 flex-shrink-0">
+          <Badge className="bg-red-500 hover:bg-red-500 text-white text-[10px] px-2 py-0 h-4 font-bold animate-pulse">
+            LIVE
+          </Badge>
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <Users className="h-2.5 w-2.5" />
+            <span>{viewerCount}</span>
+          </div>
         </div>
       </div>
     </div>
