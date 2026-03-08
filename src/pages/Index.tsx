@@ -3,6 +3,9 @@ import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, Che
 import somaLogo from "@/assets/soma-logo-new.png";
 import { useMemo } from "react";
 import ResourceThumbnail from "@/components/home/ResourceThumbnail";
+import TrendingSchoolsSection from "@/components/home/TrendingSchoolsSection";
+import DiscoverServicesSection from "@/components/home/DiscoverServicesSection";
+import RecentJobsSection from "@/components/home/RecentJobsSection";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -247,9 +250,12 @@ const Index = () => {
         </div>
       </section>
 
+      {/* ── TRENDING SCHOOLS ── */}
+      <TrendingSchoolsSection />
+
       {/* ── TRENDING RESOURCES ── */}
       {trendingResources.length > 0 && (
-        <section className="relative z-10 px-4 mb-8">
+        <section className="relative z-10 px-4 mb-6">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold">Trending Resources</h2>
             <Link to="/library" className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
@@ -262,7 +268,6 @@ const Index = () => {
               return (
               <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40">
                 <div className="rounded-[16px] bg-card border border-border/50 shadow-sm overflow-hidden hover:shadow-md transition-all duration-200 active:scale-[0.98]">
-                  {/* Thumbnail */}
                   <ResourceThumbnail
                     filePath={resource.file_path}
                     fileType={resource.file_type}
@@ -286,6 +291,12 @@ const Index = () => {
           </div>
         </section>
       )}
+
+      {/* ── DISCOVER SERVICES ── */}
+      <DiscoverServicesSection />
+
+      {/* ── RECENT JOBS ── */}
+      <RecentJobsSection />
 
       <Navigation />
     </div>
