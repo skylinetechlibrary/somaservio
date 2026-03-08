@@ -118,53 +118,23 @@ const Library = () => {
     );
   }
 
-  // Door phase
+  // Door phase - fullscreen, no nav
   if (phase === "door") {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-amber-950/50 via-background to-background">
-        <LibraryDoor onOpen={handleDoorOpen} />
-        <Navigation />
-      </div>
-    );
+    return <LibraryDoor onOpen={handleDoorOpen} />;
   }
 
-  // Shelf phase
+  // Shelf phase - fullscreen background
   if (phase === "shelf") {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-amber-950/40 via-background to-background">
-        {/* Top bar */}
-        <header className="bg-card/50 backdrop-blur-md border-b border-amber-900/20 p-3">
-          <div className="container mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <img src={somaLogo} alt="SOMA" className="h-6 w-6 rounded-full border border-amber-600/30" />
-              <h1 className="font-bold text-amber-100 text-sm">SOMA Library</h1>
-            </div>
-            <div className="flex items-center gap-2">
-              <NotificationBell />
-              <Button onClick={() => setShowUpload(true)} variant="secondary" size="sm" className="h-8">
-                <Upload className="h-4 w-4 mr-1" />
-                {!isMobile && 'Upload'}
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        <main className="container mx-auto px-3 py-4 pb-24">
-          {educationLevel ? (
-            <BookshelfSelector
-              educationLevel={educationLevel}
-              onSelectClass={handleClassSelect}
-              onBack={handleBackToDoor}
-              onChangeLevel={handleLevelChange}
-            />
-          ) : (
-            <div className="text-center py-16">
-              <p className="text-muted-foreground">Loading your education level...</p>
-            </div>
-          )}
-        </main>
-
-        <Navigation />
+    return educationLevel ? (
+      <BookshelfSelector
+        educationLevel={educationLevel}
+        onSelectClass={handleClassSelect}
+        onBack={handleBackToDoor}
+        onChangeLevel={handleLevelChange}
+      />
+    ) : (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <p className="text-muted-foreground">Loading your education level...</p>
       </div>
     );
   }
