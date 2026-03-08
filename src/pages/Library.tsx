@@ -27,19 +27,28 @@ const Library = () => {
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
 
-  // Load user's education level from profile
+  // Load user's education level from profile, default to primary
   useEffect(() => {
     const loadUserLevel = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("education_level")
-          .eq("id", session.user.id)
-          .single();
-        if (profile?.education_level) {
-          setEducationLevel(profile.education_level as EducationLevel);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("education_level")
+            .eq("id", session.user.id)
+            .single();
+          if (profile?.education_level) {
+            setEducationLevel(profile.education_level as EducationLevel);
+            return;
+          }
         }
+      } catch (e) {
+        console.error("Error loading education level:", e);
+      }
+      // Default to primary if not logged in or no level set
+      if (!educationLevel) {
+        setEducationLevel("primary" as EducationLevel);
       }
     };
     loadUserLevel();
