@@ -73,9 +73,9 @@ const LiveNow = () => {
             {primarySessions.length > 0 && (
               <div className="mb-6">
                 <h2 className="text-sm font-semibold mb-3">Primary & Early Years</h2>
-                <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4">
+                <div className="grid gap-3">
                   {primarySessions.map((session: any) => (
-                    <div key={session.id} className="flex-shrink-0">
+                    <div key={session.id}>
                       <LiveProfileCard
                         teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
                         avatarUrl={session.teacher?.avatar_url}
@@ -86,7 +86,7 @@ const LiveNow = () => {
                         onClick={() => navigate(`/join-live/${session.id}`)}
                       />
                       {session.streaming_platform === 'youtube' && (
-                        <div className="flex items-center justify-center gap-1 mt-1">
+                        <div className="flex items-center gap-1 mt-1 ml-3">
                           <Youtube className="h-3 w-3 text-red-500" />
                           <span className="text-[10px] text-muted-foreground">YouTube</span>
                         </div>
@@ -100,9 +100,9 @@ const LiveNow = () => {
             {secondarySessions.length > 0 && (
               <div className="mb-6">
                 <h2 className="text-sm font-semibold mb-3">Secondary</h2>
-                <div className="flex gap-3 overflow-x-auto pb-3 -mx-4 px-4">
+                <div className="grid gap-3">
                   {secondarySessions.map((session: any) => (
-                    <div key={session.id} className="flex-shrink-0">
+                    <div key={session.id}>
                       <LiveProfileCard
                         teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
                         avatarUrl={session.teacher?.avatar_url}
@@ -113,7 +113,7 @@ const LiveNow = () => {
                         onClick={() => navigate(`/join-live/${session.id}`)}
                       />
                       {session.streaming_platform === 'youtube' && (
-                        <div className="flex items-center justify-center gap-1 mt-1">
+                        <div className="flex items-center gap-1 mt-1 ml-3">
                           <Youtube className="h-3 w-3 text-red-500" />
                           <span className="text-[10px] text-muted-foreground">YouTube</span>
                         </div>

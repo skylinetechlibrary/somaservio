@@ -24,7 +24,7 @@ export const LiveProfileCard = ({
   return (
     <div
       onClick={onClick}
-      className="flex-shrink-0 w-72 cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden"
+      className="w-full cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98] rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden"
     >
       <div className="flex items-center gap-3 p-3">
         {/* Avatar with live ring */}
