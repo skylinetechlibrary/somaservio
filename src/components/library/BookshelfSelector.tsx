@@ -23,7 +23,7 @@ const BOOK_STYLES = [
   { bg: "from-green-600 to-green-700", accent: "bg-green-800" },
 ];
 
-const BookshelfSelector = ({ educationLevel, onSelectClass, onBack, onChangeLevel }: BookshelfSelectorProps) => {
+const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfSelectorProps) => {
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const classes = CLASS_LEVELS_BY_EDUCATION[educationLevel] || [];
 
