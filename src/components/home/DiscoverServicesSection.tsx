@@ -12,12 +12,12 @@ const DiscoverServicesSection = () => {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const { data } = await supabase
-          .from('service_providers')
+        const { data } = await (supabase
+          .from('service_providers' as any)
           .select('id, business_name, slug, description, logo_url, district, is_verified, category:service_categories(name)')
           .eq('is_approved', true)
           .order('created_at', { ascending: false })
-          .limit(8);
+          .limit(8) as any);
         setProviders(data || []);
       } catch {
         setProviders([]);
