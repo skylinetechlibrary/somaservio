@@ -160,42 +160,43 @@ const HostLive = () => {
 
   const handleEndSession = async () => {
     if (!sessionId || !isOwner || ending) return;
-    
+
     setEnding(true);
-    
+
     try {
-      // 1. Leave Agora channel first
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        throw new Error("Not authenticated");
+      }
+
       if (session?.streaming_platform === 'agora') {
         await leaveChannel();
       }
-      
-      // 2. Update database - mark session as ended
-      const { error, data: updatedSession } = await supabase
+
+      const { data: updatedSession, error } = await supabase
         .from("live_sessions")
-        .update({ 
-          is_active: false, 
+        .update({
+          is_active: false,
           ended_at: new Date().toISOString(),
           viewer_count: 0,
         })
         .eq("id", sessionId)
-        .eq("teacher_id", (await supabase.auth.getUser()).data.user?.id)
-        .select()
-        .single();
+        .eq("teacher_id", user.id)
+        .select("id, is_active, ended_at")
+        .maybeSingle();
 
       if (error) throw error;
+      if (!updatedSession) throw new Error("No matching live session found to end");
 
-      // 3. Verify the update actually happened
-      if (!updatedSession || updatedSession.is_active !== false) {
-        throw new Error("Session was not properly terminated");
-      }
-
-      // 4. Success - navigate away
       setSessionEnded(true);
       toast({
         title: "Live session ended",
         description: "Your class has been ended successfully",
       });
-      
+
       navigate("/live-now", { replace: true });
     } catch (error) {
       console.error("Error ending live session:", error);
