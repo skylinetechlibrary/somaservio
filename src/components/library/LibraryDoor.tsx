@@ -16,7 +16,7 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-amber-950 via-amber-900 to-amber-950 overflow-hidden"
+      className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-amber-950 via-amber-900 to-amber-950 overflow-hidden pb-20"
       onClick={handlePush}
       style={{ cursor: "pointer" }}
     >
