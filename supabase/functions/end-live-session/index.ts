@@ -8,7 +8,7 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders });
   }
 
   if (req.method !== "POST") {
@@ -20,34 +20,46 @@ serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-      global: {
-        headers: {
-          Authorization: req.headers.get("Authorization") ?? "",
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      return new Response(
+        JSON.stringify({
+          error: "Server configuration error: missing Supabase credentials",
+          hasUrl: Boolean(supabaseUrl),
+          hasAnonKey: Boolean(anonKey),
+          hasServiceRoleKey: Boolean(serviceRoleKey),
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
-      },
-    });
+      );
+    }
 
     const authHeader = req.headers.get("Authorization") || "";
-    const jwt = authHeader.startsWith("Bearer ")
-      ? authHeader.substring("Bearer ".length)
-      : "";
-
-    if (!jwt) {
+    if (!authHeader.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabaseAdmin.auth.getUser(jwt);
+    const token = authHeader.replace("Bearer ", "").trim();
 
-    if (userError || !user) {
+    // Client used only for JWT validation with caller context
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    // Service-role client used for DB mutation (must NOT carry user Authorization header)
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    const userId = claimsData?.claims?.sub;
+
+    if (claimsError || !userId) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -55,7 +67,6 @@ serve(async (req) => {
     }
 
     const { sessionId } = await req.json();
-
     if (!sessionId || typeof sessionId !== "string") {
       return new Response(JSON.stringify({ error: "sessionId is required" }), {
         status: 400,
@@ -63,7 +74,7 @@ serve(async (req) => {
       });
     }
 
-    const { data: session, error: sessionError } = await supabaseAdmin
+    const { data: session, error: sessionError } = await adminClient
       .from("live_sessions")
       .select("id, teacher_id, is_active, ended_at")
       .eq("id", sessionId)
@@ -80,7 +91,7 @@ serve(async (req) => {
       });
     }
 
-    if (session.teacher_id !== user.id) {
+    if (session.teacher_id !== userId) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -89,11 +100,12 @@ serve(async (req) => {
 
     if (!session.is_active || session.ended_at) {
       return new Response(JSON.stringify({ success: true, alreadyEnded: true }), {
+        status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const { error: updateError } = await supabaseAdmin
+    const { error: updateError } = await adminClient
       .from("live_sessions")
       .update({
         is_active: false,
@@ -101,23 +113,26 @@ serve(async (req) => {
         viewer_count: 0,
       })
       .eq("id", sessionId)
-      .eq("teacher_id", user.id);
+      .eq("teacher_id", userId);
 
     if (updateError) {
       throw updateError;
     }
 
     return new Response(JSON.stringify({ success: true }), {
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("end-live-session error:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
+    const errorMessage =
+      typeof error === "object" && error !== null && "message" in error
+        ? String((error as { message: unknown }).message)
+        : "Unknown error";
+
+    return new Response(JSON.stringify({ error: errorMessage }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });
