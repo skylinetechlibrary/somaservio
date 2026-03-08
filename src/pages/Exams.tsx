@@ -113,17 +113,17 @@ const Exams = () => {
       </div>;
   }
   return <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground p-6 shadow-elegant px-[19px] py-0">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground p-6 shadow-lg">
         <div className="container mx-auto">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-6">
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="sm" onClick={() => navigate("/")} className="hover:bg-white/10">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Home
               </Button>
               <div>
-                <h1 className="text-2xl font-bold">Examinations</h1>
-                <p className="text-sm opacity-90">Browse and order past papers and marking schemes</p>
+                <h1 className="text-3xl font-bold leading-tight">Examinations</h1>
+                <p className="text-sm opacity-90 mt-1">Browse and order past papers and marking schemes</p>
               </div>
             </div>
             <NotificationBell />
