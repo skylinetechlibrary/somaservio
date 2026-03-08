@@ -135,10 +135,10 @@ const VideoCard = ({
         setIsPlaying(false);
       }
     }
-  }, [isActive, isYouTube]);
+  }, [isActive, isEmbeddable]);
 
   const togglePlay = () => {
-    if (!isYouTube && videoRef.current) {
+    if (!isEmbeddable && videoRef.current) {
       if (isPlaying) {
         videoRef.current.pause();
       } else {
@@ -149,7 +149,7 @@ const VideoCard = ({
   };
 
   const toggleMute = () => {
-    if (!isYouTube && videoRef.current) {
+    if (!isEmbeddable && videoRef.current) {
       videoRef.current.muted = !isMuted;
     }
     setIsMuted(!isMuted);
@@ -171,12 +171,12 @@ const VideoCard = ({
     <div className="relative h-full w-full bg-black flex items-center justify-center">
       {/* Video/Thumbnail */}
       <div className="absolute inset-0" onClick={togglePlay}>
-        {isYouTube ? (
+        {isEmbeddable ? (
           <iframe
             ref={iframeRef}
             src={getEmbedUrl(video.video_url)}
             className="w-full h-full object-cover"
-            allow="autoplay; encrypted-media"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
           />
         ) : (
@@ -213,7 +213,7 @@ const VideoCard = ({
         )}
 
         {/* Play/Pause overlay */}
-        {!isYouTube && !isPlaying && isActive && (
+        {!isEmbeddable && !isPlaying && isActive && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20">
             <Play className="h-16 w-16 text-white/80" fill="white" />
           </div>
