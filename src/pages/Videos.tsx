@@ -6,7 +6,7 @@ import VideoFeed from "@/components/videos/VideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
-import LiveVideoCard from "@/components/videos/LiveVideoCard";
+import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 
 const Videos = () => {
@@ -248,7 +248,7 @@ const Videos = () => {
 
   if (activeTab === "live") {
     return (
-      <div className="h-screen bg-black flex flex-col pb-14">
+      <div className="min-h-screen bg-background flex flex-col pb-14">
         <VideoTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -258,16 +258,23 @@ const Videos = () => {
           onCategorySelect={setSelectedCategory}
           liveCounts={liveSessions.length}
         />
-        <div className="flex-1 overflow-y-scroll snap-y snap-mandatory">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {liveSessions.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-white">
+            <div className="flex items-center justify-center py-20 text-muted-foreground">
               <p>No live sessions right now</p>
             </div>
           ) : (
             liveSessions.map((session) => (
-              <div key={session.id} className="h-full w-full snap-start">
-                <LiveVideoCard session={session} />
-              </div>
+              <LiveProfileCard
+                key={session.id}
+                teacherName={`${session.teacher?.first_name} ${session.teacher?.last_name}`}
+                avatarUrl={session.teacher?.avatar_url}
+                classLevel={session.class_level.replace("_", " ").toUpperCase()}
+                subject={session.subject}
+                title={session.title}
+                viewerCount={session.viewer_count}
+                onClick={() => navigate(`/join-live/${session.id}`)}
+              />
             ))
           )}
         </div>
