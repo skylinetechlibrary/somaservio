@@ -1,5 +1,4 @@
 import { Link, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -30,22 +29,22 @@ const Navigation = () => {
   };
 
   const primaryTabs = [
-  { path: "/", icon: Home, label: "Home" },
-  { path: "/library", icon: BookOpen, label: "Library" },
-  { path: "/videos", icon: Video, label: "Videos" },
-  { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
-  { path: "/profile", icon: User, label: "Profile" }];
-
+    { path: "/", icon: Home, label: "Home" },
+    { path: "/library", icon: BookOpen, label: "Library" },
+    { path: "/videos", icon: Video, label: "Videos" },
+    { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
+    { path: "/profile", icon: User, label: "Profile" }
+  ];
 
   const menuItems = [
-  { path: "/schools", icon: School, label: "Schools" },
-  { path: "/exams", icon: FileText, label: "Exams" },
-  { path: "/services", icon: ShoppingBag, label: "Services" },
-  { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
-  { path: "/jobs", icon: Briefcase, label: "Jobs" },
-  { path: "/admin", icon: Shield, label: "Admin", requiresAuth: true, requiresAdmin: true },
-  { path: "/exam-board", icon: GraduationCap, label: "Exam Board", requiresAuth: true, requiresExamBoard: true }];
-
+    { path: "/schools", icon: School, label: "Schools" },
+    { path: "/exams", icon: FileText, label: "Exams" },
+    { path: "/services", icon: ShoppingBag, label: "Services" },
+    { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
+    { path: "/jobs", icon: Briefcase, label: "Jobs" },
+    { path: "/admin", icon: Shield, label: "Admin", requiresAuth: true, requiresAdmin: true },
+    { path: "/exam-board", icon: GraduationCap, label: "Exam Board", requiresAuth: true, requiresExamBoard: true }
+  ];
 
   const filterItem = (item: any) => {
     if (item.requiresAuth && !isAuthenticated) return false;
@@ -61,7 +60,6 @@ const Navigation = () => {
   return (
     <>
       <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
-        {/* Glass background */}
         <div className="absolute inset-0 backdrop-blur-xl bg-card/80 border-t border-border/50 shadow-[0_-4px_20px_-4px_hsl(var(--foreground)/0.06)]" />
         <div className="relative w-full px-2 py-1.5 flex items-center justify-around">
           {visiblePrimary.map((item) => {
@@ -69,43 +67,45 @@ const Navigation = () => {
             const isActive = location.pathname === item.path;
             return (
               <Link key={item.path} to={item.path} className="flex-1">
-                <div className={cn(
-                  "flex flex-col items-center gap-0 py-1.5 px-1 relative rounded-xl transition-all duration-200",
-                  isActive ? "text-accent" : "text-muted-foreground"
-                )}>
+                <div
+                  className={cn(
+                    "flex flex-col items-center gap-0 py-1.5 px-1 relative rounded-xl transition-all duration-200",
+                    isActive ? "text-accent" : "text-muted-foreground"
+                  )}
+                >
                   <div className="relative">
-                    {isActive &&
-                    <div className="absolute -inset-1.5 rounded-lg bg-accent/10" />
-                    }
+                    {isActive && <div className="absolute -inset-1.5 rounded-lg bg-accent/10" />}
                     <Icon className={cn("h-5 w-5 relative z-10", isActive && "stroke-[2.5]")} />
-                    {item.showBadge && unreadCount > 0 &&
-                    <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center z-20">
-                        {unreadCount > 99 ? '99+' : unreadCount}
+                    {item.showBadge && unreadCount > 0 && (
+                      <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center z-20">
+                        {unreadCount > 99 ? "99+" : unreadCount}
                       </Badge>
-                    }
+                    )}
                   </div>
-                  <span className={cn("text-[10px] leading-tight mt-1 text-center whitespace-nowrap font-medium", isActive && "font-semibold")}>{item.label}</span>
+                  <span className={cn("text-[10px] leading-tight mt-1 text-center whitespace-nowrap font-medium", isActive && "font-semibold")}>
+                    {item.label}
+                  </span>
                 </div>
-              </Link>);
-
+              </Link>
+            );
           })}
 
-          {/* More menu trigger */}
-          {visibleMenu.length > 0 &&
-          <button onClick={() => setMenuOpen(true)} className="flex-1">
-              <div className={cn(
-              "flex flex-col items-center gap-0 py-1.5 px-1 rounded-xl transition-all duration-200",
-              isMenuRouteActive ? "text-accent" : "text-muted-foreground"
-            )}>
+          {visibleMenu.length > 0 && (
+            <button onClick={() => setMenuOpen(true)} className="flex-1">
+              <div
+                className={cn(
+                  "flex flex-col items-center gap-0 py-1.5 px-1 rounded-xl transition-all duration-200",
+                  isMenuRouteActive ? "text-accent" : "text-muted-foreground"
+                )}
+              >
                 <Menu className="h-5 w-5" />
                 <span className="text-[10px] leading-tight mt-1 font-medium">More</span>
               </div>
             </button>
-          }
+          )}
         </div>
       </nav>
 
-      {/* More menu sheet */}
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl pb-8">
           <SheetHeader>
@@ -117,23 +117,23 @@ const Navigation = () => {
               const isActive = location.pathname === item.path;
               return (
                 <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
-                  <div className={cn("flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors", isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground")}>
+                  <div
+                    className={cn(
+                      "flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors",
+                      isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground"
+                    )}
+                  >
                     <Icon className="h-6 w-6" />
                     <span className="font-medium text-center leading-tight text-[11px]">{item.label}</span>
                   </div>
-                </Link>);
-
+                </Link>
+              );
             })}
           </div>
         </SheetContent>
       </Sheet>
-
-            })}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>);
-
+    </>
+  );
 };
 
 export default Navigation;
