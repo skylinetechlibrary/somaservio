@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import NotificationBell from "@/components/NotificationBell";
 import Navigation from "@/components/Navigation";
+import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,7 @@ const Index = () => {
   const fetchTrending = async () => {
     const { data } = await supabase
       .from("resources")
-      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type")
+      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type, file_path, file_type")
       .eq("status", "approved")
       .order("like_count", { ascending: false })
       .limit(8);
@@ -61,7 +62,7 @@ const Index = () => {
   const fetchRecent = async () => {
     const { data } = await supabase
       .from("resources")
-      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level")
+      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level, file_path, file_type")
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(6);
