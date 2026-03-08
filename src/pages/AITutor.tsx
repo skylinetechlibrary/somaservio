@@ -485,7 +485,7 @@ const AITutor = () => {
           )}
 
           {/* Input */}
-          <div className="p-4 border-t border-border bg-background">
+          <div className="p-4 border-t border-border bg-background pb-[calc(1rem+5.5rem+env(safe-area-inset-bottom))] md:pb-4">
             <div className="flex gap-2 max-w-3xl mx-auto items-end">
               <Textarea
                 value={inputMessage}
