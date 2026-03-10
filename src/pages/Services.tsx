@@ -489,12 +489,12 @@ const Services = () => {
 
                   <div>
                     <label className="text-sm font-medium mb-2 block">District</label>
-                    <Select value={selectedDistrict} onValueChange={setSelectedDistrict}>
+                    <Select value={selectedDistrict || "all"} onValueChange={(v) => setSelectedDistrict(v === "all" ? "" : v)}>
                       <SelectTrigger>
                         <SelectValue placeholder="All districts" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All districts</SelectItem>
+                        <SelectItem value="all">All districts</SelectItem>
                         {UGANDA_DISTRICTS.map(district => (
                           <SelectItem key={district} value={district}>{district}</SelectItem>
                         ))}
