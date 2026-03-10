@@ -453,15 +453,15 @@ const Services = () => {
                   {activeTab === "providers" && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Category</label>
-                      <Select value={selectedCategory || ""} onValueChange={(v) => {
-                        setSelectedCategory(v || null);
+                      <Select value={selectedCategory || "all"} onValueChange={(v) => {
+                        setSelectedCategory(v === "all" ? null : v);
                         setSelectedSubcategory(null);
                       }}>
                         <SelectTrigger>
                           <SelectValue placeholder="All categories" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All categories</SelectItem>
+                          <SelectItem value="all">All categories</SelectItem>
                           {categories.map(cat => (
                             <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                           ))}
@@ -473,12 +473,12 @@ const Services = () => {
                   {activeTab === "providers" && selectedCategory && filteredSubcategories.length > 0 && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Subcategory</label>
-                      <Select value={selectedSubcategory || ""} onValueChange={(v) => setSelectedSubcategory(v || null)}>
+                      <Select value={selectedSubcategory || "all"} onValueChange={(v) => setSelectedSubcategory(v === "all" ? null : v)}>
                         <SelectTrigger>
                           <SelectValue placeholder="All subcategories" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All subcategories</SelectItem>
+                          <SelectItem value="all">All subcategories</SelectItem>
                           {filteredSubcategories.map(sub => (
                             <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                           ))}
@@ -489,12 +489,12 @@ const Services = () => {
 
                   <div>
                     <label className="text-sm font-medium mb-2 block">District</label>
-                    <Select value={selectedDistrict} onValueChange={setSelectedDistrict}>
+                    <Select value={selectedDistrict || "all"} onValueChange={(v) => setSelectedDistrict(v === "all" ? "" : v)}>
                       <SelectTrigger>
                         <SelectValue placeholder="All districts" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">All districts</SelectItem>
+                        <SelectItem value="all">All districts</SelectItem>
                         {UGANDA_DISTRICTS.map(district => (
                           <SelectItem key={district} value={district}>{district}</SelectItem>
                         ))}
