@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
-import { Bell } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Bell, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+
 interface Notification {
   id: string;
   type: string;
@@ -15,55 +16,172 @@ interface Notification {
   related_id: string | null;
   related_type: string | null;
 }
+
+const SwipeableNotification = ({
+  notification,
+  onDelete,
+  onClick,
+}: {
+  notification: Notification;
+  onDelete: (id: string) => void;
+  onClick: (n: Notification) => void;
+}) => {
+  const startX = useRef(0);
+  const currentX = useRef(0);
+  const itemRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startX.current = e.touches[0].clientX;
+    isDragging.current = true;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging.current || !itemRef.current) return;
+    currentX.current = e.touches[0].clientX - startX.current;
+    const clamped = Math.max(-100, Math.min(100, currentX.current));
+    itemRef.current.style.transform = `translateX(${clamped}px)`;
+    itemRef.current.style.opacity = `${1 - Math.abs(clamped) / 150}`;
+  };
+
+  const handleTouchEnd = () => {
+    isDragging.current = false;
+    if (!itemRef.current) return;
+    if (Math.abs(currentX.current) > 80) {
+      itemRef.current.style.transform = `translateX(${currentX.current > 0 ? 300 : -300}px)`;
+      itemRef.current.style.opacity = "0";
+      setTimeout(() => onDelete(notification.id), 200);
+    } else {
+      itemRef.current.style.transform = "translateX(0)";
+      itemRef.current.style.opacity = "1";
+    }
+    currentX.current = 0;
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    startX.current = e.clientX;
+    isDragging.current = true;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging.current || !itemRef.current) return;
+    currentX.current = e.clientX - startX.current;
+    const clamped = Math.max(-100, Math.min(100, currentX.current));
+    itemRef.current.style.transform = `translateX(${clamped}px)`;
+    itemRef.current.style.opacity = `${1 - Math.abs(clamped) / 150}`;
+  };
+
+  const handleMouseUp = () => {
+    isDragging.current = false;
+    if (!itemRef.current) return;
+    if (Math.abs(currentX.current) > 80) {
+      itemRef.current.style.transform = `translateX(${currentX.current > 0 ? 300 : -300}px)`;
+      itemRef.current.style.opacity = "0";
+      setTimeout(() => onDelete(notification.id), 200);
+    } else {
+      itemRef.current.style.transform = "translateX(0)";
+      itemRef.current.style.opacity = "1";
+    }
+    currentX.current = 0;
+  };
+
+  return (
+    <div className="relative overflow-hidden">
+      {/* Delete background */}
+      <div className="absolute inset-0 flex items-center justify-between px-4 bg-destructive text-destructive-foreground">
+        <Trash2 className="h-4 w-4" />
+        <Trash2 className="h-4 w-4" />
+      </div>
+      <div
+        ref={itemRef}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={() => {
+          if (isDragging.current) handleMouseUp();
+        }}
+        onClick={() => {
+          if (Math.abs(currentX.current) < 5) onClick(notification);
+        }}
+        className={`p-4 cursor-pointer hover:bg-accent transition-all relative bg-background select-none ${
+          !notification.is_read ? "bg-blue-50 dark:bg-blue-950" : ""
+        }`}
+        style={{ transition: "transform 0.2s ease, opacity 0.2s ease" }}
+      >
+        <p className="text-sm">{notification.message}</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {new Date(notification.created_at).toLocaleString()}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 const NotificationBell = () => {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
+
   useEffect(() => {
     fetchNotifications();
     subscribeToNotifications();
   }, []);
+
   const fetchNotifications = async () => {
-    const {
-      data: {
-        user
-      }
-    } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const {
-      data,
-      error
-    } = await supabase.from("notifications").select("*").eq("user_id", user.id).order("created_at", {
-      ascending: false
-    }).limit(20);
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(20);
     if (!error && data) {
       setNotifications(data);
-      setUnreadCount(data.filter(n => !n.is_read).length);
+      setUnreadCount(data.filter((n) => !n.is_read).length);
     }
   };
+
   const subscribeToNotifications = () => {
-    const channel = supabase.channel("notifications-changes").on("postgres_changes", {
-      event: "INSERT",
-      schema: "public",
-      table: "notifications"
-    }, () => {
-      fetchNotifications();
-    }).subscribe();
+    const channel = supabase
+      .channel("notifications-changes")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => {
+        fetchNotifications();
+      })
+      .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   };
+
   const markAsRead = async (notificationId: string) => {
-    const {
-      error
-    } = await supabase.from("notifications").update({
-      is_read: true
-    }).eq("id", notificationId);
+    const { error } = await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("id", notificationId);
+    if (!error) fetchNotifications();
+  };
+
+  const deleteNotification = async (notificationId: string) => {
+    const { error } = await supabase
+      .from("notifications")
+      .delete()
+      .eq("id", notificationId);
     if (!error) {
-      fetchNotifications();
+      setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      setUnreadCount((prev) => {
+        const deleted = notifications.find((n) => n.id === notificationId);
+        return deleted && !deleted.is_read ? prev - 1 : prev;
+      });
+    } else {
+      toast.error("Failed to delete notification");
     }
   };
+
   const handleNotificationClick = async (notification: Notification) => {
     await markAsRead(notification.id);
     setOpen(false);
@@ -77,53 +195,65 @@ const NotificationBell = () => {
       navigate(`/user/${notification.related_id}`);
     }
   };
+
   const markAllAsRead = async () => {
-    const {
-      data: {
-        user
-      }
-    } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const {
-      error
-    } = await supabase.from("notifications").update({
-      is_read: true
-    }).eq("user_id", user.id).eq("is_read", false);
+    const { error } = await supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("user_id", user.id)
+      .eq("is_read", false);
     if (error) {
       toast.error("Failed to mark all as read");
     } else {
       fetchNotifications();
     }
   };
-  return <Popover open={open} onOpenChange={setOpen}>
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative mx-[13px]">
           <Bell className="h-5 w-5" />
-          {unreadCount > 0 && <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center">
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center">
               {unreadCount > 9 ? "9+" : unreadCount}
-            </span>}
+            </span>
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="end">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold">Notifications</h3>
-          {unreadCount > 0 && <Button variant="ghost" size="sm" onClick={markAllAsRead}>
-              Mark all read
-            </Button>}
+          <div className="flex items-center gap-1">
+            <p className="text-[10px] text-muted-foreground">Swipe to delete</p>
+            {unreadCount > 0 && (
+              <Button variant="ghost" size="sm" onClick={markAllAsRead}>
+                Mark all read
+              </Button>
+            )}
+          </div>
         </div>
         <ScrollArea className="h-[400px]">
-          {notifications.length === 0 ? <div className="p-4 text-center text-muted-foreground">
-              No notifications yet
-            </div> : <div className="divide-y">
-              {notifications.map(notification => <div key={notification.id} onClick={() => handleNotificationClick(notification)} className={`p-4 cursor-pointer hover:bg-accent transition-colors ${!notification.is_read ? "bg-blue-50 dark:bg-blue-950" : ""}`}>
-                  <p className="text-sm">{notification.message}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(notification.created_at).toLocaleString()}
-                  </p>
-                </div>)}
-            </div>}
+          {notifications.length === 0 ? (
+            <div className="p-4 text-center text-muted-foreground">No notifications yet</div>
+          ) : (
+            <div className="divide-y">
+              {notifications.map((notification) => (
+                <SwipeableNotification
+                  key={notification.id}
+                  notification={notification}
+                  onDelete={deleteNotification}
+                  onClick={handleNotificationClick}
+                />
+              ))}
+            </div>
+          )}
         </ScrollArea>
       </PopoverContent>
-    </Popover>;
+    </Popover>
+  );
 };
+
 export default NotificationBell;

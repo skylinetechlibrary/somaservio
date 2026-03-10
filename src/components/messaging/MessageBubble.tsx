@@ -10,7 +10,6 @@ import {
 import { MoreVertical, Smile, Download, Play, Pause } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { Message } from '@/hooks/useMessaging';
-import { Lock } from 'lucide-react';
 
 interface MessageBubbleProps {
   message: Message;
@@ -37,6 +36,7 @@ export const MessageBubble = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
+  const [isHighlighted, setIsHighlighted] = useState(false);
 
   const handleEdit = () => {
     if (onEdit && editContent.trim() && editContent !== message.content) {
@@ -50,7 +50,11 @@ export const MessageBubble = ({
 
   const canEdit = isOwn && message.message_type === 'text' && !message.edited_at;
   const messageAge = Date.now() - new Date(message.created_at).getTime();
-  const canEditBasedOnTime = messageAge < 3 * 60 * 1000; // 3 minutes
+  const canEditBasedOnTime = messageAge < 3 * 60 * 1000;
+
+  const handleLongPress = () => {
+    setIsHighlighted(true);
+  };
 
   const renderMedia = () => {
     if (message.message_type === 'image' && message.media_url) {
@@ -122,7 +126,18 @@ export const MessageBubble = ({
   }, {} as Record<string, typeof message.reactions>);
 
   return (
-    <div className={`flex gap-2 mb-4 ${isOwn ? 'justify-end' : 'justify-start'}`}>
+    <div
+      className={`flex gap-2 mb-4 ${isOwn ? 'justify-end' : 'justify-start'}`}
+      onTouchStart={() => {
+        const timer = setTimeout(handleLongPress, 500);
+        const cancel = () => clearTimeout(timer);
+        document.addEventListener('touchend', cancel, { once: true });
+        document.addEventListener('touchmove', cancel, { once: true });
+      }}
+      onClick={() => {
+        if (isHighlighted) setIsHighlighted(false);
+      }}
+    >
       {!isOwn && message.sender && (
         <Avatar className="h-8 w-8">
           <AvatarImage src={message.sender.avatar_url} />
@@ -139,7 +154,7 @@ export const MessageBubble = ({
             isOwn
               ? 'bg-primary text-primary-foreground rounded-br-none'
               : 'bg-muted text-foreground rounded-bl-none'
-          }`}
+          } ${isHighlighted ? 'ring-2 ring-accent' : ''}`}
         >
           {!isOwn && message.sender && (
             <p className="text-xs font-semibold mb-1">
@@ -147,11 +162,10 @@ export const MessageBubble = ({
             </p>
           )}
 
-          {/* Message content */}
           {renderMedia()}
 
-          {message.message_type === 'text' && (
-            isEditing ? (
+          {message.message_type === 'text' &&
+            (isEditing ? (
               <div className="space-y-2">
                 <textarea
                   value={editContent}
@@ -161,29 +175,33 @@ export const MessageBubble = ({
                   autoFocus
                 />
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={handleEdit}>Save</Button>
-                  <Button size="sm" variant="outline" onClick={() => {
-                    setIsEditing(false);
-                    setEditContent(message.content);
-                  }}>Cancel</Button>
+                  <Button size="sm" onClick={handleEdit}>
+                    Save
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setIsEditing(false);
+                      setEditContent(message.content);
+                    }}
+                  >
+                    Cancel
+                  </Button>
                 </div>
               </div>
             ) : (
-              message.content && <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
-            )
-          )}
-
-          {message.is_encrypted && (
-            <Lock className="h-3 w-3 inline-block ml-2 opacity-50" />
-          )}
+              message.content && (
+                <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+              )
+            ))}
 
           <div className="flex items-center gap-2 mt-1">
             <span className="text-xs opacity-70">
               {formatDistanceToNow(new Date(message.created_at), { addSuffix: true })}
             </span>
             {message.edited_at && <span className="text-xs opacity-70 italic">(edited)</span>}
-            
-            {/* Read receipts */}
+
             {isOwn && showReadReceipts && message.read_by && message.read_by.length > 0 && (
               <span className="text-xs opacity-70">· Seen by {message.read_by.length}</span>
             )}
@@ -209,40 +227,45 @@ export const MessageBubble = ({
           </div>
         )}
 
-        {/* Actions */}
-        <div className="flex items-center gap-1 mt-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-6 w-6 p-0"
-            onClick={() => setShowReactions(!showReactions)}
-          >
-            <Smile className="h-3 w-3" />
-          </Button>
+        {/* Actions - only show when highlighted */}
+        {isHighlighted && (
+          <div className="flex items-center gap-1 mt-1 animate-in fade-in duration-200">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 w-6 p-0"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowReactions(!showReactions);
+              }}
+            >
+              <Smile className="h-3 w-3" />
+            </Button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="ghost" className="h-6 w-6 p-0">
-                <MoreVertical className="h-3 w-3" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {canEdit && canEditBasedOnTime && (
-                <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                  Edit message
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="ghost" className="h-6 w-6 p-0">
+                  <MoreVertical className="h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {canEdit && canEditBasedOnTime && (
+                  <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                    Edit message
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => onDelete(message.id, false)}>
+                  Delete for me
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => onDelete(message.id, false)}>
-                Delete for me
-              </DropdownMenuItem>
-              {isOwn && (
-                <DropdownMenuItem onClick={() => onDelete(message.id, true)}>
-                  Delete for everyone
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                {isOwn && (
+                  <DropdownMenuItem onClick={() => onDelete(message.id, true)}>
+                    Delete for everyone
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
 
         {/* Reaction picker */}
         {showReactions && (
@@ -253,6 +276,7 @@ export const MessageBubble = ({
                 onClick={() => {
                   onAddReaction(message.id, reaction);
                   setShowReactions(false);
+                  setIsHighlighted(false);
                 }}
                 className="text-lg hover:scale-125 transition-transform"
               >
