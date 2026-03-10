@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { ArrowLeft, MoreVertical, Users } from 'lucide-react';
 import {
   DropdownMenu,
@@ -66,7 +65,6 @@ export const ChatWindow = ({
     : otherParticipant?.user?.avatar_url;
 
   useEffect(() => {
-    // Scroll to bottom on new messages
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
@@ -75,7 +73,7 @@ export const ChatWindow = ({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="border-b p-4 flex items-center gap-3">
+      <div className="border-b p-4 flex items-center gap-3 flex-shrink-0">
         <Button size="icon" variant="ghost" onClick={onBack} className="md:hidden">
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -132,8 +130,8 @@ export const ChatWindow = ({
         </DropdownMenu>
       </div>
 
-      {/* Messages */}
-      <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+      {/* Messages - scrollable area */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
         {messages.map((message) => (
           <MessageBubble
             key={message.id}
@@ -168,10 +166,12 @@ export const ChatWindow = ({
             </span>
           </div>
         )}
-      </ScrollArea>
+      </div>
 
       {/* Input */}
-      <MessageInput conversationId={conversation.id} onSend={onSend} />
+      <div className="flex-shrink-0">
+        <MessageInput conversationId={conversation.id} onSend={onSend} />
+      </div>
     </div>
   );
 };

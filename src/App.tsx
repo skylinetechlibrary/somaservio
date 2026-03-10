@@ -118,6 +118,11 @@ const App = () => (
               <ExamBoardDashboard />
             </ProtectedRoute>
           } />
+          <Route path="/admin" element={
+            <ProtectedRoute requiredRole="admin" redirectTo="/">
+              <AdminDashboard />
+            </ProtectedRoute>
+          } />
           <Route path="/admin-dashboard" element={
             <ProtectedRoute requiredRole="admin" redirectTo="/">
               <AdminDashboard />
