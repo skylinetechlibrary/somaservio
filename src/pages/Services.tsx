@@ -473,12 +473,12 @@ const Services = () => {
                   {activeTab === "providers" && selectedCategory && filteredSubcategories.length > 0 && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Subcategory</label>
-                      <Select value={selectedSubcategory || ""} onValueChange={(v) => setSelectedSubcategory(v || null)}>
+                      <Select value={selectedSubcategory || "all"} onValueChange={(v) => setSelectedSubcategory(v === "all" ? null : v)}>
                         <SelectTrigger>
                           <SelectValue placeholder="All subcategories" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All subcategories</SelectItem>
+                          <SelectItem value="all">All subcategories</SelectItem>
                           {filteredSubcategories.map(sub => (
                             <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                           ))}
