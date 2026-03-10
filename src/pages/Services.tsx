@@ -453,15 +453,15 @@ const Services = () => {
                   {activeTab === "providers" && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Category</label>
-                      <Select value={selectedCategory || ""} onValueChange={(v) => {
-                        setSelectedCategory(v || null);
+                      <Select value={selectedCategory || "all"} onValueChange={(v) => {
+                        setSelectedCategory(v === "all" ? null : v);
                         setSelectedSubcategory(null);
                       }}>
                         <SelectTrigger>
                           <SelectValue placeholder="All categories" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All categories</SelectItem>
+                          <SelectItem value="all">All categories</SelectItem>
                           {categories.map(cat => (
                             <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                           ))}
