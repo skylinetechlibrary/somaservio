@@ -113,25 +113,22 @@ const Exams = () => {
       </div>;
   }
   return <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground p-6 shadow-lg">
+      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground px-4 py-3 shadow-lg">
         <div className="container mx-auto">
-          <div className="flex items-start justify-between gap-4 flex-wrap sm:flex-nowrap">
-            <div className="flex items-start gap-4 min-w-0">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/")}
-                className="hover:bg-primary-foreground/10 whitespace-nowrap"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Home
-              </Button>
-              <div className="min-w-0">
-                <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Examinations</h1>
-                <p className="text-sm md:text-base opacity-90 mt-1">
-                  Browse and order past papers and marking schemes
-                </p>
-              </div>
+          <div className="flex items-center justify-between">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/")}
+              className="hover:bg-primary-foreground/10 h-8 w-8 shrink-0"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex-1 text-center min-w-0 px-2">
+              <h1 className="text-lg font-bold tracking-tight leading-tight">Examinations</h1>
+              <p className="text-[11px] opacity-85 leading-snug mt-0.5">
+                Browse and order past papers & marking schemes
+              </p>
             </div>
             <NotificationBell />
           </div>
