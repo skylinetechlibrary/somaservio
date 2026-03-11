@@ -111,7 +111,11 @@ const Navigation = () => {
           <SheetHeader>
             <SheetTitle>More</SheetTitle>
           </SheetHeader>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4">
+          <div className={cn(
+            "grid gap-3 pt-4",
+            visibleMenu.length <= 4 ? "grid-cols-2" : "grid-cols-3"
+          )}>
+
             {visibleMenu.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
