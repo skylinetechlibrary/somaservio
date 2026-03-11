@@ -122,21 +122,6 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
             boxShadow: isOpening ? "-10px 0 50px rgba(0,0,0,0.9)" : "none",
           }}
         >
-          {/* "Library" text on top of right door */}
-          {!isOpening && (
-            <div className="absolute top-0 left-0 right-0 z-10 pt-6 text-left pl-1">
-              <span
-                className="text-lg font-bold tracking-widest"
-                style={{
-                  color: "#d4a574",
-                  textShadow: "0 2px 8px rgba(0,0,0,0.7), 0 0 20px rgba(180,120,40,0.4)",
-                  fontFamily: "'Georgia', serif",
-                }}
-              >
-                Library
-              </span>
-            </div>
-          )}
           <img
             src={doorImg}
             alt="Right door"
