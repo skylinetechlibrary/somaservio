@@ -93,9 +93,9 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
         }}
       />
 
-      {/* Single door image split into two halves */}
+      {/* Single door image split at its natural center */}
       <div className="relative w-full h-full flex">
-        {/* Left half of the door */}
+        {/* Left half - shows left 50% of original image */}
         <div
           className="w-1/2 h-full overflow-hidden transition-transform ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
@@ -105,14 +105,16 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
             boxShadow: isOpening ? "10px 0 50px rgba(0,0,0,0.9)" : "none",
           }}
         >
-          <img
-            src={doorImg}
-            alt="Left door"
-            className="h-full w-[200%] object-cover object-right"
-          />
+          <div className="h-full w-[200%] relative">
+            <img
+              src={doorImg}
+              alt="Left door"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          </div>
         </div>
 
-        {/* Right half of the door */}
+        {/* Right half - shows right 50% of original image */}
         <div
           className="w-1/2 h-full overflow-hidden transition-transform ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{
@@ -122,12 +124,13 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
             boxShadow: isOpening ? "-10px 0 50px rgba(0,0,0,0.9)" : "none",
           }}
         >
-          <img
-            src={doorImg}
-            alt="Right door"
-            className="h-full w-[200%] object-cover object-left"
-            style={{ transform: "scaleX(-1)" }}
-          />
+          <div className="h-full w-[200%] relative" style={{ marginLeft: "-100%" }}>
+            <img
+              src={doorImg}
+              alt="Right door"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          </div>
         </div>
       </div>
 
