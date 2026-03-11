@@ -5,28 +5,6 @@ import type { Database } from './types';
 const SUPABASE_URL = "https://ektkqvtsneldsgwuoapm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A";
 
-// IMMEDIATELY check for expired JWT before creating client
-const checkAndClearExpiredToken = () => {
-  try {
-    const storedSession = localStorage.getItem('sb-ektkqvtsneldsgwuoapm-auth-token');
-    if (storedSession) {
-      const parsed = JSON.parse(storedSession);
-      const expiresAt = parsed?.expires_at;
-      if (expiresAt && expiresAt * 1000 < Date.now()) {
-        // Token is expired - clear it immediately
-        localStorage.removeItem('sb-ektkqvtsneldsgwuoapm-auth-token');
-        console.log('Cleared expired session');
-      }
-    }
-  } catch (e) {
-    // If parsing fails, clear the corrupted data
-    localStorage.removeItem('sb-ektkqvtsneldsgwuoapm-auth-token');
-  }
-};
-
-// Run synchronously before client creation
-checkAndClearExpiredToken();
-
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
@@ -35,5 +13,6 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
+    detectSessionInUrl: true,
   }
 });
