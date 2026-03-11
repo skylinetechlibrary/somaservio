@@ -39,24 +39,17 @@ import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
 import Onboarding from "./pages/Onboarding";
 
-// Handle JWT errors globally
-const handleJWTError = async () => {
-  await supabase.auth.signOut();
-  localStorage.removeItem('sb-ektkqvtsneldsgwuoapm-auth-token');
-  window.location.href = '/auth';
-};
-
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes - don't refetch if data is fresh
-      gcTime: 10 * 60 * 1000, // 10 minutes - keep in cache
-      refetchOnWindowFocus: false, // Don't refetch on tab focus
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+      refetchOnWindowFocus: false,
       retry: (failureCount, error: any) => {
-        // Don't retry on JWT errors
+        // On JWT errors, try refreshing the token instead of logging out
         if (error?.code === 'PGRST303' || error?.message?.includes('JWT')) {
-          handleJWTError();
-          return false;
+          supabase.auth.refreshSession();
+          return failureCount < 2;
         }
         return failureCount < 3;
       },
