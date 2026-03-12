@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag } from "lucide-react";
+import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag, GraduationCap } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -107,6 +107,18 @@ interface ServiceProvider {
   category: { name: string } | null;
 }
 
+interface SchoolItem {
+  id: string;
+  name: string;
+  district: string;
+  category: string;
+  status: string;
+  is_verified: boolean;
+  is_active: boolean;
+  created_at: string;
+  owner_name?: string;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -118,9 +130,10 @@ const AdminDashboard = () => {
   const [examBoards, setExamBoards] = useState<ExamBoard[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [serviceProviders, setServiceProviders] = useState<ServiceProvider[]>([]);
+  const [schoolItems, setSchoolItems] = useState<SchoolItem[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | null;
+    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | null;
     id: string | null;
     title: string;
   }>({ open: false, type: null, id: null, title: "" });
@@ -165,7 +178,8 @@ const AdminDashboard = () => {
       loadJobs(),
       loadExamBoards(),
       loadExams(),
-      loadServiceProviders()
+      loadServiceProviders(),
+      loadSchools()
     ]);
     setLoading(false);
   };
@@ -213,6 +227,83 @@ const AdminDashboard = () => {
       description: `Provider ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.`,
     });
     await loadServiceProviders();
+  };
+
+  const loadSchools = async () => {
+    const { data, error } = await supabase
+      .from("schools")
+      .select("id, name, district, category, status, is_verified, is_active, created_at, owner_id")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error loading schools:", error);
+      return;
+    }
+
+    if (data) {
+      const ownerIds = [...new Set(data.map(s => s.owner_id).filter(Boolean))];
+      let profilesMap: Record<string, string> = {};
+      
+      if (ownerIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name")
+          .in("id", ownerIds);
+        
+        if (profiles) {
+          profiles.forEach(p => { profilesMap[p.id] = `${p.first_name} ${p.last_name}`; });
+        }
+      }
+
+      setSchoolItems(data.map(s => ({
+        ...s,
+        owner_name: profilesMap[s.owner_id] || "Unknown",
+      })) as any);
+    }
+  };
+
+  const updateSchoolStatus = async (schoolId: string, status: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from("schools")
+      .update({ status, is_active: isActive })
+      .eq("id", schoolId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update school status.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `School ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.`,
+    });
+    await loadSchools();
+  };
+
+  const toggleSchoolVerification = async (schoolId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("schools")
+      .update({ is_verified: !currentStatus })
+      .eq("id", schoolId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update school verification.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `School ${!currentStatus ? 'verified' : 'unverified'} successfully.`,
+    });
+    await loadSchools();
   };
 
   const toggleProviderVerification = async (providerId: string, currentStatus: boolean) => {
@@ -500,6 +591,8 @@ const AdminDashboard = () => {
       ({ error } = await supabase.from("exams").delete().eq("id", deleteDialog.id));
     } else if (deleteDialog.type === "provider") {
       ({ error } = await supabase.from("service_providers").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "school") {
+      ({ error } = await supabase.from("schools").delete().eq("id", deleteDialog.id));
     }
 
     if (error) {
@@ -587,6 +680,10 @@ const AdminDashboard = () => {
             <TabsTrigger value="providers">
               <ShoppingBag className="h-3 w-3 mr-1" />
               Providers
+            </TabsTrigger>
+            <TabsTrigger value="schools">
+              <GraduationCap className="h-3 w-3 mr-1" />
+              Schools
             </TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="examBoards">Exam Boards</TabsTrigger>
@@ -717,6 +814,128 @@ const AdminDashboard = () => {
                       <TableRow>
                         <TableCell colSpan={6} className="text-center text-muted-foreground">
                           No service providers yet
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="schools">
+            <Card>
+              <CardHeader>
+                <CardTitle>Schools Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>School Name</TableHead>
+                      <TableHead>Owner</TableHead>
+                      <TableHead>District</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Verified</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {schoolItems.map((school) => (
+                      <TableRow key={school.id}>
+                        <TableCell className="font-medium">{school.name}</TableCell>
+                        <TableCell>{school.owner_name || "Unknown"}</TableCell>
+                        <TableCell>{school.district}</TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant={
+                              school.status === 'approved' ? 'default' : 
+                              school.status === 'pending' ? 'secondary' : 
+                              'destructive'
+                            }
+                          >
+                            {school.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant={school.is_verified ? "default" : "outline"}
+                            onClick={() => toggleSchoolVerification(school.id, school.is_verified)}
+                            disabled={school.status !== 'approved'}
+                          >
+                            {school.is_verified ? (
+                              <>
+                                <BadgeCheck className="h-3 w-3 mr-1" />
+                                Verified
+                              </>
+                            ) : "Verify"}
+                          </Button>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1 flex-wrap">
+                            {school.status === 'pending' && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={() => updateSchoolStatus(school.id, 'approved', true)}
+                                >
+                                  <CheckCircle className="h-3 w-3 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() => updateSchoolStatus(school.id, 'rejected', false)}
+                                >
+                                  <XCircle className="h-3 w-3 mr-1" />
+                                  Reject
+                                </Button>
+                              </>
+                            )}
+                            {school.status === 'approved' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateSchoolStatus(school.id, 'suspended', false)}
+                              >
+                                <Pause className="h-3 w-3 mr-1" />
+                                Suspend
+                              </Button>
+                            )}
+                            {(school.status === 'rejected' || school.status === 'suspended') && (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                onClick={() => updateSchoolStatus(school.id, 'approved', true)}
+                              >
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Reactivate
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() =>
+                                setDeleteDialog({
+                                  open: true,
+                                  type: "school",
+                                  id: school.id,
+                                  title: school.name,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {schoolItems.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground">
+                          No schools yet
                         </TableCell>
                       </TableRow>
                     )}
