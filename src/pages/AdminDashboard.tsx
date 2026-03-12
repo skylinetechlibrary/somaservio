@@ -591,6 +591,8 @@ const AdminDashboard = () => {
       ({ error } = await supabase.from("exams").delete().eq("id", deleteDialog.id));
     } else if (deleteDialog.type === "provider") {
       ({ error } = await supabase.from("service_providers").delete().eq("id", deleteDialog.id));
+    } else if (deleteDialog.type === "school") {
+      ({ error } = await supabase.from("schools").delete().eq("id", deleteDialog.id));
     }
 
     if (error) {
