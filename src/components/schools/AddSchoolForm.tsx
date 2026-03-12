@@ -120,12 +120,18 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           whatsapp: formData.whatsapp || null,
           logo_url: logoUrl,
           cover_image_url: coverUrl,
+          status: 'pending',
+          is_active: false,
         });
 
       if (error) throw error;
 
-      toast.success('School added successfully!');
-      navigate(`/schools/${slug}`);
+      toast.success('School submitted for review! You\'ll be notified once approved.');
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        navigate('/profile');
+      }
     } catch (err: any) {
       console.error('Error adding school:', err);
       toast.error(err.message || 'Failed to add school');

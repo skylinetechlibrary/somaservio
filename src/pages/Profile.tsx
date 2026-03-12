@@ -552,15 +552,17 @@ const Profile = () => {
                       <GraduationCap className="h-4 w-4 text-muted-foreground" />
                       <CardTitle className="text-base">My Schools</CardTitle>
                     </div>
-                    <Link to="/school-dashboard">
-                      <Button variant="ghost" size="sm">
-                        Manage All
-                      </Button>
-                    </Link>
+                    {mySchools.some((s: any) => s.status === 'approved') && (
+                      <Link to="/school-dashboard">
+                        <Button variant="ghost" size="sm">
+                          Manage All
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  {mySchools.map((school) => (
+                  {mySchools.map((school: any) => (
                     <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                       <div className="flex items-center gap-3">
                         {school.logo_url ? (
@@ -570,13 +572,25 @@ const Profile = () => {
                             <span className="text-sm font-bold text-primary">{school.name.charAt(0)}</span>
                           </div>
                         )}
-                        <span className="font-medium text-sm">{school.name}</span>
+                        <div>
+                          <span className="font-medium text-sm">{school.name}</span>
+                          <Badge 
+                            variant={school.status === 'approved' ? 'default' : school.status === 'pending' ? 'secondary' : 'destructive'}
+                            className="ml-2 text-[10px]"
+                          >
+                            {school.status}
+                          </Badge>
+                        </div>
                       </div>
-                      <Link to="/school-dashboard">
-                        <Button variant="outline" size="sm">
-                          Dashboard
-                        </Button>
-                      </Link>
+                      {school.status === 'approved' ? (
+                        <Link to="/school-dashboard">
+                          <Button variant="outline" size="sm">
+                            Dashboard
+                          </Button>
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Pending review</span>
+                      )}
                     </div>
                   ))}
                 </CardContent>
