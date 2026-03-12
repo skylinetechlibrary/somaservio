@@ -233,7 +233,7 @@ const ResourceCard = ({
       </div>
 
       {/* BOTTOM: Info Panel */}
-      <div className="p-3 pt-2.5 space-y-2 bg-slate-700">
+      <div className="p-2.5 pt-2 space-y-1.5 bg-slate-700">
         <div className="flex items-start gap-2.5">
           <div
             className="relative cursor-pointer flex-shrink-0"
