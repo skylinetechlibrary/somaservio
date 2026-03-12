@@ -107,6 +107,18 @@ interface ServiceProvider {
   category: { name: string } | null;
 }
 
+interface SchoolItem {
+  id: string;
+  name: string;
+  district: string;
+  category: string;
+  status: string;
+  is_verified: boolean;
+  is_active: boolean;
+  created_at: string;
+  owner_name?: string;
+}
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
