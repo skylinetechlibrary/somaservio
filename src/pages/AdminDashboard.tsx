@@ -229,6 +229,83 @@ const AdminDashboard = () => {
     await loadServiceProviders();
   };
 
+  const loadSchools = async () => {
+    const { data, error } = await supabase
+      .from("schools")
+      .select("id, name, district, category, status, is_verified, is_active, created_at, owner_id")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error loading schools:", error);
+      return;
+    }
+
+    if (data) {
+      const ownerIds = [...new Set(data.map(s => s.owner_id).filter(Boolean))];
+      let profilesMap: Record<string, string> = {};
+      
+      if (ownerIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name")
+          .in("id", ownerIds);
+        
+        if (profiles) {
+          profiles.forEach(p => { profilesMap[p.id] = `${p.first_name} ${p.last_name}`; });
+        }
+      }
+
+      setSchoolItems(data.map(s => ({
+        ...s,
+        owner_name: profilesMap[s.owner_id] || "Unknown",
+      })) as any);
+    }
+  };
+
+  const updateSchoolStatus = async (schoolId: string, status: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from("schools")
+      .update({ status, is_active: isActive })
+      .eq("id", schoolId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update school status.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `School ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.`,
+    });
+    await loadSchools();
+  };
+
+  const toggleSchoolVerification = async (schoolId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("schools")
+      .update({ is_verified: !currentStatus })
+      .eq("id", schoolId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update school verification.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `School ${!currentStatus ? 'verified' : 'unverified'} successfully.`,
+    });
+    await loadSchools();
+  };
+
   const toggleProviderVerification = async (providerId: string, currentStatus: boolean) => {
     const { error } = await supabase
       .from("service_providers")
