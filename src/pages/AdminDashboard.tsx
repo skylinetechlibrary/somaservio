@@ -823,6 +823,128 @@ const AdminDashboard = () => {
             </Card>
           </TabsContent>
 
+          <TabsContent value="schools">
+            <Card>
+              <CardHeader>
+                <CardTitle>Schools Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>School Name</TableHead>
+                      <TableHead>Owner</TableHead>
+                      <TableHead>District</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Verified</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {schoolItems.map((school) => (
+                      <TableRow key={school.id}>
+                        <TableCell className="font-medium">{school.name}</TableCell>
+                        <TableCell>{school.owner_name || "Unknown"}</TableCell>
+                        <TableCell>{school.district}</TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant={
+                              school.status === 'approved' ? 'default' : 
+                              school.status === 'pending' ? 'secondary' : 
+                              'destructive'
+                            }
+                          >
+                            {school.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant={school.is_verified ? "default" : "outline"}
+                            onClick={() => toggleSchoolVerification(school.id, school.is_verified)}
+                            disabled={school.status !== 'approved'}
+                          >
+                            {school.is_verified ? (
+                              <>
+                                <BadgeCheck className="h-3 w-3 mr-1" />
+                                Verified
+                              </>
+                            ) : "Verify"}
+                          </Button>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1 flex-wrap">
+                            {school.status === 'pending' && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  onClick={() => updateSchoolStatus(school.id, 'approved', true)}
+                                >
+                                  <CheckCircle className="h-3 w-3 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() => updateSchoolStatus(school.id, 'rejected', false)}
+                                >
+                                  <XCircle className="h-3 w-3 mr-1" />
+                                  Reject
+                                </Button>
+                              </>
+                            )}
+                            {school.status === 'approved' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => updateSchoolStatus(school.id, 'suspended', false)}
+                              >
+                                <Pause className="h-3 w-3 mr-1" />
+                                Suspend
+                              </Button>
+                            )}
+                            {(school.status === 'rejected' || school.status === 'suspended') && (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                onClick={() => updateSchoolStatus(school.id, 'approved', true)}
+                              >
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Reactivate
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() =>
+                                setDeleteDialog({
+                                  open: true,
+                                  type: "school",
+                                  id: school.id,
+                                  title: school.name,
+                                })
+                              }
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {schoolItems.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground">
+                          No schools yet
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="users">
             <Card>
               <CardHeader>
