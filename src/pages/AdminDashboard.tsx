@@ -415,7 +415,10 @@ const AdminDashboard = () => {
       .select("id, board_name, contact_email, is_verified, created_at")
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
+    if (error) {
+      console.error("Error loading exam boards:", error);
+    }
+    if (data) {
       setExamBoards(data);
     }
   };
@@ -433,7 +436,10 @@ const AdminDashboard = () => {
       `)
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
+    if (error) {
+      console.error("Error loading exams:", error);
+    }
+    if (data) {
       setExams(data as any);
     }
   };
