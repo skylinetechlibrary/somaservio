@@ -681,6 +681,10 @@ const AdminDashboard = () => {
               <ShoppingBag className="h-3 w-3 mr-1" />
               Providers
             </TabsTrigger>
+            <TabsTrigger value="schools">
+              <GraduationCap className="h-3 w-3 mr-1" />
+              Schools
+            </TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="examBoards">Exam Boards</TabsTrigger>
             <TabsTrigger value="resources">Resources</TabsTrigger>
