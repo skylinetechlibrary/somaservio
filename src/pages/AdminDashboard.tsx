@@ -178,7 +178,8 @@ const AdminDashboard = () => {
       loadJobs(),
       loadExamBoards(),
       loadExams(),
-      loadServiceProviders()
+      loadServiceProviders(),
+      loadSchools()
     ]);
     setLoading(false);
   };
