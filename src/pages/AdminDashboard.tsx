@@ -121,7 +121,7 @@ const AdminDashboard = () => {
   const [schoolItems, setSchoolItems] = useState<SchoolItem[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | null;
+    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | null;
     id: string | null;
     title: string;
   }>({ open: false, type: null, id: null, title: "" });
