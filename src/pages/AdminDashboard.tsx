@@ -185,7 +185,10 @@ const AdminDashboard = () => {
       `)
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
+    if (error) {
+      console.error("Error loading service providers:", error);
+    }
+    if (data) {
       setServiceProviders(data as any);
     }
   };
