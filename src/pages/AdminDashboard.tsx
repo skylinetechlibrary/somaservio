@@ -118,6 +118,7 @@ const AdminDashboard = () => {
   const [examBoards, setExamBoards] = useState<ExamBoard[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [serviceProviders, setServiceProviders] = useState<ServiceProvider[]>([]);
+  const [schoolItems, setSchoolItems] = useState<SchoolItem[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | null;
