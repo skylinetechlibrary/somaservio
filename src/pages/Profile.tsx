@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
