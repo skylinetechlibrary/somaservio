@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag } from "lucide-react";
+import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag, GraduationCap } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
