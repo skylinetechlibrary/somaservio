@@ -93,7 +93,7 @@ const Profile = () => {
   const fetchMySchools = async (userId: string) => {
     const { data, error } = await supabase
       .from("schools")
-      .select("id, name, slug, logo_url")
+      .select("id, name, slug, logo_url, status")
       .eq("owner_id", userId);
 
     if (error) {
