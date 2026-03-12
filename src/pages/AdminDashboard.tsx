@@ -308,47 +308,101 @@ const AdminDashboard = () => {
         created_at,
         exam_board_id,
         uploaded_by_user_id,
-        exam_boards (board_name),
-        profiles:uploaded_by_user_id (first_name, last_name)
+        exam_boards (board_name)
       `)
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
-      setResources(data as any);
+    if (error) {
+      console.error("Error loading resources:", error);
+      return;
+    }
+
+    if (data) {
+      // Fetch uploader profiles separately
+      const uploaderIds = [...new Set(data.map(r => r.uploaded_by_user_id).filter(Boolean))];
+      let profilesMap: Record<string, { first_name: string; last_name: string }> = {};
+      
+      if (uploaderIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name")
+          .in("id", uploaderIds);
+        
+        if (profiles) {
+          profiles.forEach(p => { profilesMap[p.id] = p; });
+        }
+      }
+
+      setResources(data.map(r => ({
+        ...r,
+        profiles: r.uploaded_by_user_id ? profilesMap[r.uploaded_by_user_id] || null : null,
+      })) as any);
     }
   };
 
   const loadVideos = async () => {
     const { data, error } = await supabase
       .from("videos")
-      .select(`
-        id,
-        title,
-        created_at,
-        user_id,
-        profiles:user_id (first_name, last_name)
-      `)
+      .select("id, title, created_at, user_id")
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
-      setVideos(data as any);
+    if (error) {
+      console.error("Error loading videos:", error);
+      return;
+    }
+
+    if (data) {
+      const userIds = [...new Set(data.map(v => v.user_id).filter(Boolean))];
+      let profilesMap: Record<string, { first_name: string; last_name: string }> = {};
+      
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name")
+          .in("id", userIds);
+        
+        if (profiles) {
+          profiles.forEach(p => { profilesMap[p.id] = p; });
+        }
+      }
+
+      setVideos(data.map(v => ({
+        ...v,
+        profiles: profilesMap[v.user_id] || { first_name: "Unknown", last_name: "" },
+      })) as any);
     }
   };
 
   const loadJobs = async () => {
     const { data, error } = await supabase
       .from("jobs")
-      .select(`
-        id,
-        job_title,
-        created_at,
-        user_id,
-        profiles:user_id (first_name, last_name)
-      `)
+      .select("id, job_title, created_at, user_id")
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
-      setJobs(data as any);
+    if (error) {
+      console.error("Error loading jobs:", error);
+      return;
+    }
+
+    if (data) {
+      const userIds = [...new Set(data.map(j => j.user_id).filter(Boolean))];
+      let profilesMap: Record<string, { first_name: string; last_name: string }> = {};
+      
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, first_name, last_name")
+          .in("id", userIds);
+        
+        if (profiles) {
+          profiles.forEach(p => { profilesMap[p.id] = p; });
+        }
+      }
+
+      setJobs(data.map(j => ({
+        ...j,
+        profiles: profilesMap[j.user_id] || { first_name: "Unknown", last_name: "" },
+      })) as any);
     }
   };
 
