@@ -2380,6 +2380,7 @@ export type Database = {
           owner_id: string
           phone: string | null
           slug: string
+          status: string
           twitter: string | null
           updated_at: string | null
           view_count: number | null
@@ -2414,6 +2415,7 @@ export type Database = {
           owner_id: string
           phone?: string | null
           slug: string
+          status?: string
           twitter?: string | null
           updated_at?: string | null
           view_count?: number | null
@@ -2448,6 +2450,7 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           slug?: string
+          status?: string
           twitter?: string | null
           updated_at?: string | null
           view_count?: number | null
