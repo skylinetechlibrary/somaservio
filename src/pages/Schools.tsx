@@ -13,8 +13,10 @@ import { supabase } from '@/integrations/supabase/client';
 import type { SchoolFilters } from '@/components/schools/types';
 
 const Schools = () => {
+  const navigate = useNavigate();
   const [showAddForm, setShowAddForm] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasSchool, setHasSchool] = useState(false);
   const [filters, setFilters] = useState<SchoolFilters>({
     search: '',
     category: 'all',
