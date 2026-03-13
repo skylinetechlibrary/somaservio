@@ -6,59 +6,16 @@ interface LibraryDoorProps {
 }
 
 const useDoorSound = () => {
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const play = useCallback(() => {
     try {
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (!audioRef.current) {
+        audioRef.current = new Audio("/sounds/door-open.mp3");
+        audioRef.current.volume = 0.5;
       }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") ctx.resume();
-
-      const duration = 1.2;
-      const sampleRate = ctx.sampleRate;
-      const bufferSize = sampleRate * duration;
-      const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
-      const data = buffer.getChannelData(0);
-
-      // Deep wooden creak sound
-      for (let i = 0; i < bufferSize; i++) {
-        const t = i / sampleRate;
-        const progress = t / duration;
-        
-        // Envelope: slow attack, sustained, then fade
-        let envelope = 0;
-        if (progress < 0.05) envelope = progress / 0.05;
-        else if (progress < 0.7) envelope = 1;
-        else envelope = 1 - ((progress - 0.7) / 0.3);
-        
-        // Low frequency creak
-        const creak1 = Math.sin(2 * Math.PI * (40 + progress * 30) * t) * 0.3;
-        // Higher frequency wood stress
-        const creak2 = Math.sin(2 * Math.PI * (120 + Math.sin(t * 8) * 60) * t) * 0.15;
-        // Friction noise
-        const noise = (Math.random() * 2 - 1) * 0.08 * Math.pow(envelope, 2);
-        // Low thud at start
-        const thud = Math.sin(2 * Math.PI * 60 * t) * Math.exp(-t * 8) * 0.4;
-        
-        data[i] = (creak1 + creak2 + noise + thud) * envelope * 0.25;
-      }
-
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 800;
-
-      const gain = ctx.createGain();
-      gain.gain.value = 0.4;
-
-      source.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      source.start();
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch(() => {});
     } catch {
       // Audio is enhancement only
     }
