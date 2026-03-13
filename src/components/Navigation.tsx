@@ -27,6 +27,13 @@ const Navigation = () => {
   const checkAuth = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setIsAuthenticated(!!user);
+    if (user) {
+      const { count } = await supabase
+        .from('schools')
+        .select('*', { count: 'exact', head: true })
+        .eq('owner_id', user.id);
+      setHasSchool((count || 0) > 0);
+    }
   };
 
   const primaryTabs = [
