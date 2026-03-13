@@ -59,6 +59,7 @@ const Navigation = () => {
     if (item.requiresAuth && !isAuthenticated) return false;
     if (item.requiresAdmin && !isAdmin) return false;
     if (item.requiresExamBoard && !isExamBoard) return false;
+    if (item.requiresSchool && !hasSchool) return false;
     return true;
   };
 
