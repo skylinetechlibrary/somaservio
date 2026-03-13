@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Plus, GraduationCap } from 'lucide-react';
+import { ArrowLeft, Plus, GraduationCap, LayoutDashboard } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import SchoolFiltersComponent from '@/components/schools/SchoolFilters';
@@ -13,8 +13,10 @@ import { supabase } from '@/integrations/supabase/client';
 import type { SchoolFilters } from '@/components/schools/types';
 
 const Schools = () => {
+  const navigate = useNavigate();
   const [showAddForm, setShowAddForm] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasSchool, setHasSchool] = useState(false);
   const [filters, setFilters] = useState<SchoolFilters>({
     search: '',
     category: 'all',
@@ -28,6 +30,13 @@ const Schools = () => {
     const checkAuth = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setIsAuthenticated(!!user);
+      if (user) {
+        const { count } = await supabase
+          .from('schools')
+          .select('*', { count: 'exact', head: true })
+          .eq('owner_id', user.id);
+        setHasSchool((count || 0) > 0);
+      }
     };
     checkAuth();
 
@@ -54,15 +63,27 @@ const Schools = () => {
               <h1 className="text-xl font-bold">Schools</h1>
             </div>
             {isAuthenticated && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowAddForm(!showAddForm)}
-                className="text-primary"
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Add
-              </Button>
+              hasSchool ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/school-dashboard')}
+                  className="text-primary"
+                >
+                  <LayoutDashboard className="h-4 w-4 mr-1" />
+                  Dashboard
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAddForm(!showAddForm)}
+                  className="text-primary"
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Add
+                </Button>
+              )
             )}
           </div>
           <UserMenu />

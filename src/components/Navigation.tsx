@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
-import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu } from "lucide-react";
+import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ const Navigation = () => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hasSchool, setHasSchool] = useState(false);
   const unreadCount = useUnreadMessagesCount();
   const { isAdmin, isExamBoard } = useUserRole();
 
@@ -26,6 +27,13 @@ const Navigation = () => {
   const checkAuth = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setIsAuthenticated(!!user);
+    if (user) {
+      const { count } = await supabase
+        .from('schools')
+        .select('*', { count: 'exact', head: true })
+        .eq('owner_id', user.id);
+      setHasSchool((count || 0) > 0);
+    }
   };
 
   const primaryTabs = [
@@ -38,6 +46,7 @@ const Navigation = () => {
 
   const menuItems = [
     { path: "/schools", icon: School, label: "Schools" },
+    { path: "/school-dashboard", icon: LayoutDashboard, label: "School Dashboard", requiresAuth: true, requiresSchool: true },
     { path: "/exams", icon: FileText, label: "Exams" },
     { path: "/services", icon: ShoppingBag, label: "Services" },
     { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
@@ -50,6 +59,7 @@ const Navigation = () => {
     if (item.requiresAuth && !isAuthenticated) return false;
     if (item.requiresAdmin && !isAdmin) return false;
     if (item.requiresExamBoard && !isExamBoard) return false;
+    if (item.requiresSchool && !hasSchool) return false;
     return true;
   };
 
