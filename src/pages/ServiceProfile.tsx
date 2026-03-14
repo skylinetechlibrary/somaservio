@@ -14,6 +14,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import Navigation from "@/components/Navigation";
 import StarRating from "@/components/schools/StarRating";
+import { PostProductDialog } from "@/components/services/PostProductDialog";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -36,7 +37,8 @@ import {
   Building,
   Users,
   AlertCircle,
-  Package
+  Package,
+  Plus
 } from "lucide-react";
 
 interface Provider {
@@ -831,6 +833,15 @@ const ServiceProfile = () => {
         </TabsContent>
 
         <TabsContent value="services" className="mt-4 space-y-3">
+          {user && provider && user.id === provider.user_id && (
+            <Button
+              className="w-full mb-2"
+              onClick={() => setShowPostDialog(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Post Product / Service
+            </Button>
+          )}
           {services.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
@@ -995,6 +1006,15 @@ const ServiceProfile = () => {
           )}
         </TabsContent>
       </Tabs>
+
+      {provider && (
+        <PostProductDialog
+          open={showPostDialog}
+          onOpenChange={setShowPostDialog}
+          providerId={provider.id}
+          onSuccess={() => fetchProvider()}
+        />
+      )}
 
       <Navigation />
     </div>
