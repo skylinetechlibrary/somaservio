@@ -93,10 +93,23 @@ const VideoCard = ({
   const getEmbedUrl = (url: string): string => {
     switch (platform) {
       case 'youtube': {
-        const videoId = url.includes("youtu.be")
-          ? url.split("/").pop()?.split("?")[0]
-          : new URL(url).searchParams.get("v") || url.match(/\/embed\/([^?/]+)/)?.[1];
-        return `https://www.youtube.com/embed/${videoId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}&loop=1&playlist=${videoId}&controls=0&modestbranding=1&playsinline=1`;
+        let videoId: string | null | undefined = null;
+        if (url.includes("youtu.be")) {
+          videoId = url.split("/").pop()?.split("?")[0];
+        } else if (url.includes("/shorts/")) {
+          videoId = url.match(/\/shorts\/([a-zA-Z0-9_-]+)/)?.[1];
+        } else if (url.includes("/embed/")) {
+          videoId = url.match(/\/embed\/([^?/]+)/)?.[1];
+        } else if (url.includes("/live/")) {
+          videoId = url.match(/\/live\/([^?/]+)/)?.[1];
+        } else {
+          try {
+            videoId = new URL(url).searchParams.get("v");
+          } catch {
+            videoId = url.match(/[?&]v=([a-zA-Z0-9_-]+)/)?.[1];
+          }
+        }
+        return `https://www.youtube.com/embed/${videoId}?autoplay=${isActive ? 1 : 0}&mute=${isMuted ? 1 : 0}&loop=1&playlist=${videoId}&controls=1&modestbranding=1&playsinline=1`;
       }
       case 'vimeo': {
         const vimeoId = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
