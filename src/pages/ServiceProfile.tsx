@@ -833,6 +833,15 @@ const ServiceProfile = () => {
         </TabsContent>
 
         <TabsContent value="services" className="mt-4 space-y-3">
+          {user && provider && user.id === provider.user_id && (
+            <Button
+              className="w-full mb-2"
+              onClick={() => setShowPostDialog(true)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Post Product / Service
+            </Button>
+          )}
           {services.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
