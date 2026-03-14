@@ -60,13 +60,27 @@ const Videos = () => {
       const { data: profiles } = await supabase
         .from("profiles")
         .select("id, first_name, last_name, avatar_url, is_verified")
-        .in("id", userIds);
+        .in("id", userIds.length > 0 ? userIds : ['__none__']);
 
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+      // Fetch school data for videos with school_id
+      const schoolIds = [
+        ...new Set((data || []).map((v) => v.school_id).filter(Boolean)),
+      ];
+      let schoolMap = new Map();
+      if (schoolIds.length > 0) {
+        const { data: schools } = await supabase
+          .from("schools")
+          .select("id, name, logo_url, category")
+          .in("id", schoolIds);
+        schoolMap = new Map((schools || []).map((s) => [s.id, s]));
+      }
 
       const videosWithUploaders = (data || []).map((v) => ({
         ...v,
         uploader: profileMap.get(v.user_id),
+        school: v.school_id ? schoolMap.get(v.school_id) || null : null,
       }));
 
       setVideos(videosWithUploaders);
