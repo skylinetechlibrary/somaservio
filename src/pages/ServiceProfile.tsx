@@ -14,6 +14,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import Navigation from "@/components/Navigation";
 import StarRating from "@/components/schools/StarRating";
+import { PostProductDialog } from "@/components/services/PostProductDialog";
 import { toast } from "sonner";
 import {
   ArrowLeft,
