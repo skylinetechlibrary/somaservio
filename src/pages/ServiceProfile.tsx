@@ -1007,6 +1007,15 @@ const ServiceProfile = () => {
         </TabsContent>
       </Tabs>
 
+      {provider && (
+        <PostProductDialog
+          open={showPostDialog}
+          onOpenChange={setShowPostDialog}
+          providerId={provider.id}
+          onSuccess={() => fetchServices(provider.id)}
+        />
+      )}
+
       <Navigation />
     </div>
   );
