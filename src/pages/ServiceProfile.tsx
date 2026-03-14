@@ -37,7 +37,8 @@ import {
   Building,
   Users,
   AlertCircle,
-  Package
+  Package,
+  Plus
 } from "lucide-react";
 
 interface Provider {
