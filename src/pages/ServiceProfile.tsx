@@ -1012,7 +1012,7 @@ const ServiceProfile = () => {
           open={showPostDialog}
           onOpenChange={setShowPostDialog}
           providerId={provider.id}
-          onSuccess={() => fetchServices(provider.id)}
+          onSuccess={() => fetchProvider()}
         />
       )}
 
