@@ -1623,49 +1623,64 @@ export type Database = {
       provider_services: {
         Row: {
           availability: string | null
+          category_label: string | null
           created_at: string | null
           delivery_option: string | null
           description: string | null
           id: string
           images: string[] | null
           is_active: boolean | null
+          location_coverage: string | null
           name: string
           post_type: string | null
           price: number | null
           price_type: string | null
+          pricing_label: string | null
           provider_id: string
+          stock_quantity: number | null
+          target_audience: string | null
           updated_at: string | null
           view_count: number | null
         }
         Insert: {
           availability?: string | null
+          category_label?: string | null
           created_at?: string | null
           delivery_option?: string | null
           description?: string | null
           id?: string
           images?: string[] | null
           is_active?: boolean | null
+          location_coverage?: string | null
           name: string
           post_type?: string | null
           price?: number | null
           price_type?: string | null
+          pricing_label?: string | null
           provider_id: string
+          stock_quantity?: number | null
+          target_audience?: string | null
           updated_at?: string | null
           view_count?: number | null
         }
         Update: {
           availability?: string | null
+          category_label?: string | null
           created_at?: string | null
           delivery_option?: string | null
           description?: string | null
           id?: string
           images?: string[] | null
           is_active?: boolean | null
+          location_coverage?: string | null
           name?: string
           post_type?: string | null
           price?: number | null
           price_type?: string | null
+          pricing_label?: string | null
           provider_id?: string
+          stock_quantity?: number | null
+          target_audience?: string | null
           updated_at?: string | null
           view_count?: number | null
         }
