@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
-import { Loader2, Upload, X, Plus, ImageIcon } from "lucide-react";
+import { Loader2, X, Plus, Package, Wrench } from "lucide-react";
 
 interface PostProductDialogProps {
   open: boolean;
@@ -16,6 +16,20 @@ interface PostProductDialogProps {
   providerId: string;
   onSuccess: () => void;
 }
+
+const SERVICE_CATEGORIES = [
+  "Academic & Learning", "ICT & Technology", "Consultancy", "Printing & Publishing",
+  "Catering & Food", "Transport", "Cleaning & Sanitation", "Construction & Maintenance",
+  "Internet & Networking", "Events & Entertainment", "Security", "Training & Workshops", "Other"
+];
+
+const PRODUCT_CATEGORIES = [
+  "Books & Stationery", "Uniforms & Clothing", "Lab Equipment", "Sports Equipment",
+  "Furniture", "Electronics", "Teaching Aids", "Art & Craft Supplies",
+  "Cleaning Supplies", "Office Equipment", "Safety Equipment", "Other"
+];
+
+const TARGET_AUDIENCES = ["Schools", "Teachers", "Students", "Parents", "All"];
 
 export const PostProductDialog = ({
   open,
@@ -29,12 +43,17 @@ export const PostProductDialog = ({
   
   const [formData, setFormData] = useState({
     name: "",
-    post_type: "service" as "product" | "service",
+    post_type: "" as "" | "product" | "service",
     description: "",
     price: "",
-    price_type: "fixed" as "fixed" | "request",
+    price_type: "fixed" as "fixed" | "starting_from" | "negotiable" | "request",
     availability: "available" as "available" | "out_of_stock" | "on_request",
-    delivery_option: "on_site" as "delivery" | "on_site" | "both"
+    delivery_option: "on_site" as "delivery" | "on_site" | "both" | "pickup",
+    category_label: "",
+    target_audience: "",
+    location_coverage: "",
+    stock_quantity: "",
+    pricing_label: ""
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -45,7 +64,6 @@ export const PostProductDialog = ({
       toast.error("Maximum 5 images allowed");
       return;
     }
-
     const validFiles = files.filter(file => {
       if (file.size > 5 * 1024 * 1024) {
         toast.error(`${file.name} is too large (max 5MB)`);
@@ -53,7 +71,6 @@ export const PostProductDialog = ({
       }
       return true;
     });
-
     setImages(prev => [...prev, ...validFiles]);
     validFiles.forEach(file => {
       setImagePreviews(prev => [...prev, URL.createObjectURL(file)]);
@@ -67,72 +84,65 @@ export const PostProductDialog = ({
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = "Name is required";
+    if (!formData.post_type) newErrors.post_type = "Select product or service";
+    if (!formData.name.trim()) newErrors.name = "Name is required";
+    if (!formData.category_label) newErrors.category_label = "Category is required";
+    if (!formData.description.trim()) newErrors.description = "Description is required";
+    else if (formData.description.length < 10) newErrors.description = "Min 10 characters";
+    if ((formData.price_type === 'fixed' || formData.price_type === 'starting_from') && !formData.price) {
+      newErrors.price = "Price is required";
     }
-    if (!formData.description.trim()) {
-      newErrors.description = "Description is required";
-    } else if (formData.description.length < 10) {
-      newErrors.description = "Description must be at least 10 characters";
+    if (formData.post_type === 'product' && images.length === 0) {
+      newErrors.images = "At least one image is required for products";
     }
-    if (formData.price_type === 'fixed' && !formData.price) {
-      newErrors.price = "Price is required for fixed price";
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async () => {
     if (!validateForm()) return;
-
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast.error("Please login to post");
-        return;
-      }
+      if (!user) { toast.error("Please login"); return; }
 
-      // Upload images
       const uploadedUrls: string[] = [];
       for (const file of images) {
         const fileExt = file.name.split('.').pop();
         const fileName = `${providerId}/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-        
-        const { error: uploadError } = await supabase.storage
-          .from('provider-gallery')
-          .upload(fileName, file);
-
+        const { error: uploadError } = await supabase.storage.from('provider-gallery').upload(fileName, file);
         if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('provider-gallery')
-          .getPublicUrl(fileName);
-
+        const { data: { publicUrl } } = supabase.storage.from('provider-gallery').getPublicUrl(fileName);
         uploadedUrls.push(publicUrl);
       }
 
-      // Insert product/service
+      const priceValue = (formData.price_type === 'fixed' || formData.price_type === 'starting_from') ? parseFloat(formData.price) : null;
+      const pricingLabel = formData.price_type === 'starting_from' ? 'Starting from' : 
+                           formData.price_type === 'negotiable' ? 'Negotiable' : 
+                           formData.price_type === 'request' ? 'Request Price' : null;
+
       const { error } = await supabase
         .from('provider_services')
         .insert({
           provider_id: providerId,
           name: formData.name.trim(),
           description: formData.description.trim(),
-          price: formData.price_type === 'fixed' ? parseFloat(formData.price) : null,
-          price_type: formData.price_type,
+          price: priceValue,
+          price_type: formData.price_type === 'starting_from' ? 'fixed' : formData.price_type === 'negotiable' ? 'request' : formData.price_type,
           post_type: formData.post_type,
           availability: formData.availability,
           delivery_option: formData.delivery_option,
           images: uploadedUrls.length > 0 ? uploadedUrls : null,
-          is_active: true
+          is_active: true,
+          category_label: formData.category_label,
+          target_audience: formData.target_audience || null,
+          location_coverage: formData.location_coverage || null,
+          stock_quantity: formData.stock_quantity ? parseInt(formData.stock_quantity) : null,
+          pricing_label: pricingLabel
         });
 
       if (error) throw error;
-
-      toast.success(`${formData.post_type === 'product' ? 'Product' : 'Service'} posted successfully!`);
+      toast.success(`${formData.post_type === 'product' ? 'Product' : 'Service'} posted!`);
       onSuccess();
       onOpenChange(false);
       resetForm();
@@ -146,18 +156,16 @@ export const PostProductDialog = ({
 
   const resetForm = () => {
     setFormData({
-      name: "",
-      post_type: "service",
-      description: "",
-      price: "",
-      price_type: "fixed",
-      availability: "available",
-      delivery_option: "on_site"
+      name: "", post_type: "", description: "", price: "", price_type: "fixed",
+      availability: "available", delivery_option: "on_site", category_label: "",
+      target_audience: "", location_coverage: "", stock_quantity: "", pricing_label: ""
     });
     setImages([]);
     setImagePreviews([]);
     setErrors({});
   };
+
+  const categories = formData.post_type === 'product' ? PRODUCT_CATEGORIES : SERVICE_CATEGORIES;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -169,154 +177,222 @@ export const PostProductDialog = ({
         <div className="space-y-4">
           {/* Type selection */}
           <div>
-            <Label className="text-sm mb-2 block">Type *</Label>
-            <RadioGroup
-              value={formData.post_type}
-              onValueChange={(v) => setFormData(prev => ({ ...prev, post_type: v as "product" | "service" }))}
-              className="flex gap-4"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="product" id="product" />
-                <Label htmlFor="product" className="text-sm cursor-pointer">Product</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="service" id="service" />
-                <Label htmlFor="service" className="text-sm cursor-pointer">Service</Label>
-              </div>
-            </RadioGroup>
-          </div>
-
-          {/* Name */}
-          <div>
-            <Label className="text-sm">Name *</Label>
-            <Input
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              placeholder={formData.post_type === 'product' ? "Product name" : "Service name"}
-              className={`mt-1 ${errors.name ? 'border-destructive' : ''}`}
-            />
-            {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-          </div>
-
-          {/* Description */}
-          <div>
-            <Label className="text-sm">Description *</Label>
-            <Textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Describe your product or service..."
-              rows={3}
-              className={`mt-1 ${errors.description ? 'border-destructive' : ''}`}
-            />
-            {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
-          </div>
-
-          {/* Price */}
-          <div>
-            <Label className="text-sm">Price</Label>
-            <div className="flex gap-2 mt-1">
-              <Select
-                value={formData.price_type}
-                onValueChange={(v) => setFormData(prev => ({ ...prev, price_type: v as "fixed" | "request" }))}
+            <Label className="text-sm mb-2 block">What are you posting? *</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setFormData(prev => ({ ...prev, post_type: "service", category_label: "" }))}
+                className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${
+                  formData.post_type === 'service' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                }`}
               >
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fixed">Fixed (UGX)</SelectItem>
-                  <SelectItem value="request">Request Price</SelectItem>
-                </SelectContent>
-              </Select>
-              {formData.price_type === 'fixed' && (
+                <Wrench className={`h-8 w-8 ${formData.post_type === 'service' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <span className="text-sm font-medium">Service</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData(prev => ({ ...prev, post_type: "product", category_label: "" }))}
+                className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${
+                  formData.post_type === 'product' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                }`}
+              >
+                <Package className={`h-8 w-8 ${formData.post_type === 'product' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <span className="text-sm font-medium">Product</span>
+              </button>
+            </div>
+            {errors.post_type && <p className="text-xs text-destructive mt-1">{errors.post_type}</p>}
+          </div>
+
+          {formData.post_type && (
+            <>
+              {/* Name */}
+              <div>
+                <Label className="text-sm">{formData.post_type === 'product' ? 'Product' : 'Service'} Name *</Label>
                 <Input
-                  type="number"
-                  value={formData.price}
-                  onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
-                  placeholder="Enter price"
-                  className={`flex-1 ${errors.price ? 'border-destructive' : ''}`}
+                  value={formData.name}
+                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder={formData.post_type === 'product' ? "e.g. School Uniforms Set" : "e.g. ICT Training for Teachers"}
+                  className={`mt-1 ${errors.name ? 'border-destructive' : ''}`}
                 />
-              )}
-            </div>
-            {errors.price && <p className="text-xs text-destructive mt-1">{errors.price}</p>}
-          </div>
+                {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
+              </div>
 
-          {/* Availability */}
-          <div>
-            <Label className="text-sm">Availability</Label>
-            <Select
-              value={formData.availability}
-              onValueChange={(v) => setFormData(prev => ({ ...prev, availability: v as any }))}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="available">Available</SelectItem>
-                <SelectItem value="out_of_stock">Out of Stock</SelectItem>
-                <SelectItem value="on_request">On Request</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              {/* Category */}
+              <div>
+                <Label className="text-sm">Category *</Label>
+                <Select
+                  value={formData.category_label}
+                  onValueChange={(v) => setFormData(prev => ({ ...prev, category_label: v }))}
+                >
+                  <SelectTrigger className={`mt-1 ${errors.category_label ? 'border-destructive' : ''}`}>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map(cat => (
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.category_label && <p className="text-xs text-destructive mt-1">{errors.category_label}</p>}
+              </div>
 
-          {/* Delivery option */}
-          <div>
-            <Label className="text-sm">Delivery / Location</Label>
-            <Select
-              value={formData.delivery_option}
-              onValueChange={(v) => setFormData(prev => ({ ...prev, delivery_option: v as any }))}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="on_site">On-site only</SelectItem>
-                <SelectItem value="delivery">Delivery available</SelectItem>
-                <SelectItem value="both">Both (on-site & delivery)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              {/* Description */}
+              <div>
+                <Label className="text-sm">Description *</Label>
+                <Textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder={formData.post_type === 'product' ? "Describe the product details, quality, etc." : "Describe what this service includes..."}
+                  rows={3}
+                  className={`mt-1 ${errors.description ? 'border-destructive' : ''}`}
+                />
+                {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
+              </div>
 
-          {/* Images */}
-          <div>
-            <Label className="text-sm mb-2 block">Images (max 5)</Label>
-            <div className="flex flex-wrap gap-2">
-              {imagePreviews.map((preview, index) => (
-                <div key={index} className="relative w-16 h-16 rounded-lg overflow-hidden border">
-                  <img src={preview} alt="" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(index)}
-                    className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground rounded-full p-0.5"
+              {/* Target Audience (services) */}
+              {formData.post_type === 'service' && (
+                <div>
+                  <Label className="text-sm">Target Audience</Label>
+                  <Select
+                    value={formData.target_audience}
+                    onValueChange={(v) => setFormData(prev => ({ ...prev, target_audience: v }))}
                   >
-                    <X className="h-3 w-3" />
-                  </button>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Who is this for?" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TARGET_AUDIENCES.map(t => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              ))}
-              {images.length < 5 && (
-                <label className="w-16 h-16 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer hover:border-primary transition-colors">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={handleImageChange}
-                  />
-                  <Plus className="h-5 w-5 text-muted-foreground" />
-                </label>
               )}
-            </div>
-          </div>
 
-          {/* Submit */}
-          <div className="flex gap-2 pt-2">
-            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button className="flex-1" onClick={handleSubmit} disabled={loading}>
-              {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Post {formData.post_type === 'product' ? 'Product' : 'Service'}
-            </Button>
-          </div>
+              {/* Pricing */}
+              <div>
+                <Label className="text-sm">Pricing *</Label>
+                <div className="space-y-2 mt-1">
+                  <Select
+                    value={formData.price_type}
+                    onValueChange={(v) => setFormData(prev => ({ ...prev, price_type: v as any }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="fixed">Fixed Price (UGX)</SelectItem>
+                      <SelectItem value="starting_from">Starting From (UGX)</SelectItem>
+                      <SelectItem value="negotiable">Negotiable</SelectItem>
+                      <SelectItem value="request">Request Price</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {(formData.price_type === 'fixed' || formData.price_type === 'starting_from') && (
+                    <Input
+                      type="number"
+                      value={formData.price}
+                      onChange={(e) => setFormData(prev => ({ ...prev, price: e.target.value }))}
+                      placeholder="Enter price in UGX"
+                      className={errors.price ? 'border-destructive' : ''}
+                    />
+                  )}
+                </div>
+                {errors.price && <p className="text-xs text-destructive mt-1">{errors.price}</p>}
+              </div>
+
+              {/* Stock (products) */}
+              {formData.post_type === 'product' && (
+                <div>
+                  <Label className="text-sm">Stock Quantity (optional)</Label>
+                  <Input
+                    type="number"
+                    value={formData.stock_quantity}
+                    onChange={(e) => setFormData(prev => ({ ...prev, stock_quantity: e.target.value }))}
+                    placeholder="e.g. 100"
+                    className="mt-1"
+                  />
+                </div>
+              )}
+
+              {/* Availability */}
+              <div>
+                <Label className="text-sm">Availability</Label>
+                <Select
+                  value={formData.availability}
+                  onValueChange={(v) => setFormData(prev => ({ ...prev, availability: v as any }))}
+                >
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="available">Available</SelectItem>
+                    <SelectItem value="out_of_stock">Out of Stock</SelectItem>
+                    <SelectItem value="on_request">On Request</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Delivery / Location */}
+              <div>
+                <Label className="text-sm">{formData.post_type === 'product' ? 'Delivery Option' : 'Location / Coverage'}</Label>
+                {formData.post_type === 'product' ? (
+                  <Select
+                    value={formData.delivery_option}
+                    onValueChange={(v) => setFormData(prev => ({ ...prev, delivery_option: v as any }))}
+                  >
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pickup">Pickup Only</SelectItem>
+                      <SelectItem value="delivery">Delivery Available</SelectItem>
+                      <SelectItem value="both">Both (Pickup & Delivery)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    value={formData.location_coverage}
+                    onChange={(e) => setFormData(prev => ({ ...prev, location_coverage: e.target.value }))}
+                    placeholder="e.g. Kampala, Nationwide, etc."
+                    className="mt-1"
+                  />
+                )}
+              </div>
+
+              {/* Images */}
+              <div>
+                <Label className="text-sm mb-2 block">
+                  Images {formData.post_type === 'product' ? '(required, max 5)' : '(optional, max 5)'}
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  {imagePreviews.map((preview, index) => (
+                    <div key={index} className="relative w-16 h-16 rounded-lg overflow-hidden border">
+                      <img src={preview} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(index)}
+                        className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {images.length < 5 && (
+                    <label className="w-16 h-16 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer hover:border-primary transition-colors">
+                      <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageChange} />
+                      <Plus className="h-5 w-5 text-muted-foreground" />
+                    </label>
+                  )}
+                </div>
+                {errors.images && <p className="text-xs text-destructive mt-1">{errors.images}</p>}
+              </div>
+
+              {/* Submit */}
+              <div className="flex gap-2 pt-2">
+                <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button className="flex-1" onClick={handleSubmit} disabled={loading}>
+                  {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Post {formData.post_type === 'product' ? 'Product' : 'Service'}
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

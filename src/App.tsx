@@ -37,6 +37,7 @@ import SchoolOwnerDashboard from "./pages/SchoolOwnerDashboard";
 import Services from "./pages/Services";
 import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
+import ProviderDashboard from "./pages/ProviderDashboard";
 import Onboarding from "./pages/Onboarding";
 
 const queryClient = new QueryClient({
@@ -158,6 +159,11 @@ const App = () => (
           <Route path="/services" element={<Services />} />
           <Route path="/services/:slug" element={<ServiceProfile />} />
           <Route path="/services/product/:productId" element={<ServiceDetail />} />
+          <Route path="/provider-dashboard" element={
+            <ProtectedRoute>
+              <ProviderDashboard />
+            </ProtectedRoute>
+          } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>

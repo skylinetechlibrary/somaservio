@@ -19,6 +19,7 @@ import Navigation from "@/components/Navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useColorTheme, ColorTheme, themes as colorThemes } from "@/hooks/useColorTheme";
+import MyProviderSection from "@/components/services/MyProviderSection";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -598,7 +599,10 @@ const Profile = () => {
               </Card>
             )}
 
-            {/* Theme Section */}
+            {/* My Provider Section */}
+            <MyProviderSection userId={user?.id} />
+
+
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
