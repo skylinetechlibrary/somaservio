@@ -835,41 +835,40 @@ const ServiceProfile = () => {
 
         <TabsContent value="services" className="mt-4 space-y-3">
           {user && provider && user.id === provider.user_id && (
-            <Button
-              className="w-full mb-2"
-              onClick={() => setShowPostDialog(true)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Post Product / Service
+            <Button className="w-full mb-2" onClick={() => setShowPostDialog(true)}>
+              <Plus className="h-4 w-4 mr-2" />Post Service
             </Button>
           )}
-          {services.length === 0 ? (
+          {services.filter(s => s.post_type === 'service' || !s.post_type).length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
               <p className="text-sm">No services listed yet</p>
             </div>
           ) : (
-            services.map(service => (
-              <Card key={service.id}>
+            services.filter(s => s.post_type === 'service' || !s.post_type).map(service => (
+              <Card key={service.id} className="cursor-pointer hover:shadow-md transition-all" onClick={() => navigate(`/services/product/${service.id}`)}>
                 <CardContent className="p-3">
                   <div className="flex justify-between items-start gap-2">
                     <div className="flex-1 min-w-0">
                       <h4 className="font-medium text-sm">{service.name}</h4>
-                      {service.description && (
-                        <p className="text-xs text-muted-foreground mt-1">{service.description}</p>
+                      {service.category_label && <Badge variant="outline" className="text-[10px] mt-1">{service.category_label}</Badge>}
+                      {service.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{service.description}</p>}
+                      {service.target_audience && <p className="text-[10px] text-muted-foreground mt-1">Target: {service.target_audience}</p>}
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      {service.price ? (
+                        <span className="text-sm font-bold text-primary">
+                          {service.pricing_label ? `${service.pricing_label} ` : ''}UGX {service.price.toLocaleString()}
+                        </span>
+                      ) : (
+                        <Badge variant="secondary" className="text-xs">Request Price</Badge>
                       )}
                     </div>
-                    {service.price && (
-                      <Badge variant="secondary" className="text-xs flex-shrink-0">
-                        UGX {service.price.toLocaleString()}
-                        {service.price_type === 'per_item' && '/item'}
-                      </Badge>
-                    )}
                   </div>
                   {service.images && service.images.length > 0 && (
                     <ScrollArea className="w-full mt-2">
                       <div className="flex gap-2">
-                        {service.images.map((img, i) => (
+                        {service.images.map((img: string, i: number) => (
                           <img key={i} src={img} alt="" className="h-16 w-16 object-cover rounded" />
                         ))}
                       </div>
@@ -879,6 +878,48 @@ const ServiceProfile = () => {
                 </CardContent>
               </Card>
             ))
+          )}
+        </TabsContent>
+
+        <TabsContent value="products" className="mt-4 space-y-3">
+          {user && provider && user.id === provider.user_id && (
+            <Button className="w-full mb-2" onClick={() => setShowPostDialog(true)}>
+              <Plus className="h-4 w-4 mr-2" />Post Product
+            </Button>
+          )}
+          {services.filter(s => s.post_type === 'product').length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No products listed yet</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {services.filter(s => s.post_type === 'product').map(product => (
+                <Card key={product.id} className="cursor-pointer hover:shadow-md transition-all overflow-hidden" onClick={() => navigate(`/services/product/${product.id}`)}>
+                  <div className="aspect-square bg-muted relative">
+                    {product.images?.[0] ? (
+                      <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Package className="h-8 w-8 text-muted-foreground" />
+                      </div>
+                    )}
+                    <Badge className="absolute top-1.5 right-1.5 text-[10px]" variant={product.availability === 'available' ? 'default' : 'secondary'}>
+                      {product.availability === 'available' ? 'In Stock' : product.availability === 'out_of_stock' ? 'Out of Stock' : 'On Request'}
+                    </Badge>
+                  </div>
+                  <CardContent className="p-2">
+                    <h4 className="font-medium text-xs line-clamp-2">{product.name}</h4>
+                    <p className="text-sm font-bold text-primary mt-1">
+                      {product.price ? `UGX ${product.price.toLocaleString()}` : 'Request Price'}
+                    </p>
+                    {product.location_coverage && (
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{product.location_coverage}</p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           )}
         </TabsContent>
 
