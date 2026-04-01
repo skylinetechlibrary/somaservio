@@ -19,6 +19,7 @@ import Navigation from "@/components/Navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useColorTheme, ColorTheme, themes as colorThemes } from "@/hooks/useColorTheme";
+import MyProviderSection from "@/components/services/MyProviderSection";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
