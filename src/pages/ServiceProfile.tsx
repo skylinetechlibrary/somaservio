@@ -721,12 +721,13 @@ const ServiceProfile = () => {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="px-4">
-        <TabsList className="w-full h-9">
-          <TabsTrigger value="home" className="flex-1 text-xs">Home</TabsTrigger>
-          <TabsTrigger value="services" className="flex-1 text-xs">Services</TabsTrigger>
-          <TabsTrigger value="schools" className="flex-1 text-xs">Schools</TabsTrigger>
-          <TabsTrigger value="gallery" className="flex-1 text-xs">Gallery</TabsTrigger>
-          <TabsTrigger value="reviews" className="flex-1 text-xs">Reviews</TabsTrigger>
+        <TabsList className="w-full h-9 grid grid-cols-6">
+          <TabsTrigger value="home" className="text-[10px] px-1">Home</TabsTrigger>
+          <TabsTrigger value="services" className="text-[10px] px-1">Services</TabsTrigger>
+          <TabsTrigger value="products" className="text-[10px] px-1">Products</TabsTrigger>
+          <TabsTrigger value="schools" className="text-[10px] px-1">Schools</TabsTrigger>
+          <TabsTrigger value="gallery" className="text-[10px] px-1">Gallery</TabsTrigger>
+          <TabsTrigger value="reviews" className="text-[10px] px-1">Reviews</TabsTrigger>
         </TabsList>
 
         <TabsContent value="home" className="mt-4 space-y-3">
