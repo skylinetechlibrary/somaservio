@@ -72,7 +72,15 @@ interface Service {
   description: string;
   price: number;
   price_type: string;
+  post_type: string;
   images: string[];
+  availability: string;
+  delivery_option: string;
+  category_label: string;
+  target_audience: string;
+  location_coverage: string;
+  pricing_label: string;
+  view_count: number;
 }
 
 interface GalleryItem {
