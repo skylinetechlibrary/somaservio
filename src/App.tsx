@@ -37,6 +37,7 @@ import SchoolOwnerDashboard from "./pages/SchoolOwnerDashboard";
 import Services from "./pages/Services";
 import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
+import ProviderDashboard from "./pages/ProviderDashboard";
 import Onboarding from "./pages/Onboarding";
 
 const queryClient = new QueryClient({
