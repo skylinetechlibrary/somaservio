@@ -598,7 +598,10 @@ const Profile = () => {
               </Card>
             )}
 
-            {/* Theme Section */}
+            {/* My Provider Section */}
+            <MyProviderSection userId={user?.id} />
+
+
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
