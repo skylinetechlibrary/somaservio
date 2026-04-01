@@ -159,6 +159,11 @@ const App = () => (
           <Route path="/services" element={<Services />} />
           <Route path="/services/:slug" element={<ServiceProfile />} />
           <Route path="/services/product/:productId" element={<ServiceDetail />} />
+          <Route path="/provider-dashboard" element={
+            <ProtectedRoute>
+              <ProviderDashboard />
+            </ProtectedRoute>
+          } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
           </Routes>
