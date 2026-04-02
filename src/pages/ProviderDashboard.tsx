@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import Navigation from "@/components/Navigation";
 import { PostProductDialog } from "@/components/services/PostProductDialog";
+import type { ProviderListingRecord } from "@/components/services/providerListingApi";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Package, Wrench, Eye, Star, Users, Edit, Trash2,
@@ -30,6 +31,7 @@ const ProviderDashboard = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPostDialog, setShowPostDialog] = useState(false);
+  const [editingItem, setEditingItem] = useState<ProviderListingRecord | null>(null);
   const [avgRating, setAvgRating] = useState(0);
   const [activeTab, setActiveTab] = useState("overview");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -149,6 +151,23 @@ const ProviderDashboard = () => {
     finally { setActionLoading(null); }
   };
 
+  const openCreateDialog = () => {
+    setEditingItem(null);
+    setShowPostDialog(true);
+  };
+
+  const openEditDialog = (item: ProviderListingRecord) => {
+    setEditingItem(item);
+    setShowPostDialog(true);
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setShowPostDialog(open);
+    if (!open) {
+      setEditingItem(null);
+    }
+  };
+
   const totalViews = [...services, ...products].reduce((sum, i) => sum + (i.view_count || 0), 0);
 
   if (loading) {
@@ -199,6 +218,15 @@ const ProviderDashboard = () => {
         </div>
         <div className="flex gap-1.5 mt-3 border-t border-border pt-2">
           <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs flex-1"
+            onClick={() => openEditDialog(item)}
+            disabled={actionLoading === item.id}
+          >
+            <Edit className="h-3 w-3 mr-1" />Edit
+          </Button>
+          <Button
             variant="ghost" size="sm" className="h-7 text-xs flex-1"
             onClick={() => toggleActive(item.id, item.is_active)}
             disabled={actionLoading === item.id}
@@ -240,7 +268,7 @@ const ProviderDashboard = () => {
               <p className="text-[10px] text-muted-foreground">Provider Dashboard</p>
             </div>
           </div>
-          <Button size="sm" onClick={() => setShowPostDialog(true)}>
+          <Button size="sm" onClick={openCreateDialog}>
             <Plus className="h-4 w-4 mr-1" />Post
           </Button>
         </div>
@@ -292,10 +320,10 @@ const ProviderDashboard = () => {
             <CardContent className="p-3">
               <p className="text-sm font-medium mb-2">Quick Actions</p>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => { setShowPostDialog(true); }}>
+                <Button variant="outline" size="sm" className="h-9 text-xs" onClick={openCreateDialog}>
                   <Wrench className="h-3.5 w-3.5 mr-1.5" />Add Service
                 </Button>
-                <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => { setShowPostDialog(true); }}>
+                <Button variant="outline" size="sm" className="h-9 text-xs" onClick={openCreateDialog}>
                   <Package className="h-3.5 w-3.5 mr-1.5" />Add Product
                 </Button>
                 <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => navigate(`/services/${provider.slug}`)}>
@@ -322,7 +350,7 @@ const ProviderDashboard = () => {
 
         {/* Services */}
         <TabsContent value="services" className="mt-4 space-y-3">
-          <Button className="w-full" size="sm" onClick={() => setShowPostDialog(true)}>
+          <Button className="w-full" size="sm" onClick={openCreateDialog}>
             <Plus className="h-4 w-4 mr-1" />Add Service
           </Button>
           {services.length === 0 ? (
@@ -336,7 +364,7 @@ const ProviderDashboard = () => {
 
         {/* Products */}
         <TabsContent value="products" className="mt-4 space-y-3">
-          <Button className="w-full" size="sm" onClick={() => setShowPostDialog(true)}>
+          <Button className="w-full" size="sm" onClick={openCreateDialog}>
             <Plus className="h-4 w-4 mr-1" />Add Product
           </Button>
           {products.length === 0 ? (
@@ -410,8 +438,9 @@ const ProviderDashboard = () => {
 
       <PostProductDialog
         open={showPostDialog}
-        onOpenChange={setShowPostDialog}
+        onOpenChange={handleDialogOpenChange}
         providerId={provider.id}
+        initialData={editingItem}
         onSuccess={() => user && fetchProvider(user.id)}
       />
 

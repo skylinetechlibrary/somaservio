@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { Loader2, X, Plus, Package, Wrench } from "lucide-react";
+import {
+  createProviderListing,
+  getAuthenticatedSession,
+  type ProviderListingRecord,
+  updateProviderListing,
+  uploadProviderListingImage,
+} from "@/components/services/providerListingApi";
 
 interface PostProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   providerId: string;
   onSuccess: () => void;
+  initialData?: ProviderListingRecord | null;
 }
 
 const SERVICE_CATEGORIES = [
@@ -31,36 +39,78 @@ const PRODUCT_CATEGORIES = [
 
 const TARGET_AUDIENCES = ["Schools", "Teachers", "Students", "Parents", "All"];
 
+const getDefaultFormData = (postType: "" | "product" | "service" = "") => ({
+  name: "",
+  post_type: postType,
+  description: "",
+  price: "",
+  price_type: "fixed" as "fixed" | "starting_from" | "negotiable" | "request",
+  availability: "available" as "available" | "out_of_stock" | "on_request",
+  delivery_option: "on_site" as "delivery" | "on_site" | "both" | "pickup",
+  category_label: "",
+  target_audience: "",
+  location_coverage: "",
+  stock_quantity: "",
+  pricing_label: ""
+});
+
 export const PostProductDialog = ({
   open,
   onOpenChange,
   providerId,
-  onSuccess
+  onSuccess,
+  initialData = null,
 }: PostProductDialogProps) => {
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
   
-  const [formData, setFormData] = useState({
-    name: "",
-    post_type: "" as "" | "product" | "service",
-    description: "",
-    price: "",
-    price_type: "fixed" as "fixed" | "starting_from" | "negotiable" | "request",
-    availability: "available" as "available" | "out_of_stock" | "on_request",
-    delivery_option: "on_site" as "delivery" | "on_site" | "both" | "pickup",
-    category_label: "",
-    target_audience: "",
-    location_coverage: "",
-    stock_quantity: "",
-    pricing_label: ""
-  });
+  const [formData, setFormData] = useState(getDefaultFormData());
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const isEditing = Boolean(initialData?.id);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    imagePreviews.forEach((preview) => URL.revokeObjectURL(preview));
+
+    if (initialData) {
+      setFormData({
+        name: initialData.name ?? "",
+        post_type: initialData.post_type,
+        description: initialData.description ?? "",
+        price: initialData.price?.toString() ?? "",
+        price_type: (initialData.price_type as "fixed" | "starting_from" | "negotiable" | "request") || "fixed",
+        availability: (initialData.availability as "available" | "out_of_stock" | "on_request") || "available",
+        delivery_option: (initialData.delivery_option as "delivery" | "on_site" | "both" | "pickup") || "on_site",
+        category_label: initialData.category_label ?? "",
+        target_audience: initialData.target_audience ?? "",
+        location_coverage: initialData.location_coverage ?? "",
+        stock_quantity: initialData.stock_quantity?.toString() ?? "",
+        pricing_label: initialData.pricing_label ?? "",
+      });
+      setExistingImages(initialData.images ?? []);
+    } else {
+      setFormData(getDefaultFormData());
+      setExistingImages([]);
+    }
+
+    setImages([]);
+    setImagePreviews([]);
+    setErrors({});
+
+    return () => {
+      imagePreviews.forEach((preview) => URL.revokeObjectURL(preview));
+    };
+  }, [open, initialData]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (images.length + files.length > 5) {
+    if (existingImages.length + images.length + files.length > 5) {
       toast.error("Maximum 5 images allowed");
       return;
     }
@@ -75,11 +125,20 @@ export const PostProductDialog = ({
     validFiles.forEach(file => {
       setImagePreviews(prev => [...prev, URL.createObjectURL(file)]);
     });
+    e.target.value = "";
   };
 
-  const removeImage = (index: number) => {
+  const removeNewImage = (index: number) => {
+    const previewToRemove = imagePreviews[index];
+    if (previewToRemove) {
+      URL.revokeObjectURL(previewToRemove);
+    }
     setImages(prev => prev.filter((_, i) => i !== index));
     setImagePreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const removeExistingImage = (index: number) => {
+    setExistingImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const validateForm = (): boolean => {
@@ -92,7 +151,7 @@ export const PostProductDialog = ({
     if ((formData.price_type === 'fixed' || formData.price_type === 'starting_from') && !formData.price) {
       newErrors.price = "Price is required";
     }
-    if (formData.post_type === 'product' && images.length === 0) {
+    if (formData.post_type === 'product' && existingImages.length + images.length === 0) {
       newErrors.images = "At least one image is required for products";
     }
     setErrors(newErrors);
@@ -103,16 +162,15 @@ export const PostProductDialog = ({
     if (!validateForm()) return;
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { toast.error("Please login"); return; }
+      const session = await getAuthenticatedSession();
 
       const uploadedUrls: string[] = [];
       for (const file of images) {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${providerId}/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('provider-gallery').upload(fileName, file);
-        if (uploadError) throw uploadError;
-        const { data: { publicUrl } } = supabase.storage.from('provider-gallery').getPublicUrl(fileName);
+        const publicUrl = await uploadProviderListingImage({
+          accessToken: session.access_token,
+          file,
+          providerId,
+        });
         uploadedUrls.push(publicUrl);
       }
 
@@ -121,47 +179,56 @@ export const PostProductDialog = ({
                            formData.price_type === 'negotiable' ? 'Negotiable' : 
                            formData.price_type === 'request' ? 'Request Price' : null;
 
-      const { error } = await supabase
-        .from('provider_services')
-        .insert({
-          provider_id: providerId,
-          name: formData.name.trim(),
-          description: formData.description.trim(),
-          price: priceValue,
-          price_type: formData.price_type === 'starting_from' ? 'fixed' : formData.price_type === 'negotiable' ? 'request' : formData.price_type,
-          post_type: formData.post_type,
-          availability: formData.availability,
-          delivery_option: formData.delivery_option,
-          images: uploadedUrls.length > 0 ? uploadedUrls : null,
-          is_active: true,
-          category_label: formData.category_label,
-          target_audience: formData.target_audience || null,
-          location_coverage: formData.location_coverage || null,
-          stock_quantity: formData.stock_quantity ? parseInt(formData.stock_quantity) : null,
-          pricing_label: pricingLabel
-        });
+      const payload = {
+        provider_id: providerId,
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        price: priceValue,
+        price_type: formData.price_type === 'starting_from' ? 'fixed' : formData.price_type === 'negotiable' ? 'request' : formData.price_type,
+        post_type: formData.post_type,
+        availability: formData.availability,
+        delivery_option: formData.delivery_option,
+        images: [...existingImages, ...uploadedUrls].length > 0 ? [...existingImages, ...uploadedUrls] : null,
+        is_active: true,
+        category_label: formData.category_label,
+        target_audience: formData.target_audience || null,
+        location_coverage: formData.location_coverage || null,
+        stock_quantity: formData.stock_quantity ? parseInt(formData.stock_quantity) : null,
+        pricing_label: pricingLabel
+      };
 
-      if (error) throw error;
-      toast.success(`${formData.post_type === 'product' ? 'Product' : 'Service'} posted!`);
+      if (initialData?.id) {
+        await updateProviderListing({
+          accessToken: session.access_token,
+          itemId: initialData.id,
+          payload,
+          providerId,
+        });
+      } else {
+        await createProviderListing({
+          accessToken: session.access_token,
+          payload,
+        });
+      }
+
+      toast.success(`${formData.post_type === 'product' ? 'Product' : 'Service'} ${isEditing ? 'updated' : 'posted'}!`);
       onSuccess();
       onOpenChange(false);
       resetForm();
     } catch (error: any) {
       console.error('Error posting:', error);
-      toast.error(error.message || "Failed to post");
+      toast.error(error?.message || `Failed to ${isEditing ? 'update' : 'post'}`);
     } finally {
       setLoading(false);
     }
   };
 
   const resetForm = () => {
-    setFormData({
-      name: "", post_type: "", description: "", price: "", price_type: "fixed",
-      availability: "available", delivery_option: "on_site", category_label: "",
-      target_audience: "", location_coverage: "", stock_quantity: "", pricing_label: ""
-    });
+    imagePreviews.forEach((preview) => URL.revokeObjectURL(preview));
+    setFormData(getDefaultFormData());
     setImages([]);
     setImagePreviews([]);
+    setExistingImages([]);
     setErrors({});
   };
 
@@ -171,7 +238,7 @@ export const PostProductDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Post Product / Service</DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit' : 'Post'} Product / Service</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -366,14 +433,26 @@ export const PostProductDialog = ({
                       <img src={preview} alt="" className="w-full h-full object-cover" />
                       <button
                         type="button"
-                        onClick={() => removeImage(index)}
+                        onClick={() => removeExistingImage(index)}
                         className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground rounded-full p-0.5"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   ))}
-                  {images.length < 5 && (
+                  {imagePreviews.map((preview, index) => (
+                    <div key={preview} className="relative w-16 h-16 rounded-lg overflow-hidden border">
+                      <img src={preview} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeNewImage(index)}
+                        className="absolute top-0.5 right-0.5 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {existingImages.length + images.length < 5 && (
                     <label className="w-16 h-16 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer hover:border-primary transition-colors">
                       <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageChange} />
                       <Plus className="h-5 w-5 text-muted-foreground" />
@@ -388,7 +467,7 @@ export const PostProductDialog = ({
                 <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button className="flex-1" onClick={handleSubmit} disabled={loading}>
                   {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Post {formData.post_type === 'product' ? 'Product' : 'Service'}
+                  {isEditing ? 'Save' : 'Post'} {formData.post_type === 'product' ? 'Product' : 'Service'}
                 </Button>
               </div>
             </>
