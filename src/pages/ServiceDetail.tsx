@@ -496,15 +496,20 @@ const ServiceDetail = () => {
         {/* Title and Price */}
         <div>
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-xl font-bold">{product.name}</h1>
-            <Badge variant={product.availability === 'available' ? 'default' : 'secondary'}>
+            <h1 className="text-lg font-bold">{product.name}</h1>
+            <Badge variant={product.availability === 'available' ? 'default' : 'secondary'} className="text-[10px] flex-shrink-0">
               {product.availability === 'available' ? 'Available' : 
                product.availability === 'out_of_stock' ? 'Out of Stock' : 'On Request'}
             </Badge>
           </div>
-          <p className="text-2xl font-bold text-primary mt-1">
-            {formatPrice(product.price, product.price_type)}
-          </p>
+          <div className="flex items-baseline gap-2 mt-1">
+            <p className="text-lg font-bold text-primary">
+              {formatPrice(product.price, product.price_type)}
+            </p>
+            <span className="text-[11px] text-muted-foreground font-medium">
+              {product.price_type === 'negotiable' ? 'Negotiable' : product.price_type === 'request' ? '' : 'Fixed Price'}
+            </span>
+          </div>
           
           {/* Delivery info */}
           <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
