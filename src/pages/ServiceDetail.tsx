@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, TouchEvent as ReactTouchEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -11,13 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import Navigation from "@/components/Navigation";
+import { ServiceProductCard } from "@/components/services/ServiceProductCard";
 import { toast } from "sonner";
 import {
   ArrowLeft,
   BadgeCheck,
   MapPin,
   Phone,
-  Mail,
   MessageCircle,
   Share2,
   UserPlus,
@@ -30,6 +30,13 @@ import {
   ChevronRight,
   Users
 } from "lucide-react";
+
+// Simple WhatsApp icon
+const WhatsAppIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+  </svg>
+);
 
 interface ProductDetail {
   id: string;
@@ -72,6 +79,33 @@ const ServiceDetail = () => {
   const [quotePhone, setQuotePhone] = useState("");
   const [submittingQuote, setSubmittingQuote] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [otherListings, setOtherListings] = useState<any[]>([]);
+  const isOwner = user && product && user.id === product.provider.user_id;
+
+  // Swipe handling
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
+
+  const handleTouchStart = (e: ReactTouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchMove = (e: ReactTouchEvent) => {
+    touchEndX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    const diff = touchStartX.current - touchEndX.current;
+    const images = product?.images || [];
+    if (images.length <= 1) return;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) {
+        setCurrentImageIndex(prev => prev === images.length - 1 ? 0 : prev + 1);
+      } else {
+        setCurrentImageIndex(prev => prev === 0 ? images.length - 1 : prev - 1);
+      }
+    }
+  };
 
   useEffect(() => {
     checkUser();
@@ -83,6 +117,10 @@ const ServiceDetail = () => {
       checkIfFollowing();
     }
   }, [user, product]);
+
+  useEffect(() => {
+    if (product) fetchOtherListings();
+  }, [product]);
 
   const checkUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -122,7 +160,6 @@ const ServiceDetail = () => {
         return;
       }
 
-      // Increment view count
       await supabase
         .from('provider_services')
         .update({ view_count: (data.view_count || 0) + 1 })
@@ -135,6 +172,24 @@ const ServiceDetail = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchOtherListings = async () => {
+    if (!product) return;
+    const { data } = await supabase
+      .from('provider_services')
+      .select(`
+        *,
+        provider:service_providers(
+          id, slug, business_name, logo_url, is_verified, district,
+          category:service_categories(name)
+        )
+      `)
+      .eq('provider_id', product.provider.id)
+      .eq('is_active', true)
+      .neq('id', product.id)
+      .limit(10);
+    setOtherListings(data || []);
   };
 
   const checkIfFollowing = async () => {
@@ -220,7 +275,7 @@ const ServiceDetail = () => {
     }
   };
 
-  const handleContact = (type: 'call' | 'email' | 'whatsapp' | 'message') => {
+  const handleContact = (type: 'call' | 'whatsapp' | 'message') => {
     if (!product) return;
 
     switch (type) {
@@ -229,13 +284,6 @@ const ServiceDetail = () => {
           window.location.href = `tel:${product.provider.phone}`;
         } else {
           toast.error("Phone not available");
-        }
-        break;
-      case 'email':
-        if (product.provider.email) {
-          window.location.href = `mailto:${product.provider.email}?subject=Inquiry about ${product.name}`;
-        } else {
-          toast.error("Email not available");
         }
         break;
       case 'whatsapp':
@@ -326,8 +374,13 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      {/* Image Gallery */}
-      <div className="relative aspect-[4/3] bg-muted">
+      {/* Image Gallery with swipe */}
+      <div
+        className="relative aspect-[4/3] bg-muted"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         {images.length > 0 ? (
           <>
             <img 
@@ -429,7 +482,7 @@ const ServiceDetail = () => {
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <Avatar 
-                className="h-14 w-14 rounded-xl cursor-pointer"
+                className="h-14 w-14 rounded-xl cursor-pointer flex-shrink-0"
                 onClick={() => navigate(`/services/${product.provider.slug}`)}
               >
                 <AvatarImage src={product.provider.logo_url} />
@@ -442,38 +495,48 @@ const ServiceDetail = () => {
                   className="flex items-center gap-1 cursor-pointer"
                   onClick={() => navigate(`/services/${product.provider.slug}`)}
                 >
-                  <span className="font-semibold hover:underline">{product.provider.business_name}</span>
+                  <span className="font-semibold hover:underline whitespace-nowrap truncate">{product.provider.business_name}</span>
                   {product.provider.is_verified && (
-                    <BadgeCheck className="h-4 w-4 text-primary" />
+                    <BadgeCheck className="h-4 w-4 text-primary flex-shrink-0" />
                   )}
                 </div>
+                {/* Location and followers on one line */}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <span>{product.provider.district}</span>
-                </div>
-                <div className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
-                  <Users className="h-3.5 w-3.5" />
-                  <span>{product.provider.followers_count || 0} followers</span>
+                  <span className="flex items-center gap-0.5 whitespace-nowrap">
+                    <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+                    {product.provider.district}
+                  </span>
+                  <span className="text-muted-foreground/50">·</span>
+                  <span className="flex items-center gap-0.5 whitespace-nowrap">
+                    <Users className="h-3.5 w-3.5 flex-shrink-0" />
+                    {product.provider.followers_count || 0} followers
+                  </span>
                 </div>
               </div>
-              <Button
-                variant={isFollowing ? "outline" : "default"}
-                size="sm"
-                onClick={handleFollow}
-                disabled={followLoading}
-              >
-                {isFollowing ? (
-                  <>
-                    <UserMinus className="h-4 w-4 mr-1" />
-                    Following
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="h-4 w-4 mr-1" />
-                    Follow
-                  </>
-                )}
-              </Button>
+              {/* Follow / You button */}
+              {isOwner ? (
+                <Badge variant="secondary" className="text-xs px-3 py-1 flex-shrink-0">You</Badge>
+              ) : (
+                <Button
+                  variant={isFollowing ? "outline" : "default"}
+                  size="sm"
+                  onClick={handleFollow}
+                  disabled={followLoading}
+                  className="flex-shrink-0"
+                >
+                  {isFollowing ? (
+                    <>
+                      <UserMinus className="h-4 w-4 mr-1" />
+                      Following
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="h-4 w-4 mr-1" />
+                      Follow
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
 
             {/* Category */}
@@ -484,22 +547,44 @@ const ServiceDetail = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Other listings from same provider */}
+        {otherListings.length > 0 && (
+          <div>
+            <h2 className="font-semibold mb-3">More from {product.provider.business_name}</h2>
+            <div className="grid grid-cols-2 gap-3">
+              {otherListings.map((item) => (
+                <ServiceProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Fixed Bottom Actions */}
+      {/* Fixed Bottom Actions - Call, Chat, WhatsApp */}
       <div className="fixed bottom-16 left-0 right-0 bg-background border-t border-border p-3">
         <div className="flex gap-2 max-w-lg mx-auto">
-          <Button variant="outline" size="icon" onClick={() => handleContact('call')}>
-            <Phone className="h-4 w-4" />
+          <Button variant="outline" size="sm" className="flex-1" onClick={() => handleContact('call')}>
+            <Phone className="h-4 w-4 mr-1.5" />
+            Call
           </Button>
-          <Button variant="outline" size="icon" onClick={() => handleContact('message')}>
-            <MessageCircle className="h-4 w-4" />
+          <Button variant="outline" size="sm" className="flex-1" onClick={() => handleContact('message')}>
+            <MessageCircle className="h-4 w-4 mr-1.5" />
+            Chat
           </Button>
           <Button 
-            className="flex-1" 
+            size="sm"
+            className="flex-1"
             onClick={product.price_type === 'request' ? handleRequestPrice : () => handleContact('whatsapp')}
           >
-            {product.price_type === 'request' ? 'Request Price' : 'Contact Provider'}
+            {product.price_type === 'request' ? (
+              <>Request Price</>
+            ) : (
+              <>
+                <WhatsAppIcon className="h-4 w-4 mr-1.5" />
+                WhatsApp
+              </>
+            )}
           </Button>
         </div>
       </div>
