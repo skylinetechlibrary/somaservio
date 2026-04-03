@@ -374,9 +374,63 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      {/* Image Gallery with swipe */}
+      {/* Provider Card - appears once at top */}
+      <div className="px-3 py-2">
+        <div className="flex items-center gap-3">
+          <Avatar 
+            className="h-11 w-11 rounded-xl cursor-pointer flex-shrink-0"
+            onClick={() => navigate(`/services/${product.provider.slug}`)}
+          >
+            <AvatarImage src={product.provider.logo_url} />
+            <AvatarFallback className="rounded-xl bg-primary/10 text-primary font-semibold text-sm">
+              {product.provider.business_name.substring(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <div 
+              className="flex items-center gap-1 cursor-pointer"
+              onClick={() => navigate(`/services/${product.provider.slug}`)}
+            >
+              <span className="font-semibold text-sm hover:underline whitespace-nowrap truncate">{product.provider.business_name}</span>
+              {product.provider.is_verified && (
+                <BadgeCheck className="h-4 w-4 text-primary flex-shrink-0" />
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-0.5 whitespace-nowrap">
+                <MapPin className="h-3 w-3 flex-shrink-0" />
+                {product.provider.district}
+              </span>
+              <span className="text-muted-foreground/50">·</span>
+              <span className="flex items-center gap-0.5 whitespace-nowrap">
+                <Users className="h-3 w-3 flex-shrink-0" />
+                {product.provider.followers_count || 0}
+              </span>
+            </div>
+          </div>
+          {isOwner ? (
+            <Badge variant="secondary" className="text-xs px-3 py-1 flex-shrink-0">You</Badge>
+          ) : (
+            <Button
+              variant={isFollowing ? "outline" : "default"}
+              size="sm"
+              onClick={handleFollow}
+              disabled={followLoading}
+              className="flex-shrink-0 h-8 text-xs"
+            >
+              {isFollowing ? (
+                <><UserMinus className="h-3.5 w-3.5 mr-1" />Following</>
+              ) : (
+                <><UserPlus className="h-3.5 w-3.5 mr-1" />Follow</>
+              )}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Image Gallery with swipe - full width */}
       <div
-        className="relative aspect-[4/3] bg-muted"
+        className="relative w-full aspect-[4/3] bg-muted"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -442,15 +496,20 @@ const ServiceDetail = () => {
         {/* Title and Price */}
         <div>
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-xl font-bold">{product.name}</h1>
-            <Badge variant={product.availability === 'available' ? 'default' : 'secondary'}>
+            <h1 className="text-lg font-bold">{product.name}</h1>
+            <Badge variant={product.availability === 'available' ? 'default' : 'secondary'} className="text-[10px] flex-shrink-0">
               {product.availability === 'available' ? 'Available' : 
                product.availability === 'out_of_stock' ? 'Out of Stock' : 'On Request'}
             </Badge>
           </div>
-          <p className="text-2xl font-bold text-primary mt-1">
-            {formatPrice(product.price, product.price_type)}
-          </p>
+          <div className="flex items-baseline gap-2 mt-1">
+            <p className="text-lg font-bold text-primary">
+              {formatPrice(product.price, product.price_type)}
+            </p>
+            <span className="text-[11px] text-muted-foreground font-medium">
+              {product.price_type === 'negotiable' ? 'Negotiable' : product.price_type === 'request' ? '' : 'Fixed Price'}
+            </span>
+          </div>
           
           {/* Delivery info */}
           <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
@@ -477,76 +536,12 @@ const ServiceDetail = () => {
           </p>
         </div>
 
-        {/* Provider Card */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <Avatar 
-                className="h-14 w-14 rounded-xl cursor-pointer flex-shrink-0"
-                onClick={() => navigate(`/services/${product.provider.slug}`)}
-              >
-                <AvatarImage src={product.provider.logo_url} />
-                <AvatarFallback className="rounded-xl bg-primary/10 text-primary font-semibold">
-                  {product.provider.business_name.substring(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <div 
-                  className="flex items-center gap-1 cursor-pointer"
-                  onClick={() => navigate(`/services/${product.provider.slug}`)}
-                >
-                  <span className="font-semibold hover:underline whitespace-nowrap truncate">{product.provider.business_name}</span>
-                  {product.provider.is_verified && (
-                    <BadgeCheck className="h-4 w-4 text-primary flex-shrink-0" />
-                  )}
-                </div>
-                {/* Location and followers on one line */}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-0.5 whitespace-nowrap">
-                    <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-                    {product.provider.district}
-                  </span>
-                  <span className="text-muted-foreground/50">·</span>
-                  <span className="flex items-center gap-0.5 whitespace-nowrap">
-                    <Users className="h-3.5 w-3.5 flex-shrink-0" />
-                    {product.provider.followers_count || 0} followers
-                  </span>
-                </div>
-              </div>
-              {/* Follow / You button */}
-              {isOwner ? (
-                <Badge variant="secondary" className="text-xs px-3 py-1 flex-shrink-0">You</Badge>
-              ) : (
-                <Button
-                  variant={isFollowing ? "outline" : "default"}
-                  size="sm"
-                  onClick={handleFollow}
-                  disabled={followLoading}
-                  className="flex-shrink-0"
-                >
-                  {isFollowing ? (
-                    <>
-                      <UserMinus className="h-4 w-4 mr-1" />
-                      Following
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-4 w-4 mr-1" />
-                      Follow
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-
-            {/* Category */}
-            {product.provider.category && (
-              <Badge variant="outline" className="mt-3">
-                {product.provider.category.name}
-              </Badge>
-            )}
-          </CardContent>
-        </Card>
+        {/* Category badge */}
+        {product.provider.category && (
+          <Badge variant="outline" className="w-fit">
+            {product.provider.category.name}
+          </Badge>
+        )}
 
         {/* Other listings from same provider */}
         {otherListings.length > 0 && (
