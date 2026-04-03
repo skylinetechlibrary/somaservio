@@ -536,76 +536,12 @@ const ServiceDetail = () => {
           </p>
         </div>
 
-        {/* Provider Card */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <Avatar 
-                className="h-14 w-14 rounded-xl cursor-pointer flex-shrink-0"
-                onClick={() => navigate(`/services/${product.provider.slug}`)}
-              >
-                <AvatarImage src={product.provider.logo_url} />
-                <AvatarFallback className="rounded-xl bg-primary/10 text-primary font-semibold">
-                  {product.provider.business_name.substring(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <div 
-                  className="flex items-center gap-1 cursor-pointer"
-                  onClick={() => navigate(`/services/${product.provider.slug}`)}
-                >
-                  <span className="font-semibold hover:underline whitespace-nowrap truncate">{product.provider.business_name}</span>
-                  {product.provider.is_verified && (
-                    <BadgeCheck className="h-4 w-4 text-primary flex-shrink-0" />
-                  )}
-                </div>
-                {/* Location and followers on one line */}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-0.5 whitespace-nowrap">
-                    <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-                    {product.provider.district}
-                  </span>
-                  <span className="text-muted-foreground/50">·</span>
-                  <span className="flex items-center gap-0.5 whitespace-nowrap">
-                    <Users className="h-3.5 w-3.5 flex-shrink-0" />
-                    {product.provider.followers_count || 0} followers
-                  </span>
-                </div>
-              </div>
-              {/* Follow / You button */}
-              {isOwner ? (
-                <Badge variant="secondary" className="text-xs px-3 py-1 flex-shrink-0">You</Badge>
-              ) : (
-                <Button
-                  variant={isFollowing ? "outline" : "default"}
-                  size="sm"
-                  onClick={handleFollow}
-                  disabled={followLoading}
-                  className="flex-shrink-0"
-                >
-                  {isFollowing ? (
-                    <>
-                      <UserMinus className="h-4 w-4 mr-1" />
-                      Following
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-4 w-4 mr-1" />
-                      Follow
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-
-            {/* Category */}
-            {product.provider.category && (
-              <Badge variant="outline" className="mt-3">
-                {product.provider.category.name}
-              </Badge>
-            )}
-          </CardContent>
-        </Card>
+        {/* Category badge */}
+        {product.provider.category && (
+          <Badge variant="outline" className="w-fit">
+            {product.provider.category.name}
+          </Badge>
+        )}
 
         {/* Other listings from same provider */}
         {otherListings.length > 0 && (
