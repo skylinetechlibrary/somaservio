@@ -428,9 +428,10 @@ const ServiceDetail = () => {
         </div>
       </div>
 
-      {/* Image Gallery with swipe - full width */}
+      {/* Image Gallery with swipe - full width, edge to edge */}
       <div
-        className="relative w-full aspect-[4/3] bg-muted"
+        className="relative w-screen -ml-[calc((100vw-100%)/2)] bg-muted"
+        style={{ height: '65vw', minHeight: '260px', maxHeight: '420px' }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -440,32 +441,28 @@ const ServiceDetail = () => {
             <img 
               src={images[currentImageIndex]} 
               alt={product.name}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover"
             />
             {images.length > 1 && (
               <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-background/80"
+                <button
+                  className="absolute left-0 top-0 bottom-0 w-12 flex items-center justify-center bg-black/10 hover:bg-black/25 active:bg-black/30 transition-colors"
                   onClick={() => setCurrentImageIndex(prev => prev === 0 ? images.length - 1 : prev - 1)}
                 >
-                  <ChevronLeft className="h-5 w-5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-background/80"
+                  <ChevronLeft className="h-6 w-6 text-white drop-shadow-md" />
+                </button>
+                <button
+                  className="absolute right-0 top-0 bottom-0 w-12 flex items-center justify-center bg-black/10 hover:bg-black/25 active:bg-black/30 transition-colors"
                   onClick={() => setCurrentImageIndex(prev => prev === images.length - 1 ? 0 : prev + 1)}
                 >
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
+                  <ChevronRight className="h-6 w-6 text-white drop-shadow-md" />
+                </button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                   {images.map((_, i) => (
                     <button
                       key={i}
                       onClick={() => setCurrentImageIndex(i)}
-                      className={`w-2 h-2 rounded-full transition-colors ${i === currentImageIndex ? 'bg-primary' : 'bg-muted-foreground/50'}`}
+                      className={`w-2 h-2 rounded-full transition-colors ${i === currentImageIndex ? 'bg-white' : 'bg-white/50'}`}
                     />
                   ))}
                 </div>
