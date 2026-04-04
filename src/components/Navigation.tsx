@@ -12,7 +12,7 @@ const Navigation = () => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hasSchool, setHasSchool] = useState(false);
+  
   const unreadCount = useUnreadMessagesCount();
   const { isAdmin, isExamBoard } = useUserRole();
 
