@@ -114,6 +114,7 @@ const Services = () => {
   const [productTypeFilter, setProductTypeFilter] = useState<"all" | "product" | "service">("all");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [isProvider, setIsProvider] = useState(false);
 
   useEffect(() => {
     checkUser();
@@ -125,6 +126,13 @@ const Services = () => {
   const checkUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setUser(user);
+    if (user) {
+      const { count } = await supabase
+        .from('service_providers')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+      setIsProvider((count || 0) > 0);
+    }
   };
 
   const fetchCategories = async () => {
@@ -397,7 +405,7 @@ const Services = () => {
             <h1 className="text-lg font-bold">Services & Supplies</h1>
             <Button size="sm" onClick={handleAddService} className="h-8">
               <Plus className="h-4 w-4 mr-1" />
-              Add
+              {isProvider ? "Post" : "Add"}
             </Button>
           </div>
 
