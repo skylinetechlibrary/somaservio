@@ -46,7 +46,6 @@ const Navigation = () => {
 
   const menuItems = [
     { path: "/schools", icon: School, label: "Schools" },
-    { path: "/school-dashboard", icon: LayoutDashboard, label: "School Dashboard", requiresAuth: true, requiresSchool: true },
     { path: "/exams", icon: FileText, label: "Exams" },
     { path: "/services", icon: ShoppingBag, label: "Services" },
     { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
