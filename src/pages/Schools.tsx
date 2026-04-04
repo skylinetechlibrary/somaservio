@@ -63,27 +63,15 @@ const Schools = () => {
               <h1 className="text-xl font-bold">Schools</h1>
             </div>
             {isAuthenticated && (
-              hasSchool ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate('/school-dashboard')}
-                  className="text-primary"
-                >
-                  <LayoutDashboard className="h-4 w-4 mr-1" />
-                  Dashboard
-                </Button>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowAddForm(!showAddForm)}
-                  className="text-primary"
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add
-                </Button>
-              )
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAddForm(!showAddForm)}
+                className="text-primary"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                {hasSchool ? "Post" : "Add"}
+              </Button>
             )}
           </div>
           <UserMenu />

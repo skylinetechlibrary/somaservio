@@ -405,7 +405,7 @@ const Services = () => {
             <h1 className="text-lg font-bold">Services & Supplies</h1>
             <Button size="sm" onClick={handleAddService} className="h-8">
               <Plus className="h-4 w-4 mr-1" />
-              Add
+              {isProvider ? "Post" : "Add"}
             </Button>
           </div>
 
