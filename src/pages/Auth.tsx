@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, GraduationCap } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
@@ -303,6 +303,16 @@ const Auth = () => {
                 </form>
               </TabsContent>
             </Tabs>
+
+            <div className="mt-4 pt-4 border-t border-border text-center">
+              <p className="text-sm text-muted-foreground mb-2">Are you a school learner?</p>
+              <Link to="/learner-login">
+                <Button variant="outline" className="w-full gap-2">
+                  <GraduationCap className="h-4 w-4" />
+                  Learner Login
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </main>

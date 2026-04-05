@@ -80,6 +80,16 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
     });
 
     if (error) { toast.error('Failed to add learner'); return; }
+
+    // Create Supabase auth account for the learner via edge function
+    const newLearner = await supabase.from('school_learners')
+      .select('id').eq('learner_uid', uidData).single();
+    if (newLearner.data) {
+      await supabase.functions.invoke('learner-auth', {
+        body: { action: 'register', learner_id: newLearner.data.id },
+      });
+    }
+
     toast.success('Learner registered successfully');
     setForm({ full_name: '', class_id: '', gender: '', parent_contact: '' });
     setShowAdd(false);
@@ -89,8 +99,13 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
   const resetCode = async (learnerId: string) => {
     const { data: codeData } = await supabase.rpc('generate_secret_code');
     const { error } = await supabase.from('school_learners').update({ secret_code: codeData }).eq('id', learnerId);
-    if (error) toast.error('Failed to reset code');
-    else { toast.success('Secret code reset'); fetchData(); }
+    if (error) { toast.error('Failed to reset code'); return; }
+    // Update auth password too
+    await supabase.functions.invoke('learner-auth', {
+      body: { action: 'reset_password', learner_id: learnerId, secret_code: codeData },
+    });
+    toast.success('Secret code reset');
+    fetchData();
   };
 
   const toggleReveal = (id: string) => {
