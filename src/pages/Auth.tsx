@@ -305,11 +305,11 @@ const Auth = () => {
             </Tabs>
 
             <div className="mt-4 pt-4 border-t border-border text-center">
-              <p className="text-sm text-muted-foreground mb-2">Are you a school learner?</p>
-              <Link to="/learner-login">
+              <p className="text-sm text-muted-foreground mb-2">Are you a school learner or teacher?</p>
+              <Link to="/school-access">
                 <Button variant="outline" className="w-full gap-2">
                   <GraduationCap className="h-4 w-4" />
-                  Learner Login
+                  School Access (Learner / Teacher)
                 </Button>
               </Link>
             </div>
