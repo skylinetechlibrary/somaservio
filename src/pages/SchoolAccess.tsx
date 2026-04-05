@@ -20,8 +20,8 @@ const SchoolAccess = () => {
 
   // Teacher fields
   const [teacherSchoolCode, setTeacherSchoolCode] = useState("");
-  const [teacherEmail, setTeacherEmail] = useState("");
-  const [teacherPassword, setTeacherPassword] = useState("");
+  const [teacherUid, setTeacherUid] = useState("");
+  const [teacherSecretCode, setTeacherSecretCode] = useState("");
 
   const handleLearnerLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,14 +63,14 @@ const SchoolAccess = () => {
 
   const handleTeacherLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teacherSchoolCode.trim() || !teacherEmail.trim() || !teacherPassword.trim()) {
+    if (!teacherSchoolCode.trim() || !teacherUid.trim() || !teacherSecretCode.trim()) {
       toast.error("All fields are required");
       return;
     }
 
     setLoading(true);
     try {
-      // First verify the school code exists
+      // Find the school
       const { data: school, error: schoolErr } = await supabase
         .from("schools")
         .select("id, school_code, name")
@@ -81,30 +81,61 @@ const SchoolAccess = () => {
         throw new Error("School not found. Check your school code.");
       }
 
-      // Sign in with email/password
-      const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
-        email: teacherEmail.trim(),
-        password: teacherPassword,
-      });
-
-      if (authErr) throw authErr;
-
-      // Verify this user is a teacher at this school
+      // Find the teacher by teacher_uid
       const { data: teacher, error: teacherErr } = await supabase
         .from("school_teachers")
-        .select("id, subject, class_name")
+        .select("*")
         .eq("school_id", school.id)
-        .eq("user_id", authData.user.id)
-        .maybeSingle();
+        .eq("teacher_uid", teacherUid.toUpperCase().trim())
+        .single();
 
-      if (!teacher) {
-        toast.error("You are not registered as a teacher at this school.");
-        await supabase.auth.signOut();
-        return;
+      if (teacherErr || !teacher) {
+        throw new Error("Teacher ID not found in this school.");
       }
 
-      toast.success(`Welcome, Teacher! You're now connected to ${school.name}`);
-      // Store active school for the teacher session
+      // Verify secret code
+      if ((teacher as any).secret_code !== teacherSecretCode.toUpperCase().trim()) {
+        throw new Error("Invalid secret code.");
+      }
+
+      if (teacher.status !== "active") {
+        throw new Error("Your account has been suspended. Contact your school.");
+      }
+
+      // If teacher has email (auto-generated), sign in or create auth account
+      const teacherEmail = teacher.email || `teacher_${(teacher as any).teacher_uid?.toLowerCase().replace(/[^a-z0-9]/g, '')}@school_${school.school_code.toLowerCase()}.app`;
+      const password = teacherSecretCode.toUpperCase().trim();
+
+      // Try to sign in first
+      let { data: signData, error: signErr } = await supabase.auth.signInWithPassword({
+        email: teacherEmail,
+        password,
+      });
+
+      // If sign-in fails, create the auth account via the edge function
+      if (signErr) {
+        const { data: authResult, error: authErr } = await supabase.functions.invoke("learner-auth", {
+          body: {
+            action: "teacher_login",
+            school_code: teacherSchoolCode.trim(),
+            teacher_uid: teacherUid.trim(),
+            secret_code: teacherSecretCode.trim(),
+          },
+        });
+
+        if (authErr || authResult?.error) {
+          throw new Error(authResult?.error || authErr?.message || "Login failed");
+        }
+
+        if (authResult?.session) {
+          await supabase.auth.setSession({
+            access_token: authResult.session.access_token,
+            refresh_token: authResult.session.refresh_token,
+          });
+        }
+      }
+
+      toast.success(`Welcome, ${teacher.full_name}! Connected to ${school.name}`);
       localStorage.setItem("teacher_active_school", JSON.stringify({
         id: school.id,
         name: school.name,
@@ -231,29 +262,30 @@ const SchoolAccess = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="t-email" className="flex items-center gap-1.5 text-sm">
-                      <User className="h-3.5 w-3.5 text-muted-foreground" /> Email
+                    <Label htmlFor="t-teacher-id" className="flex items-center gap-1.5 text-sm">
+                      <User className="h-3.5 w-3.5 text-muted-foreground" /> Teacher ID
                     </Label>
                     <Input
-                      id="t-email"
-                      type="email"
-                      placeholder="teacher@email.com"
-                      value={teacherEmail}
-                      onChange={(e) => setTeacherEmail(e.target.value)}
+                      id="t-teacher-id"
+                      placeholder="e.g. TCH-SCH001-0001"
+                      value={teacherUid}
+                      onChange={(e) => setTeacherUid(e.target.value.toUpperCase())}
+                      className="font-mono uppercase"
                       required
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="t-password" className="flex items-center gap-1.5 text-sm">
-                      <KeyRound className="h-3.5 w-3.5 text-muted-foreground" /> Password
+                    <Label htmlFor="t-secret-code" className="flex items-center gap-1.5 text-sm">
+                      <KeyRound className="h-3.5 w-3.5 text-muted-foreground" /> Secret Code
                     </Label>
                     <Input
-                      id="t-password"
+                      id="t-secret-code"
                       type="password"
-                      placeholder="Your account password"
-                      value={teacherPassword}
-                      onChange={(e) => setTeacherPassword(e.target.value)}
+                      placeholder="Enter your secret code"
+                      value={teacherSecretCode}
+                      onChange={(e) => setTeacherSecretCode(e.target.value.toUpperCase())}
+                      className="font-mono uppercase"
                       required
                     />
                   </div>
@@ -263,7 +295,7 @@ const SchoolAccess = () => {
                   </Button>
 
                   <p className="text-xs text-muted-foreground text-center">
-                    Use your SOMA account email and password along with your school code.
+                    Your school admin provides your Teacher ID and Secret Code.
                   </p>
                 </form>
               </TabsContent>
