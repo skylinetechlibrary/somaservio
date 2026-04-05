@@ -2,7 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
 };
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
@@ -15,7 +16,7 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
 function buildEmail(identifier: string, schoolCode: string): string {
   const clean = identifier.toLowerCase().replace(/[^a-z0-9]/g, "");
   const code = schoolCode.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return `${clean}@${code}.soma`;
+  return `${clean}@school_${code}.app`;
 }
 
 Deno.serve(async (req) => {
@@ -44,19 +45,21 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    // Helper: create anon client for sign-in
     const getAnonClient = () => {
       const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
       return createClient(supabaseUrl, anonKey);
     };
 
-    // Helper: create auth user + sign in, returns session or error response
-    async function createAuthAndSignIn(
+    async function ensureAuthAndSignIn(
       email: string,
       password: string,
       metadata: Record<string, unknown>,
     ) {
-      // Try to create user
+      // Try to find existing user by email first
+      const { data: existingUsers } =
+        await supabase.auth.admin.listUsers({ perPage: 1 });
+      
+      // Try creating user
       const { data: authData, error: createErr } =
         await supabase.auth.admin.createUser({
           email,
@@ -65,15 +68,22 @@ Deno.serve(async (req) => {
           user_metadata: metadata,
         });
 
+      let userId = authData?.user?.id;
+
       if (createErr) {
-        // If user already exists, just update password and sign in
-        console.log("Create user failed, trying existing:", createErr.message);
+        console.log("Create user result:", createErr.message);
+        // User likely exists - find them by email and update password
+        const { data: userList } = await supabase.auth.admin.listUsers();
+        const existingUser = userList?.users?.find(
+          (u) => u.email?.toLowerCase() === email.toLowerCase(),
+        );
+        if (existingUser) {
+          userId = existingUser.id;
+          await supabase.auth.admin.updateUserById(userId, { password });
+        }
       }
 
-      const userId = authData?.user?.id;
-
       if (userId) {
-        // Assign default role
         await supabase
           .from("user_roles")
           .upsert(
@@ -82,17 +92,13 @@ Deno.serve(async (req) => {
           );
       }
 
-      // Update password to ensure it matches current secret code
-      if (userId) {
-        await supabase.auth.admin.updateUserById(userId, { password });
-      }
-
       // Sign in
       const anonClient = getAnonClient();
       const { data: session, error: signErr } =
         await anonClient.auth.signInWithPassword({ email, password });
 
       if (signErr) {
+        console.log("Sign-in failed:", signErr.message);
         return { session: null, userId, error: signErr.message };
       }
 
@@ -125,7 +131,7 @@ Deno.serve(async (req) => {
         schoolData?.school_code || "unknown",
       );
 
-      const result = await createAuthAndSignIn(email, learner.secret_code, {
+      const result = await ensureAuthAndSignIn(email, learner.secret_code, {
         first_name: learner.full_name?.split(" ")[0] || learner.full_name,
         last_name: learner.full_name?.split(" ").slice(1).join(" ") || "",
         is_learner: true,
@@ -152,10 +158,7 @@ Deno.serve(async (req) => {
     } else if (action === "login") {
       if (!school_code || !learner_uid || !secret_code) {
         return jsonResponse(
-          {
-            error:
-              "All fields are required: school_code, learner_uid, secret_code",
-          },
+          { error: "All fields are required: school_code, learner_uid, secret_code" },
           400,
         );
       }
@@ -164,7 +167,6 @@ Deno.serve(async (req) => {
       const uid = learner_uid.toUpperCase().trim();
       const code = secret_code.toUpperCase().trim();
 
-      // Find school
       const { data: school } = await supabase
         .from("schools")
         .select("id, school_code")
@@ -172,13 +174,9 @@ Deno.serve(async (req) => {
         .single();
 
       if (!school) {
-        return jsonResponse(
-          { error: "School not found. Check your school code." },
-          404,
-        );
+        return jsonResponse({ error: "School not found. Check your school code." }, 404);
       }
 
-      // Find learner
       const { data: learner } = await supabase
         .from("school_learners")
         .select("*")
@@ -187,17 +185,11 @@ Deno.serve(async (req) => {
         .single();
 
       if (!learner) {
-        return jsonResponse(
-          { error: "Learner ID not found in this school." },
-          404,
-        );
+        return jsonResponse({ error: "Learner ID not found in this school." }, 404);
       }
 
       if (learner.status !== "active") {
-        return jsonResponse(
-          { error: "Your account has been suspended. Contact your school." },
-          403,
-        );
+        return jsonResponse({ error: "Your account has been suspended. Contact your school." }, 403);
       }
 
       if (learner.secret_code !== code) {
@@ -206,46 +198,28 @@ Deno.serve(async (req) => {
 
       const email = buildEmail(uid, school.school_code);
 
-      // If auth account exists, update password and sign in
       if (learner.auth_user_id) {
-        // Sync password in case code was reset
-        await supabase.auth.admin.updateUserById(learner.auth_user_id, {
-          password: code,
-        });
+        await supabase.auth.admin.updateUserById(learner.auth_user_id, { password: code });
 
-        const { data: authUser } = await supabase.auth.admin.getUserById(
-          learner.auth_user_id,
-        );
+        const { data: authUser } = await supabase.auth.admin.getUserById(learner.auth_user_id);
         const signEmail = authUser?.user?.email || email;
 
         const anonClient = getAnonClient();
         const { data: session, error: signErr } =
-          await anonClient.auth.signInWithPassword({
-            email: signEmail,
-            password: code,
-          });
+          await anonClient.auth.signInWithPassword({ email: signEmail, password: code });
 
         if (signErr) {
-          return jsonResponse(
-            { error: "Login failed. Try again or contact your school." },
-            401,
-          );
+          return jsonResponse({ error: "Login failed. Try again or contact your school." }, 401);
         }
 
         return jsonResponse({
           success: true,
           session: session.session,
-          learner: {
-            id: learner.id,
-            full_name: learner.full_name,
-            class_name: learner.class_name,
-            school_id: learner.school_id,
-          },
+          learner: { id: learner.id, full_name: learner.full_name, class_name: learner.class_name, school_id: learner.school_id },
         });
       }
 
-      // No auth account — create one automatically
-      const result = await createAuthAndSignIn(email, code, {
+      const result = await ensureAuthAndSignIn(email, code, {
         first_name: learner.full_name?.split(" ")[0] || learner.full_name,
         last_name: learner.full_name?.split(" ").slice(1).join(" ") || "",
         is_learner: true,
@@ -253,10 +227,7 @@ Deno.serve(async (req) => {
       });
 
       if (result.userId) {
-        await supabase
-          .from("school_learners")
-          .update({ auth_user_id: result.userId })
-          .eq("id", learner.id);
+        await supabase.from("school_learners").update({ auth_user_id: result.userId }).eq("id", learner.id);
       }
 
       if (result.error) {
@@ -266,21 +237,13 @@ Deno.serve(async (req) => {
       return jsonResponse({
         success: true,
         session: result.session,
-        learner: {
-          id: learner.id,
-          full_name: learner.full_name,
-          class_name: learner.class_name,
-          school_id: learner.school_id,
-        },
+        learner: { id: learner.id, full_name: learner.full_name, class_name: learner.class_name, school_id: learner.school_id },
       });
 
       // ==================== RESET PASSWORD ====================
     } else if (action === "reset_password") {
       if (!learner_id || !secret_code) {
-        return jsonResponse(
-          { error: "learner_id and secret_code are required" },
-          400,
-        );
+        return jsonResponse({ error: "learner_id and secret_code are required" }, 400);
       }
 
       const { data: learner } = await supabase
@@ -290,26 +253,20 @@ Deno.serve(async (req) => {
         .single();
 
       if (learner?.auth_user_id) {
-        await supabase.auth.admin.updateUserById(learner.auth_user_id, {
-          password: secret_code,
-        });
+        await supabase.auth.admin.updateUserById(learner.auth_user_id, { password: secret_code });
       }
 
       return jsonResponse({ success: true });
 
       // ==================== TEACHER LOGIN ====================
     } else if (action === "teacher_login") {
-      // Use values from the already-parsed body
       const sc = (school_code || "").toString().toUpperCase().trim();
       const tu = (teacher_uid || learner_uid || "").toString().toUpperCase().trim();
       const tc = (secret_code || "").toString().toUpperCase().trim();
 
       if (!sc || !tu || !tc) {
         return jsonResponse(
-          {
-            error:
-              "All fields are required: school_code, teacher_uid, secret_code",
-          },
+          { error: "All fields are required: school_code, teacher_uid, secret_code" },
           400,
         );
       }
@@ -325,37 +282,33 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "School not found. Check your school code." }, 404);
       }
 
-      // Find teacher - try teacher_uid first, then fall back to matching by name
+      // Find teacher - exact match first, then case-insensitive
       let teacher: any = null;
-      const { data: teacherByUid } = await supabase
+      const { data: teacherExact } = await supabase
         .from("school_teachers")
         .select("*")
         .eq("school_id", tSchool.id)
         .eq("teacher_uid", tu)
         .single();
 
-      if (teacherByUid) {
-        teacher = teacherByUid;
+      if (teacherExact) {
+        teacher = teacherExact;
       } else {
-        // Try matching with case-insensitive search
-        const { data: teacherByUidLower } = await supabase
+        const { data: teacherIlike } = await supabase
           .from("school_teachers")
           .select("*")
           .eq("school_id", tSchool.id)
           .ilike("teacher_uid", tu)
           .single();
-
-        if (teacherByUidLower) {
-          teacher = teacherByUidLower;
-        }
+        if (teacherIlike) teacher = teacherIlike;
       }
 
       if (!teacher) {
-        return jsonResponse({ error: "Teacher ID not found in this school. Please check your Teacher ID and try again." }, 404);
+        return jsonResponse({ error: "Teacher ID not found in this school." }, 404);
       }
 
       if (!teacher.secret_code) {
-        return jsonResponse({ error: "Your account has not been set up yet. Please contact your school administrator." }, 400);
+        return jsonResponse({ error: "Your account has not been set up yet. Contact your school administrator." }, 400);
       }
 
       if (teacher.secret_code !== tc) {
@@ -366,41 +319,28 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "Your account has been suspended. Contact your school." }, 403);
       }
 
+      // Build email - use stored email if available, otherwise generate
       const tEmail =
-        teacher.email ||
-        buildEmail("teacher_" + teacher.teacher_uid, tSchool.school_code);
+        teacher.email || buildEmail("teacher_" + (teacher.teacher_uid || teacher.id), tSchool.school_code);
 
-      const schoolInfo = {
-        id: tSchool.id,
-        name: tSchool.name,
-        school_code: tSchool.school_code,
-      };
+      console.log("Teacher login - using email:", tEmail);
 
-      const teacherInfo = {
-        id: teacher.id,
-        full_name: teacher.full_name,
-        school_id: teacher.school_id,
-      };
+      const schoolInfo = { id: tSchool.id, name: tSchool.name, school_code: tSchool.school_code };
+      const teacherInfo = { id: teacher.id, full_name: teacher.full_name, school_id: teacher.school_id };
 
       // If existing auth user, update password and sign in
       if (teacher.user_id) {
-        await supabase.auth.admin.updateUserById(teacher.user_id, {
-          password: tc,
-        });
+        await supabase.auth.admin.updateUserById(teacher.user_id, { password: tc });
 
-        const { data: authUser } = await supabase.auth.admin.getUserById(
-          teacher.user_id,
-        );
+        const { data: authUser } = await supabase.auth.admin.getUserById(teacher.user_id);
         const signEmail = authUser?.user?.email || tEmail;
 
         const anonClient = getAnonClient();
         const { data: sess, error: sErr } =
-          await anonClient.auth.signInWithPassword({
-            email: signEmail,
-            password: tc,
-          });
+          await anonClient.auth.signInWithPassword({ email: signEmail, password: tc });
 
         if (sErr) {
+          console.log("Teacher sign-in failed:", sErr.message);
           return jsonResponse({ error: "Login failed. Try again or contact your school." }, 401);
         }
 
@@ -408,7 +348,7 @@ Deno.serve(async (req) => {
       }
 
       // No auth account — create one
-      const result = await createAuthAndSignIn(tEmail, tc, {
+      const result = await ensureAuthAndSignIn(tEmail, tc, {
         first_name: teacher.full_name?.split(" ")[0] || teacher.full_name,
         last_name: teacher.full_name?.split(" ").slice(1).join(" ") || "",
         is_teacher: true,
@@ -416,9 +356,10 @@ Deno.serve(async (req) => {
       });
 
       if (result.userId) {
+        // Update teacher record with auth user_id and email used
         await supabase
           .from("school_teachers")
-          .update({ user_id: result.userId })
+          .update({ user_id: result.userId, email: tEmail })
           .eq("id", teacher.id);
       }
 
@@ -432,9 +373,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Invalid action" }, 400);
   } catch (err) {
     console.error("learner-auth error:", err);
-    return jsonResponse(
-      { error: "An unexpected error occurred. Please try again." },
-      500,
-    );
+    return jsonResponse({ error: "An unexpected error occurred. Please try again." }, 500);
   }
 });
