@@ -54,6 +54,7 @@ const SchoolHomeTab = ({
   onRate,
   onAddReview,
 }: SchoolHomeTabProps) => {
+  const navigate = useNavigate();
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
