@@ -1044,12 +1044,15 @@ export type Database = {
       }
       live_sessions: {
         Row: {
+          class_id: string | null
           class_level: string
           created_at: string | null
           ended_at: string | null
           id: string
           is_active: boolean | null
+          restricted_to_school: boolean | null
           room_name: string
+          school_id: string | null
           started_at: string | null
           streaming_platform: string | null
           subject: string
@@ -1059,12 +1062,15 @@ export type Database = {
           youtube_video_id: string | null
         }
         Insert: {
+          class_id?: string | null
           class_level: string
           created_at?: string | null
           ended_at?: string | null
           id?: string
           is_active?: boolean | null
+          restricted_to_school?: boolean | null
           room_name: string
+          school_id?: string | null
           started_at?: string | null
           streaming_platform?: string | null
           subject: string
@@ -1074,12 +1080,15 @@ export type Database = {
           youtube_video_id?: string | null
         }
         Update: {
+          class_id?: string | null
           class_level?: string
           created_at?: string | null
           ended_at?: string | null
           id?: string
           is_active?: boolean | null
+          restricted_to_school?: boolean | null
           room_name?: string
+          school_id?: string | null
           started_at?: string | null
           streaming_platform?: string | null
           subject?: string
@@ -1089,6 +1098,20 @@ export type Database = {
           youtube_video_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "live_sessions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_sessions_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "live_sessions_teacher_id_fkey"
             columns: ["teacher_id"]
@@ -2242,6 +2265,7 @@ export type Database = {
       school_learners: {
         Row: {
           application_id: string | null
+          auth_user_id: string | null
           class_id: string | null
           class_name: string | null
           created_at: string
@@ -2259,6 +2283,7 @@ export type Database = {
         }
         Insert: {
           application_id?: string | null
+          auth_user_id?: string | null
           class_id?: string | null
           class_name?: string | null
           created_at?: string
@@ -2276,6 +2301,7 @@ export type Database = {
         }
         Update: {
           application_id?: string | null
+          auth_user_id?: string | null
           class_id?: string | null
           class_name?: string | null
           created_at?: string
@@ -2380,6 +2406,84 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_ratings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_resources: {
+        Row: {
+          class_id: string | null
+          class_name: string | null
+          content: string | null
+          created_at: string | null
+          description: string | null
+          download_count: number | null
+          file_path: string | null
+          file_size: number | null
+          id: string
+          is_free: boolean | null
+          is_public: boolean | null
+          price: number | null
+          resource_type: string
+          school_id: string
+          subject: string | null
+          teacher_id: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          class_id?: string | null
+          class_name?: string | null
+          content?: string | null
+          created_at?: string | null
+          description?: string | null
+          download_count?: number | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          is_free?: boolean | null
+          is_public?: boolean | null
+          price?: number | null
+          resource_type?: string
+          school_id: string
+          subject?: string | null
+          teacher_id?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          class_id?: string | null
+          class_name?: string | null
+          content?: string | null
+          created_at?: string | null
+          description?: string | null
+          download_count?: number | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          is_free?: boolean | null
+          is_public?: boolean | null
+          price?: number | null
+          resource_type?: string
+          school_id?: string
+          subject?: string | null
+          teacher_id?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_resources_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_resources_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
