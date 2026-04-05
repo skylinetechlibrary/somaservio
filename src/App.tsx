@@ -39,6 +39,8 @@ import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
 import ProviderDashboard from "./pages/ProviderDashboard";
 import Onboarding from "./pages/Onboarding";
+import LearnerLogin from "./pages/LearnerLogin";
+import LearnerPortal from "./pages/LearnerPortal";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -162,6 +164,12 @@ const App = () => (
           <Route path="/provider-dashboard" element={
             <ProtectedRoute>
               <ProviderDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/learner-login" element={<LearnerLogin />} />
+          <Route path="/learner-portal" element={
+            <ProtectedRoute>
+              <LearnerPortal />
             </ProtectedRoute>
           } />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
