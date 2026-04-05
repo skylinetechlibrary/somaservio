@@ -232,7 +232,6 @@ Deno.serve(async (req) => {
       });
 
     } else if (action === "reset_password") {
-      // When school admin resets a learner's secret code, also update auth password
       if (!learner_id || !secret_code) {
         return new Response(JSON.stringify({ error: "learner_id and secret_code required" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -252,6 +251,126 @@ Deno.serve(async (req) => {
       }
 
       return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
+    } else if (action === "teacher_login") {
+      const { school_code: t_school_code, teacher_uid, secret_code: t_secret_code } = await req.json().catch(() => ({}));
+      const sc = t_school_code || school_code;
+      const tu = teacher_uid || learner_uid;
+      const tc = t_secret_code || secret_code;
+
+      if (!sc || !tu || !tc) {
+        return new Response(JSON.stringify({ error: "All fields are required" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Find school
+      const { data: tSchool } = await supabase
+        .from("schools")
+        .select("id, school_code")
+        .eq("school_code", sc.toUpperCase().trim())
+        .single();
+
+      if (!tSchool) {
+        return new Response(JSON.stringify({ error: "School not found." }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Find teacher
+      const { data: teacher } = await supabase
+        .from("school_teachers")
+        .select("*")
+        .eq("school_id", tSchool.id)
+        .eq("teacher_uid", tu.toUpperCase().trim())
+        .single();
+
+      if (!teacher) {
+        return new Response(JSON.stringify({ error: "Teacher ID not found." }), {
+          status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (teacher.secret_code !== tc.toUpperCase().trim()) {
+        return new Response(JSON.stringify({ error: "Invalid secret code." }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (teacher.status !== "active") {
+        return new Response(JSON.stringify({ error: "Account suspended." }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Build email
+      const tEmail = teacher.email || `teacher_${teacher.teacher_uid.toLowerCase().replace(/[^a-z0-9]/g, '')}@school_${tSchool.school_code.toLowerCase()}.app`;
+      const tPassword = tc.toUpperCase().trim();
+
+      // Try to find existing auth user or create one
+      if (!teacher.user_id) {
+        const { data: authData, error: authErr } = await supabase.auth.admin.createUser({
+          email: tEmail,
+          password: tPassword,
+          email_confirm: true,
+          user_metadata: {
+            first_name: teacher.full_name.split(" ")[0] || teacher.full_name,
+            last_name: teacher.full_name.split(" ").slice(1).join(" ") || "",
+            is_teacher: true,
+            school_id: teacher.school_id,
+          },
+        });
+
+        if (authErr) {
+          // User may already exist, try sign in
+          const anonKey2 = Deno.env.get("SUPABASE_ANON_KEY")!;
+          const anonClient2 = createClient(supabaseUrl, anonKey2);
+          const { data: sess2, error: sErr2 } = await anonClient2.auth.signInWithPassword({ email: tEmail, password: tPassword });
+          if (sErr2) {
+            return new Response(JSON.stringify({ error: "Login failed: " + sErr2.message }), {
+              status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          return new Response(JSON.stringify({ success: true, session: sess2.session }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        // Link
+        await supabase.from("school_teachers").update({ user_id: authData.user.id }).eq("id", teacher.id);
+
+        // Sign in
+        const anonKey3 = Deno.env.get("SUPABASE_ANON_KEY")!;
+        const anonClient3 = createClient(supabaseUrl, anonKey3);
+        const { data: sess3, error: sErr3 } = await anonClient3.auth.signInWithPassword({ email: tEmail, password: tPassword });
+        if (sErr3) {
+          return new Response(JSON.stringify({ error: "Login failed: " + sErr3.message }), {
+            status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        return new Response(JSON.stringify({ success: true, session: sess3.session }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Existing user_id - update password and sign in
+      await supabase.auth.admin.updateUserById(teacher.user_id, { password: tPassword });
+      const { data: authUser } = await supabase.auth.admin.getUserById(teacher.user_id);
+      const signEmail = authUser?.user?.email || tEmail;
+
+      const anonKey4 = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const anonClient4 = createClient(supabaseUrl, anonKey4);
+      const { data: sess4, error: sErr4 } = await anonClient4.auth.signInWithPassword({ email: signEmail, password: tPassword });
+      if (sErr4) {
+        return new Response(JSON.stringify({ error: "Login failed." }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({ success: true, session: sess4.session }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
