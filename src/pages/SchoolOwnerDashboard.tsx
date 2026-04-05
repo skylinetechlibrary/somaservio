@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
@@ -22,10 +21,29 @@ import { SchoolQuizzesTab } from '@/components/school-owner/SchoolQuizzesTab';
 import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
 import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
+
+const DASHBOARD_TABS = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'details', label: 'Details', icon: School },
+  { id: 'admin', label: 'Team', icon: Users },
+  { id: 'classes', label: 'Classes', icon: Layers },
+  { id: 'learners', label: 'Learners', icon: GraduationCap },
+  { id: 'teachers', label: 'Teachers', icon: UserCog },
+  { id: 'updates', label: 'Updates', icon: FileText },
+  { id: 'media', label: 'Media', icon: ImageIcon },
+  { id: 'applications', label: 'Applications', icon: ClipboardList },
+  { id: 'resources', label: 'Resources', icon: FolderOpen },
+  { id: 'quizzes', label: 'Exams', icon: FileQuestion },
+  { id: 'academics', label: 'Academics', icon: BookOpen },
+  { id: 'settings', label: 'Settings', icon: Settings },
+] as const;
 
 const SchoolOwnerDashboard = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('overview');
+  const isMobile = useIsMobile();
+  const [activeTab, setActiveTab] = useState<string | null>(isMobile ? null : 'overview');
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   const [showAddSchool, setShowAddSchool] = useState(false);
   
@@ -34,6 +52,8 @@ const SchoolOwnerDashboard = () => {
   const selectedSchool = selectedSchoolId 
     ? schools.find(s => s.id === selectedSchoolId) 
     : schools[0];
+
+  const schoolCategory = selectedSchool?.category || 'mixed';
 
   if (loading) {
     return (
@@ -98,16 +118,47 @@ const SchoolOwnerDashboard = () => {
     );
   }
 
+  const renderTabContent = () => {
+    if (!selectedSchool || !activeTab) return null;
+    
+    switch (activeTab) {
+      case 'overview': return <SchoolOverviewTab school={selectedSchool} />;
+      case 'details': return <SchoolDetailsTab school={selectedSchool} onUpdate={refetch} />;
+      case 'admin': return <SchoolAdminTab schoolId={selectedSchool.id} />;
+      case 'classes': return <SchoolClassesTab schoolId={selectedSchool.id} />;
+      case 'learners': return <SchoolLearnersTab schoolId={selectedSchool.id} schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'} schoolCategory={schoolCategory} />;
+      case 'teachers': return <SchoolTeachersTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
+      case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
+      case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
+      case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
+      case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} />;
+      case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
+      case 'academics': return <SchoolAcademicsTab schoolId={selectedSchool.id} />;
+      case 'settings': return <SchoolSettingsTab school={selectedSchool} />;
+      default: return null;
+    }
+  };
+
+  const activeTabLabel = DASHBOARD_TABS.find(t => t.id === activeTab)?.label;
+
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       {/* Header */}
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-              <ArrowLeft className="h-5 w-5" />
+            <Button variant="ghost" size="icon" onClick={() => {
+              if (isMobile && activeTab) {
+                setActiveTab(null);
+              } else {
+                navigate(-1);
+              }
+            }}>
+              {isMobile && activeTab ? <ChevronLeft className="h-5 w-5" /> : <ArrowLeft className="h-5 w-5" />}
             </Button>
-            <h1 className="text-lg font-bold">School Dashboard</h1>
+            <h1 className="text-lg font-bold">
+              {isMobile && activeTab ? activeTabLabel : 'School Dashboard'}
+            </h1>
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={() => setShowAddSchool(true)}>
@@ -120,7 +171,7 @@ const SchoolOwnerDashboard = () => {
       </header>
 
       {/* School Selector if multiple schools */}
-      {schools.length > 1 && (
+      {schools.length > 1 && (!isMobile || !activeTab) && (
         <div className="border-b border-border bg-muted/30">
           <div className="container mx-auto px-4 py-2">
             <select
@@ -136,162 +187,59 @@ const SchoolOwnerDashboard = () => {
         </div>
       )}
 
-      {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="sticky top-[57px] z-10 bg-background border-b border-border overflow-x-auto">
-          <div className="container mx-auto px-4">
-            <TabsList className="w-full justify-start bg-transparent h-auto py-0 gap-0">
-              <TabsTrigger 
-                value="overview" 
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <LayoutDashboard className="h-4 w-4 mr-1" />
-                Overview
-              </TabsTrigger>
-              <TabsTrigger 
-                value="details"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <School className="h-4 w-4 mr-1" />
-                Details
-              </TabsTrigger>
-              <TabsTrigger 
-                value="admin"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <Users className="h-4 w-4 mr-1" />
-                Team
-              </TabsTrigger>
-              <TabsTrigger 
-                value="classes"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <Layers className="h-4 w-4 mr-1" />
-                Classes
-              </TabsTrigger>
-              <TabsTrigger 
-                value="learners"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <GraduationCap className="h-4 w-4 mr-1" />
-                Learners
-              </TabsTrigger>
-              <TabsTrigger 
-                value="teachers"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <UserCog className="h-4 w-4 mr-1" />
-                Teachers
-              </TabsTrigger>
-              <TabsTrigger 
-                value="updates"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <FileText className="h-4 w-4 mr-1" />
-                Updates
-              </TabsTrigger>
-              <TabsTrigger 
-                value="media"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <ImageIcon className="h-4 w-4 mr-1" />
-                Media
-              </TabsTrigger>
-              <TabsTrigger 
-                value="applications"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <ClipboardList className="h-4 w-4 mr-1" />
-                Applications
-              </TabsTrigger>
-              <TabsTrigger 
-                value="resources"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <FolderOpen className="h-4 w-4 mr-1" />
-                Resources
-              </TabsTrigger>
-              <TabsTrigger 
-                value="quizzes"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <FileQuestion className="h-4 w-4 mr-1" />
-                Exams
-              </TabsTrigger>
-              <TabsTrigger 
-                value="academics"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <BookOpen className="h-4 w-4 mr-1" />
-                Academics
-              </TabsTrigger>
-              <TabsTrigger 
-                value="settings"
-                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
-              >
-                <Settings className="h-4 w-4 mr-1" />
-                Settings
-              </TabsTrigger>
-            </TabsList>
+      {/* Mobile: Grid Menu or Content */}
+      {isMobile ? (
+        activeTab ? (
+          <div>{renderTabContent()}</div>
+        ) : (
+          <div className="container mx-auto px-4 py-4">
+            <div className="grid grid-cols-3 gap-3">
+              {DASHBOARD_TABS.map(tab => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "flex flex-col items-center gap-1.5 p-4 rounded-xl transition-colors",
+                      "bg-card border border-border hover:border-primary/40 hover:bg-primary/5"
+                    )}
+                  >
+                    <Icon className="h-6 w-6 text-primary" />
+                    <span className="text-xs font-medium text-foreground text-center leading-tight">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+        )
+      ) : (
+        /* Desktop: Horizontal tabs */
+        <div className="flex">
+          <aside className="w-52 shrink-0 border-r border-border sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto bg-muted/20">
+            {DASHBOARD_TABS.map(tab => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-4 py-2.5 text-sm transition-colors text-left",
+                    isActive ? "bg-primary/10 text-primary border-r-2 border-primary font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </aside>
+          <main className="flex-1 min-w-0">
+            {renderTabContent()}
+          </main>
         </div>
-
-        {selectedSchool && (
-          <>
-            <TabsContent value="overview" className="mt-0">
-              <SchoolOverviewTab school={selectedSchool} />
-            </TabsContent>
-
-            <TabsContent value="details" className="mt-0">
-              <SchoolDetailsTab school={selectedSchool} onUpdate={refetch} />
-            </TabsContent>
-
-            <TabsContent value="admin" className="mt-0">
-              <SchoolAdminTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="classes" className="mt-0">
-              <SchoolClassesTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="learners" className="mt-0">
-              <SchoolLearnersTab schoolId={selectedSchool.id} schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'} />
-            </TabsContent>
-
-            <TabsContent value="teachers" className="mt-0">
-              <SchoolTeachersTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="updates" className="mt-0">
-              <SchoolUpdatesTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="media" className="mt-0">
-              <SchoolMediaTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="applications" className="mt-0">
-              <SchoolApplicationsTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="resources" className="mt-0">
-              <SchoolResourcesTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="quizzes" className="mt-0">
-              <SchoolQuizzesTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="academics" className="mt-0">
-              <SchoolAcademicsTab schoolId={selectedSchool.id} />
-            </TabsContent>
-
-            <TabsContent value="settings" className="mt-0">
-              <SchoolSettingsTab school={selectedSchool} />
-            </TabsContent>
-          </>
-        )}
-      </Tabs>
+      )}
 
       <Dialog open={showAddSchool} onOpenChange={setShowAddSchool}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

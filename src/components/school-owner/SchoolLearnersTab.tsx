@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Search, UserPlus, Copy, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
 
 interface SchoolClass {
   id: string;
@@ -32,9 +33,32 @@ interface Learner {
 interface Props {
   schoolId: string;
   schoolCode: string;
+  schoolCategory: string;
 }
 
-export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
+const getCategoryLevels = (category: string) => {
+  const mapping: Record<string, string[]> = {
+    nursery: ['early_years'],
+    primary: ['primary'],
+    secondary: ['secondary'],
+    mixed: ['early_years', 'primary', 'secondary'],
+  };
+  return mapping[category] || ['early_years', 'primary', 'secondary'];
+};
+
+const getClassLevelsForCategory = (category: string) => {
+  const levels = getCategoryLevels(category);
+  const allClasses: { id: string; name: string }[] = [];
+  levels.forEach(level => {
+    const classes = CLASS_LEVELS_BY_EDUCATION[level as keyof typeof CLASS_LEVELS_BY_EDUCATION];
+    if (classes) {
+      classes.forEach(c => allClasses.push({ id: c.id, name: c.name }));
+    }
+  });
+  return allClasses;
+};
+
+export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Props) => {
   const [learners, setLearners] = useState<Learner[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,6 +69,8 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
   const [form, setForm] = useState({
     full_name: '', class_id: '', gender: '', parent_contact: '',
   });
+
+  const availableClasses = getClassLevelsForCategory(schoolCategory);
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
@@ -65,15 +91,18 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
     const { data: uidData } = await supabase.rpc('generate_learner_uid', { school_code_param: schoolCode });
     const { data: codeData } = await supabase.rpc('generate_secret_code');
 
-    const selectedClass = classes.find(c => c.id === form.class_id);
+    // Use the selected class from constants or from school_classes
+    const selectedConstantClass = availableClasses.find(c => c.id === form.class_id);
+    const selectedSchoolClass = classes.find(c => c.id === form.class_id);
+    const className = selectedConstantClass?.name || selectedSchoolClass?.name || null;
 
     const { error } = await supabase.from('school_learners').insert({
       school_id: schoolId,
       full_name: form.full_name.trim(),
       learner_uid: uidData,
       secret_code: codeData,
-      class_id: form.class_id || null,
-      class_name: selectedClass?.name || null,
+      class_id: selectedSchoolClass ? form.class_id : null,
+      class_name: className,
       gender: form.gender || null,
       parent_contact: form.parent_contact.trim() || null,
       enrollment_type: 'internal',
@@ -81,7 +110,6 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
 
     if (error) { toast.error('Failed to add learner'); return; }
 
-    // Create Supabase auth account for the learner via edge function
     const newLearner = await supabase.from('school_learners')
       .select('id').eq('learner_uid', uidData).single();
     if (newLearner.data) {
@@ -100,7 +128,6 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
     const { data: codeData } = await supabase.rpc('generate_secret_code');
     const { error } = await supabase.from('school_learners').update({ secret_code: codeData }).eq('id', learnerId);
     if (error) { toast.error('Failed to reset code'); return; }
-    // Update auth password too
     await supabase.functions.invoke('learner-auth', {
       body: { action: 'reset_password', learner_id: learnerId, secret_code: codeData },
     });
@@ -124,11 +151,17 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
 
   const filtered = learners.filter(l => {
     const matchSearch = l.full_name.toLowerCase().includes(search.toLowerCase()) || l.learner_uid.toLowerCase().includes(search.toLowerCase());
-    const matchClass = filterClass === 'all' || l.class_id === filterClass;
+    const matchClass = filterClass === 'all' || l.class_id === filterClass || l.class_name === filterClass;
     return matchSearch && matchClass;
   });
 
   const statusColor = (s: string) => s === 'active' ? 'default' : s === 'suspended' ? 'destructive' : 'secondary';
+
+  // Combine constant classes with school_classes for dropdowns
+  const allClassOptions = [
+    ...availableClasses.map(c => ({ id: c.id, name: c.name })),
+    ...classes.filter(c => !availableClasses.some(ac => ac.name === c.name)).map(c => ({ id: c.id, name: c.name })),
+  ];
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
@@ -150,7 +183,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
                 <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                   <SelectContent>
-                    {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    {allClassOptions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -184,7 +217,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
           <SelectTrigger className="w-[140px]"><SelectValue placeholder="All Classes" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Classes</SelectItem>
-            {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            {allClassOptions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -196,7 +229,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode }: Props) => {
           <CardContent className="py-8 text-center">
             <UserPlus className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
             <p className="text-muted-foreground">
-              {learners.length === 0 ? 'No learners registered yet. Add classes first, then register learners.' : 'No learners match your search.'}
+              {learners.length === 0 ? 'No learners registered yet.' : 'No learners match your search.'}
             </p>
           </CardContent>
         </Card>
