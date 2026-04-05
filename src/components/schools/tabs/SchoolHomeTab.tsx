@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +21,8 @@ import {
   Youtube,
   MessageCircle,
   Eye,
-  FileText
+  FileText,
+  KeyRound
 } from 'lucide-react';
 import StarRating from '../StarRating';
 import type { School, SchoolAdministration, SchoolReview } from '../types';
@@ -53,6 +55,7 @@ const SchoolHomeTab = ({
   onRate,
   onAddReview,
 }: SchoolHomeTabProps) => {
+  const navigate = useNavigate();
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
@@ -152,7 +155,7 @@ const SchoolHomeTab = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2 p-4 border-b border-border">
+        <div className="flex gap-2 p-4 border-b border-border flex-wrap">
           <Button
             variant={isFollowing ? 'secondary' : 'default'}
             size="sm"
@@ -170,6 +173,15 @@ const SchoolHomeTab = ({
           >
             <FileText className="h-4 w-4 mr-1" />
             Apply
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="flex-1"
+            onClick={() => navigate('/school-access')}
+          >
+            <KeyRound className="h-4 w-4 mr-1" />
+            Login
           </Button>
           <Button
             variant="outline"

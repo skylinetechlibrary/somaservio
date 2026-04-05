@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, UserCog, Search } from 'lucide-react';
+import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -24,6 +24,8 @@ interface Teacher {
   class_ids: string[];
   class_names: string[];
   status: string;
+  teacher_uid: string | null;
+  secret_code: string | null;
   created_at: string;
 }
 
@@ -45,22 +47,26 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [schoolCode, setSchoolCode] = useState('');
   const [form, setForm] = useState({
-    full_name: '', email: '', phone: '',
+    full_name: '', phone: '',
     subjects: [] as string[], class_ids: [] as string[],
   });
   const [customSubject, setCustomSubject] = useState('');
+  const [showCredentials, setShowCredentials] = useState<string | null>(null);
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
   const fetchData = async () => {
     setLoading(true);
-    const [teachersRes, classesRes] = await Promise.all([
+    const [teachersRes, classesRes, schoolRes] = await Promise.all([
       supabase.from('school_teachers').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
       supabase.from('school_classes').select('id, name').eq('school_id', schoolId).order('name'),
+      supabase.from('schools').select('school_code').eq('id', schoolId).single(),
     ]);
     setTeachers((teachersRes.data as Teacher[]) || []);
     setClasses((classesRes.data as SchoolClass[]) || []);
+    setSchoolCode(schoolRes.data?.school_code || '');
     setLoading(false);
   };
 
@@ -94,21 +100,54 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
 
     const selectedClassNames = classes.filter(c => form.class_ids.includes(c.id)).map(c => c.name);
 
+    // Generate teacher_uid and secret_code via RPC
+    const [uidRes, codeRes] = await Promise.all([
+      supabase.rpc('generate_teacher_uid', { school_code_param: schoolCode }),
+      supabase.rpc('generate_secret_code'),
+    ]);
+
+    if (uidRes.error || codeRes.error) {
+      toast.error('Failed to generate credentials');
+      return;
+    }
+
+    const teacherUid = uidRes.data as string;
+    const secretCode = codeRes.data as string;
+    // Auto-generate email for the teacher
+    const autoEmail = `teacher_${teacherUid.toLowerCase().replace(/[^a-z0-9]/g, '')}@school_${schoolCode.toLowerCase()}.app`;
+
     const { error } = await supabase.from('school_teachers').insert({
       school_id: schoolId,
       full_name: form.full_name.trim(),
-      email: form.email.trim() || null,
+      email: autoEmail,
       phone: form.phone.trim() || null,
       subjects: form.subjects,
       class_ids: form.class_ids,
       class_names: selectedClassNames,
-    });
+      teacher_uid: teacherUid,
+      secret_code: secretCode,
+    } as any);
 
     if (error) { toast.error('Failed to add teacher'); return; }
-    toast.success('Teacher added');
-    setForm({ full_name: '', email: '', phone: '', subjects: [], class_ids: [] });
+    toast.success('Teacher added with login credentials!');
+    setForm({ full_name: '', phone: '', subjects: [], class_ids: [] });
     setShowAdd(false);
     fetchData();
+  };
+
+  const resetSecretCode = async (teacherId: string) => {
+    const { data: newCode, error: codeErr } = await supabase.rpc('generate_secret_code');
+    if (codeErr) { toast.error('Failed to generate new code'); return; }
+
+    const { error } = await supabase.from('school_teachers').update({ secret_code: newCode } as any).eq('id', teacherId);
+    if (error) { toast.error('Failed to reset code'); return; }
+    toast.success('Secret code reset!');
+    fetchData();
+  };
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied!`);
   };
 
   const deleteTeacher = async (id: string) => {
@@ -138,12 +177,13 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
                 <Input placeholder="Teacher's full name" value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} />
               </div>
               <div>
-                <Label>Email</Label>
-                <Input type="email" placeholder="teacher@email.com" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} />
-              </div>
-              <div>
                 <Label>Phone</Label>
                 <Input placeholder="Phone number" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} />
+              </div>
+
+              <div className="bg-muted/50 rounded-lg p-3 text-xs text-muted-foreground">
+                <KeyRound className="h-4 w-4 inline mr-1" />
+                A <span className="font-medium text-foreground">Teacher ID</span>, <span className="font-medium text-foreground">Secret Code</span>, and <span className="font-medium text-foreground">auto-generated email</span> will be created automatically.
               </div>
 
               <div>
@@ -211,12 +251,49 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
               <CardContent className="py-3 px-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-sm">{teacher.full_name}</span>
                       <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">{teacher.status}</Badge>
                     </div>
+
+                    {/* Credentials */}
+                    {teacher.teacher_uid && (
+                      <div className="mt-2 bg-muted/50 rounded-lg p-2 space-y-1">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-muted-foreground">Teacher ID:</span>
+                          <code className="font-mono font-medium text-foreground">{teacher.teacher_uid}</code>
+                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(teacher.teacher_uid!, 'Teacher ID')}>
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-muted-foreground">Secret Code:</span>
+                          {showCredentials === teacher.id ? (
+                            <>
+                              <code className="font-mono font-medium text-foreground">{teacher.secret_code}</code>
+                              <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copyToClipboard(teacher.secret_code!, 'Secret Code')}>
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            </>
+                          ) : (
+                            <Button variant="ghost" size="sm" className="h-5 px-2 text-xs" onClick={() => setShowCredentials(teacher.id)}>
+                              Show
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground" onClick={() => resetSecretCode(teacher.id)} title="Reset code">
+                            <RefreshCw className="h-3 w-3" />
+                          </Button>
+                        </div>
+                        {teacher.email && (
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="text-muted-foreground">Email:</span>
+                            <code className="font-mono text-[10px] text-foreground">{teacher.email}</code>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
-                      {teacher.email && <p>{teacher.email}</p>}
                       {teacher.phone && <p>{teacher.phone}</p>}
                       {teacher.subjects.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
