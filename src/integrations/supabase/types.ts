@@ -3352,6 +3352,10 @@ export type Database = {
         Returns: string
       }
       generate_secret_code: { Args: never; Returns: string }
+      generate_teacher_uid: {
+        Args: { school_code_param: string }
+        Returns: string
+      }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
