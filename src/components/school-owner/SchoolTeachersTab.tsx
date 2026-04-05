@@ -4,11 +4,14 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
+import type { ClassLevel } from '@/lib/constants';
 
 interface SchoolClass {
   id: string;
@@ -29,31 +32,53 @@ interface Teacher {
   created_at: string;
 }
 
-const COMMON_SUBJECTS = [
-  'Mathematics', 'English', 'Science', 'Social Studies', 'Luganda',
-  'Kiswahili', 'French', 'ICT', 'Christian Religious Education', 'Islamic Religious Education',
-  'Physical Education', 'Art & Craft', 'Music', 'Agriculture', 'Biology',
-  'Chemistry', 'Physics', 'Geography', 'History', 'Commerce',
-  'Entrepreneurship', 'Literature', 'Fine Art',
-];
-
 interface Props {
   schoolId: string;
+  schoolCategory: string;
 }
 
-export const SchoolTeachersTab = ({ schoolId }: Props) => {
+const getCategoryLevels = (category: string) => {
+  const mapping: Record<string, string[]> = {
+    nursery: ['early_years'],
+    primary: ['primary'],
+    secondary: ['secondary'],
+    mixed: ['early_years', 'primary', 'secondary'],
+  };
+  return mapping[category] || ['early_years', 'primary', 'secondary'];
+};
+
+const getClassLevelsForCategory = (category: string) => {
+  const levels = getCategoryLevels(category);
+  const allClasses: { id: string; name: string }[] = [];
+  levels.forEach(level => {
+    const classes = CLASS_LEVELS_BY_EDUCATION[level as keyof typeof CLASS_LEVELS_BY_EDUCATION];
+    if (classes) {
+      classes.forEach(c => allClasses.push({ id: c.id, name: c.name }));
+    }
+  });
+  return allClasses;
+};
+
+export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [schoolCode, setSchoolCode] = useState('');
+  const [selectedClassLevel, setSelectedClassLevel] = useState<string>('');
   const [form, setForm] = useState({
     full_name: '', phone: '',
     subjects: [] as string[], class_ids: [] as string[],
   });
-  const [customSubject, setCustomSubject] = useState('');
   const [showCredentials, setShowCredentials] = useState<string | null>(null);
+
+  const availableClasses = getClassLevelsForCategory(schoolCategory);
+
+  // Get subjects based on selected class level
+  const availableSubjects = selectedClassLevel && selectedClassLevel in SUBJECTS_BY_CLASS
+    ? [...SUBJECTS_BY_CLASS[selectedClassLevel as ClassLevel]]
+    : [];
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
@@ -79,13 +104,6 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
     }));
   };
 
-  const addCustomSubject = () => {
-    if (customSubject.trim() && !form.subjects.includes(customSubject.trim())) {
-      setForm(p => ({ ...p, subjects: [...p.subjects, customSubject.trim()] }));
-      setCustomSubject('');
-    }
-  };
-
   const toggleClass = (classId: string) => {
     setForm(p => ({
       ...p,
@@ -98,9 +116,11 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
   const addTeacher = async () => {
     if (!form.full_name.trim()) { toast.error('Full name is required'); return; }
 
-    const selectedClassNames = classes.filter(c => form.class_ids.includes(c.id)).map(c => c.name);
+    const selectedClassNames = [
+      ...availableClasses.filter(c => form.class_ids.includes(c.id)).map(c => c.name),
+      ...classes.filter(c => form.class_ids.includes(c.id)).map(c => c.name),
+    ];
 
-    // Generate teacher_uid and secret_code via RPC
     const [uidRes, codeRes] = await Promise.all([
       supabase.rpc('generate_teacher_uid', { school_code_param: schoolCode }),
       supabase.rpc('generate_secret_code'),
@@ -113,7 +133,6 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
 
     const teacherUid = uidRes.data as string;
     const secretCode = codeRes.data as string;
-    // Auto-generate email for the teacher
     const autoEmail = `teacher_${teacherUid.toLowerCase().replace(/[^a-z0-9]/g, '')}@school_${schoolCode.toLowerCase()}.app`;
 
     const { error } = await supabase.from('school_teachers').insert({
@@ -131,6 +150,7 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
     if (error) { toast.error('Failed to add teacher'); return; }
     toast.success('Teacher added with login credentials!');
     setForm({ full_name: '', phone: '', subjects: [], class_ids: [] });
+    setSelectedClassLevel('');
     setShowAdd(false);
     fetchData();
   };
@@ -161,6 +181,12 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
     t.subjects.some(s => s.toLowerCase().includes(search.toLowerCase()))
   );
 
+  // Combine constant classes with school_classes for assignment
+  const allClassOptions = [
+    ...availableClasses.map(c => ({ id: c.id, name: c.name })),
+    ...classes.filter(c => !availableClasses.some(ac => ac.name === c.name)).map(c => ({ id: c.id, name: c.name })),
+  ];
+
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -186,33 +212,49 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
                 A <span className="font-medium text-foreground">Teacher ID</span>, <span className="font-medium text-foreground">Secret Code</span>, and <span className="font-medium text-foreground">auto-generated email</span> will be created automatically.
               </div>
 
+              {/* Class-based subject selection */}
               <div>
-                <Label className="mb-2 block">Subjects</Label>
-                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
-                  {COMMON_SUBJECTS.map(subject => (
-                    <Badge
-                      key={subject}
-                      variant={form.subjects.includes(subject) ? 'default' : 'outline'}
-                      className="cursor-pointer text-xs"
-                      onClick={() => toggleSubject(subject)}
-                    >
-                      {subject}
-                    </Badge>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-2">
-                  <Input placeholder="Custom subject" value={customSubject} onChange={e => setCustomSubject(e.target.value)} className="flex-1" />
-                  <Button variant="outline" size="sm" onClick={addCustomSubject}>Add</Button>
-                </div>
+                <Label>Select Class (to load subjects)</Label>
+                <Select value={selectedClassLevel} onValueChange={(v) => {
+                  setSelectedClassLevel(v);
+                  setForm(p => ({ ...p, subjects: [] }));
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Choose a class" /></SelectTrigger>
+                  <SelectContent>
+                    {availableClasses.map(c => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="mb-2 block">Subjects {selectedClassLevel ? `(${availableClasses.find(c => c.id === selectedClassLevel)?.name || ''})` : ''}</Label>
+                {availableSubjects.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                    {availableSubjects.map(subject => (
+                      <Badge
+                        key={subject}
+                        variant={form.subjects.includes(subject) ? 'default' : 'outline'}
+                        className="cursor-pointer text-xs"
+                        onClick={() => toggleSubject(subject)}
+                      >
+                        {subject}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Select a class above to see available subjects.</p>
+                )}
               </div>
 
               <div>
                 <Label className="mb-2 block">Assigned Classes</Label>
-                {classes.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No classes yet. Add classes first.</p>
+                {allClassOptions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No classes available.</p>
                 ) : (
-                  <div className="space-y-1.5">
-                    {classes.map(cls => (
+                  <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                    {allClassOptions.map(cls => (
                       <div key={cls.id} className="flex items-center gap-2">
                         <Checkbox checked={form.class_ids.includes(cls.id)} onCheckedChange={() => toggleClass(cls.id)} />
                         <span className="text-sm">{cls.name}</span>
@@ -256,7 +298,6 @@ export const SchoolTeachersTab = ({ schoolId }: Props) => {
                       <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">{teacher.status}</Badge>
                     </div>
 
-                    {/* Credentials */}
                     {teacher.teacher_uid && (
                       <div className="mt-2 bg-muted/50 rounded-lg p-2 space-y-1">
                         <div className="flex items-center gap-2 text-xs">
