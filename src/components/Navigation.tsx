@@ -32,16 +32,16 @@ const Navigation = () => {
   const primaryTabs = [
     { path: "/", icon: Home, label: "Home" },
     { path: "/library", icon: BookOpen, label: "Library" },
-    { path: "/videos", icon: Video, label: "Videos" },
-    { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
-    { path: "/profile", icon: User, label: "Profile" }
+    { path: "/schools", icon: School, label: "Schools" },
+    { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
+    { path: "/videos", icon: Video, label: "Videos" }
   ];
 
   const menuItems = [
-    { path: "/schools", icon: School, label: "Schools" },
+    { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
+    { path: "/profile", icon: User, label: "Profile" },
     { path: "/exams", icon: FileText, label: "Exams" },
     { path: "/services", icon: ShoppingBag, label: "Services" },
-    { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
     { path: "/jobs", icon: Briefcase, label: "Jobs" },
     { path: "/admin", icon: Shield, label: "Admin", requiresAuth: true, requiresAdmin: true },
     { path: "/exam-board", icon: GraduationCap, label: "Exam Board", requiresAuth: true, requiresExamBoard: true }
