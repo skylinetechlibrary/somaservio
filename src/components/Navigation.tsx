@@ -95,7 +95,14 @@ const Navigation = () => {
                   isMenuRouteActive ? "text-accent" : "text-muted-foreground"
                 )}
               >
-                <Menu className="h-5 w-5" />
+                <div className="relative">
+                  <Menu className="h-5 w-5" />
+                  {unreadCount > 0 && (
+                    <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center z-20">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </Badge>
+                  )}
+                </div>
                 <span className="text-[10px] leading-tight mt-1 font-medium">More</span>
               </div>
             </button>
