@@ -131,7 +131,14 @@ const Navigation = () => {
                       isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground"
                     )}
                   >
-                    <Icon className="h-6 w-6" />
+                    <div className="relative">
+                      <Icon className="h-6 w-6" />
+                      {item.showBadge && unreadCount > 0 && (
+                        <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
+                          {unreadCount > 99 ? "99+" : unreadCount}
+                        </Badge>
+                      )}
+                    </div>
                     <span className="font-medium text-center leading-tight text-[11px]">{item.label}</span>
                   </div>
                 </Link>
