@@ -66,7 +66,7 @@ const Schools = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate('/school-owner')}
+                onClick={() => navigate('/school-dashboard')}
                 className="text-primary"
               >
                 <GraduationCap className="h-4 w-4 mr-1" />

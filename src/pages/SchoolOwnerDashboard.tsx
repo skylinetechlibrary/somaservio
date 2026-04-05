@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -6,6 +6,7 @@ import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpe
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
+import { supabase } from '@/integrations/supabase/client';
 import { SchoolOverviewTab } from '@/components/school-owner/SchoolOverviewTab';
 import { SchoolDetailsTab } from '@/components/school-owner/SchoolDetailsTab';
 import { SchoolAdminTab } from '@/components/school-owner/SchoolAdminTab';
@@ -48,6 +49,32 @@ const SchoolOwnerDashboard = () => {
   const [showAddSchool, setShowAddSchool] = useState(false);
   
   const { schools, loading, refetch } = useMySchools();
+
+  useEffect(() => {
+    if (loading || schools.length > 0) return;
+
+    const teacherContextRaw = localStorage.getItem('teacher_session_context');
+    if (!teacherContextRaw) return;
+
+    let teacherContext: { teacher?: { user_id?: string | null } } | null = null;
+
+    try {
+      teacherContext = JSON.parse(teacherContextRaw);
+    } catch {
+      localStorage.removeItem('teacher_session_context');
+      localStorage.removeItem('teacher_active_school');
+      return;
+    }
+
+    const redirectTeacher = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user && teacherContext?.teacher?.user_id === user.id) {
+        navigate('/teacher-dashboard', { replace: true });
+      }
+    };
+
+    void redirectTeacher();
+  }, [loading, schools.length, navigate]);
   
   const selectedSchool = selectedSchoolId 
     ? schools.find(s => s.id === selectedSchoolId) 
