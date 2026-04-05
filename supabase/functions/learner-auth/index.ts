@@ -16,7 +16,7 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
 function buildEmail(identifier: string, schoolCode: string): string {
   const clean = identifier.toLowerCase().replace(/[^a-z0-9]/g, "");
   const code = schoolCode.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return `${clean}@school_${code}.app`;
+  return `${clean}@${code}.soma.education`;
 }
 
 Deno.serve(async (req) => {
