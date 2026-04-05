@@ -1,0 +1,1 @@
+ALTER TABLE public.school_teachers ADD COLUMN IF NOT EXISTS teacher_uid text; ALTER TABLE public.school_teachers ADD COLUMN IF NOT EXISTS secret_code text; CREATE UNIQUE INDEX IF NOT EXISTS idx_school_teachers_teacher_uid ON public.school_teachers(teacher_uid) WHERE teacher_uid IS NOT NULL;
