@@ -319,9 +319,8 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "Your account has been suspended. Contact your school." }, 403);
       }
 
-      // Build email - use stored email if available, otherwise generate
-      const tEmail =
-        teacher.email || buildEmail("teacher_" + (teacher.teacher_uid || teacher.id), tSchool.school_code);
+      // Always generate a valid email format (stored emails may have invalid domains)
+      const tEmail = buildEmail("teacher" + (teacher.teacher_uid || teacher.id), tSchool.school_code);
 
       console.log("Teacher login - using email:", tEmail);
 
