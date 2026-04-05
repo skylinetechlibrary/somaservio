@@ -62,7 +62,18 @@ const Schools = () => {
               <GraduationCap className="h-6 w-6 text-primary" />
               <h1 className="text-xl font-bold">Schools</h1>
             </div>
-            {isAuthenticated && (
+            {isAuthenticated && hasSchool && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/school-owner')}
+                className="text-primary"
+              >
+                <GraduationCap className="h-4 w-4 mr-1" />
+                My School
+              </Button>
+            )}
+            {isAuthenticated && !hasSchool && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -70,7 +81,7 @@ const Schools = () => {
                 className="text-primary"
               >
                 <Plus className="h-4 w-4 mr-1" />
-                {hasSchool ? "Post" : "Add"}
+                Add
               </Button>
             )}
           </div>

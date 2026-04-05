@@ -317,24 +317,45 @@ Deno.serve(async (req) => {
       // Find school
       const { data: tSchool } = await supabase
         .from("schools")
-        .select("id, school_code")
+        .select("id, school_code, name")
         .eq("school_code", sc)
         .single();
 
       if (!tSchool) {
-        return jsonResponse({ error: "School not found." }, 404);
+        return jsonResponse({ error: "School not found. Check your school code." }, 404);
       }
 
-      // Find teacher
-      const { data: teacher } = await supabase
+      // Find teacher - try teacher_uid first, then fall back to matching by name
+      let teacher: any = null;
+      const { data: teacherByUid } = await supabase
         .from("school_teachers")
         .select("*")
         .eq("school_id", tSchool.id)
         .eq("teacher_uid", tu)
         .single();
 
+      if (teacherByUid) {
+        teacher = teacherByUid;
+      } else {
+        // Try matching with case-insensitive search
+        const { data: teacherByUidLower } = await supabase
+          .from("school_teachers")
+          .select("*")
+          .eq("school_id", tSchool.id)
+          .ilike("teacher_uid", tu)
+          .single();
+
+        if (teacherByUidLower) {
+          teacher = teacherByUidLower;
+        }
+      }
+
       if (!teacher) {
-        return jsonResponse({ error: "Teacher ID not found." }, 404);
+        return jsonResponse({ error: "Teacher ID not found in this school. Please check your Teacher ID and try again." }, 404);
+      }
+
+      if (!teacher.secret_code) {
+        return jsonResponse({ error: "Your account has not been set up yet. Please contact your school administrator." }, 400);
       }
 
       if (teacher.secret_code !== tc) {
@@ -342,12 +363,24 @@ Deno.serve(async (req) => {
       }
 
       if (teacher.status !== "active") {
-        return jsonResponse({ error: "Account suspended." }, 403);
+        return jsonResponse({ error: "Your account has been suspended. Contact your school." }, 403);
       }
 
       const tEmail =
         teacher.email ||
         buildEmail("teacher_" + teacher.teacher_uid, tSchool.school_code);
+
+      const schoolInfo = {
+        id: tSchool.id,
+        name: tSchool.name,
+        school_code: tSchool.school_code,
+      };
+
+      const teacherInfo = {
+        id: teacher.id,
+        full_name: teacher.full_name,
+        school_id: teacher.school_id,
+      };
 
       // If existing auth user, update password and sign in
       if (teacher.user_id) {
@@ -368,10 +401,10 @@ Deno.serve(async (req) => {
           });
 
         if (sErr) {
-          return jsonResponse({ error: "Login failed." }, 401);
+          return jsonResponse({ error: "Login failed. Try again or contact your school." }, 401);
         }
 
-        return jsonResponse({ success: true, session: sess.session });
+        return jsonResponse({ success: true, session: sess.session, school: schoolInfo, teacher: teacherInfo });
       }
 
       // No auth account — create one
@@ -393,7 +426,7 @@ Deno.serve(async (req) => {
         return jsonResponse({ error: "Login failed: " + result.error }, 401);
       }
 
-      return jsonResponse({ success: true, session: result.session });
+      return jsonResponse({ success: true, session: result.session, school: schoolInfo, teacher: teacherInfo });
     }
 
     return jsonResponse({ error: "Invalid action" }, 400);

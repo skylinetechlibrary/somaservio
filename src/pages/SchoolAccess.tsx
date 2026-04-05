@@ -70,77 +70,32 @@ const SchoolAccess = () => {
 
     setLoading(true);
     try {
-      // Find the school
-      const { data: school, error: schoolErr } = await supabase
-        .from("schools")
-        .select("id, school_code, name")
-        .eq("school_code", teacherSchoolCode.toUpperCase().trim())
-        .single();
-
-      if (schoolErr || !school) {
-        throw new Error("School not found. Check your school code.");
-      }
-
-      // Find the teacher by teacher_uid
-      const { data: teacher, error: teacherErr } = await supabase
-        .from("school_teachers")
-        .select("*")
-        .eq("school_id", school.id)
-        .eq("teacher_uid", teacherUid.toUpperCase().trim())
-        .single();
-
-      if (teacherErr || !teacher) {
-        throw new Error("Teacher ID not found in this school.");
-      }
-
-      // Verify secret code
-      if ((teacher as any).secret_code !== teacherSecretCode.toUpperCase().trim()) {
-        throw new Error("Invalid secret code.");
-      }
-
-      if (teacher.status !== "active") {
-        throw new Error("Your account has been suspended. Contact your school.");
-      }
-
-      // If teacher has email (auto-generated), sign in or create auth account
-      const teacherEmail = teacher.email || `teacher_${(teacher as any).teacher_uid?.toLowerCase().replace(/[^a-z0-9]/g, '')}@school_${school.school_code.toLowerCase()}.app`;
-      const password = teacherSecretCode.toUpperCase().trim();
-
-      // Try to sign in first
-      let { data: signData, error: signErr } = await supabase.auth.signInWithPassword({
-        email: teacherEmail,
-        password,
+      const { data, error } = await supabase.functions.invoke("learner-auth", {
+        body: {
+          action: "teacher_login",
+          school_code: teacherSchoolCode.trim(),
+          teacher_uid: teacherUid.trim(),
+          secret_code: teacherSecretCode.trim(),
+        },
       });
 
-      // If sign-in fails, create the auth account via the edge function
-      if (signErr) {
-        const { data: authResult, error: authErr } = await supabase.functions.invoke("learner-auth", {
-          body: {
-            action: "teacher_login",
-            school_code: teacherSchoolCode.trim(),
-            teacher_uid: teacherUid.trim(),
-            secret_code: teacherSecretCode.trim(),
-          },
-        });
-
-        if (authErr || authResult?.error) {
-          throw new Error(authResult?.error || authErr?.message || "Login failed");
-        }
-
-        if (authResult?.session) {
-          await supabase.auth.setSession({
-            access_token: authResult.session.access_token,
-            refresh_token: authResult.session.refresh_token,
-          });
-        }
+      if (error || data?.error) {
+        throw new Error(data?.error || error?.message || "Login failed");
       }
 
-      toast.success(`Welcome, ${teacher.full_name}! Connected to ${school.name}`);
-      localStorage.setItem("teacher_active_school", JSON.stringify({
-        id: school.id,
-        name: school.name,
-        school_code: school.school_code,
-      }));
+      if (data?.session) {
+        await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+      }
+
+      // Store school context
+      if (data?.school) {
+        localStorage.setItem("teacher_active_school", JSON.stringify(data.school));
+      }
+
+      toast.success(`Welcome, ${data?.teacher?.full_name || "Teacher"}!`);
       navigate("/school-dashboard");
     } catch (err: any) {
       toast.error(err.message || "Failed to login");
