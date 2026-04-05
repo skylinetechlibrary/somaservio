@@ -303,6 +303,16 @@ const Auth = () => {
                 </form>
               </TabsContent>
             </Tabs>
+
+            <div className="mt-4 pt-4 border-t border-border text-center">
+              <p className="text-sm text-muted-foreground mb-2">Are you a school learner?</p>
+              <Link to="/learner-login">
+                <Button variant="outline" className="w-full gap-2">
+                  <GraduationCap className="h-4 w-4" />
+                  Learner Login
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </main>
