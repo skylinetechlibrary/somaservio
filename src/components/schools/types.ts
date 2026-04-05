@@ -6,6 +6,7 @@ export interface School {
   category: 'nursery' | 'primary' | 'secondary' | 'mixed';
   district: string;
   curriculum: 'local' | 'cambridge' | 'international' | 'mixed';
+  school_code?: string;
   motto?: string;
   description?: string;
   about?: string;

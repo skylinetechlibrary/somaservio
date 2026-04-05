@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
@@ -14,6 +14,9 @@ import { SchoolUpdatesTab } from '@/components/school-owner/SchoolUpdatesTab';
 import { SchoolMediaTab } from '@/components/school-owner/SchoolMediaTab';
 import { SchoolAcademicsTab } from '@/components/school-owner/SchoolAcademicsTab';
 import { SchoolApplicationsTab } from '@/components/school-owner/SchoolApplicationsTab';
+import { SchoolClassesTab } from '@/components/school-owner/SchoolClassesTab';
+import { SchoolLearnersTab } from '@/components/school-owner/SchoolLearnersTab';
+import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -157,6 +160,27 @@ const SchoolOwnerDashboard = () => {
                 Team
               </TabsTrigger>
               <TabsTrigger 
+                value="classes"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <Layers className="h-4 w-4 mr-1" />
+                Classes
+              </TabsTrigger>
+              <TabsTrigger 
+                value="learners"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <GraduationCap className="h-4 w-4 mr-1" />
+                Learners
+              </TabsTrigger>
+              <TabsTrigger 
+                value="teachers"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <UserCog className="h-4 w-4 mr-1" />
+                Teachers
+              </TabsTrigger>
+              <TabsTrigger 
                 value="updates"
                 className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
               >
@@ -200,6 +224,18 @@ const SchoolOwnerDashboard = () => {
 
             <TabsContent value="admin" className="mt-0">
               <SchoolAdminTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
+            <TabsContent value="classes" className="mt-0">
+              <SchoolClassesTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
+            <TabsContent value="learners" className="mt-0">
+              <SchoolLearnersTab schoolId={selectedSchool.id} schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'} />
+            </TabsContent>
+
+            <TabsContent value="teachers" className="mt-0">
+              <SchoolTeachersTab schoolId={selectedSchool.id} />
             </TabsContent>
 
             <TabsContent value="updates" className="mt-0">

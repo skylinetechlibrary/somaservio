@@ -2175,6 +2175,41 @@ export type Database = {
           },
         ]
       }
+      school_classes: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          level: string | null
+          name: string
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          level?: string | null
+          name: string
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          level?: string | null
+          name?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_classes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_followers: {
         Row: {
           created_at: string | null
@@ -2197,6 +2232,75 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_followers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_learners: {
+        Row: {
+          application_id: string | null
+          class_id: string | null
+          class_name: string | null
+          created_at: string
+          enrollment_type: string
+          full_name: string
+          gender: string | null
+          id: string
+          learner_uid: string
+          parent_contact: string | null
+          school_id: string
+          secret_code: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          application_id?: string | null
+          class_id?: string | null
+          class_name?: string | null
+          created_at?: string
+          enrollment_type?: string
+          full_name: string
+          gender?: string | null
+          id?: string
+          learner_uid: string
+          parent_contact?: string | null
+          school_id: string
+          secret_code: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          application_id?: string | null
+          class_id?: string | null
+          class_name?: string | null
+          created_at?: string
+          enrollment_type?: string
+          full_name?: string
+          gender?: string | null
+          id?: string
+          learner_uid?: string
+          parent_contact?: string | null
+          school_id?: string
+          secret_code?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_learners_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_learners_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -2321,6 +2425,59 @@ export type Database = {
           },
         ]
       }
+      school_teachers: {
+        Row: {
+          class_ids: string[] | null
+          class_names: string[] | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          school_id: string
+          status: string
+          subjects: string[] | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          class_ids?: string[] | null
+          class_names?: string[] | null
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          phone?: string | null
+          school_id: string
+          status?: string
+          subjects?: string[] | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          class_ids?: string[] | null
+          class_names?: string[] | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          school_id?: string
+          status?: string
+          subjects?: string[] | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_teachers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_updates: {
         Row: {
           content: string
@@ -2394,6 +2551,7 @@ export type Database = {
           name: string
           owner_id: string
           phone: string | null
+          school_code: string | null
           slug: string
           status: string
           twitter: string | null
@@ -2429,6 +2587,7 @@ export type Database = {
           name: string
           owner_id: string
           phone?: string | null
+          school_code?: string | null
           slug: string
           status?: string
           twitter?: string | null
@@ -2464,6 +2623,7 @@ export type Database = {
           name?: string
           owner_id?: string
           phone?: string | null
+          school_code?: string | null
           slug?: string
           status?: string
           twitter?: string | null
@@ -2945,6 +3105,11 @@ export type Database = {
         Returns: boolean
       }
       can_message_user: { Args: { target_user_id: string }; Returns: boolean }
+      generate_learner_uid: {
+        Args: { school_code_param: string }
+        Returns: string
+      }
+      generate_secret_code: { Args: never; Returns: string }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
