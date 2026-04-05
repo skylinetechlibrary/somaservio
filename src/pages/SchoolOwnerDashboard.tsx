@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
@@ -19,6 +19,7 @@ import { SchoolLearnersTab } from '@/components/school-owner/SchoolLearnersTab';
 import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import { SchoolResourcesTab } from '@/components/school-owner/SchoolResourcesTab';
 import { SchoolQuizzesTab } from '@/components/school-owner/SchoolQuizzesTab';
+import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
 import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -224,6 +225,13 @@ const SchoolOwnerDashboard = () => {
                 <BookOpen className="h-4 w-4 mr-1" />
                 Academics
               </TabsTrigger>
+              <TabsTrigger 
+                value="settings"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <Settings className="h-4 w-4 mr-1" />
+                Settings
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -276,6 +284,10 @@ const SchoolOwnerDashboard = () => {
 
             <TabsContent value="academics" className="mt-0">
               <SchoolAcademicsTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
+            <TabsContent value="settings" className="mt-0">
+              <SchoolSettingsTab school={selectedSchool} />
             </TabsContent>
           </>
         )}
