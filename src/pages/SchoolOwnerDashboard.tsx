@@ -226,6 +226,18 @@ const SchoolOwnerDashboard = () => {
               <SchoolAdminTab schoolId={selectedSchool.id} />
             </TabsContent>
 
+            <TabsContent value="classes" className="mt-0">
+              <SchoolClassesTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
+            <TabsContent value="learners" className="mt-0">
+              <SchoolLearnersTab schoolId={selectedSchool.id} schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'} />
+            </TabsContent>
+
+            <TabsContent value="teachers" className="mt-0">
+              <SchoolTeachersTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
             <TabsContent value="updates" className="mt-0">
               <SchoolUpdatesTab schoolId={selectedSchool.id} />
             </TabsContent>
