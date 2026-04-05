@@ -7,6 +7,7 @@ export interface School {
   district: string;
   curriculum: 'local' | 'cambridge' | 'international' | 'mixed';
   school_code?: string;
+  motto?: string;
   description?: string;
   about?: string;
   mission?: string;
