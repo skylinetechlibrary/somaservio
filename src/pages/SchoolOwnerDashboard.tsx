@@ -160,6 +160,27 @@ const SchoolOwnerDashboard = () => {
                 Team
               </TabsTrigger>
               <TabsTrigger 
+                value="classes"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <Layers className="h-4 w-4 mr-1" />
+                Classes
+              </TabsTrigger>
+              <TabsTrigger 
+                value="learners"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <GraduationCap className="h-4 w-4 mr-1" />
+                Learners
+              </TabsTrigger>
+              <TabsTrigger 
+                value="teachers"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <UserCog className="h-4 w-4 mr-1" />
+                Teachers
+              </TabsTrigger>
+              <TabsTrigger 
                 value="updates"
                 className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
               >
