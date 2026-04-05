@@ -76,6 +76,11 @@ export const SchoolApplicationsTab = ({ schoolId }: SchoolApplicationsTabProps) 
         .eq('id', appId);
 
       if (error) throw error;
+
+      // Auto-enroll learner when application is accepted
+      if (newStatus === 'accepted' && selectedApp) {
+        await autoEnrollLearner(selectedApp);
+      }
       
       toast.success(`Application ${newStatus}`);
       fetchApplications();
@@ -85,6 +90,58 @@ export const SchoolApplicationsTab = ({ schoolId }: SchoolApplicationsTabProps) 
       toast.error(error.message || 'Failed to update application');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const autoEnrollLearner = async (app: SchoolApplication) => {
+    try {
+      // Get school code
+      const { data: schoolData } = await supabase
+        .from('schools')
+        .select('school_code, slug')
+        .eq('id', app.school_id)
+        .single();
+      
+      const schoolCode = schoolData?.school_code || schoolData?.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH';
+      
+      // Generate credentials
+      const { data: uidData } = await supabase.rpc('generate_learner_uid', { school_code_param: schoolCode });
+      const { data: codeData } = await supabase.rpc('generate_secret_code');
+
+      // Create learner record
+      const { error: insertError } = await supabase.from('school_learners').insert({
+        school_id: app.school_id,
+        full_name: app.student_name,
+        learner_uid: uidData,
+        secret_code: codeData,
+        class_name: app.applying_for_class,
+        gender: app.student_gender || null,
+        parent_contact: app.parent_phone,
+        enrollment_type: 'application',
+      });
+
+      if (insertError) {
+        console.error('Auto-enroll error:', insertError);
+        toast.error('Application accepted but learner enrollment failed');
+        return;
+      }
+
+      // Create auth account
+      const { data: newLearner } = await supabase
+        .from('school_learners')
+        .select('id')
+        .eq('learner_uid', uidData)
+        .single();
+      
+      if (newLearner) {
+        await supabase.functions.invoke('learner-auth', {
+          body: { action: 'register', learner_id: newLearner.id },
+        });
+      }
+
+      toast.success(`Learner enrolled! ID: ${uidData}`);
+    } catch (err) {
+      console.error('Auto-enroll error:', err);
     }
   };
 
