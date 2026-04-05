@@ -2671,8 +2671,10 @@ export type Database = {
           id: string
           phone: string | null
           school_id: string
+          secret_code: string | null
           status: string
           subjects: string[] | null
+          teacher_uid: string | null
           updated_at: string
           user_id: string | null
         }
@@ -2685,8 +2687,10 @@ export type Database = {
           id?: string
           phone?: string | null
           school_id: string
+          secret_code?: string | null
           status?: string
           subjects?: string[] | null
+          teacher_uid?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -2699,8 +2703,10 @@ export type Database = {
           id?: string
           phone?: string | null
           school_id?: string
+          secret_code?: string | null
           status?: string
           subjects?: string[] | null
+          teacher_uid?: string | null
           updated_at?: string
           user_id?: string | null
         }
