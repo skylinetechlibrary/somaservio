@@ -41,6 +41,7 @@ import ProviderDashboard from "./pages/ProviderDashboard";
 import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
 import LearnerPortal from "./pages/LearnerPortal";
+import SchoolAccess from "./pages/SchoolAccess";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -166,7 +167,8 @@ const App = () => (
               <ProviderDashboard />
             </ProtectedRoute>
           } />
-          <Route path="/learner-login" element={<LearnerLogin />} />
+          <Route path="/school-access" element={<SchoolAccess />} />
+          <Route path="/learner-login" element={<SchoolAccess />} />
           <Route path="/learner-portal" element={
             <ProtectedRoute>
               <LearnerPortal />
