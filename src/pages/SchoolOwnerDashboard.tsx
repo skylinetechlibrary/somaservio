@@ -204,6 +204,20 @@ const SchoolOwnerDashboard = () => {
                 Applications
               </TabsTrigger>
               <TabsTrigger 
+                value="resources"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <FolderOpen className="h-4 w-4 mr-1" />
+                Resources
+              </TabsTrigger>
+              <TabsTrigger 
+                value="quizzes"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
+              >
+                <FileQuestion className="h-4 w-4 mr-1" />
+                Exams
+              </TabsTrigger>
+              <TabsTrigger 
                 value="academics"
                 className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3 px-3 text-xs sm:text-sm"
               >
@@ -250,6 +264,14 @@ const SchoolOwnerDashboard = () => {
 
             <TabsContent value="applications" className="mt-0">
               <SchoolApplicationsTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
+            <TabsContent value="resources" className="mt-0">
+              <SchoolResourcesTab schoolId={selectedSchool.id} />
+            </TabsContent>
+
+            <TabsContent value="quizzes" className="mt-0">
+              <SchoolQuizzesTab schoolId={selectedSchool.id} />
             </TabsContent>
 
             <TabsContent value="academics" className="mt-0">
