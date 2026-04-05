@@ -11,6 +11,7 @@ import SchoolHomeTab from '@/components/schools/tabs/SchoolHomeTab';
 import SchoolAcademicsTab from '@/components/schools/tabs/SchoolAcademicsTab';
 import SchoolUpdatesTab from '@/components/schools/tabs/SchoolUpdatesTab';
 import SchoolMemoTab from '@/components/schools/tabs/SchoolMemoTab';
+import SchoolResourcesPublicTab from '@/components/schools/tabs/SchoolResourcesPublicTab';
 
 const SchoolProfile = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -113,6 +114,12 @@ const SchoolProfile = () => {
                 Academics
               </TabsTrigger>
               <TabsTrigger 
+                value="resources"
+                className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3"
+              >
+                Resources
+              </TabsTrigger>
+              <TabsTrigger 
                 value="updates"
                 className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none py-3"
               >
@@ -149,6 +156,10 @@ const SchoolProfile = () => {
 
         <TabsContent value="updates" className="mt-0">
           <SchoolUpdatesTab updates={updates} />
+        </TabsContent>
+
+        <TabsContent value="resources" className="mt-0">
+          {school && <SchoolResourcesPublicTab schoolId={school.id} />}
         </TabsContent>
 
         <TabsContent value="memo" className="mt-0">
