@@ -34,6 +34,7 @@ import AITutor from "./pages/AITutor";
 import Schools from "./pages/Schools";
 import SchoolProfile from "./pages/SchoolProfile";
 import SchoolOwnerDashboard from "./pages/SchoolOwnerDashboard";
+import TeacherSchoolDashboard from "./pages/TeacherSchoolDashboard";
 import Services from "./pages/Services";
 import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
@@ -157,6 +158,16 @@ const App = () => (
           <Route path="/school-dashboard" element={
             <ProtectedRoute>
               <SchoolOwnerDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/school-owner" element={
+            <ProtectedRoute>
+              <SchoolOwnerDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/teacher-dashboard" element={
+            <ProtectedRoute>
+              <TeacherSchoolDashboard />
             </ProtectedRoute>
           } />
           <Route path="/services" element={<Services />} />

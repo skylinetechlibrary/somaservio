@@ -46,6 +46,8 @@ const SchoolAccess = () => {
       }
 
       if (data?.session) {
+        localStorage.removeItem("teacher_active_school");
+        localStorage.removeItem("teacher_session_context");
         await supabase.auth.setSession({
           access_token: data.session.access_token,
           refresh_token: data.session.refresh_token,
@@ -94,9 +96,15 @@ const SchoolAccess = () => {
       if (data?.school) {
         localStorage.setItem("teacher_active_school", JSON.stringify(data.school));
       }
+      if (data?.school && data?.teacher) {
+        localStorage.setItem("teacher_session_context", JSON.stringify({
+          school: data.school,
+          teacher: data.teacher,
+        }));
+      }
 
       toast.success(`Welcome, ${data?.teacher?.full_name || "Teacher"}!`);
-      navigate("/school-dashboard");
+      navigate("/teacher-dashboard");
     } catch (err: any) {
       toast.error(err.message || "Failed to login");
     } finally {
