@@ -32,16 +32,16 @@ const Navigation = () => {
   const primaryTabs = [
     { path: "/", icon: Home, label: "Home" },
     { path: "/library", icon: BookOpen, label: "Library" },
-    { path: "/videos", icon: Video, label: "Videos" },
-    { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
-    { path: "/profile", icon: User, label: "Profile" }
+    { path: "/schools", icon: School, label: "Schools" },
+    { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
+    { path: "/videos", icon: Video, label: "Videos" }
   ];
 
   const menuItems = [
-    { path: "/schools", icon: School, label: "Schools" },
+    { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
+    { path: "/profile", icon: User, label: "Profile" },
     { path: "/exams", icon: FileText, label: "Exams" },
     { path: "/services", icon: ShoppingBag, label: "Services" },
-    { path: "/ai-tutor", icon: Bot, label: "AI Tutor", requiresAuth: true },
     { path: "/jobs", icon: Briefcase, label: "Jobs" },
     { path: "/admin", icon: Shield, label: "Admin", requiresAuth: true, requiresAdmin: true },
     { path: "/exam-board", icon: GraduationCap, label: "Exam Board", requiresAuth: true, requiresExamBoard: true }
@@ -78,11 +78,6 @@ const Navigation = () => {
                   <div className="relative">
                     {isActive && <div className="absolute -inset-1.5 rounded-lg bg-accent/10" />}
                     <Icon className={cn("h-5 w-5 relative z-10", isActive && "stroke-[2.5]")} />
-                    {item.showBadge && unreadCount > 0 && (
-                      <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center z-20">
-                        {unreadCount > 99 ? "99+" : unreadCount}
-                      </Badge>
-                    )}
                   </div>
                   <span className={cn("text-[10px] leading-tight mt-1 text-center whitespace-nowrap font-medium", isActive && "font-semibold")}>
                     {item.label}
@@ -100,7 +95,14 @@ const Navigation = () => {
                   isMenuRouteActive ? "text-accent" : "text-muted-foreground"
                 )}
               >
-                <Menu className="h-5 w-5" />
+                <div className="relative">
+                  <Menu className="h-5 w-5" />
+                  {unreadCount > 0 && (
+                    <Badge variant="destructive" className="absolute -top-2 -right-3 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center z-20">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </Badge>
+                  )}
+                </div>
                 <span className="text-[10px] leading-tight mt-1 font-medium">More</span>
               </div>
             </button>
@@ -129,7 +131,14 @@ const Navigation = () => {
                       isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground"
                     )}
                   >
-                    <Icon className="h-6 w-6" />
+                    <div className="relative">
+                      <Icon className="h-6 w-6" />
+                      {item.showBadge && unreadCount > 0 && (
+                        <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
+                          {unreadCount > 99 ? "99+" : unreadCount}
+                        </Badge>
+                      )}
+                    </div>
                     <span className="font-medium text-center leading-tight text-[11px]">{item.label}</span>
                   </div>
                 </Link>
