@@ -2378,6 +2378,138 @@ export type Database = {
           },
         ]
       }
+      school_quiz_attempts: {
+        Row: {
+          answers: Json
+          completed_at: string | null
+          created_at: string | null
+          id: string
+          learner_id: string
+          percentage: number | null
+          quiz_id: string
+          score: number | null
+          started_at: string | null
+          time_spent_seconds: number | null
+          total_marks: number | null
+        }
+        Insert: {
+          answers?: Json
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          learner_id: string
+          percentage?: number | null
+          quiz_id: string
+          score?: number | null
+          started_at?: string | null
+          time_spent_seconds?: number | null
+          total_marks?: number | null
+        }
+        Update: {
+          answers?: Json
+          completed_at?: string | null
+          created_at?: string | null
+          id?: string
+          learner_id?: string
+          percentage?: number | null
+          quiz_id?: string
+          score?: number | null
+          started_at?: string | null
+          time_spent_seconds?: number | null
+          total_marks?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_quiz_attempts_learner_id_fkey"
+            columns: ["learner_id"]
+            isOneToOne: false
+            referencedRelation: "school_learners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "school_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_quizzes: {
+        Row: {
+          attempt_count: number | null
+          class_id: string | null
+          class_name: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          is_public: boolean | null
+          questions: Json
+          quiz_type: string
+          school_id: string
+          subject: string | null
+          teacher_id: string | null
+          time_limit_minutes: number | null
+          title: string
+          total_marks: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          attempt_count?: number | null
+          class_id?: string | null
+          class_name?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_public?: boolean | null
+          questions?: Json
+          quiz_type?: string
+          school_id: string
+          subject?: string | null
+          teacher_id?: string | null
+          time_limit_minutes?: number | null
+          title: string
+          total_marks?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          attempt_count?: number | null
+          class_id?: string | null
+          class_name?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_public?: boolean | null
+          questions?: Json
+          quiz_type?: string
+          school_id?: string
+          subject?: string | null
+          teacher_id?: string | null
+          time_limit_minutes?: number | null
+          title?: string
+          total_marks?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_quizzes_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_quizzes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_ratings: {
         Row: {
           created_at: string | null
