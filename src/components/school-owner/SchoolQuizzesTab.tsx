@@ -60,7 +60,7 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
       supabase.from('school_quizzes').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
       supabase.from('school_classes').select('id, name').eq('school_id', schoolId).order('name'),
     ]);
-    setQuizzes((qRes.data as Quiz[]) || []);
+    setQuizzes((qRes.data as unknown as Quiz[]) || []);
     setClasses((cRes.data as SchoolClass[]) || []);
     setLoading(false);
   };
