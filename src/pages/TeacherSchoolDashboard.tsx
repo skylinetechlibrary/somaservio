@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, BookOpen, ClipboardList, FileUp, GraduationCap, KeyRound,
-  MapPin, Radio, School, Upload, UserRound, Users, Video, Plus, Eye, Calendar
+  MapPin, Radio, School, Upload, UserRound, Users, Video, Plus, Eye
 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { UserMenu } from "@/components/UserMenu";
@@ -56,19 +56,16 @@ const TeacherSchoolDashboard = () => {
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [uploadLoading, setUploadLoading] = useState(false);
 
-  // Upload form state
   const [uploadTitle, setUploadTitle] = useState("");
   const [uploadSubject, setUploadSubject] = useState("");
   const [uploadClass, setUploadClass] = useState("");
   const [uploadDescription, setUploadDescription] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-  // Go live form state
   const [liveTitle, setLiveTitle] = useState("");
   const [liveSubject, setLiveSubject] = useState("");
   const [liveClass, setLiveClass] = useState("");
 
-  // Assignment form state
   const [assignTitle, setAssignTitle] = useState("");
   const [assignSubject, setAssignSubject] = useState("");
   const [assignClass, setAssignClass] = useState("");
@@ -79,10 +76,7 @@ const TeacherSchoolDashboard = () => {
     const loadContext = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          navigate('/school-access', { replace: true });
-          return;
-        }
+        if (!user) { navigate('/school-access', { replace: true }); return; }
 
         const storedContext = localStorage.getItem('teacher_session_context');
         if (!storedContext) {
@@ -91,22 +85,19 @@ const TeacherSchoolDashboard = () => {
           return;
         }
 
-        const parsedContext = JSON.parse(storedContext) as TeacherSessionContext;
-        if (!parsedContext?.school?.id || !parsedContext?.teacher?.school_id ||
-          parsedContext.teacher.school_id !== parsedContext.school.id) {
+        const parsed = JSON.parse(storedContext) as TeacherSessionContext;
+        if (!parsed?.school?.id || !parsed?.teacher?.school_id || parsed.teacher.school_id !== parsed.school.id) {
           localStorage.removeItem('teacher_session_context');
           localStorage.removeItem('teacher_active_school');
           toast.error('This teacher is not assigned to a school. Contact your administrator.');
           navigate('/school-access', { replace: true });
           return;
         }
-
-        setContext(parsedContext);
-      } catch (error) {
-        console.error('Failed to load teacher school context:', error);
+        setContext(parsed);
+      } catch {
         localStorage.removeItem('teacher_session_context');
         localStorage.removeItem('teacher_active_school');
-        toast.error('Unable to load your school dashboard. Please sign in again.');
+        toast.error('Unable to load dashboard. Please sign in again.');
         navigate('/school-access', { replace: true });
       } finally {
         setLoading(false);
@@ -115,7 +106,6 @@ const TeacherSchoolDashboard = () => {
     void loadContext();
   }, [navigate]);
 
-  // Load data when context is ready
   useEffect(() => {
     if (!context) return;
     loadLearners();
@@ -136,7 +126,7 @@ const TeacherSchoolDashboard = () => {
   const loadResources = async () => {
     if (!context) return;
     const { data } = await supabase
-      .from('resources')
+      .from('school_resources')
       .select('*')
       .eq('school_id', context.school.id)
       .order('created_at', { ascending: false })
@@ -175,31 +165,22 @@ const TeacherSchoolDashboard = () => {
         .upload(filePath, uploadFile);
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
-        .from('school-resources')
-        .getPublicUrl(filePath);
-
-      const { error: insertError } = await supabase.from('resources').insert({
+      const { error: insertError } = await supabase.from('school_resources').insert({
         title: uploadTitle,
         subject: uploadSubject,
-        class: uploadClass,
+        class_name: uploadClass,
         description: uploadDescription,
-        file_url: urlData.publicUrl,
         file_path: filePath,
-        uploaded_by_user_id: user.id,
+        file_size: uploadFile.size,
+        teacher_id: context.teacher.id,
         school_id: context.school.id,
         resource_type: fileExt === 'pdf' ? 'notes' : 'document',
-        education_level: context.school.category || 'primary',
       });
       if (insertError) throw insertError;
 
       toast.success('Resource uploaded successfully!');
       setUploadOpen(false);
-      setUploadTitle('');
-      setUploadSubject('');
-      setUploadClass('');
-      setUploadDescription('');
-      setUploadFile(null);
+      setUploadTitle(''); setUploadSubject(''); setUploadClass(''); setUploadDescription(''); setUploadFile(null);
       loadResources();
     } catch (err: any) {
       toast.error(err.message || 'Upload failed');
@@ -244,30 +225,21 @@ const TeacherSchoolDashboard = () => {
       toast.error('Please fill in all required fields');
       return;
     }
-    // For now, create as a resource of type "assignment"
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { error } = await supabase.from('resources').insert({
+      const { error } = await supabase.from('school_resources').insert({
         title: `📝 ${assignTitle}`,
         subject: assignSubject,
-        class: assignClass,
+        class_name: assignClass,
         description: assignDescription + (assignDueDate ? `\n\nDue: ${assignDueDate}` : ''),
-        uploaded_by_user_id: user.id,
+        teacher_id: context.teacher.id,
         school_id: context.school.id,
-        resource_type: 'notes',
-        education_level: context.school.category || 'primary',
+        resource_type: 'assignment',
       });
       if (error) throw error;
 
       toast.success('Assignment created!');
       setAssignmentOpen(false);
-      setAssignTitle('');
-      setAssignSubject('');
-      setAssignClass('');
-      setAssignDescription('');
-      setAssignDueDate('');
+      setAssignTitle(''); setAssignSubject(''); setAssignClass(''); setAssignDescription(''); setAssignDueDate('');
       loadResources();
     } catch (err: any) {
       toast.error(err.message || 'Failed to create assignment');
@@ -303,7 +275,6 @@ const TeacherSchoolDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
-      {/* Header */}
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
@@ -320,7 +291,7 @@ const TeacherSchoolDashboard = () => {
       </header>
 
       <main className="container mx-auto px-4 py-4 space-y-4">
-        {/* Teacher Info Card */}
+        {/* Teacher Info */}
         <Card className="border-primary/20">
           <CardContent className="pt-4 pb-3">
             <div className="flex items-start gap-3">
@@ -358,39 +329,24 @@ const TeacherSchoolDashboard = () => {
                 <DialogDescription>Upload notes, homework, or exams for your classes</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                <div>
-                  <Label>Title</Label>
-                  <Input value={uploadTitle} onChange={e => setUploadTitle(e.target.value)} placeholder="e.g. Chapter 5 Notes" />
-                </div>
+                <div><Label>Title</Label><Input value={uploadTitle} onChange={e => setUploadTitle(e.target.value)} placeholder="e.g. Chapter 5 Notes" /></div>
                 <div>
                   <Label>Class</Label>
                   <Select value={uploadClass} onValueChange={setUploadClass}>
                     <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                    <SelectContent>
-                      {classes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
+                    <SelectContent>{classes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>Subject</Label>
                   <Select value={uploadSubject} onValueChange={setUploadSubject}>
                     <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
-                    <SelectContent>
-                      {subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                    </SelectContent>
+                    <SelectContent>{subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div>
-                  <Label>Description (optional)</Label>
-                  <Textarea value={uploadDescription} onChange={e => setUploadDescription(e.target.value)} placeholder="Brief description" rows={2} />
-                </div>
-                <div>
-                  <Label>File</Label>
-                  <Input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.png" onChange={e => setUploadFile(e.target.files?.[0] || null)} />
-                </div>
-                <Button onClick={handleUploadResource} disabled={uploadLoading} className="w-full">
-                  {uploadLoading ? 'Uploading...' : 'Upload'}
-                </Button>
+                <div><Label>Description (optional)</Label><Textarea value={uploadDescription} onChange={e => setUploadDescription(e.target.value)} placeholder="Brief description" rows={2} /></div>
+                <div><Label>File</Label><Input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.png" onChange={e => setUploadFile(e.target.files?.[0] || null)} /></div>
+                <Button onClick={handleUploadResource} disabled={uploadLoading} className="w-full">{uploadLoading ? 'Uploading...' : 'Upload'}</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -408,31 +364,22 @@ const TeacherSchoolDashboard = () => {
                 <DialogDescription>Stream a live class to your students</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                <div>
-                  <Label>Session Title</Label>
-                  <Input value={liveTitle} onChange={e => setLiveTitle(e.target.value)} placeholder="e.g. Math Revision" />
-                </div>
+                <div><Label>Session Title</Label><Input value={liveTitle} onChange={e => setLiveTitle(e.target.value)} placeholder="e.g. Math Revision" /></div>
                 <div>
                   <Label>Class</Label>
                   <Select value={liveClass} onValueChange={setLiveClass}>
                     <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                    <SelectContent>
-                      {classes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
+                    <SelectContent>{classes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>Subject</Label>
                   <Select value={liveSubject} onValueChange={setLiveSubject}>
                     <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
-                    <SelectContent>
-                      {subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                    </SelectContent>
+                    <SelectContent>{subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <Button onClick={handleGoLive} className="w-full bg-destructive hover:bg-destructive/90">
-                  <Radio className="h-4 w-4 mr-2" /> Start Live
-                </Button>
+                <Button onClick={handleGoLive} className="w-full bg-destructive hover:bg-destructive/90"><Radio className="h-4 w-4 mr-2" /> Start Live</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -440,7 +387,7 @@ const TeacherSchoolDashboard = () => {
           <Dialog open={assignmentOpen} onOpenChange={setAssignmentOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="h-auto py-3 flex-col gap-1.5">
-                <ClipboardList className="h-5 w-5 text-accent-foreground" />
+                <ClipboardList className="h-5 w-5 text-primary" />
                 <span className="text-xs">Assignment</span>
               </Button>
             </DialogTrigger>
@@ -450,36 +397,23 @@ const TeacherSchoolDashboard = () => {
                 <DialogDescription>Set homework or tasks for your class</DialogDescription>
               </DialogHeader>
               <div className="space-y-3 mt-2">
-                <div>
-                  <Label>Title</Label>
-                  <Input value={assignTitle} onChange={e => setAssignTitle(e.target.value)} placeholder="e.g. Math Homework Week 5" />
-                </div>
+                <div><Label>Title</Label><Input value={assignTitle} onChange={e => setAssignTitle(e.target.value)} placeholder="e.g. Math Homework Week 5" /></div>
                 <div>
                   <Label>Class</Label>
                   <Select value={assignClass} onValueChange={setAssignClass}>
                     <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                    <SelectContent>
-                      {classes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
+                    <SelectContent>{classes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>Subject</Label>
                   <Select value={assignSubject} onValueChange={setAssignSubject}>
                     <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
-                    <SelectContent>
-                      {subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                    </SelectContent>
+                    <SelectContent>{subjects.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div>
-                  <Label>Instructions</Label>
-                  <Textarea value={assignDescription} onChange={e => setAssignDescription(e.target.value)} placeholder="Describe the assignment..." rows={3} />
-                </div>
-                <div>
-                  <Label>Due Date (optional)</Label>
-                  <Input type="date" value={assignDueDate} onChange={e => setAssignDueDate(e.target.value)} />
-                </div>
+                <div><Label>Instructions</Label><Textarea value={assignDescription} onChange={e => setAssignDescription(e.target.value)} placeholder="Describe the assignment..." rows={3} /></div>
+                <div><Label>Due Date (optional)</Label><Input type="date" value={assignDueDate} onChange={e => setAssignDueDate(e.target.value)} /></div>
                 <Button onClick={handleCreateAssignment} className="w-full">Create Assignment</Button>
               </div>
             </DialogContent>
@@ -509,91 +443,56 @@ const TeacherSchoolDashboard = () => {
             <TabsTrigger value="live" className="text-xs">Live</TabsTrigger>
           </TabsList>
 
-          {/* Overview */}
           <TabsContent value="overview" className="space-y-4 mt-4">
             <div className="grid grid-cols-2 gap-3">
-              <Card>
-                <CardContent className="pt-4 pb-3 text-center">
-                  <GraduationCap className="h-6 w-6 mx-auto text-primary mb-1" />
-                  <p className="text-2xl font-bold text-foreground">{classes.length}</p>
-                  <p className="text-xs text-muted-foreground">Classes</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-4 pb-3 text-center">
-                  <BookOpen className="h-6 w-6 mx-auto text-primary mb-1" />
-                  <p className="text-2xl font-bold text-foreground">{subjects.length}</p>
-                  <p className="text-xs text-muted-foreground">Subjects</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-4 pb-3 text-center">
-                  <Users className="h-6 w-6 mx-auto text-primary mb-1" />
-                  <p className="text-2xl font-bold text-foreground">{learners.length}</p>
-                  <p className="text-xs text-muted-foreground">Learners</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-4 pb-3 text-center">
-                  <FileUp className="h-6 w-6 mx-auto text-primary mb-1" />
-                  <p className="text-2xl font-bold text-foreground">{resources.length}</p>
-                  <p className="text-xs text-muted-foreground">Resources</p>
-                </CardContent>
-              </Card>
+              <Card><CardContent className="pt-4 pb-3 text-center">
+                <GraduationCap className="h-6 w-6 mx-auto text-primary mb-1" />
+                <p className="text-2xl font-bold text-foreground">{classes.length}</p>
+                <p className="text-xs text-muted-foreground">Classes</p>
+              </CardContent></Card>
+              <Card><CardContent className="pt-4 pb-3 text-center">
+                <BookOpen className="h-6 w-6 mx-auto text-primary mb-1" />
+                <p className="text-2xl font-bold text-foreground">{subjects.length}</p>
+                <p className="text-xs text-muted-foreground">Subjects</p>
+              </CardContent></Card>
+              <Card><CardContent className="pt-4 pb-3 text-center">
+                <Users className="h-6 w-6 mx-auto text-primary mb-1" />
+                <p className="text-2xl font-bold text-foreground">{learners.length}</p>
+                <p className="text-xs text-muted-foreground">Learners</p>
+              </CardContent></Card>
+              <Card><CardContent className="pt-4 pb-3 text-center">
+                <FileUp className="h-6 w-6 mx-auto text-primary mb-1" />
+                <p className="text-2xl font-bold text-foreground">{resources.length}</p>
+                <p className="text-xs text-muted-foreground">Resources</p>
+              </CardContent></Card>
             </div>
-
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">School Info</CardTitle>
-              </CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-sm">School Info</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <KeyRound className="h-4 w-4" />
-                  <span className="font-mono">{school.school_code || 'N/A'}</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
-                  <span>{school.district || 'N/A'}</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <BookOpen className="h-4 w-4" />
-                  <span>{school.curriculum || 'N/A'}</span>
-                </div>
+                <div className="flex items-center gap-2 text-muted-foreground"><KeyRound className="h-4 w-4" /><span className="font-mono">{school.school_code || 'N/A'}</span></div>
+                <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-4 w-4" /><span>{school.district || 'N/A'}</span></div>
+                <div className="flex items-center gap-2 text-muted-foreground"><BookOpen className="h-4 w-4" /><span>{school.curriculum || 'N/A'}</span></div>
               </CardContent>
             </Card>
           </TabsContent>
 
-          {/* Classes */}
           <TabsContent value="classes" className="space-y-4 mt-4">
             <div className="flex gap-2 flex-wrap">
-              <Badge
-                variant={selectedClass === "" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedClass("")}
-              >All</Badge>
+              <Badge variant={selectedClass === "" ? "default" : "outline"} className="cursor-pointer" onClick={() => setSelectedClass("")}>All</Badge>
               {classes.map(c => (
-                <Badge
-                  key={c}
-                  variant={selectedClass === c ? "default" : "outline"}
-                  className="cursor-pointer"
-                  onClick={() => setSelectedClass(c)}
-                >{c}</Badge>
+                <Badge key={c} variant={selectedClass === c ? "default" : "outline"} className="cursor-pointer" onClick={() => setSelectedClass(c)}>{c}</Badge>
               ))}
             </div>
-
             {classes.length === 0 ? (
-              <Card>
-                <CardContent className="py-8 text-center text-muted-foreground">
-                  <GraduationCap className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                  <p>No classes assigned yet.</p>
-                  <p className="text-xs mt-1">Contact your school administrator.</p>
-                </CardContent>
-              </Card>
+              <Card><CardContent className="py-8 text-center text-muted-foreground">
+                <GraduationCap className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                <p>No classes assigned yet.</p>
+                <p className="text-xs mt-1">Contact your school administrator.</p>
+              </CardContent></Card>
             ) : (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium text-muted-foreground">
-                  {selectedClass ? `${selectedClass} — ` : ''}
-                  {filteredLearners.length} learner{filteredLearners.length !== 1 ? 's' : ''}
+                  {selectedClass ? `${selectedClass} — ` : ''}{filteredLearners.length} learner{filteredLearners.length !== 1 ? 's' : ''}
                 </h3>
                 {filteredLearners.length > 0 ? (
                   <div className="space-y-1.5">
@@ -604,9 +503,7 @@ const TeacherSchoolDashboard = () => {
                             <p className="text-sm font-medium text-foreground">{l.full_name}</p>
                             <p className="text-xs text-muted-foreground">{l.learner_uid} • {l.class_name}</p>
                           </div>
-                          <Badge variant={l.status === 'active' ? 'secondary' : 'destructive'} className="text-xs">
-                            {l.status || 'active'}
-                          </Badge>
+                          <Badge variant={l.status === 'active' ? 'secondary' : 'destructive'} className="text-xs">{l.status || 'active'}</Badge>
                         </div>
                       </Card>
                     ))}
@@ -618,22 +515,17 @@ const TeacherSchoolDashboard = () => {
             )}
           </TabsContent>
 
-          {/* Resources */}
           <TabsContent value="resources" className="space-y-4 mt-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-muted-foreground">School Resources</h3>
-              <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}>
-                <Plus className="h-4 w-4 mr-1" /> Upload
-              </Button>
+              <Button size="sm" variant="outline" onClick={() => setUploadOpen(true)}><Plus className="h-4 w-4 mr-1" /> Upload</Button>
             </div>
             {resources.length === 0 ? (
-              <Card>
-                <CardContent className="py-8 text-center text-muted-foreground">
-                  <FileUp className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                  <p>No resources uploaded yet.</p>
-                  <p className="text-xs mt-1">Upload notes, homework, or exams for your students.</p>
-                </CardContent>
-              </Card>
+              <Card><CardContent className="py-8 text-center text-muted-foreground">
+                <FileUp className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                <p>No resources uploaded yet.</p>
+                <p className="text-xs mt-1">Upload notes, homework, or exams for your students.</p>
+              </CardContent></Card>
             ) : (
               <div className="space-y-2">
                 {resources.map(r => (
@@ -641,7 +533,7 @@ const TeacherSchoolDashboard = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">{r.title}</p>
-                        <p className="text-xs text-muted-foreground">{r.subject} • {r.class}</p>
+                        <p className="text-xs text-muted-foreground">{r.subject} • {r.class_name}</p>
                       </div>
                       <Badge variant="outline" className="text-xs shrink-0">{r.resource_type}</Badge>
                     </div>
@@ -651,22 +543,17 @@ const TeacherSchoolDashboard = () => {
             )}
           </TabsContent>
 
-          {/* Live */}
           <TabsContent value="live" className="space-y-4 mt-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-muted-foreground">Live Sessions</h3>
-              <Button size="sm" variant="outline" onClick={() => setGoLiveOpen(true)}>
-                <Radio className="h-4 w-4 mr-1" /> Go Live
-              </Button>
+              <Button size="sm" variant="outline" onClick={() => setGoLiveOpen(true)}><Radio className="h-4 w-4 mr-1" /> Go Live</Button>
             </div>
             {liveSessions.length === 0 ? (
-              <Card>
-                <CardContent className="py-8 text-center text-muted-foreground">
-                  <Video className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                  <p>No live sessions yet.</p>
-                  <p className="text-xs mt-1">Start a live class for your students.</p>
-                </CardContent>
-              </Card>
+              <Card><CardContent className="py-8 text-center text-muted-foreground">
+                <Video className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                <p>No live sessions yet.</p>
+                <p className="text-xs mt-1">Start a live class for your students.</p>
+              </CardContent></Card>
             ) : (
               <div className="space-y-2">
                 {liveSessions.map(s => (
