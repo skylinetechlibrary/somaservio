@@ -58,6 +58,19 @@ Deno.serve(async (req) => {
       return createClient(supabaseUrl, anonKey);
     };
 
+    const getRequestAuthClient = () => {
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const authorization = req.headers.get("Authorization") || "";
+
+      return createClient(supabaseUrl, anonKey, {
+        global: {
+          headers: {
+            Authorization: authorization,
+          },
+        },
+      });
+    };
+
     async function findAuthUserByEmail(email: string) {
       const normalizedEmail = email.toLowerCase();
       let page = 1;
@@ -495,6 +508,7 @@ Deno.serve(async (req) => {
         full_name: teacher.full_name,
         school_id: teacher.school_id,
         teacher_uid: teacher.teacher_uid,
+        class_ids: teacher.class_ids || [],
         subjects: teacher.subjects || [],
         class_names: teacher.class_names || [],
         user_id: teacherUserId,
@@ -505,6 +519,115 @@ Deno.serve(async (req) => {
         session: teacherSession,
         school: schoolInfo,
         teacher: teacherInfo,
+      });
+    } else if (action === "teacher_context") {
+      const schoolId = (body.school_id || "").toString().trim();
+      if (!schoolId) {
+        return authFailure("school_id is required.");
+      }
+
+      const authClient = getRequestAuthClient();
+      const { data: authData, error: authError } = await authClient.auth.getUser();
+
+      if (authError || !authData.user) {
+        console.error("Teacher context auth failed", { error: authError?.message });
+        return authFailure("Please sign in again.");
+      }
+
+      const authUser = authData.user;
+      const metadataTeacherId = typeof authUser.user_metadata?.teacher_id === "string"
+        ? authUser.user_metadata.teacher_id
+        : null;
+
+      let teacherQuery = supabase
+        .from("school_teachers")
+        .select("*")
+        .eq("school_id", schoolId)
+        .eq("user_id", authUser.id)
+        .maybeSingle();
+
+      let { data: teacher, error: teacherError } = await teacherQuery;
+
+      if ((teacherError || !teacher) && metadataTeacherId) {
+        const fallbackResult = await supabase
+          .from("school_teachers")
+          .select("*")
+          .eq("id", metadataTeacherId)
+          .eq("school_id", schoolId)
+          .maybeSingle();
+
+        teacher = fallbackResult.data;
+        teacherError = fallbackResult.error;
+      }
+
+      if (teacherError) {
+        console.error("Teacher context lookup failed", {
+          userId: authUser.id,
+          schoolId,
+          error: teacherError.message,
+        });
+        return authFailure("Unable to load teacher information.");
+      }
+
+      if (!teacher) {
+        return authFailure("This teacher is not assigned to a school. Contact your administrator.");
+      }
+
+      if (!teacher.user_id) {
+        const { error: syncError } = await supabase
+          .from("school_teachers")
+          .update({ user_id: authUser.id })
+          .eq("id", teacher.id);
+
+        if (syncError) {
+          console.error("Teacher context sync failed", {
+            teacherId: teacher.id,
+            userId: authUser.id,
+            error: syncError.message,
+          });
+        } else {
+          teacher.user_id = authUser.id;
+        }
+      }
+
+      const { data: school, error: schoolLookupError } = await supabase
+        .from("schools")
+        .select("id, name, school_code, slug, category, district, curriculum, is_verified, is_active")
+        .eq("id", teacher.school_id)
+        .maybeSingle();
+
+      if (schoolLookupError || !school) {
+        console.error("Teacher context school lookup failed", {
+          teacherId: teacher.id,
+          schoolId: teacher.school_id,
+          error: schoolLookupError?.message,
+        });
+        return authFailure("School not found.");
+      }
+
+      return jsonResponse({
+        success: true,
+        school: {
+          id: school.id,
+          name: school.name,
+          school_code: school.school_code,
+          slug: school.slug,
+          category: school.category,
+          district: school.district,
+          curriculum: school.curriculum,
+          is_verified: school.is_verified,
+          is_active: school.is_active,
+        },
+        teacher: {
+          id: teacher.id,
+          full_name: teacher.full_name,
+          school_id: teacher.school_id,
+          teacher_uid: teacher.teacher_uid,
+          class_ids: teacher.class_ids || [],
+          class_names: teacher.class_names || [],
+          subjects: teacher.subjects || [],
+          user_id: teacher.user_id || authUser.id,
+        },
       });
     }
 
