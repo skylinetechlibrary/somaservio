@@ -6,15 +6,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, UserPlus, Copy, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { Plus, Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
-
-interface SchoolClass {
-  id: string;
-  name: string;
-}
+import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
+import type { ClassLevel } from '@/lib/constants';
 
 interface Learner {
   id: string;
@@ -60,7 +56,6 @@ const getClassLevelsForCategory = (category: string) => {
 
 export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Props) => {
   const [learners, setLearners] = useState<Learner[]>([]);
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterClass, setFilterClass] = useState('all');
@@ -70,38 +65,47 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
     full_name: '', class_id: '', gender: '', parent_contact: '',
   });
 
+  // Edit state
+  const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
+  const [editClassId, setEditClassId] = useState('');
+
   const availableClasses = getClassLevelsForCategory(schoolCategory);
+
+  // Show subjects for the selected class (informational for learner context)
+  const selectedClassName = availableClasses.find(c => c.id === form.class_id)?.name || null;
+  const selectedClassSubjects = form.class_id && form.class_id in SUBJECTS_BY_CLASS
+    ? [...SUBJECTS_BY_CLASS[form.class_id as ClassLevel]]
+    : [];
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
   const fetchData = async () => {
     setLoading(true);
-    const [learnersRes, classesRes] = await Promise.all([
-      supabase.from('school_learners').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
-      supabase.from('school_classes').select('id, name').eq('school_id', schoolId).order('name'),
-    ]);
-    setLearners((learnersRes.data as Learner[]) || []);
-    setClasses((classesRes.data as SchoolClass[]) || []);
+    const { data, error } = await supabase
+      .from('school_learners')
+      .select('*')
+      .eq('school_id', schoolId)
+      .order('created_at', { ascending: false });
+    setLearners((data as Learner[]) || []);
     setLoading(false);
   };
 
   const addLearner = async () => {
     if (!form.full_name.trim()) { toast.error('Full name is required'); return; }
+    if (!form.class_id) { toast.error('Please select a class'); return; }
 
     const { data: uidData } = await supabase.rpc('generate_learner_uid', { school_code_param: schoolCode });
     const { data: codeData } = await supabase.rpc('generate_secret_code');
 
-    // Use the selected class from constants or from school_classes
-    const selectedConstantClass = availableClasses.find(c => c.id === form.class_id);
-    const selectedSchoolClass = classes.find(c => c.id === form.class_id);
-    const className = selectedConstantClass?.name || selectedSchoolClass?.name || null;
+    const selectedClass = availableClasses.find(c => c.id === form.class_id);
+    const className = selectedClass?.name || null;
 
     const { error } = await supabase.from('school_learners').insert({
       school_id: schoolId,
       full_name: form.full_name.trim(),
       learner_uid: uidData,
       secret_code: codeData,
-      class_id: selectedSchoolClass ? form.class_id : null,
+      class_id: null, // UUID column - constant IDs are strings, so we use class_name
       class_name: className,
       gender: form.gender || null,
       parent_contact: form.parent_contact.trim() || null,
@@ -121,6 +125,26 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
     toast.success('Learner registered successfully');
     setForm({ full_name: '', class_id: '', gender: '', parent_contact: '' });
     setShowAdd(false);
+    fetchData();
+  };
+
+  const openEditDialog = (learner: Learner) => {
+    setEditingLearner(learner);
+    // Find matching class ID from constants by name
+    const matchingClass = availableClasses.find(c => c.name === learner.class_name);
+    setEditClassId(matchingClass?.id || '');
+  };
+
+  const saveEditLearner = async () => {
+    if (!editingLearner) return;
+    const selectedClass = availableClasses.find(c => c.id === editClassId);
+    const { error } = await supabase
+      .from('school_learners')
+      .update({ class_name: selectedClass?.name || editingLearner.class_name } as any)
+      .eq('id', editingLearner.id);
+    if (error) { toast.error('Failed to update learner'); return; }
+    toast.success('Learner updated');
+    setEditingLearner(null);
     fetchData();
   };
 
@@ -151,17 +175,11 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
 
   const filtered = learners.filter(l => {
     const matchSearch = l.full_name.toLowerCase().includes(search.toLowerCase()) || l.learner_uid.toLowerCase().includes(search.toLowerCase());
-    const matchClass = filterClass === 'all' || l.class_id === filterClass || l.class_name === filterClass;
+    const matchClass = filterClass === 'all' || l.class_name === availableClasses.find(c => c.id === filterClass)?.name;
     return matchSearch && matchClass;
   });
 
   const statusColor = (s: string) => s === 'active' ? 'default' : s === 'suspended' ? 'destructive' : 'secondary';
-
-  // Combine constant classes with school_classes for dropdowns
-  const allClassOptions = [
-    ...availableClasses.map(c => ({ id: c.id, name: c.name })),
-    ...classes.filter(c => !availableClasses.some(ac => ac.name === c.name)).map(c => ({ id: c.id, name: c.name })),
-  ];
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
@@ -179,14 +197,24 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                 <Input placeholder="Learner's full name" value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} />
               </div>
               <div>
-                <Label>Class</Label>
+                <Label>Class *</Label>
                 <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                   <SelectContent>
-                    {allClassOptions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
+              {selectedClassSubjects.length > 0 && (
+                <div>
+                  <Label className="text-xs text-muted-foreground">Subjects for {selectedClassName}</Label>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {selectedClassSubjects.map(s => (
+                      <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div>
                 <Label>Gender</Label>
                 <Select value={form.gender} onValueChange={v => setForm(p => ({ ...p, gender: v }))}>
@@ -207,6 +235,35 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
         </Dialog>
       </div>
 
+      {/* Edit Learner Dialog */}
+      <Dialog open={!!editingLearner} onOpenChange={(open) => { if (!open) setEditingLearner(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit {editingLearner?.full_name}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Class</Label>
+              <Select value={editClassId} onValueChange={setEditClassId}>
+                <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                <SelectContent>
+                  {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {editClassId && editClassId in SUBJECTS_BY_CLASS && (
+              <div>
+                <Label className="text-xs text-muted-foreground">Subjects for {availableClasses.find(c => c.id === editClassId)?.name}</Label>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {[...SUBJECTS_BY_CLASS[editClassId as ClassLevel]].map(s => (
+                    <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            <Button onClick={saveEditLearner} className="w-full">Save Changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Filters */}
       <div className="flex gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[180px]">
@@ -217,7 +274,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
           <SelectTrigger className="w-[140px]"><SelectValue placeholder="All Classes" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Classes</SelectItem>
-            {allClassOptions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -263,7 +320,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                       {learner.parent_contact && <p>Parent: {learner.parent_contact}</p>}
                     </div>
                   </div>
-                  <div className="flex gap-1 shrink-0">
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditDialog(learner)} title="Edit class">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyCredentials(learner)} title="Copy credentials">
                       <Copy className="h-3.5 w-3.5" />
                     </Button>
