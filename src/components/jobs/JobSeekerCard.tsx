@@ -107,7 +107,7 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
           <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground mb-0.5">
             About Me
           </h4>
-          <div className="w-8 sm:w-12 md:w-16 h-0.5 bg-primary/40 mb-1 sm:mb-2" />
+          <div className="hidden sm:block w-12 md:w-16 h-0.5 bg-primary/40 mb-2" />
           <p className="text-[9px] sm:text-xs md:text-sm text-muted-foreground leading-snug line-clamp-2 md:line-clamp-3">
             {seeker.bio || "Experienced professional seeking new opportunities in the education sector."}
           </p>
