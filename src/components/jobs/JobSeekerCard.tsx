@@ -146,7 +146,7 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
         {/* COL 3: Core Competencies + Actions (desktop) */}
         <div className="min-w-0 flex flex-col gap-1.5 sm:gap-2">
           <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground">
-            Core Competencies
+            <span className="hidden sm:inline">Core </span>Competencies
           </h4>
           <ul className="space-y-0.5 md:space-y-1">
             {(allCompetencies.length > 0 ? allCompetencies.slice(0, 3) : [{ label: "No skills listed", italic: true }]).map((comp, idx) => {
