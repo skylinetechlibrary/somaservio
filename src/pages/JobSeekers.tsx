@@ -190,94 +190,12 @@ const JobSeekers = () => {
         ) : (
           <div className="space-y-3">
             {filteredJobSeekers.map((seeker) => (
-              <Card key={seeker.id} className="shadow-sm hover:shadow-md transition-all">
-                <CardContent className="p-4">
-                  <div className="flex gap-3">
-                    <Avatar className="h-12 w-12 sm:h-14 sm:w-14 shrink-0">
-                      <AvatarImage src={seeker.profile?.avatar_url} />
-                      <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                        {seeker.profile?.first_name?.[0]}{seeker.profile?.last_name?.[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <div>
-                        <h3 className="font-medium text-sm sm:text-base line-clamp-1">
-                          {seeker.profile?.first_name} {seeker.profile?.last_name}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground line-clamp-1">
-                          {seeker.job_title || "Job Seeker"}
-                        </p>
-                      </div>
-                      
-                      <div className="flex flex-wrap gap-1">
-                        {seeker.teaching_subjects?.slice(0, 3).map((subject: string, idx: number) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">{subject}</Badge>
-                        ))}
-                        {seeker.skills?.slice(0, 2).map((skill: string, idx: number) => (
-                          <Badge key={idx} variant="outline" className="text-xs">{skill}</Badge>
-                        ))}
-                      </div>
-                      
-                      <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground">
-                        {seeker.preferred_location?.length > 0 && (
-                          <div className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />
-                            <span className="truncate max-w-[100px]">{seeker.preferred_location[0]}</span>
-                          </div>
-                        )}
-                        {seeker.experience_years && (
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {seeker.experience_years} yrs
-                          </div>
-                        )}
-                        {seeker.education_level && (
-                          <div className="flex items-center gap-1">
-                            <Briefcase className="h-3 w-3" />
-                            <span className="truncate max-w-[80px]">{seeker.education_level}</span>
-                          </div>
-                        )}
-                      </div>
-                      
-                      {seeker.bio && (
-                        <p className="text-xs text-muted-foreground line-clamp-2">{seeker.bio}</p>
-                      )}
-                      
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {seeker.cv_url && (
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="h-7 text-xs"
-                            onClick={() => window.open(seeker.cv_url, '_blank')}
-                          >
-                            <Download className="h-3 w-3 mr-1" />
-                            CV
-                          </Button>
-                        )}
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="h-7 text-xs"
-                          onClick={() => navigate(`/job-seeker/${seeker.user_id}`)}
-                        >
-                          <Eye className="h-3 w-3 mr-1" />
-                          Profile
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          className="h-7 text-xs"
-                          onClick={() => setSelectedJobSeeker(seeker)}
-                        >
-                          <Phone className="h-3 w-3 mr-1" />
-                          Contact
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <JobSeekerCard
+                key={seeker.id}
+                seeker={seeker}
+                onViewProfile={(userId) => navigate(`/job-seeker/${userId}`)}
+                onContact={(s) => setSelectedJobSeeker(s)}
+              />
             ))}
           </div>
         )}
