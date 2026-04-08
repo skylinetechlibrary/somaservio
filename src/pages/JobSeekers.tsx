@@ -5,13 +5,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Search, MapPin, Briefcase, Clock, Download, Eye, Phone, Users } from "lucide-react";
+import { ArrowLeft, Search, Users } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import JobSeekerContactModal from "@/components/jobs/JobSeekerContactModal";
+import JobSeekerCard from "@/components/jobs/JobSeekerCard";
 
 const LOCATIONS = ["Kampala", "Wakiso", "Mukono", "Jinja", "Entebbe", "Mbarara", "Gulu", "Lira", "Mbale", "Other"];
 const EXPERIENCE_LEVELS = [
