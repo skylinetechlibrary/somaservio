@@ -66,28 +66,24 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
         </svg>
       </div>
 
-      {/* Always 3-column grid */}
       <div className="relative z-10 grid items-center gap-2 p-2.5 sm:gap-4 sm:p-4 md:gap-6 md:p-6"
         style={{ gridTemplateColumns: '1fr 1.5fr 1fr' }}>
 
         {/* COL 1: Profile */}
         <div className="flex flex-col items-center text-center min-w-0">
-          <div className="relative shrink-0">
-            <div className="absolute -inset-1 rounded-full border-2 border-primary" />
-            <Avatar className="relative h-10 w-10 sm:h-16 sm:w-16 md:h-24 md:w-24">
-              <AvatarImage src={seeker.profile?.avatar_url || undefined} />
-              <AvatarFallback className="bg-muted text-muted-foreground text-[10px] sm:text-sm md:text-xl font-bold">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-          </div>
+          <Avatar className="h-10 w-10 sm:h-16 sm:w-16 md:h-24 md:w-24">
+            <AvatarImage src={seeker.profile?.avatar_url || undefined} />
+            <AvatarFallback className="bg-muted text-muted-foreground text-[10px] sm:text-sm md:text-xl font-bold">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
           <h3 className="font-bold text-[10px] sm:text-xs md:text-base text-foreground uppercase mt-1.5 sm:mt-2 leading-tight truncate w-full">
             {fullName}
           </h3>
           <p className="text-[8px] sm:text-[10px] md:text-xs uppercase tracking-wider text-primary font-semibold truncate w-full">
             {jobTitle}
           </p>
-          {/* Social icons */}
+          {/* Social icons - desktop only */}
           <div className="hidden sm:flex items-center gap-2 mt-2">
             {seeker.profile?.linkedin && (
               <a href={seeker.profile.linkedin} target="_blank" rel="noopener noreferrer"
@@ -106,7 +102,7 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
           </div>
         </div>
 
-        {/* COL 2: About Me */}
+        {/* COL 2: About Me + action icons on mobile */}
         <div className="min-w-0 border-l border-r border-border/30 px-2 sm:px-3 md:px-5 self-center">
           <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground mb-0.5">
             About Me
@@ -115,58 +111,87 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
           <p className="text-[9px] sm:text-xs md:text-sm text-muted-foreground leading-snug line-clamp-2 md:line-clamp-3">
             {seeker.bio || "Experienced professional seeking new opportunities in the education sector."}
           </p>
+
+          {/* Mobile-only action icons */}
+          <div className="flex sm:hidden items-center gap-1.5 mt-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 w-6 p-0 rounded-full border-primary/30 hover:border-primary hover:bg-primary/5"
+              onClick={() => onViewProfile(seeker.user_id)}
+            >
+              <Eye className="h-3 w-3" />
+            </Button>
+            {seeker.cv_url && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-6 w-6 p-0 rounded-full border-primary/30 hover:border-primary hover:bg-primary/5"
+                onClick={() => window.open(seeker.cv_url!, '_blank')}
+              >
+                <Download className="h-3 w-3" />
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-6 w-6 p-0 rounded-full border-primary/30 hover:border-primary hover:bg-primary/5"
+              onClick={() => onContact(seeker)}
+            >
+              <Mail className="h-3 w-3" />
+            </Button>
+          </div>
         </div>
 
-        {/* COL 3: Skills + Actions */}
+        {/* COL 3: Core Competencies + Actions (desktop) */}
         <div className="min-w-0 flex flex-col gap-1.5 sm:gap-2">
-          <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground hidden sm:block">
+          <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground">
             Core Competencies
           </h4>
-          {/* Skills list - hidden on very small, compact on sm */}
-          <ul className="hidden sm:block space-y-0.5 md:space-y-1">
+          <ul className="space-y-0.5 md:space-y-1">
             {(allCompetencies.length > 0 ? allCompetencies.slice(0, 3) : [{ label: "No skills listed", italic: true }]).map((comp, idx) => {
               const label = typeof comp === 'string' ? comp : (comp as any).label;
               const italic = typeof comp !== 'string';
               const Icon = COMPETENCY_ICONS[idx % COMPETENCY_ICONS.length];
               return (
-                <li key={idx} className={`flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground truncate ${italic ? 'italic' : ''}`}>
-                  <Icon className="h-3 w-3 text-primary shrink-0" />
+                <li key={idx} className={`flex items-center gap-1 text-[8px] sm:text-[10px] md:text-xs text-muted-foreground truncate ${italic ? 'italic' : ''}`}>
+                  <Icon className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-primary shrink-0" />
                   <span className="truncate">{label}</span>
                 </li>
               );
             })}
           </ul>
 
-          {/* Action buttons: icons-only on mobile, text on md+ */}
-          <div className="flex sm:flex-col gap-1 sm:gap-1.5 mt-auto">
+          {/* Desktop action buttons */}
+          <div className="hidden sm:flex flex-col gap-1.5 mt-auto">
             <Button
               variant="outline"
               size="sm"
-              className="h-7 sm:h-8 md:h-9 text-[10px] md:text-xs rounded-full border-primary/30 hover:border-primary hover:bg-primary/5 px-2 sm:px-3 md:px-4 flex-1 sm:flex-none"
+              className="h-8 md:h-9 text-[10px] md:text-xs rounded-full border-primary/30 hover:border-primary hover:bg-primary/5 px-3 md:px-4"
               onClick={() => onViewProfile(seeker.user_id)}
             >
-              <Eye className="h-3 w-3 shrink-0" />
-              <span className="hidden sm:inline ml-1 truncate">View Portfolio</span>
+              <Eye className="h-3 w-3 shrink-0 mr-1" />
+              <span className="truncate">View Portfolio</span>
             </Button>
             {seeker.cv_url && (
               <Button
                 variant="outline"
                 size="sm"
-                className="h-7 sm:h-8 md:h-9 text-[10px] md:text-xs rounded-full border-primary/30 hover:border-primary hover:bg-primary/5 px-2 sm:px-3 md:px-4 flex-1 sm:flex-none"
+                className="h-8 md:h-9 text-[10px] md:text-xs rounded-full border-primary/30 hover:border-primary hover:bg-primary/5 px-3 md:px-4"
                 onClick={() => window.open(seeker.cv_url!, '_blank')}
               >
-                <Download className="h-3 w-3 shrink-0" />
-                <span className="hidden sm:inline ml-1 truncate">Resume</span>
+                <Download className="h-3 w-3 shrink-0 mr-1" />
+                <span className="truncate">Resume</span>
               </Button>
             )}
             <Button
               variant="outline"
               size="sm"
-              className="h-7 sm:h-8 md:h-9 text-[10px] md:text-xs rounded-full border-primary/30 hover:border-primary hover:bg-primary/5 px-2 sm:px-3 md:px-4 flex-1 sm:flex-none"
+              className="h-8 md:h-9 text-[10px] md:text-xs rounded-full border-primary/30 hover:border-primary hover:bg-primary/5 px-3 md:px-4"
               onClick={() => onContact(seeker)}
             >
-              <Mail className="h-3 w-3 shrink-0" />
-              <span className="hidden sm:inline ml-1 truncate">Contact</span>
+              <Mail className="h-3 w-3 shrink-0 mr-1" />
+              <span className="truncate">Contact</span>
             </Button>
           </div>
         </div>
