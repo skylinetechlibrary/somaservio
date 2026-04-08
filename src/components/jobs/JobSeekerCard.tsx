@@ -107,7 +107,7 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
           <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground mb-0.5">
             About Me
           </h4>
-          <div className="w-8 sm:w-12 md:w-16 h-0.5 bg-primary/40 mb-1 sm:mb-2" />
+          <div className="hidden sm:block w-12 md:w-16 h-0.5 bg-primary/40 mb-2" />
           <p className="text-[9px] sm:text-xs md:text-sm text-muted-foreground leading-snug line-clamp-2 md:line-clamp-3">
             {seeker.bio || "Experienced professional seeking new opportunities in the education sector."}
           </p>
@@ -146,7 +146,7 @@ const JobSeekerCard = ({ seeker, onViewProfile, onContact }: JobSeekerCardProps)
         {/* COL 3: Core Competencies + Actions (desktop) */}
         <div className="min-w-0 flex flex-col gap-1.5 sm:gap-2">
           <h4 className="text-[9px] sm:text-xs md:text-sm font-bold uppercase tracking-wider text-foreground">
-            Core Competencies
+            <span className="hidden sm:inline">Core </span>Competencies
           </h4>
           <ul className="space-y-0.5 md:space-y-1">
             {(allCompetencies.length > 0 ? allCompetencies.slice(0, 3) : [{ label: "No skills listed", italic: true }]).map((comp, idx) => {
