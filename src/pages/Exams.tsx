@@ -47,7 +47,7 @@ const Exams = () => {
     const {
       data: boards,
       error: boardsError
-    } = await supabase.from('exam_boards').select('id, board_name, description, logo_url, is_verified').eq('is_verified', true).order('board_name');
+    } = await supabase.from('exam_boards').select('id, board_name, description, logo_url, is_verified').order('board_name');
     if (boardsError) {
       toast({
         title: "Error",
