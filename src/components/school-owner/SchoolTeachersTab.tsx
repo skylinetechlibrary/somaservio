@@ -179,6 +179,30 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     updateClassSelection(nextClassIds, isEdit);
   };
 
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Photo must be under 2MB');
+      return;
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const uploadPhoto = async (teacherId: string): Promise<string | null> => {
+    if (!photoFile) return null;
+    const ext = photoFile.name.split('.').pop();
+    const path = `${schoolId}/${teacherId}.${ext}`;
+    const { error } = await supabase.storage.from('school-admin-photos').upload(path, photoFile, { upsert: true });
+    if (error) {
+      console.error('Photo upload error:', error);
+      return null;
+    }
+    const { data: urlData } = supabase.storage.from('school-admin-photos').getPublicUrl(path);
+    return urlData.publicUrl;
+  };
+
   const addTeacher = async () => {
     if (!form.full_name.trim()) {
       toast.error('Full name is required');
@@ -189,6 +213,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       return;
     }
 
+    setUploading(true);
     const selectedClassNames = getClassNamesByIds(form.class_ids, availableClasses);
 
     const [uidRes, codeRes] = await Promise.all([
@@ -198,6 +223,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
     if (uidRes.error || codeRes.error) {
       toast.error('Failed to generate credentials');
+      setUploading(false);
       return;
     }
 
@@ -205,6 +231,12 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     const secretCode = codeRes.data as string;
     const cleanCode = schoolCode.toLowerCase().replace(/[^a-z0-9]/g, '');
     const autoEmail = `${teacherUid.toLowerCase().replace(/[^a-z0-9]/g, '')}@${cleanCode}.soma.education`;
+    const tempId = crypto.randomUUID();
+
+    let photoUrl: string | null = null;
+    if (photoFile) {
+      photoUrl = await uploadPhoto(tempId);
+    }
 
     const { error } = await supabase.from('school_teachers').insert({
       school_id: schoolId,
@@ -216,16 +248,21 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       class_names: selectedClassNames,
       teacher_uid: teacherUid,
       secret_code: secretCode,
+      photo_url: photoUrl,
     } as never);
 
     if (error) {
       toast.error(`Failed to add teacher: ${error.message}`);
+      setUploading(false);
       return;
     }
 
-    toast.success('Teacher added with classes and subjects linked correctly');
+    toast.success('Teacher added successfully');
     setForm({ full_name: '', phone: '', subjects: [], class_ids: [] });
+    setPhotoFile(null);
+    setPhotoPreview(null);
     setShowAdd(false);
+    setUploading(false);
     await fetchData();
   };
 
