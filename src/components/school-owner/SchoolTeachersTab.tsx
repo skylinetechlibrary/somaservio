@@ -29,6 +29,7 @@ interface Teacher {
   status: string;
   teacher_uid: string | null;
   secret_code: string | null;
+  photo_url: string | null;
   created_at: string;
 }
 
