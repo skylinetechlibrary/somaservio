@@ -636,6 +636,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                           </div>
                         )}
                       </div>
+                      </div>
                     </div>
 
                     <div className="flex shrink-0 flex-col gap-1">
