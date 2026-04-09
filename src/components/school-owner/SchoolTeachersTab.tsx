@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil } from 'lucide-react';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
@@ -28,6 +29,7 @@ interface Teacher {
   status: string;
   teacher_uid: string | null;
   secret_code: string | null;
+  photo_url: string | null;
   created_at: string;
 }
 
@@ -78,6 +80,10 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     subjects: [] as string[],
     class_ids: [] as string[],
   });
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [showCredentials, setShowCredentials] = useState<string | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [editForm, setEditForm] = useState({
@@ -173,6 +179,30 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     updateClassSelection(nextClassIds, isEdit);
   };
 
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Photo must be under 2MB');
+      return;
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const uploadPhoto = async (teacherId: string): Promise<string | null> => {
+    if (!photoFile) return null;
+    const ext = photoFile.name.split('.').pop();
+    const path = `${schoolId}/${teacherId}.${ext}`;
+    const { error } = await supabase.storage.from('school-admin-photos').upload(path, photoFile, { upsert: true });
+    if (error) {
+      console.error('Photo upload error:', error);
+      return null;
+    }
+    const { data: urlData } = supabase.storage.from('school-admin-photos').getPublicUrl(path);
+    return urlData.publicUrl;
+  };
+
   const addTeacher = async () => {
     if (!form.full_name.trim()) {
       toast.error('Full name is required');
@@ -183,6 +213,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       return;
     }
 
+    setUploading(true);
     const selectedClassNames = getClassNamesByIds(form.class_ids, availableClasses);
 
     const [uidRes, codeRes] = await Promise.all([
@@ -192,6 +223,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
     if (uidRes.error || codeRes.error) {
       toast.error('Failed to generate credentials');
+      setUploading(false);
       return;
     }
 
@@ -199,6 +231,12 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     const secretCode = codeRes.data as string;
     const cleanCode = schoolCode.toLowerCase().replace(/[^a-z0-9]/g, '');
     const autoEmail = `${teacherUid.toLowerCase().replace(/[^a-z0-9]/g, '')}@${cleanCode}.soma.education`;
+    const tempId = crypto.randomUUID();
+
+    let photoUrl: string | null = null;
+    if (photoFile) {
+      photoUrl = await uploadPhoto(tempId);
+    }
 
     const { error } = await supabase.from('school_teachers').insert({
       school_id: schoolId,
@@ -210,16 +248,21 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       class_names: selectedClassNames,
       teacher_uid: teacherUid,
       secret_code: secretCode,
+      photo_url: photoUrl,
     } as never);
 
     if (error) {
       toast.error(`Failed to add teacher: ${error.message}`);
+      setUploading(false);
       return;
     }
 
-    toast.success('Teacher added with classes and subjects linked correctly');
+    toast.success('Teacher added successfully');
     setForm({ full_name: '', phone: '', subjects: [], class_ids: [] });
+    setPhotoFile(null);
+    setPhotoPreview(null);
     setShowAdd(false);
+    setUploading(false);
     await fetchData();
   };
 
@@ -395,6 +438,37 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
               <DialogTitle>Add Teacher</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
+              {/* Photo Upload */}
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <Avatar className="h-16 w-16">
+                    {photoPreview ? (
+                      <AvatarImage src={photoPreview} alt="Preview" />
+                    ) : (
+                      <AvatarFallback className="bg-muted">
+                        <Camera className="h-6 w-6 text-muted-foreground" />
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoSelect}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="mr-1 h-4 w-4" />
+                  {photoFile ? 'Change Photo' : 'Upload Photo'}
+                </Button>
+              </div>
+
               <div>
                 <Label>Full Name *</Label>
                 <Input
@@ -425,7 +499,9 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                 (classId) => toggleClass(classId, false),
               )}
 
-              <Button onClick={addTeacher} className="w-full">Add Teacher</Button>
+              <Button onClick={addTeacher} className="w-full" disabled={uploading}>
+                {uploading ? 'Adding...' : 'Add Teacher'}
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -481,13 +557,22 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
               <Card key={teacher.id}>
                 <CardContent className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium">{teacher.full_name}</span>
-                        <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
-                          {teacher.status}
-                        </Badge>
-                      </div>
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        {teacher.photo_url ? (
+                          <AvatarImage src={teacher.photo_url} alt={teacher.full_name} />
+                        ) : null}
+                        <AvatarFallback className="text-xs bg-muted">
+                          {teacher.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium">{teacher.full_name}</span>
+                          <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
+                            {teacher.status}
+                          </Badge>
+                        </div>
 
                       {teacher.teacher_uid && (
                         <div className="mt-2 space-y-1 rounded-lg bg-muted/50 p-2">
@@ -550,6 +635,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                             ))}
                           </div>
                         )}
+                      </div>
                       </div>
                     </div>
 

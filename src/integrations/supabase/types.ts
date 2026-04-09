@@ -2670,6 +2670,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string | null
+          photo_url: string | null
           school_id: string
           secret_code: string | null
           status: string
@@ -2686,6 +2687,7 @@ export type Database = {
           full_name: string
           id?: string
           phone?: string | null
+          photo_url?: string | null
           school_id: string
           secret_code?: string | null
           status?: string
@@ -2702,6 +2704,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string | null
+          photo_url?: string | null
           school_id?: string
           secret_code?: string | null
           status?: string
