@@ -557,13 +557,22 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
               <Card key={teacher.id}>
                 <CardContent className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium">{teacher.full_name}</span>
-                        <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
-                          {teacher.status}
-                        </Badge>
-                      </div>
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        {teacher.photo_url ? (
+                          <AvatarImage src={teacher.photo_url} alt={teacher.full_name} />
+                        ) : null}
+                        <AvatarFallback className="text-xs bg-muted">
+                          {teacher.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium">{teacher.full_name}</span>
+                          <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
+                            {teacher.status}
+                          </Badge>
+                        </div>
 
                       {teacher.teacher_uid && (
                         <div className="mt-2 space-y-1 rounded-lg bg-muted/50 p-2">
