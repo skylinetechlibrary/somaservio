@@ -438,6 +438,37 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
               <DialogTitle>Add Teacher</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
+              {/* Photo Upload */}
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <Avatar className="h-16 w-16">
+                    {photoPreview ? (
+                      <AvatarImage src={photoPreview} alt="Preview" />
+                    ) : (
+                      <AvatarFallback className="bg-muted">
+                        <Camera className="h-6 w-6 text-muted-foreground" />
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoSelect}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="mr-1 h-4 w-4" />
+                  {photoFile ? 'Change Photo' : 'Upload Photo'}
+                </Button>
+              </div>
+
               <div>
                 <Label>Full Name *</Label>
                 <Input
@@ -468,7 +499,9 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                 (classId) => toggleClass(classId, false),
               )}
 
-              <Button onClick={addTeacher} className="w-full">Add Teacher</Button>
+              <Button onClick={addTeacher} className="w-full" disabled={uploading}>
+                {uploading ? 'Adding...' : 'Add Teacher'}
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
