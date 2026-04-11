@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -18,6 +19,21 @@ import {
   type SchoolClassOption,
 } from '@/lib/school-taxonomy';
 
+const STAFF_TITLE_OPTIONS = [
+  'Class Teacher',
+  'Senior Teacher',
+  'Head of Department',
+  'Director of Studies (DOS)',
+  'Deputy Headteacher',
+  'Headteacher',
+  'Dean of Students',
+  'Bursar',
+  'Librarian',
+  'Games Teacher',
+  'Counselor',
+  'Other',
+] as const;
+
 interface Teacher {
   id: string;
   full_name: string;
@@ -30,6 +46,7 @@ interface Teacher {
   teacher_uid: string | null;
   secret_code: string | null;
   photo_url: string | null;
+  display_title: string | null;
   created_at: string;
 }
 
@@ -77,6 +94,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
+    display_title: '',
     subjects: [] as string[],
     class_ids: [] as string[],
   });
@@ -87,6 +105,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [showCredentials, setShowCredentials] = useState<string | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [editForm, setEditForm] = useState({
+    display_title: '',
     subjects: [] as string[],
     class_ids: [] as string[],
   });
@@ -249,6 +268,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       teacher_uid: teacherUid,
       secret_code: secretCode,
       photo_url: photoUrl,
+      display_title: form.display_title.trim() || null,
     } as never);
 
     if (error) {
@@ -258,7 +278,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     }
 
     toast.success('Teacher added successfully');
-    setForm({ full_name: '', phone: '', subjects: [], class_ids: [] });
+    setForm({ full_name: '', phone: '', display_title: '', subjects: [], class_ids: [] });
     setPhotoFile(null);
     setPhotoPreview(null);
     setShowAdd(false);
@@ -270,6 +290,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     const normalizedTeacher = normalizeTeacher(teacher, availableClasses);
     setEditingTeacher(normalizedTeacher);
     setEditForm({
+      display_title: normalizedTeacher.display_title || '',
       subjects: [...normalizedTeacher.subjects],
       class_ids: [...normalizedTeacher.class_ids],
     });
@@ -292,6 +313,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
         subjects: editForm.subjects,
         class_ids: editForm.class_ids,
         class_names: selectedClassNames,
+        display_title: editForm.display_title.trim() || null,
       } as never)
       .eq('id', editingTeacher.id);
 
@@ -485,6 +507,29 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                   onChange={(event) => setForm((previous) => ({ ...previous, phone: event.target.value }))}
                 />
               </div>
+              <div>
+                <Label>Title / Role</Label>
+                <Select
+                  value={form.display_title}
+                  onValueChange={(value) => setForm((prev) => ({ ...prev, display_title: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select title (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STAFF_TITLE_OPTIONS.map((title) => (
+                      <SelectItem key={title} value={title}>{title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.display_title === 'Other' && (
+                  <Input
+                    className="mt-2"
+                    placeholder="Enter custom title"
+                    onChange={(e) => setForm((prev) => ({ ...prev, display_title: e.target.value }))}
+                  />
+                )}
+              </div>
 
               <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
                 <KeyRound className="mr-1 inline h-4 w-4" />
@@ -523,6 +568,29 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
             <DialogTitle>Edit {editingTeacher?.full_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div>
+              <Label>Title / Role</Label>
+              <Select
+                value={editForm.display_title}
+                onValueChange={(value) => setEditForm((prev) => ({ ...prev, display_title: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select title (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {STAFF_TITLE_OPTIONS.map((title) => (
+                    <SelectItem key={title} value={title}>{title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {editForm.display_title === 'Other' && (
+                <Input
+                  className="mt-2"
+                  placeholder="Enter custom title"
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, display_title: e.target.value }))}
+                />
+              )}
+            </div>
             {renderAssignmentPicker(
               editForm.subjects,
               editAvailableSubjects,
@@ -569,6 +637,9 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium">{teacher.full_name}</span>
+                          {teacher.display_title && (
+                            <span className="text-xs text-muted-foreground">• {teacher.display_title}</span>
+                          )}
                           <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
                             {teacher.status}
                           </Badge>

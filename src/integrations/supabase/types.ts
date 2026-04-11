@@ -2666,6 +2666,7 @@ export type Database = {
           class_ids: string[] | null
           class_names: string[] | null
           created_at: string
+          display_title: string | null
           email: string | null
           full_name: string
           id: string
@@ -2683,6 +2684,7 @@ export type Database = {
           class_ids?: string[] | null
           class_names?: string[] | null
           created_at?: string
+          display_title?: string | null
           email?: string | null
           full_name: string
           id?: string
@@ -2700,6 +2702,7 @@ export type Database = {
           class_ids?: string[] | null
           class_names?: string[] | null
           created_at?: string
+          display_title?: string | null
           email?: string | null
           full_name?: string
           id?: string

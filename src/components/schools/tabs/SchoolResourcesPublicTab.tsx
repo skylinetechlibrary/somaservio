@@ -17,23 +17,47 @@ interface Resource {
   file_path: string | null;
   is_free: boolean;
   created_at: string;
+  teacher_id: string | null;
+}
+
+interface TeacherInfo {
+  id: string;
+  full_name: string;
+  display_title: string | null;
 }
 
 const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
   const [resources, setResources] = useState<Resource[]>([]);
+  const [teachers, setTeachers] = useState<Record<string, TeacherInfo>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchResources = async () => {
       const { data } = await supabase
         .from('school_resources')
-        .select('id, title, description, subject, class_name, resource_type, file_path, is_free, created_at')
+        .select('id, title, description, subject, class_name, resource_type, file_path, is_free, created_at, teacher_id')
         .eq('school_id', schoolId)
         .eq('is_public', true)
         .eq('is_free', true)
         .order('created_at', { ascending: false })
         .limit(20);
-      setResources((data as Resource[]) || []);
+
+      const resourceList = (data as Resource[]) || [];
+      setResources(resourceList);
+
+      // Fetch teacher info for resources that have teacher_id
+      const teacherIds = [...new Set(resourceList.map(r => r.teacher_id).filter(Boolean))] as string[];
+      if (teacherIds.length > 0) {
+        const { data: teacherData } = await supabase
+          .from('school_teachers')
+          .select('id, full_name, display_title')
+          .in('id', teacherIds);
+
+        const teacherMap: Record<string, TeacherInfo> = {};
+        (teacherData || []).forEach((t: any) => { teacherMap[t.id] = t; });
+        setTeachers(teacherMap);
+      }
+
       setLoading(false);
     };
     fetchResources();
@@ -62,34 +86,42 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-2">
-      {resources.map(res => (
-        <Card key={res.id}>
-          <CardContent className="p-3">
-            <div className="flex items-start gap-3">
-              <span className="text-xl">{typeEmoji(res.resource_type)}</span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium truncate">{res.title}</p>
-                  <Badge variant="secondary" className="text-[10px]">Free</Badge>
+      {resources.map(res => {
+        const teacher = res.teacher_id ? teachers[res.teacher_id] : null;
+        return (
+          <Card key={res.id}>
+            <CardContent className="p-3">
+              <div className="flex items-start gap-3">
+                <span className="text-xl">{typeEmoji(res.resource_type)}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium truncate">{res.title}</p>
+                    <Badge variant="secondary" className="text-[10px]">Free</Badge>
+                  </div>
+                  {res.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{res.description}</p>}
+                  <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
+                    {res.subject && <span>{res.subject}</span>}
+                    {res.class_name && <span>• {res.class_name}</span>}
+                    <span>• {res.resource_type.replace('_', ' ')}</span>
+                  </div>
+                  {teacher && (
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      Uploaded by {teacher.full_name}{teacher.display_title ? `, ${teacher.display_title}` : ''}
+                    </p>
+                  )}
                 </div>
-                {res.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{res.description}</p>}
-                <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
-                  {res.subject && <span>{res.subject}</span>}
-                  {res.class_name && <span>• {res.class_name}</span>}
-                  <span>• {res.resource_type.replace('_', ' ')}</span>
-                </div>
+                {res.file_path && (
+                  <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" asChild>
+                    <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
+                      <Download className="h-4 w-4" />
+                    </a>
+                  </Button>
+                )}
               </div>
-              {res.file_path && (
-                <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" asChild>
-                  <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
-                    <Download className="h-4 w-4" />
-                  </a>
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 };
