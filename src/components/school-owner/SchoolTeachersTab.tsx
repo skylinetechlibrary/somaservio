@@ -568,6 +568,29 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
             <DialogTitle>Edit {editingTeacher?.full_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div>
+              <Label>Title / Role</Label>
+              <Select
+                value={editForm.display_title}
+                onValueChange={(value) => setEditForm((prev) => ({ ...prev, display_title: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select title (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {STAFF_TITLE_OPTIONS.map((title) => (
+                    <SelectItem key={title} value={title}>{title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {editForm.display_title === 'Other' && (
+                <Input
+                  className="mt-2"
+                  placeholder="Enter custom title"
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, display_title: e.target.value }))}
+                />
+              )}
+            </div>
             {renderAssignmentPicker(
               editForm.subjects,
               editAvailableSubjects,
