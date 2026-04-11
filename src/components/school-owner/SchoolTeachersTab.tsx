@@ -94,6 +94,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
+    display_title: '',
     subjects: [] as string[],
     class_ids: [] as string[],
   });
