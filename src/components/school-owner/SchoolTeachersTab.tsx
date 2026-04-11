@@ -105,6 +105,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [showCredentials, setShowCredentials] = useState<string | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [editForm, setEditForm] = useState({
+    display_title: '',
     subjects: [] as string[],
     class_ids: [] as string[],
   });
