@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/Navigation";
 import ResourceAnalytics from "@/components/admin/ResourceAnalytics";
 import { ExamOrdersAnalytics } from "@/components/admin/ExamOrdersAnalytics";
+import SyllabusManager from "@/components/admin/SyllabusManager";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -691,6 +692,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="exams">Exams</TabsTrigger>
             <TabsTrigger value="videos">Videos</TabsTrigger>
             <TabsTrigger value="jobs">Jobs</TabsTrigger>
+            <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
           </TabsList>
 
           <TabsContent value="analytics">
@@ -1264,6 +1266,17 @@ const AdminDashboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="syllabus">
+            <Card>
+              <CardHeader>
+                <CardTitle>Syllabus Manager</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SyllabusManager />
               </CardContent>
             </Card>
           </TabsContent>
