@@ -337,19 +337,22 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
       {/* Title (all categories) */}
       <div className="space-y-2">
         <Label>Title / Topic *</Label>
+      {/* Title / Topic */}
+      <div className="space-y-2">
+        <Label>{category === "educational" ? "Topic / Title *" : "Title / Topic *"}</Label>
         <Input 
-          placeholder="Enter video title" 
+          placeholder={category === "educational" ? "e.g. Introduction to Fractions" : "Enter video title"}
           value={title} 
           onChange={(e) => setTitle(e.target.value)} 
         />
       </div>
 
-      {/* Description (optional for most) */}
-      {["wisdom", "entertainment", "others"].includes(category) && (
+      {/* Description */}
+      {(category === "educational" || ["wisdom", "entertainment", "others"].includes(category)) && (
         <div className="space-y-2">
-          <Label>Description (optional)</Label>
+          <Label>Description {category === "educational" ? "*" : "(optional)"}</Label>
           <Textarea 
-            placeholder="Describe your video..." 
+            placeholder={category === "educational" ? "Describe what this lesson covers..." : "Describe your video..."}
             rows={3} 
             value={description} 
             onChange={(e) => setDescription(e.target.value)} 
