@@ -276,7 +276,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     }
 
     toast.success('Teacher added successfully');
-    setForm({ full_name: '', phone: '', subjects: [], class_ids: [] });
+    setForm({ full_name: '', phone: '', display_title: '', subjects: [], class_ids: [] });
     setPhotoFile(null);
     setPhotoPreview(null);
     setShowAdd(false);
