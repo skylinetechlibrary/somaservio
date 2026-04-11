@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
@@ -20,6 +20,9 @@ import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import { SchoolResourcesTab } from '@/components/school-owner/SchoolResourcesTab';
 import { SchoolQuizzesTab } from '@/components/school-owner/SchoolQuizzesTab';
 import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
+import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdministratorsTab';
+import { SchoolActivityTab } from '@/components/school-owner/SchoolActivityTab';
+import { SchoolDisciplineTab } from '@/components/school-owner/SchoolDisciplineTab';
 import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -38,6 +41,9 @@ const DASHBOARD_TABS = [
   { id: 'resources', label: 'Resources', icon: FolderOpen },
   { id: 'quizzes', label: 'Exams', icon: FileQuestion },
   { id: 'academics', label: 'Academics', icon: BookOpen },
+  { id: 'administrators', label: 'Administrators', icon: ShieldCheck },
+  { id: 'activity', label: 'Activity', icon: Activity },
+  { id: 'discipline', label: 'Discipline', icon: Shield },
   { id: 'settings', label: 'Settings', icon: Settings },
 ] as const;
 
@@ -161,6 +167,9 @@ const SchoolOwnerDashboard = () => {
       case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} />;
       case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
       case 'academics': return <SchoolAcademicsTab schoolId={selectedSchool.id} />;
+      case 'administrators': return <SchoolAdministratorsTab schoolId={selectedSchool.id} />;
+      case 'activity': return <SchoolActivityTab schoolId={selectedSchool.id} />;
+      case 'discipline': return <SchoolDisciplineTab schoolId={selectedSchool.id} />;
       case 'settings': return <SchoolSettingsTab school={selectedSchool} />;
       default: return null;
     }
