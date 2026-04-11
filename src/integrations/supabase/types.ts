@@ -2086,6 +2086,97 @@ export type Database = {
           },
         ]
       }
+      school_activity_logs: {
+        Row: {
+          activity_type: string
+          created_at: string
+          description: string | null
+          id: string
+          metadata: Json | null
+          resource_id: string | null
+          school_id: string
+          user_id: string
+          user_type: string
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          resource_id?: string | null
+          school_id: string
+          user_id: string
+          user_type?: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          resource_id?: string | null
+          school_id?: string
+          user_id?: string
+          user_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_activity_logs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_admin_reports: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          evidence: string | null
+          id: string
+          reason: string
+          reported_by: string
+          reported_user_id: string
+          school_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          reason: string
+          reported_by: string
+          reported_user_id: string
+          school_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          reason?: string
+          reported_by?: string
+          reported_user_id?: string
+          school_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_admin_reports_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_administration: {
         Row: {
           bio: string | null
@@ -2123,6 +2214,62 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_administration_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_administrators: {
+        Row: {
+          can_view_activity: boolean
+          can_view_reports: boolean
+          created_at: string
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string
+          phone: string | null
+          photo_url: string | null
+          role_title: string
+          school_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          can_view_activity?: boolean
+          can_view_reports?: boolean
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          phone?: string | null
+          photo_url?: string | null
+          role_title?: string
+          school_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          can_view_activity?: boolean
+          can_view_reports?: boolean
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          phone?: string | null
+          photo_url?: string | null
+          role_title?: string
+          school_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_administrators_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -2371,6 +2518,56 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_media_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_member_restrictions: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          reason: string | null
+          restricted_by: string
+          restriction_type: string
+          school_id: string
+          updated_at: string
+          user_id: string
+          user_type: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          reason?: string | null
+          restricted_by: string
+          restriction_type: string
+          school_id: string
+          updated_at?: string
+          user_id: string
+          user_type?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          reason?: string | null
+          restricted_by?: string
+          restriction_type?: string
+          school_id?: string
+          updated_at?: string
+          user_id?: string
+          user_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_member_restrictions_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
