@@ -156,7 +156,8 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
   const canProceedStep2 = () => {
     if (needsLibraryFields) {
       if (category === "educational") {
-        return educationLevel && classLevel && resourceType && subject && title.trim();
+        // Term, topic (title), and description are required for educational
+        return educationLevel && classLevel && subject && term && title.trim() && description.trim();
       }
       return educationLevel && classLevel && subject && title.trim();
     }
@@ -195,7 +196,7 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
         thumbnail_url: thumbnailUrl,
         description: description.trim() || null,
         category,
-        subcategory: needsSubcategory ? subcategory : (category === "educational" ? resourceType : null),
+        subcategory: needsSubcategory ? subcategory : (category === "educational" ? "video_lessons" : null),
         user_id: user.id,
         views_count: 0,
         likes_count: 0,
@@ -284,16 +285,9 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
           </div>
 
           {category === "educational" && (
-            <div className="space-y-2">
-              <Label>Resource Type *</Label>
-              <Select value={resourceType} onValueChange={setResourceType}>
-                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
-                  {RESOURCE_TYPES.map((rt) => (
-                    <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-2 bg-primary/5 rounded-lg p-3 border border-primary/20">
+              <Label className="text-xs text-muted-foreground">Resource Type</Label>
+              <p className="text-sm font-medium">Video Lessons (auto-set)</p>
             </div>
           )}
 
@@ -311,7 +305,7 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
 
           {category === "educational" && (
             <div className="space-y-2">
-              <Label>Term (optional)</Label>
+              <Label>Term *</Label>
               <Select value={term} onValueChange={setTerm}>
                 <SelectTrigger><SelectValue placeholder="Select term" /></SelectTrigger>
                 <SelectContent>
@@ -340,22 +334,22 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
         </div>
       )}
 
-      {/* Title (all categories) */}
+      {/* Title / Topic */}
       <div className="space-y-2">
-        <Label>Title / Topic *</Label>
+        <Label>{category === "educational" ? "Topic / Title *" : "Title / Topic *"}</Label>
         <Input 
-          placeholder="Enter video title" 
+          placeholder={category === "educational" ? "e.g. Introduction to Fractions" : "Enter video title"}
           value={title} 
           onChange={(e) => setTitle(e.target.value)} 
         />
       </div>
 
-      {/* Description (optional for most) */}
-      {["wisdom", "entertainment", "others"].includes(category) && (
+      {/* Description */}
+      {(category === "educational" || ["wisdom", "entertainment", "others"].includes(category)) && (
         <div className="space-y-2">
-          <Label>Description (optional)</Label>
+          <Label>Description {category === "educational" ? "*" : "(optional)"}</Label>
           <Textarea 
-            placeholder="Describe your video..." 
+            placeholder={category === "educational" ? "Describe what this lesson covers..." : "Describe your video..."}
             rows={3} 
             value={description} 
             onChange={(e) => setDescription(e.target.value)} 
