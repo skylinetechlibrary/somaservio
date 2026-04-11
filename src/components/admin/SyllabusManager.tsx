@@ -88,7 +88,7 @@ const SyllabusManager = () => {
 
   const addSubject = async () => {
     if (!newName.trim()) return;
-    const { error } = await supabase.from("syllabus_subjects").insert({
+    const { error } = await (supabase as any).from("syllabus_subjects").insert({
       class_level: classLevel,
       name: newName.trim(),
       display_order: subjects.length + 1,
@@ -104,7 +104,7 @@ const SyllabusManager = () => {
 
   const addTheme = async () => {
     if (!newName.trim() || !selectedSubject) return;
-    const { error } = await supabase.from("syllabus_themes").insert({
+    const { error } = await (supabase as any).from("syllabus_themes").insert({
       subject_id: selectedSubject.id,
       term: selectedTerm,
       name: newName.trim(),
@@ -121,7 +121,7 @@ const SyllabusManager = () => {
 
   const addTopic = async () => {
     if (!newName.trim() || !selectedSubject) return;
-    const { error } = await supabase.from("syllabus_topics").insert({
+    const { error } = await (supabase as any).from("syllabus_topics").insert({
       subject_id: selectedSubject.id,
       term: selectedTerm,
       theme_id: selectedTheme?.id || null,
