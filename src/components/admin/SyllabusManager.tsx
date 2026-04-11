@@ -138,7 +138,7 @@ const SyllabusManager = () => {
   };
 
   const deleteItem = async (table: string, id: string) => {
-    const { error } = await supabase.from(table).delete().eq("id", id);
+    const { error } = await (supabase as any).from(table).delete().eq("id", id);
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
