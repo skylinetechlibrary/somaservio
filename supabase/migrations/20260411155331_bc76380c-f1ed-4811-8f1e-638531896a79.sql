@@ -1,0 +1,1 @@
+ALTER TABLE public.school_teachers ADD COLUMN IF NOT EXISTS display_title TEXT;
