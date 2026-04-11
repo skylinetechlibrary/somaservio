@@ -19,6 +19,21 @@ import {
   type SchoolClassOption,
 } from '@/lib/school-taxonomy';
 
+const STAFF_TITLE_OPTIONS = [
+  'Class Teacher',
+  'Senior Teacher',
+  'Head of Department',
+  'Director of Studies (DOS)',
+  'Deputy Headteacher',
+  'Headteacher',
+  'Dean of Students',
+  'Bursar',
+  'Librarian',
+  'Games Teacher',
+  'Counselor',
+  'Other',
+] as const;
+
 interface Teacher {
   id: string;
   full_name: string;
@@ -31,6 +46,7 @@ interface Teacher {
   teacher_uid: string | null;
   secret_code: string | null;
   photo_url: string | null;
+  display_title: string | null;
   created_at: string;
 }
 
