@@ -32,12 +32,12 @@ export const useSyllabusSubjects = (classLevel?: string) => {
   useEffect(() => {
     if (!classLevel) { setSubjects([]); return; }
     setLoading(true);
-    supabase
+    (supabase as any)
       .from("syllabus_subjects")
       .select("id, class_level, name, display_order")
       .eq("class_level", classLevel)
       .order("display_order")
-      .then(({ data }) => {
+      .then(({ data }: any) => {
         setSubjects((data as SyllabusSubject[]) || []);
         setLoading(false);
       });
@@ -53,13 +53,13 @@ export const useSyllabusThemes = (subjectId?: string, term?: string) => {
   useEffect(() => {
     if (!subjectId || !term) { setThemes([]); return; }
     setLoading(true);
-    supabase
+    (supabase as any)
       .from("syllabus_themes")
       .select("id, subject_id, term, name, display_order")
       .eq("subject_id", subjectId)
       .eq("term", term)
       .order("display_order")
-      .then(({ data }) => {
+      .then(({ data }: any) => {
         setThemes((data as SyllabusTheme[]) || []);
         setLoading(false);
       });
@@ -75,7 +75,7 @@ export const useSyllabusTopics = (subjectId?: string, term?: string, themeId?: s
   useEffect(() => {
     if (!subjectId || !term) { setTopics([]); return; }
     setLoading(true);
-    let query = supabase
+    let query = (supabase as any)
       .from("syllabus_topics")
       .select("id, subject_id, term, theme_id, name, display_order")
       .eq("subject_id", subjectId)
@@ -87,7 +87,7 @@ export const useSyllabusTopics = (subjectId?: string, term?: string, themeId?: s
       query = query.is("theme_id", null);
     }
 
-    query.order("display_order").then(({ data }) => {
+    query.order("display_order").then(({ data }: any) => {
       setTopics((data as SyllabusTopic[]) || []);
       setLoading(false);
     });
