@@ -503,6 +503,29 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                   onChange={(event) => setForm((previous) => ({ ...previous, phone: event.target.value }))}
                 />
               </div>
+              <div>
+                <Label>Title / Role</Label>
+                <Select
+                  value={form.display_title}
+                  onValueChange={(value) => setForm((prev) => ({ ...prev, display_title: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select title (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STAFF_TITLE_OPTIONS.map((title) => (
+                      <SelectItem key={title} value={title}>{title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.display_title === 'Other' && (
+                  <Input
+                    className="mt-2"
+                    placeholder="Enter custom title"
+                    onChange={(e) => setForm((prev) => ({ ...prev, display_title: e.target.value }))}
+                  />
+                )}
+              </div>
 
               <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
                 <KeyRound className="mr-1 inline h-4 w-4" />
