@@ -334,9 +334,6 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
         </div>
       )}
 
-      {/* Title (all categories) */}
-      <div className="space-y-2">
-        <Label>Title / Topic *</Label>
       {/* Title / Topic */}
       <div className="space-y-2">
         <Label>{category === "educational" ? "Topic / Title *" : "Title / Topic *"}</Label>
