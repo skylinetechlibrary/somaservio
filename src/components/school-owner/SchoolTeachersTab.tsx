@@ -611,6 +611,9 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium">{teacher.full_name}</span>
+                          {teacher.display_title && (
+                            <span className="text-xs text-muted-foreground">• {teacher.display_title}</span>
+                          )}
                           <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
                             {teacher.status}
                           </Badge>
