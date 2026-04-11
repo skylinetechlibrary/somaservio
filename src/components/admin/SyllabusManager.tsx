@@ -51,7 +51,7 @@ const SyllabusManager = () => {
   }, [selectedSubject, selectedTerm]);
 
   const loadSubjects = async () => {
-    const { data } = await supabase
+    const { data } = await (supabase as any)
       .from("syllabus_subjects")
       .select("*")
       .eq("class_level", classLevel)
@@ -61,7 +61,7 @@ const SyllabusManager = () => {
 
   const loadThemes = async () => {
     if (!selectedSubject) return;
-    const { data } = await supabase
+    const { data } = await (supabase as any)
       .from("syllabus_themes")
       .select("*")
       .eq("subject_id", selectedSubject.id)
@@ -72,7 +72,7 @@ const SyllabusManager = () => {
 
   const loadTopics = async () => {
     if (!selectedSubject) return;
-    let query = supabase
+    let query = (supabase as any)
       .from("syllabus_topics")
       .select("*")
       .eq("subject_id", selectedSubject.id)
