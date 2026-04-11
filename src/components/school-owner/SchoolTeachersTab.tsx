@@ -313,6 +313,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
         subjects: editForm.subjects,
         class_ids: editForm.class_ids,
         class_names: selectedClassNames,
+        display_title: editForm.display_title.trim() || null,
       } as never)
       .eq('id', editingTeacher.id);
 
