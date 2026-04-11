@@ -151,7 +151,7 @@ const SyllabusManager = () => {
 
   const saveEdit = async (table: string, id: string) => {
     if (!editName.trim()) return;
-    const { error } = await supabase.from(table).update({ name: editName.trim() }).eq("id", id);
+    const { error } = await (supabase as any).from(table).update({ name: editName.trim() }).eq("id", id);
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
