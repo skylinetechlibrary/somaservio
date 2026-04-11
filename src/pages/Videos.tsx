@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import VideoFeed from "@/components/videos/VideoFeed";
+import EducVideoFeed from "@/components/videos/EducVideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
@@ -49,7 +50,7 @@ const Videos = () => {
     try {
       const { data, error } = await supabase
         .from("videos")
-        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, category, subcategory, school_id, created_at")
+        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
 
@@ -260,6 +261,11 @@ const Videos = () => {
     return filtered;
   };
 
+  const handleEducVideoClick = (video: any) => {
+    // Open video in a simple way - could navigate to detail page
+    window.open(video.video_url, "_blank");
+  };
+
   if (activeTab === "live") {
     return (
       <div className="min-h-screen bg-background flex flex-col pb-14">
@@ -292,6 +298,45 @@ const Videos = () => {
             ))
           )}
         </div>
+        <Navigation />
+      </div>
+    );
+  }
+
+  if (activeTab === "educ") {
+    return (
+      <div className="min-h-screen bg-background flex flex-col pb-14">
+        <VideoTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onCategorySelect={setSelectedCategory}
+          liveCounts={liveSessions.length}
+        />
+        <EducVideoFeed
+          videos={videos}
+          loading={loading}
+          likedVideos={likedVideos}
+          savedVideos={savedVideos}
+          onLike={handleLike}
+          onSave={handleSave}
+          onShare={(video) => setShareVideo(video)}
+          onUpload={handleUpload}
+          onVideoClick={handleEducVideoClick}
+        />
+        <UploadVideoDialog
+          open={uploadOpen}
+          onOpenChange={setUploadOpen}
+          user={user}
+          onUploaded={fetchVideos}
+        />
+        <VideoShareDialog
+          isOpen={!!shareVideo}
+          onClose={() => setShareVideo(null)}
+          video={shareVideo}
+        />
         <Navigation />
       </div>
     );
