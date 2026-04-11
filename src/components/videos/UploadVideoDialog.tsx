@@ -196,7 +196,7 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
         thumbnail_url: thumbnailUrl,
         description: description.trim() || null,
         category,
-        subcategory: needsSubcategory ? subcategory : (category === "educational" ? resourceType : null),
+        subcategory: needsSubcategory ? subcategory : (category === "educational" ? "video_lessons" : null),
         user_id: user.id,
         views_count: 0,
         likes_count: 0,
