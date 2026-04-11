@@ -290,6 +290,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     const normalizedTeacher = normalizeTeacher(teacher, availableClasses);
     setEditingTeacher(normalizedTeacher);
     setEditForm({
+      display_title: normalizedTeacher.display_title || '',
       subjects: [...normalizedTeacher.subjects],
       class_ids: [...normalizedTeacher.class_ids],
     });
