@@ -267,6 +267,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       teacher_uid: teacherUid,
       secret_code: secretCode,
       photo_url: photoUrl,
+      display_title: form.display_title.trim() || null,
     } as never);
 
     if (error) {
