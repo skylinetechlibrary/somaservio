@@ -1768,9 +1768,14 @@ export type Database = {
           source_name: string | null
           status: string | null
           subject: string | null
+          subject_id: string | null
           term: string | null
+          theme: string | null
+          theme_id: string | null
           thumbnail_path: string | null
           title: string
+          topic: string | null
+          topic_id: string | null
           updated_at: string
           uploaded_by_user_id: string | null
           uploader_id: string | null
@@ -1796,9 +1801,14 @@ export type Database = {
           source_name?: string | null
           status?: string | null
           subject?: string | null
+          subject_id?: string | null
           term?: string | null
+          theme?: string | null
+          theme_id?: string | null
           thumbnail_path?: string | null
           title: string
+          topic?: string | null
+          topic_id?: string | null
           updated_at?: string
           uploaded_by_user_id?: string | null
           uploader_id?: string | null
@@ -1824,9 +1834,14 @@ export type Database = {
           source_name?: string | null
           status?: string | null
           subject?: string | null
+          subject_id?: string | null
           term?: string | null
+          theme?: string | null
+          theme_id?: string | null
           thumbnail_path?: string | null
           title?: string
+          topic?: string | null
+          topic_id?: string | null
           updated_at?: string
           uploaded_by_user_id?: string | null
           uploader_id?: string | null
@@ -1837,6 +1852,27 @@ export type Database = {
             columns: ["exam_board_id"]
             isOneToOne: false
             referencedRelation: "exam_boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_themes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_topics"
             referencedColumns: ["id"]
           },
         ]
@@ -2636,6 +2672,7 @@ export type Database = {
         Row: {
           attempt_count: number | null
           class_id: string | null
+          class_level: string | null
           class_name: string | null
           created_at: string | null
           description: string | null
@@ -2646,15 +2683,22 @@ export type Database = {
           quiz_type: string
           school_id: string
           subject: string | null
+          subject_id: string | null
           teacher_id: string | null
+          term: string | null
+          theme: string | null
+          theme_id: string | null
           time_limit_minutes: number | null
           title: string
+          topic: string | null
+          topic_id: string | null
           total_marks: number | null
           updated_at: string | null
         }
         Insert: {
           attempt_count?: number | null
           class_id?: string | null
+          class_level?: string | null
           class_name?: string | null
           created_at?: string | null
           description?: string | null
@@ -2665,15 +2709,22 @@ export type Database = {
           quiz_type?: string
           school_id: string
           subject?: string | null
+          subject_id?: string | null
           teacher_id?: string | null
+          term?: string | null
+          theme?: string | null
+          theme_id?: string | null
           time_limit_minutes?: number | null
           title: string
+          topic?: string | null
+          topic_id?: string | null
           total_marks?: number | null
           updated_at?: string | null
         }
         Update: {
           attempt_count?: number | null
           class_id?: string | null
+          class_level?: string | null
           class_name?: string | null
           created_at?: string | null
           description?: string | null
@@ -2684,9 +2735,15 @@ export type Database = {
           quiz_type?: string
           school_id?: string
           subject?: string | null
+          subject_id?: string | null
           teacher_id?: string | null
+          term?: string | null
+          theme?: string | null
+          theme_id?: string | null
           time_limit_minutes?: number | null
           title?: string
+          topic?: string | null
+          topic_id?: string | null
           total_marks?: number | null
           updated_at?: string | null
         }
@@ -2703,6 +2760,27 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_quizzes_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_quizzes_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_themes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_quizzes_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_topics"
             referencedColumns: ["id"]
           },
         ]
@@ -3587,10 +3665,16 @@ export type Database = {
           shares_count: number
           subcategory: string | null
           subject: string | null
+          subject_id: string | null
           subtopic: string | null
+          term: string | null
+          theme: string | null
+          theme_id: string | null
           thumbnail_url: string | null
           title: string
           topic: string | null
+          topic_id: string | null
+          topic_name: string | null
           user_id: string | null
           video_url: string
           views_count: number | null
@@ -3611,10 +3695,16 @@ export type Database = {
           shares_count?: number
           subcategory?: string | null
           subject?: string | null
+          subject_id?: string | null
           subtopic?: string | null
+          term?: string | null
+          theme?: string | null
+          theme_id?: string | null
           thumbnail_url?: string | null
           title: string
           topic?: string | null
+          topic_id?: string | null
+          topic_name?: string | null
           user_id?: string | null
           video_url: string
           views_count?: number | null
@@ -3635,10 +3725,16 @@ export type Database = {
           shares_count?: number
           subcategory?: string | null
           subject?: string | null
+          subject_id?: string | null
           subtopic?: string | null
+          term?: string | null
+          theme?: string | null
+          theme_id?: string | null
           thumbnail_url?: string | null
           title?: string
           topic?: string | null
+          topic_id?: string | null
+          topic_name?: string | null
           user_id?: string | null
           video_url?: string
           views_count?: number | null
@@ -3649,6 +3745,27 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_themes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_topics"
             referencedColumns: ["id"]
           },
         ]
