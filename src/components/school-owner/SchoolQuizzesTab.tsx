@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, FileQuestion, Eye, EyeOff, ClipboardCheck, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import SyllabusSelector from '@/components/library/SyllabusSelector';
+import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
 import { toast } from 'sonner';
 
 interface SchoolClass { id: string; name: string; }
@@ -47,9 +49,10 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
   const [showResults, setShowResults] = useState<string | null>(null);
   const [results, setResults] = useState<any[]>([]);
   const [form, setForm] = useState({
-    title: '', description: '', subject: '', class_id: '', class_name: '',
+    title: '', description: '', subject: '', class_id: '', class_name: '', class_level: '',
     quiz_type: 'quiz' as 'quiz' | 'exam', time_limit_minutes: 30,
     is_public: false, questions: [] as Question[],
+    subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '',
   });
 
   useEffect(() => { fetchData(); }, [schoolId]);
@@ -106,6 +109,13 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
       subject: form.subject.trim() || null,
       class_id: form.class_id || null,
       class_name: selectedClass?.name || null,
+      class_level: form.class_level || null,
+      subject_id: form.subject_id || null,
+      term: form.term || null,
+      theme: form.theme || null,
+      theme_id: form.theme_id || null,
+      topic: form.topic || null,
+      topic_id: form.topic_id || null,
       quiz_type: form.quiz_type,
       questions: form.questions as any,
       time_limit_minutes: form.time_limit_minutes,
@@ -116,7 +126,7 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
 
     if (error) { toast.error('Failed to save'); return; }
     toast.success(`${form.quiz_type === 'exam' ? 'Exam' : 'Quiz'} created`);
-    setForm({ title: '', description: '', subject: '', class_id: '', class_name: '', quiz_type: 'quiz', time_limit_minutes: 30, is_public: false, questions: [] });
+    setForm({ title: '', description: '', subject: '', class_id: '', class_name: '', class_level: '', quiz_type: 'quiz', time_limit_minutes: 30, is_public: false, questions: [], subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '' });
     setShowBuilder(false);
     fetchData();
   };
@@ -173,13 +183,53 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
                 <Label>Description</Label>
                 <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label>Subject</Label>
-                  <Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
+                  <Label>Education Level</Label>
+                  <Select value={form.class_level ? EDUCATION_LEVELS.find(l => {
+                    const cls = CLASS_LEVELS_BY_EDUCATION[l.id as keyof typeof CLASS_LEVELS_BY_EDUCATION] || [];
+                    return cls.some((c: any) => c.id === form.class_level);
+                  })?.id || '' : ''} onValueChange={v => {
+                    setForm(p => ({ ...p, class_level: '', subject: '', subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '' }));
+                  }}>
+                    <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
+                    <SelectContent>
+                      {EDUCATION_LEVELS.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label>Class</Label>
+                  <Select value={form.class_level} onValueChange={v => setForm(p => ({ ...p, class_level: v, subject: '', subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '' }))}>
+                    <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                    <SelectContent>
+                      {Object.values(CLASS_LEVELS_BY_EDUCATION).flat().map((c: any) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {form.class_level && (
+                <SyllabusSelector
+                  classLevel={form.class_level}
+                  onSelectionChange={(sel) => setForm(p => ({
+                    ...p,
+                    subject: sel.subject || '',
+                    subject_id: sel.subjectId || '',
+                    term: sel.term || '',
+                    theme: sel.theme || '',
+                    theme_id: sel.themeId || '',
+                    topic: sel.topic || '',
+                    topic_id: sel.topicId || '',
+                  }))}
+                  requireAll={true}
+                  showTopic={true}
+                />
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label>Assign to Class</Label>
                   <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
                     <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                     <SelectContent>
