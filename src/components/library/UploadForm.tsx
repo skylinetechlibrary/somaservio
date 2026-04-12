@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Upload, X, File } from "lucide-react";
+import { Upload, X, File as FileIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,9 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, SUBJECTS_BY_CLASS, TERMS } from "@/lib/constants";
-import type { EducationLevel, ClassLevel, ResourceType, Term } from "@/lib/constants";
+import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES } from "@/lib/constants";
+import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
+import SyllabusSelector from "@/components/library/SyllabusSelector";
 
 interface UploadFormProps {
   onClose: () => void;
@@ -26,12 +27,19 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     education_level: '' as EducationLevel | '',
     class_level: '' as ClassLevel | '',
     resource_type: '' as ResourceType | '',
-    subject: '',
-    term: '' as Term | '',
     source_name: '',
     title: '',
     description: '',
   });
+  const [syllabusSelection, setSyllabusSelection] = useState<{
+    subject?: string;
+    subjectId?: string;
+    term?: string;
+    theme?: string;
+    themeId?: string;
+    topic?: string;
+    topicId?: string;
+  }>({});
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
@@ -128,10 +136,10 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title || !formData.term) {
+    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title || !syllabusSelection.subjectId || !syllabusSelection.term) {
       toast({
         title: "Missing Information",
-        description: "Please fill in all required fields and select a file.",
+        description: "Please fill in all required fields (including subject and term) and select a file.",
         variant: "destructive",
       });
       return;
@@ -167,8 +175,13 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           education_level: formData.education_level,
           class_level: formData.class_level,
           resource_type: formData.resource_type,
-          subject: formData.subject || null,
-          term: formData.term,
+          subject: syllabusSelection.subject || null,
+          subject_id: syllabusSelection.subjectId || null,
+          term: syllabusSelection.term || null,
+          theme: syllabusSelection.theme || null,
+          theme_id: syllabusSelection.themeId || null,
+          topic: syllabusSelection.topic || null,
+          topic_id: syllabusSelection.topicId || null,
           source_name: formData.source_name || null,
           file_path: filePath,
           file_type: selectedFile.type,
@@ -176,7 +189,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           uploader_id: user.id,
           exam_board_id: examBoardId,
           status: 'approved',
-        });
+        } as any);
 
       if (dbError) {
         // If database insert fails, clean up uploaded file
@@ -205,7 +218,6 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
   };
 
   const availableClassLevels = formData.education_level ? CLASS_LEVELS_BY_EDUCATION[formData.education_level] || [] : [];
-  const availableSubjects = formData.class_level ? SUBJECTS_BY_CLASS[formData.class_level] || [] : [];
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -285,47 +297,18 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
               </Select>
             </div>
 
-            {/* Subject */}
-            {availableSubjects.length > 0 && (
-              <div className="space-y-2">
-                <Label htmlFor="subject">Subject</Label>
-                <Select
-                  value={formData.subject}
-                  onValueChange={(value) => handleInputChange('subject', value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select subject (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableSubjects.map((subject) => (
-                      <SelectItem key={subject} value={subject}>
-                        {subject}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+            {/* Syllabus Selection (Subject → Term → Theme → Topic) */}
+            {formData.class_level && (
+              <div className="space-y-2 border rounded-lg p-3 bg-muted/30">
+                <Label className="text-sm font-medium">Academic Classification</Label>
+                <SyllabusSelector
+                  classLevel={formData.class_level}
+                  onSelectionChange={setSyllabusSelection}
+                  requireAll={true}
+                  showTopic={true}
+                />
               </div>
             )}
-
-            {/* Term */}
-            <div className="space-y-2">
-              <Label htmlFor="term">Term *</Label>
-              <Select
-                value={formData.term}
-                onValueChange={(value) => handleInputChange('term', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select term" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TERMS.map((term) => (
-                    <SelectItem key={term.id} value={term.id}>
-                      {term.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
 
             {/* Source Name */}
             <div className="space-y-2">
@@ -369,7 +352,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
                 <div className="text-center">
                   {selectedFile ? (
                     <div className="flex items-center justify-center gap-2 text-sm">
-                      <File className="h-4 w-4" />
+                      <FileIcon className="h-4 w-4" />
                       <span>{selectedFile.name}</span>
                       <span className="text-muted-foreground">
                         ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)

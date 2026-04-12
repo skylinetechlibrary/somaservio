@@ -28,10 +28,10 @@ import {
   EDUCATION_LEVELS, 
   CLASS_LEVELS_BY_EDUCATION, 
   RESOURCE_TYPES, 
-  SUBJECTS_BY_CLASS, 
   TERMS 
 } from "@/lib/constants";
-import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
+import type { ResourceType, EducationLevel } from "@/lib/constants";
+import SyllabusSelector from "@/components/library/SyllabusSelector";
 
 // Video categories with icons
 const VIDEO_CATEGORIES = [
@@ -82,11 +82,18 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
   const [educationLevel, setEducationLevel] = useState<string>("");
   const [classLevel, setClassLevel] = useState<string>("");
   const [resourceType, setResourceType] = useState<string>("");
-  const [subject, setSubject] = useState<string>("");
-  const [term, setTerm] = useState<string>("");
   const [subcategory, setSubcategory] = useState<string>("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [syllabusSelection, setSyllabusSelection] = useState<{
+    subject?: string;
+    subjectId?: string;
+    term?: string;
+    theme?: string;
+    themeId?: string;
+    topic?: string;
+    topicId?: string;
+  }>({});
   
   // Step 3: Video & common fields
   const [videoUrl, setVideoUrl] = useState("");
@@ -98,7 +105,6 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
 
   // Derived lists from Library
   const classOptions = educationLevel ? CLASS_LEVELS_BY_EDUCATION[educationLevel as keyof typeof CLASS_LEVELS_BY_EDUCATION] || [] : [];
-  const subjectOptions = classLevel ? SUBJECTS_BY_CLASS[classLevel as ClassLevel] || [] : [];
 
   // Reset form on close
   useEffect(() => {
@@ -108,11 +114,10 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
       setEducationLevel("");
       setClassLevel("");
       setResourceType("");
-      setSubject("");
-      setTerm("");
       setSubcategory("");
       setTitle("");
       setDescription("");
+      setSyllabusSelection({});
       setVideoUrl("");
       setThumbnailFile(null);
       setThumbnailPreview(null);
@@ -126,11 +131,11 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
   // Reset dependent fields when parent changes
   useEffect(() => {
     setClassLevel("");
-    setSubject("");
+    setSyllabusSelection({});
   }, [educationLevel]);
 
   useEffect(() => {
-    setSubject("");
+    setSyllabusSelection({});
   }, [classLevel]);
 
   const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,10 +161,10 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
   const canProceedStep2 = () => {
     if (needsLibraryFields) {
       if (category === "educational") {
-        // Term, topic (title), and description are required for educational
-        return educationLevel && classLevel && subject && term && title.trim() && description.trim();
+        // Subject, term, title, and description are required for educational
+        return educationLevel && classLevel && syllabusSelection.subjectId && syllabusSelection.term && title.trim() && description.trim();
       }
-      return educationLevel && classLevel && subject && title.trim();
+      return educationLevel && classLevel && syllabusSelection.subjectId && title.trim();
     }
     if (needsSubcategory) {
       return subcategory && title.trim();
@@ -205,8 +210,14 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
         bookmarks_count: 0,
         level: needsLibraryFields ? educationLevel : null,
         class: needsLibraryFields ? classLevel : null,
-        subject: needsLibraryFields ? subject : null,
-        topic: (category === "educational" && term) ? term : null,
+        subject: needsLibraryFields ? (syllabusSelection.subject || null) : null,
+        subject_id: needsLibraryFields ? (syllabusSelection.subjectId || null) : null,
+        term: (category === "educational" && syllabusSelection.term) ? syllabusSelection.term : null,
+        topic: (category === "educational" && syllabusSelection.term) ? syllabusSelection.term : null,
+        theme: syllabusSelection.theme || null,
+        theme_id: syllabusSelection.themeId || null,
+        topic_name: syllabusSelection.topic || null,
+        topic_id: syllabusSelection.topicId || null,
       };
 
       const { error } = await supabase.from("videos").insert(videoData);
@@ -284,36 +295,16 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
             </Select>
           </div>
 
-          {category === "educational" && (
+          {/* Syllabus-driven Subject/Term/Theme/Topic selection */}
+          {classLevel && (
             <div className="space-y-2 bg-primary/5 rounded-lg p-3 border border-primary/20">
-              <Label className="text-xs text-muted-foreground">Resource Type</Label>
-              <p className="text-sm font-medium">Video Lessons (auto-set)</p>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <Label>Subject *</Label>
-            <Select value={subject} onValueChange={setSubject} disabled={!classLevel}>
-              <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
-              <SelectContent>
-                {subjectOptions.map((subj) => (
-                  <SelectItem key={subj} value={subj}>{subj}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {category === "educational" && (
-            <div className="space-y-2">
-              <Label>Term *</Label>
-              <Select value={term} onValueChange={setTerm}>
-                <SelectTrigger><SelectValue placeholder="Select term" /></SelectTrigger>
-                <SelectContent>
-                  {TERMS.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-xs font-medium">Academic Details {category === "educational" ? "(all required)" : ""}</Label>
+              <SyllabusSelector
+                classLevel={classLevel}
+                onSelectionChange={setSyllabusSelection}
+                requireAll={category === "educational"}
+                showTopic={category === "educational"}
+              />
             </div>
           )}
         </>
