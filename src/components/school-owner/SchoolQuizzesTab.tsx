@@ -119,7 +119,7 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
 
     if (error) { toast.error('Failed to save'); return; }
     toast.success(`${form.quiz_type === 'exam' ? 'Exam' : 'Quiz'} created`);
-    setForm({ title: '', description: '', subject: '', class_id: '', class_name: '', quiz_type: 'quiz', time_limit_minutes: 30, is_public: false, questions: [] });
+    setForm({ title: '', description: '', subject: '', class_id: '', class_name: '', class_level: '', quiz_type: 'quiz', time_limit_minutes: 30, is_public: false, questions: [], subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '' });
     setShowBuilder(false);
     fetchData();
   };
