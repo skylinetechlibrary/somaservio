@@ -176,13 +176,53 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
                 <Label>Description</Label>
                 <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label>Subject</Label>
-                  <Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
+                  <Label>Education Level</Label>
+                  <Select value={form.class_level ? EDUCATION_LEVELS.find(l => {
+                    const cls = CLASS_LEVELS_BY_EDUCATION[l.id as keyof typeof CLASS_LEVELS_BY_EDUCATION] || [];
+                    return cls.some((c: any) => c.id === form.class_level);
+                  })?.id || '' : ''} onValueChange={v => {
+                    setForm(p => ({ ...p, class_level: '', subject: '', subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '' }));
+                  }}>
+                    <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
+                    <SelectContent>
+                      {EDUCATION_LEVELS.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label>Class</Label>
+                  <Select value={form.class_level} onValueChange={v => setForm(p => ({ ...p, class_level: v, subject: '', subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '' }))}>
+                    <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                    <SelectContent>
+                      {Object.values(CLASS_LEVELS_BY_EDUCATION).flat().map((c: any) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {form.class_level && (
+                <SyllabusSelector
+                  classLevel={form.class_level}
+                  onSelectionChange={(sel) => setForm(p => ({
+                    ...p,
+                    subject: sel.subject || '',
+                    subject_id: sel.subjectId || '',
+                    term: sel.term || '',
+                    theme: sel.theme || '',
+                    theme_id: sel.themeId || '',
+                    topic: sel.topic || '',
+                    topic_id: sel.topicId || '',
+                  }))}
+                  requireAll={true}
+                  showTopic={true}
+                />
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label>Assign to Class</Label>
                   <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
                     <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                     <SelectContent>
