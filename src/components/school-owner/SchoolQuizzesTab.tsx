@@ -49,9 +49,10 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
   const [showResults, setShowResults] = useState<string | null>(null);
   const [results, setResults] = useState<any[]>([]);
   const [form, setForm] = useState({
-    title: '', description: '', subject: '', class_id: '', class_name: '',
+    title: '', description: '', subject: '', class_id: '', class_name: '', class_level: '',
     quiz_type: 'quiz' as 'quiz' | 'exam', time_limit_minutes: 30,
     is_public: false, questions: [] as Question[],
+    subject_id: '', term: '', theme: '', theme_id: '', topic: '', topic_id: '',
   });
 
   useEffect(() => { fetchData(); }, [schoolId]);
