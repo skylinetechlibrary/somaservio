@@ -27,7 +27,7 @@ const SubjectSelection = ({ classLevel, resourceType, onSelectSubject }: Subject
         .from('resources')
         .select('subject')
         .eq('class_level', classLevel)
-        .eq('resource_type', resourceType);
+        .eq('resource_type', resourceType as any);
 
       if (error) throw error;
 
