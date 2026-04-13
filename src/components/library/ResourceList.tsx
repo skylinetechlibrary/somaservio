@@ -113,6 +113,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       if (term) {
         query = query.eq('term', term);
       }
+      if (topic) {
+        query = query.eq('topic', topic);
+      }
 
       if (searchQuery.trim()) {
         query = query.ilike('title', `%${searchQuery}%`);
