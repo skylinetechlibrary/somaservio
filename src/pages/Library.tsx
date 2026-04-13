@@ -61,6 +61,19 @@ const Library = () => {
     ? SUBJECTS_BY_CLASS[selectedClass]
     : [];
 
+  // Syllabus-driven topic filter (for video_lessons)
+  const showTopicFilter = selectedResourceType === "video_lessons";
+  const { subjects: syllabusSubjects } = useSyllabusSubjects(selectedClass || undefined);
+  const matchedSubjectId = useMemo(() => {
+    if (!selectedSubject) return undefined;
+    return syllabusSubjects.find(s => s.name === selectedSubject)?.id;
+  }, [selectedSubject, syllabusSubjects]);
+  const { topics: syllabusTopics } = useSyllabusTopics(
+    matchedSubjectId,
+    selectedTerm || undefined,
+    undefined
+  );
+
   const handleDoorOpen = () => {
     setPhase("shelf");
   };
