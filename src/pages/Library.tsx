@@ -260,6 +260,27 @@ const Library = () => {
                 ))}
               </SelectContent>
             </Select>
+
+            {/* Topic - shown when video_lessons selected */}
+            {showTopicFilter && (
+              <Select
+                value={selectedTopic || "all"}
+                onValueChange={handleTopicChange}
+                disabled={!selectedSubject || !selectedTerm || syllabusTopics.length === 0}
+              >
+                <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Topic" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  <SelectItem value="all" className="text-xs">All Topics</SelectItem>
+                  {syllabusTopics.map((t) => (
+                    <SelectItem key={t.id} value={t.name} className="text-xs">
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
       </div>
@@ -270,6 +291,7 @@ const Library = () => {
           resourceType={selectedResourceType}
           subject={selectedSubject}
           term={selectedTerm}
+          topic={selectedTopic}
           searchQuery=""
           educationLevel={educationLevel}
         />
