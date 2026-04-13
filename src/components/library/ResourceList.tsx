@@ -80,7 +80,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
 
   useEffect(() => {
     fetchResources();
-  }, [classLevel, resourceType, subject, term, searchQuery, filters, educationLevel]);
+  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel]);
 
   const fetchResources = async () => {
     setLoading(true);
