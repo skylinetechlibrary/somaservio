@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,6 +14,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { supabase } from "@/integrations/supabase/client";
 import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
+import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
 
 type LibraryPhase = "door" | "shelf" | "resources";
 
@@ -23,6 +24,7 @@ const Library = () => {
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
@@ -59,6 +61,19 @@ const Library = () => {
     ? SUBJECTS_BY_CLASS[selectedClass]
     : [];
 
+  // Syllabus-driven topic filter (for video_lessons)
+  const showTopicFilter = selectedResourceType === "video_lessons";
+  const { subjects: syllabusSubjects } = useSyllabusSubjects(selectedClass || undefined);
+  const matchedSubjectId = useMemo(() => {
+    if (!selectedSubject) return undefined;
+    return syllabusSubjects.find(s => s.name === selectedSubject)?.id;
+  }, [selectedSubject, syllabusSubjects]);
+  const { topics: syllabusTopics } = useSyllabusTopics(
+    matchedSubjectId,
+    selectedTerm || undefined,
+    undefined
+  );
+
   const handleDoorOpen = () => {
     setPhase("shelf");
   };
@@ -76,6 +91,7 @@ const Library = () => {
     setSelectedResourceType(null);
     setSelectedSubject(null);
     setSelectedTerm(null);
+    setSelectedTopic(null);
     setPhase("shelf");
   };
 
@@ -86,14 +102,21 @@ const Library = () => {
 
   const handleResourceTypeChange = (val: string) => {
     setSelectedResourceType(val === "all" ? null : val as ResourceType);
+    setSelectedTopic(null);
   };
 
   const handleSubjectChange = (val: string) => {
     setSelectedSubject(val === "all" ? null : val);
+    setSelectedTopic(null);
   };
 
   const handleTermChange = (val: string) => {
     setSelectedTerm(val === "all" ? null : val);
+    setSelectedTopic(null);
+  };
+
+  const handleTopicChange = (val: string) => {
+    setSelectedTopic(val === "all" ? null : val);
   };
 
   // Upload view
@@ -237,6 +260,27 @@ const Library = () => {
                 ))}
               </SelectContent>
             </Select>
+
+            {/* Topic - shown when video_lessons selected */}
+            {showTopicFilter && (
+              <Select
+                value={selectedTopic || "all"}
+                onValueChange={handleTopicChange}
+                disabled={!selectedSubject || !selectedTerm || syllabusTopics.length === 0}
+              >
+                <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Topic" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  <SelectItem value="all" className="text-xs">All Topics</SelectItem>
+                  {syllabusTopics.map((t) => (
+                    <SelectItem key={t.id} value={t.name} className="text-xs">
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
       </div>
@@ -247,6 +291,7 @@ const Library = () => {
           resourceType={selectedResourceType}
           subject={selectedSubject}
           term={selectedTerm}
+          topic={selectedTopic}
           searchQuery=""
           educationLevel={educationLevel}
         />

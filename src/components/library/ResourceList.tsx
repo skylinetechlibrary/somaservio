@@ -40,11 +40,12 @@ interface ResourceListProps {
   resourceType: ResourceType | null;
   subject: string | null;
   term: string | null;
+  topic?: string | null;
   searchQuery: string;
   educationLevel?: string | null;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, educationLevel }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(true);
@@ -79,7 +80,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, ed
 
   useEffect(() => {
     fetchResources();
-  }, [classLevel, resourceType, subject, term, searchQuery, filters, educationLevel]);
+  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel]);
 
   const fetchResources = async () => {
     setLoading(true);
@@ -111,6 +112,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, ed
       }
       if (term) {
         query = query.eq('term', term);
+      }
+      if (topic) {
+        query = query.eq('topic', topic);
       }
 
       if (searchQuery.trim()) {

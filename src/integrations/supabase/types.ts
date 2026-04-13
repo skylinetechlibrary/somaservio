@@ -3869,6 +3869,7 @@ export type Database = {
         | "uneb_reports"
         | "uneb_timetables"
         | "reading_books"
+        | "video_lessons"
       school_category: "nursery" | "primary" | "secondary" | "mixed"
     }
     CompositeTypes: {
@@ -4029,6 +4030,7 @@ export const Constants = {
         "uneb_reports",
         "uneb_timetables",
         "reading_books",
+        "video_lessons",
       ],
       school_category: ["nursery", "primary", "secondary", "mixed"],
     },
