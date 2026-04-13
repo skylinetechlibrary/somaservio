@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { Search, Filter, Heart, Eye, Bookmark, Share2, X } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Search, Heart, Eye, Bookmark, Share2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -7,10 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS, TERMS } from "@/lib/constants";
-import type { ClassLevel } from "@/lib/constants";
+import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS, TERMS } from "@/lib/constants";
+import type { ClassLevel, EducationLevel } from "@/lib/constants";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useSyllabusTopics, useSyllabusSubjects } from "@/hooks/useSyllabus";
 
 interface EducVideo {
   id: string;
@@ -83,40 +85,87 @@ const EducVideoFeed = ({
 }: EducVideoFeedProps) => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLevel, setSelectedLevel] = useState("all");
+  const [userEducationLevel, setUserEducationLevel] = useState<EducationLevel | null>(null);
   const [selectedClass, setSelectedClass] = useState("all");
   const [selectedSubject, setSelectedSubject] = useState("all");
   const [selectedTerm, setSelectedTerm] = useState("all");
+  const [selectedTopic, setSelectedTopic] = useState("all");
 
-  // Dependent filter options
+  // Load user's education level
+  useEffect(() => {
+    const loadLevel = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("education_level")
+            .eq("id", session.user.id)
+            .single();
+          if (profile?.education_level) {
+            setUserEducationLevel(profile.education_level as EducationLevel);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error("Error loading education level:", e);
+      }
+      setUserEducationLevel("primary" as EducationLevel);
+    };
+    loadLevel();
+  }, []);
+
+  // Class options based on user's education level
   const classOptions = useMemo(() => {
-    if (selectedLevel === "all") return [];
-    return CLASS_LEVELS_BY_EDUCATION[selectedLevel as keyof typeof CLASS_LEVELS_BY_EDUCATION] || [];
-  }, [selectedLevel]);
+    if (!userEducationLevel) return [];
+    return CLASS_LEVELS_BY_EDUCATION[userEducationLevel] || [];
+  }, [userEducationLevel]);
 
   const subjectOptions = useMemo(() => {
     if (selectedClass === "all") return [];
     return SUBJECTS_BY_CLASS[selectedClass as ClassLevel] || [];
   }, [selectedClass]);
 
-  // Reset dependent filters
-  const handleLevelChange = (val: string) => {
-    setSelectedLevel(val);
-    setSelectedClass("all");
-    setSelectedSubject("all");
-  };
+  // Find syllabus subject ID for topic lookup
+  const { subjects: syllabusSubjects } = useSyllabusSubjects(selectedClass !== "all" ? selectedClass : undefined);
+  const matchedSubjectId = useMemo(() => {
+    if (selectedSubject === "all") return undefined;
+    const found = syllabusSubjects.find(s => s.name === selectedSubject);
+    return found?.id;
+  }, [selectedSubject, syllabusSubjects]);
+
+  // Fetch topics from syllabus
+  const { topics: syllabusTopics } = useSyllabusTopics(
+    matchedSubjectId,
+    selectedTerm !== "all" ? selectedTerm : undefined,
+    undefined
+  );
 
   const handleClassChange = (val: string) => {
     setSelectedClass(val);
     setSelectedSubject("all");
+    setSelectedTerm("all");
+    setSelectedTopic("all");
+  };
+
+  const handleSubjectChange = (val: string) => {
+    setSelectedSubject(val);
+    setSelectedTerm("all");
+    setSelectedTopic("all");
+  };
+
+  const handleTermChange = (val: string) => {
+    setSelectedTerm(val);
+    setSelectedTopic("all");
   };
 
   // Filter educational videos
   const educVideos = useMemo(() => {
     let filtered = videos.filter((v) => v.level && v.subject);
 
-    if (selectedLevel !== "all") {
-      filtered = filtered.filter((v) => v.level === selectedLevel);
+    // Auto-filter by user's education level
+    if (userEducationLevel) {
+      filtered = filtered.filter((v) => v.level === userEducationLevel);
     }
     if (selectedClass !== "all") {
       filtered = filtered.filter((v) => v.class === selectedClass);
@@ -126,6 +175,9 @@ const EducVideoFeed = ({
     }
     if (selectedTerm !== "all") {
       filtered = filtered.filter((v) => v.topic === selectedTerm);
+    }
+    if (selectedTopic !== "all") {
+      filtered = filtered.filter((v) => v.subtopic === selectedTopic);
     }
 
     if (searchQuery.trim()) {
@@ -143,15 +195,15 @@ const EducVideoFeed = ({
     }
 
     return filtered;
-  }, [videos, selectedLevel, selectedClass, selectedSubject, selectedTerm, searchQuery]);
+  }, [videos, userEducationLevel, selectedClass, selectedSubject, selectedTerm, selectedTopic, searchQuery]);
 
-  const hasActiveFilters = selectedLevel !== "all" || selectedClass !== "all" || selectedSubject !== "all" || selectedTerm !== "all" || searchQuery.trim();
+  const hasActiveFilters = selectedClass !== "all" || selectedSubject !== "all" || selectedTerm !== "all" || selectedTopic !== "all" || searchQuery.trim();
 
   const clearFilters = () => {
-    setSelectedLevel("all");
     setSelectedClass("all");
     setSelectedSubject("all");
     setSelectedTerm("all");
+    setSelectedTopic("all");
     setSearchQuery("");
   };
 
@@ -178,21 +230,9 @@ const EducVideoFeed = ({
           />
         </div>
 
-        {/* Filter row */}
+        {/* Filter row - no level filter */}
         <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
-          <Select value={selectedLevel} onValueChange={handleLevelChange}>
-            <SelectTrigger className="h-8 text-xs min-w-[90px] w-auto flex-shrink-0">
-              <SelectValue placeholder="Level" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Levels</SelectItem>
-              {EDUCATION_LEVELS.map((lvl) => (
-                <SelectItem key={lvl.id} value={lvl.id}>{lvl.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={selectedClass} onValueChange={handleClassChange} disabled={selectedLevel === "all"}>
+          <Select value={selectedClass} onValueChange={handleClassChange}>
             <SelectTrigger className="h-8 text-xs min-w-[85px] w-auto flex-shrink-0">
               <SelectValue placeholder="Class" />
             </SelectTrigger>
@@ -204,7 +244,7 @@ const EducVideoFeed = ({
             </SelectContent>
           </Select>
 
-          <Select value={selectedSubject} onValueChange={setSelectedSubject} disabled={selectedClass === "all"}>
+          <Select value={selectedSubject} onValueChange={handleSubjectChange} disabled={selectedClass === "all"}>
             <SelectTrigger className="h-8 text-xs min-w-[85px] w-auto flex-shrink-0">
               <SelectValue placeholder="Subject" />
             </SelectTrigger>
@@ -216,7 +256,7 @@ const EducVideoFeed = ({
             </SelectContent>
           </Select>
 
-          <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+          <Select value={selectedTerm} onValueChange={handleTermChange}>
             <SelectTrigger className="h-8 text-xs min-w-[75px] w-auto flex-shrink-0">
               <SelectValue placeholder="Term" />
             </SelectTrigger>
@@ -224,6 +264,23 @@ const EducVideoFeed = ({
               <SelectItem value="all">All Terms</SelectItem>
               {TERMS.map((t) => (
                 <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Topic filter - driven by syllabus */}
+          <Select
+            value={selectedTopic}
+            onValueChange={setSelectedTopic}
+            disabled={selectedSubject === "all" || selectedTerm === "all" || syllabusTopics.length === 0}
+          >
+            <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
+              <SelectValue placeholder="Topic" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Topics</SelectItem>
+              {syllabusTopics.map((t) => (
+                <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -274,10 +331,8 @@ const EducVideoFeed = ({
 
                   {/* Content - 70% */}
                   <div className="flex-1 py-2 pr-2 flex flex-col justify-between min-w-0">
-                    {/* Title */}
                     <h3 className="font-semibold text-sm line-clamp-1 text-foreground">{video.title}</h3>
 
-                    {/* Topic + metadata */}
                     <div className="flex flex-wrap gap-1 mt-0.5">
                       {classLabel && (
                         <Badge variant="secondary" className="text-[9px] px-1.5 py-0">{classLabel}</Badge>
@@ -290,12 +345,10 @@ const EducVideoFeed = ({
                       )}
                     </div>
 
-                    {/* Description */}
                     {video.description && (
                       <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{video.description}</p>
                     )}
 
-                    {/* Uploader */}
                     <div className="flex items-center gap-1.5 mt-1">
                       <Avatar className="h-5 w-5">
                         <AvatarImage src={video.uploader?.avatar_url || ""} />
@@ -307,7 +360,6 @@ const EducVideoFeed = ({
                       {video.uploader?.is_verified && <VerifiedBadge isVerified className="h-3 w-3" />}
                     </div>
 
-                    {/* Engagement */}
                     <div className="flex items-center gap-3 mt-1">
                       <button
                         onClick={(e) => { e.stopPropagation(); onLike(video.id); }}
