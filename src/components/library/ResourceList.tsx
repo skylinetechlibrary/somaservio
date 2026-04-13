@@ -40,11 +40,12 @@ interface ResourceListProps {
   resourceType: ResourceType | null;
   subject: string | null;
   term: string | null;
+  topic?: string | null;
   searchQuery: string;
   educationLevel?: string | null;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, educationLevel }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(true);
