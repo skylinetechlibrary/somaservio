@@ -91,6 +91,7 @@ const Library = () => {
     setSelectedResourceType(null);
     setSelectedSubject(null);
     setSelectedTerm(null);
+    setSelectedTopic(null);
     setPhase("shelf");
   };
 
@@ -101,14 +102,21 @@ const Library = () => {
 
   const handleResourceTypeChange = (val: string) => {
     setSelectedResourceType(val === "all" ? null : val as ResourceType);
+    setSelectedTopic(null);
   };
 
   const handleSubjectChange = (val: string) => {
     setSelectedSubject(val === "all" ? null : val);
+    setSelectedTopic(null);
   };
 
   const handleTermChange = (val: string) => {
     setSelectedTerm(val === "all" ? null : val);
+    setSelectedTopic(null);
+  };
+
+  const handleTopicChange = (val: string) => {
+    setSelectedTopic(val === "all" ? null : val);
   };
 
   // Upload view
