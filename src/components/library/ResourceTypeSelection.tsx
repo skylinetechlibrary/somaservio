@@ -25,7 +25,7 @@ const ResourceTypeSelection = ({ classLevel, onSelectResourceType }: ResourceTyp
         .from('resources')
         .select('*', { count: 'exact', head: true })
         .eq('class_level', classLevel)
-        .eq('resource_type', resourceType.id)
+        .eq('resource_type', resourceType.id as any)
         .eq('status', 'approved');
       
       counts[resourceType.id] = count || 0;

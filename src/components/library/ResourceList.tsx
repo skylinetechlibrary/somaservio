@@ -104,7 +104,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, searchQuery, ed
         query = query.eq('class_level', classLevel);
       }
       if (resourceType) {
-        query = query.eq('resource_type', resourceType);
+        query = query.eq('resource_type', resourceType as any);
       }
       if (subject) {
         query = query.eq('subject', subject);
