@@ -84,6 +84,7 @@ export const RESOURCE_TYPES = [
   { id: 'uneb_reports', name: 'UNEB Reports' },
   { id: 'uneb_timetables', name: 'UNEB Timetables' },
   { id: 'reading_books', name: 'Reading Books' },
+  { id: 'video_lessons', name: 'Video Lessons' },
 ] as const;
 
 export const TERMS = [

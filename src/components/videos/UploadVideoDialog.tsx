@@ -161,8 +161,8 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
   const canProceedStep2 = () => {
     if (needsLibraryFields) {
       if (category === "educational") {
-        // Subject, term, title, and description are required for educational
-        return educationLevel && classLevel && syllabusSelection.subjectId && syllabusSelection.term && title.trim() && description.trim();
+        // Only subject and term are required for educational; title and description are optional
+        return educationLevel && classLevel && syllabusSelection.subjectId && syllabusSelection.term;
       }
       return educationLevel && classLevel && syllabusSelection.subjectId && title.trim();
     }
@@ -327,7 +327,7 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
 
       {/* Title / Topic */}
       <div className="space-y-2">
-        <Label>{category === "educational" ? "Topic / Title *" : "Title / Topic *"}</Label>
+        <Label>{category === "educational" ? "Topic / Title (optional)" : "Title / Topic *"}</Label>
         <Input 
           placeholder={category === "educational" ? "e.g. Introduction to Fractions" : "Enter video title"}
           value={title} 
@@ -338,7 +338,7 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
       {/* Description */}
       {(category === "educational" || ["wisdom", "entertainment", "others"].includes(category)) && (
         <div className="space-y-2">
-          <Label>Description {category === "educational" ? "*" : "(optional)"}</Label>
+          <Label>Description (optional)</Label>
           <Textarea 
             placeholder={category === "educational" ? "Describe what this lesson covers..." : "Describe your video..."}
             rows={3} 
