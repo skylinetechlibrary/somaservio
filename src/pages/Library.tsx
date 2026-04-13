@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,6 +14,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { supabase } from "@/integrations/supabase/client";
 import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
+import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
 
 type LibraryPhase = "door" | "shelf" | "resources";
 
@@ -23,6 +24,7 @@ const Library = () => {
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
