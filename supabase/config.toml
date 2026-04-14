@@ -19,7 +19,7 @@ verify_jwt = false
 [functions.ai-tutor-stt]
 verify_jwt = false
 
-[functions.ai-tutor-image]
+[functions.ai-router]
 verify_jwt = false
 
 [functions.end-live-session]
