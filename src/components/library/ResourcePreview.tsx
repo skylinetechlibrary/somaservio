@@ -243,6 +243,23 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                   <Badge variant="outline" className="text-xs">
                     {resource.file_type?.toUpperCase() || "FILE"} • {formatFileSize(resource.file_size || 0)}
                   </Badge>
+                  <Button
+                    variant={showAI ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => {
+                      setShowAI(!showAI);
+                      // Fetch text content for AI if not already loaded
+                      if (!fileTextContent && previewUrl && isTextFile(resource.file_type)) {
+                        fetch(previewUrl).then(r => r.text()).then(t => setFileTextContent(t)).catch(() => {});
+                      } else if (!fileTextContent) {
+                        setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}`);
+                      }
+                    }}
+                    className="h-8 w-8"
+                    title="AI Assistant"
+                  >
+                    <Bot className="h-4 w-4" />
+                  </Button>
                   <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
                     <X className="h-4 w-4" />
                   </Button>
