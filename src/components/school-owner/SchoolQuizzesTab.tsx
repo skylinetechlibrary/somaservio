@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, FileQuestion, Eye, EyeOff, ClipboardCheck, Users } from 'lucide-react';
+import { Plus, Trash2, FileQuestion, Eye, EyeOff, ClipboardCheck, Users, Brain } from 'lucide-react';
+import { AIExamGenerator } from '@/components/school-owner/AIExamGenerator';
 import { supabase } from '@/integrations/supabase/client';
 import SyllabusSelector from '@/components/library/SyllabusSelector';
 import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
