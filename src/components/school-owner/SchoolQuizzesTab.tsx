@@ -158,10 +158,14 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
     <div className="container mx-auto px-4 py-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-lg font-bold">Exams & Quizzes ({quizzes.length})</h2>
-        <Dialog open={showBuilder} onOpenChange={setShowBuilder}>
-          <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-1" />Create</Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setShowAIGenerator(!showAIGenerator)}>
+            <Brain className="h-4 w-4 mr-1" />AI Generate
+          </Button>
+          <Dialog open={showBuilder} onOpenChange={setShowBuilder}>
+            <DialogTrigger asChild>
+              <Button size="sm"><Plus className="h-4 w-4 mr-1" />Create</Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Create Quiz / Exam</DialogTitle></DialogHeader>
             <div className="space-y-3">
