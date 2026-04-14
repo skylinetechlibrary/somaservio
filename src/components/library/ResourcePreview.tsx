@@ -304,6 +304,19 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                 />
               </CardContent>
             </Card>
+
+            {/* AI Assistant Panel */}
+            {showAI && (
+              <div className={`${isMobile ? "mb-2" : "mb-3"} mt-3`}>
+                <AIFileAssistant
+                  fileContent={fileTextContent}
+                  title={resource.title}
+                  subject={resource.subject}
+                  classLevel={resource.class_level}
+                  onClose={() => setShowAI(false)}
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>
