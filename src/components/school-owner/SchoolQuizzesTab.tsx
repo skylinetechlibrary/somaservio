@@ -309,7 +309,13 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      {/* AI Exam Generator */}
+      {showAIGenerator && (
+        <AIExamGenerator schoolId={schoolId} />
+      )}
 
       {loading ? (
         <div className="text-center py-8 text-muted-foreground">Loading...</div>
