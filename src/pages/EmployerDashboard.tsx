@@ -23,6 +23,7 @@ const EmployerDashboard = () => {
   const [selectedJob, setSelectedJob] = useState<string | null>(null);
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAI, setShowAI] = useState(false);
   
   // Modal states
   const [selectedApp, setSelectedApp] = useState<any>(null);
