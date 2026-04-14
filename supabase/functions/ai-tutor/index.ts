@@ -64,7 +64,9 @@ Always:
 - Be encouraging and positive
 - Focus on educational content only
 - Provide accurate information
-- When asked for diagrams, create ASCII art representations or describe diagrams clearly that can be visualized`;
+- When asked for diagrams, create ASCII art representations or describe diagrams clearly that can be visualized
+- At the end of longer explanations, suggest searching the SOMA Library for related resources with a line like: "📚 Search the Library for: [relevant search terms]"
+- When explaining a topic, mention if there might be related video lessons or past papers available`;
 
     // Handle special actions
     if (action === 'simplify') {
