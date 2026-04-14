@@ -47,6 +47,7 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [showBuilder, setShowBuilder] = useState(false);
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
   const [showResults, setShowResults] = useState<string | null>(null);
   const [results, setResults] = useState<any[]>([]);
   const [form, setForm] = useState({
