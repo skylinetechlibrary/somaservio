@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eye, Users, Star, ExternalLink, TrendingUp } from 'lucide-react';
 import type { School } from '@/components/schools/types';
+import { AISchoolReports } from '@/components/school-owner/AISchoolReports';
 
 interface SchoolOverviewTabProps {
   school: School;
@@ -152,6 +153,9 @@ export const SchoolOverviewTab = ({ school }: SchoolOverviewTabProps) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* AI Reports & Insights */}
+      <AISchoolReports schoolId={school.id} />
     </div>
   );
 };

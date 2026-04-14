@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { X, FileText, RefreshCw } from "lucide-react";
+import { X, FileText, RefreshCw, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import AIFileAssistant from "@/components/library/AIFileAssistant";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [flipDir, setFlipDir] = useState<"next" | "prev">("next");
   const [flipping, setFlipping] = useState(false);
   const [pendingPage, setPendingPage] = useState<number | null>(null);
+  const [showAI, setShowAI] = useState(false);
+  const [fileTextContent, setFileTextContent] = useState<string>("");
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
@@ -240,6 +243,23 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                   <Badge variant="outline" className="text-xs">
                     {resource.file_type?.toUpperCase() || "FILE"} • {formatFileSize(resource.file_size || 0)}
                   </Badge>
+                  <Button
+                    variant={showAI ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => {
+                      setShowAI(!showAI);
+                      // Fetch text content for AI if not already loaded
+                      if (!fileTextContent && previewUrl && isTextFile(resource.file_type)) {
+                        fetch(previewUrl).then(r => r.text()).then(t => setFileTextContent(t)).catch(() => {});
+                      } else if (!fileTextContent) {
+                        setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}`);
+                      }
+                    }}
+                    className="h-8 w-8"
+                    title="AI Assistant"
+                  >
+                    <Bot className="h-4 w-4" />
+                  </Button>
                   <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
                     <X className="h-4 w-4" />
                   </Button>
@@ -284,6 +304,19 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                 />
               </CardContent>
             </Card>
+
+            {/* AI Assistant Panel */}
+            {showAI && (
+              <div className={`${isMobile ? "mb-2" : "mb-3"} mt-3`}>
+                <AIFileAssistant
+                  fileContent={fileTextContent}
+                  title={resource.title}
+                  subject={resource.subject}
+                  classLevel={resource.class_level}
+                  onClose={() => setShowAI(false)}
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>

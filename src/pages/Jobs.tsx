@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { ArrowLeft, Briefcase, Search, Users, User, FileText, Building2 } from "lucide-react";
+import { ArrowLeft, Briefcase, Search, Users, User, FileText, Building2, Sparkles } from "lucide-react";
+import AIJobMatcher from "@/components/jobs/AIJobMatcher";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
@@ -18,6 +19,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 const Jobs = () => {
   const navigate = useNavigate();
+  const [showAIMatcher, setShowAIMatcher] = useState(false);
   const [jobs, setJobs] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
@@ -240,12 +242,27 @@ const Jobs = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
+           <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
             <span>{filteredJobs.length} jobs found</span>
-            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate("/my-applications")}>
-              View Saved Jobs
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={showAIMatcher ? "default" : "outline"}
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() => setShowAIMatcher(!showAIMatcher)}
+              >
+                <Sparkles className="h-3 w-3 mr-1" />
+                AI Match
+              </Button>
+              <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate("/my-applications")}>
+                View Saved Jobs
+              </Button>
+            </div>
           </div>
+
+          {showAIMatcher && (
+            <AIJobMatcher mode="seeker" />
+          )}
         </div>
 
         {loading ? <div className="text-center py-12">Loading jobs...</div> : filteredJobs.length === 0 ? <Card>

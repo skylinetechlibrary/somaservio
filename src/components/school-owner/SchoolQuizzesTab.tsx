@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, FileQuestion, Eye, EyeOff, ClipboardCheck, Users } from 'lucide-react';
+import { Plus, Trash2, FileQuestion, Eye, EyeOff, ClipboardCheck, Users, Brain } from 'lucide-react';
+import { AIExamGenerator } from '@/components/school-owner/AIExamGenerator';
 import { supabase } from '@/integrations/supabase/client';
 import SyllabusSelector from '@/components/library/SyllabusSelector';
 import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
@@ -46,6 +47,7 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [showBuilder, setShowBuilder] = useState(false);
+  const [showAIGenerator, setShowAIGenerator] = useState(false);
   const [showResults, setShowResults] = useState<string | null>(null);
   const [results, setResults] = useState<any[]>([]);
   const [form, setForm] = useState({
@@ -156,10 +158,14 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
     <div className="container mx-auto px-4 py-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-lg font-bold">Exams & Quizzes ({quizzes.length})</h2>
-        <Dialog open={showBuilder} onOpenChange={setShowBuilder}>
-          <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-1" />Create</Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setShowAIGenerator(!showAIGenerator)}>
+            <Brain className="h-4 w-4 mr-1" />AI Generate
+          </Button>
+          <Dialog open={showBuilder} onOpenChange={setShowBuilder}>
+            <DialogTrigger asChild>
+              <Button size="sm"><Plus className="h-4 w-4 mr-1" />Create</Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Create Quiz / Exam</DialogTitle></DialogHeader>
             <div className="space-y-3">
@@ -303,7 +309,13 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      {/* AI Exam Generator */}
+      {showAIGenerator && (
+        <AIExamGenerator schoolId={schoolId} />
+      )}
 
       {loading ? (
         <div className="text-center py-8 text-muted-foreground">Loading...</div>
