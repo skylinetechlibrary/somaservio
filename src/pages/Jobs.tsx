@@ -242,12 +242,27 @@ const Jobs = () => {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
+           <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
             <span>{filteredJobs.length} jobs found</span>
-            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate("/my-applications")}>
-              View Saved Jobs
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={showAIMatcher ? "default" : "outline"}
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() => setShowAIMatcher(!showAIMatcher)}
+              >
+                <Sparkles className="h-3 w-3 mr-1" />
+                AI Match
+              </Button>
+              <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => navigate("/my-applications")}>
+                View Saved Jobs
+              </Button>
+            </div>
           </div>
+
+          {showAIMatcher && (
+            <AIJobMatcher mode="seeker" />
+          )}
         </div>
 
         {loading ? <div className="text-center py-12">Loading jobs...</div> : filteredJobs.length === 0 ? <Card>
