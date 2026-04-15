@@ -388,7 +388,7 @@ export const useAITutor = () => {
     }
   }, [isSpeaking]);
   const stopSpeaking = useCallback(() => {
-    audioRef.current?.pause();
+    window.speechSynthesis.cancel();
     setIsSpeaking(false);
   }, []);
 
