@@ -286,22 +286,39 @@ export const useAITutor = () => {
     }
   }, []);
 
-  // Voice recording functions
+  // Voice recording using browser Web Speech API
   const startRecording = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        toast.error('Speech recognition not supported in this browser');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      
+      mediaRecorderRef.current = recognition as any;
+      setIsRecording(true);
 
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setIsRecording(false);
+        // Store transcript for stopRecording to resolve
+        audioChunksRef.current = [new Blob([transcript])];
       };
 
-      mediaRecorder.start();
-      setIsRecording(true);
+      recognition.onerror = () => {
+        setIsRecording(false);
+        toast.error('Speech recognition failed');
+      };
+
+      recognition.onend = () => {
+        setIsRecording(false);
+      };
+
+      recognition.start();
     } catch (error) {
       console.error('Error starting recording:', error);
       toast.error('Failed to access microphone');
@@ -310,104 +327,66 @@ export const useAITutor = () => {
 
   const stopRecording = useCallback(async (): Promise<string | null> => {
     return new Promise((resolve) => {
-      if (!mediaRecorderRef.current) {
+      const recognition = mediaRecorderRef.current as any;
+      if (!recognition) {
         resolve(null);
         return;
       }
 
-      mediaRecorderRef.current.onstop = async () => {
+      setIsTranscribing(true);
+
+      const originalOnResult = recognition.onresult;
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
         setIsRecording(false);
-        setIsTranscribing(true);
-
-        try {
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          const reader = new FileReader();
-          
-          reader.onloadend = async () => {
-            const base64 = (reader.result as string).split(',')[1];
-            
-            try {
-              const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor-stt`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A`
-                },
-                body: JSON.stringify({ audio: base64 })
-              });
-
-              if (!response.ok) {
-                throw new Error('Failed to transcribe audio');
-              }
-
-              const data = await response.json();
-              resolve(data.text || null);
-            } catch (error) {
-              console.error('Transcription error:', error);
-              toast.error('Failed to transcribe audio');
-              resolve(null);
-            } finally {
-              setIsTranscribing(false);
-            }
-          };
-
-          reader.readAsDataURL(audioBlob);
-        } catch (error) {
-          console.error('Error processing audio:', error);
-          setIsTranscribing(false);
-          resolve(null);
-        }
-
-        // Stop all tracks
-        mediaRecorderRef.current?.stream.getTracks().forEach(track => track.stop());
+        setIsTranscribing(false);
+        resolve(transcript || null);
       };
 
-      mediaRecorderRef.current.stop();
+      recognition.onend = () => {
+        setIsRecording(false);
+        setIsTranscribing(false);
+        // If no result was captured, resolve null
+        setTimeout(() => resolve(null), 100);
+      };
+
+      recognition.onerror = () => {
+        setIsRecording(false);
+        setIsTranscribing(false);
+        resolve(null);
+      };
+
+      try {
+        recognition.stop();
+      } catch {
+        setIsTranscribing(false);
+        resolve(null);
+      }
     });
   }, []);
 
-  // Text to speech function
+  // Text to speech using browser Web Speech API
   const speakText = useCallback(async (text: string) => {
     if (isSpeaking) {
-      audioRef.current?.pause();
+      window.speechSynthesis.cancel();
       setIsSpeaking(false);
       return;
     }
 
     setIsSpeaking(true);
     try {
-      const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor-tts`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A`
-        },
-        body: JSON.stringify({ text, voice: 'alloy' })
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to generate speech');
-      }
-
-      const data = await response.json();
-      const audioBlob = new Blob(
-        [Uint8Array.from(atob(data.audioContent), c => c.charCodeAt(0))],
-        { type: 'audio/mp3' }
-      );
-      const audioUrl = URL.createObjectURL(audioBlob);
-      
-      const audio = new Audio(audioUrl);
-      audioRef.current = audio;
-      audio.onended = () => setIsSpeaking(false);
-      audio.onerror = () => setIsSpeaking(false);
-      await audio.play();
+      const utterance = new SpeechSynthesisUtterance(text.substring(0, 4096));
+      utterance.lang = 'en-US';
+      utterance.rate = 1;
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utterance);
     } catch (error) {
       console.error('TTS error:', error);
       toast.error('Failed to play audio');
       setIsSpeaking(false);
     }
   }, [isSpeaking]);
-
   const stopSpeaking = useCallback(() => {
     audioRef.current?.pause();
     setIsSpeaking(false);
