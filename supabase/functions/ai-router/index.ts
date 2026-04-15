@@ -5,94 +5,87 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Model selection based on task complexity
 const MODELS = {
-  fast: 'google/gemini-2.5-flash-lite',      // Lightweight tasks: reranking, formatting
-  balanced: 'google/gemini-2.5-flash',        // Medium tasks: summaries, notifications
-  complex: 'google/gemini-2.5-pro',           // Complex reasoning: analysis, exam generation
+  fast: 'google/gemini-2.5-flash-lite',
+  balanced: 'google/gemini-2.5-flash',
+  complex: 'google/gemini-2.5-pro',
 };
 
 type TaskType = 
-  | 'library_qa'          // Ask questions about file content
-  | 'library_summary'     // Summarize a document
-  | 'library_quiz'        // Generate quiz from content
-  | 'library_suggest'     // Suggest related resources
-  | 'library_search'      // Rerank search results
-  | 'jobs_match'          // Match jobs to candidates
-  | 'jobs_description'    // Generate job description
-  | 'jobs_cv_enhance'     // Enhance CV/profile text
-  | 'jobs_notification'   // Generate match notification text
-  | 'school_exam'         // Generate exam questions
-  | 'school_report'       // Generate performance report
-  | 'school_recommend'    // Recommend improvements
-  | 'tutor_suggest'       // Suggest library resources for tutor topic
-  | 'general';
+  | 'library_qa' | 'library_summary' | 'library_quiz' | 'library_suggest' | 'library_search'
+  | 'jobs_match' | 'jobs_description' | 'jobs_cv_enhance' | 'jobs_notification'
+  | 'school_exam' | 'school_report' | 'school_recommend'
+  | 'tutor_suggest' | 'general';
 
 function getModelForTask(task: TaskType): string {
   switch (task) {
-    // Fast model for lightweight tasks
     case 'library_search':
     case 'jobs_notification':
     case 'library_suggest':
     case 'tutor_suggest':
       return MODELS.fast;
-    
-    // Balanced model for medium complexity
     case 'library_summary':
     case 'jobs_match':
     case 'jobs_cv_enhance':
     case 'school_recommend':
       return MODELS.balanced;
-    
-    // Complex model for reasoning-heavy tasks
     case 'library_qa':
     case 'library_quiz':
     case 'jobs_description':
     case 'school_exam':
     case 'school_report':
       return MODELS.complex;
-    
     default:
       return MODELS.balanced;
   }
 }
 
 function getSystemPrompt(task: TaskType, context: Record<string, any>): string {
+  const formatRule = `\n\nFORMATTING RULES (CRITICAL):
+- NEVER use asterisks (*) or hashtag symbols (#) in your response
+- Use plain text headings on their own line (no special characters)
+- Use "→" for bullet points instead of "-" or "•"
+- Separate sections with blank lines
+- Use clear paragraph spacing
+- For emphasis, just use UPPERCASE for key terms
+- Keep responses clean, professional, and easy to read`;
+
   switch (task) {
     case 'library_qa':
       return `You are a helpful educational assistant. The user is reading a document and has questions about it.
 Answer based ONLY on the provided document content. Be concise and accurate.
 If the answer is not in the document, say so clearly.
+The document may be long - search through ALL the provided content carefully before answering.
 Document Title: ${context.title || 'Unknown'}
 Subject: ${context.subject || 'General'}
-Class Level: ${context.classLevel || 'Not specified'}`;
+Class Level: ${context.classLevel || 'Not specified'}${formatRule}`;
 
     case 'library_summary':
       return `You are an educational content summarizer. Create a clear, structured summary of the provided document content.
 Include key points, main topics, and important details.
-Adjust complexity for: ${context.classLevel || 'general audience'}
-Format with headers and bullet points for readability.`;
+Read through the ENTIRE document content provided.
+Adjust complexity for: ${context.classLevel || 'general audience'}${formatRule}`;
 
     case 'library_quiz':
       return `You are an educational quiz generator for Uganda's curriculum.
-Generate a quiz based on the provided content.
+Generate a quiz based on the provided content. Read ALL the content carefully.
 Requirements:
-- Generate ${context.questionCount || 5} questions
-- Mix of multiple choice and short answer
-- Include correct answers
-- Difficulty appropriate for: ${context.classLevel || 'general'}
-- Subject: ${context.subject || 'general'}
+→ Generate ${context.questionCount || 5} questions
+→ Mix of multiple choice and short answer
+→ Include correct answers
+→ Difficulty appropriate for: ${context.classLevel || 'general'}
+→ Subject: ${context.subject || 'general'}
 
-Return as JSON array:
+Return as JSON array ONLY (no other text):
 [{"type":"mcq","question":"...","options":["A","B","C","D"],"correct":0,"explanation":"..."},
  {"type":"short","question":"...","answer":"...","explanation":"..."}]`;
 
     case 'library_suggest':
-      return `Based on the current resource the user is viewing, suggest 3-5 related topics or resources they should study next.
+      return `Based on the current resource, suggest 3-5 related topics or resources they should study next.
 Current resource: ${context.title || ''}
 Subject: ${context.subject || ''}
 Class: ${context.classLevel || ''}
-Return a JSON array: [{"title":"...","reason":"..."}]`;
+Return a JSON array ONLY: [{"title":"...","reason":"..."}]`;
 
     case 'library_search':
       return `You are a search relevance ranker. Given a search query and a list of resources, 
@@ -109,15 +102,13 @@ Return as JSON: {"matchPercentage": N, "matchingPoints": ["..."], "gaps": ["..."
 
     case 'jobs_description':
       return `You are a professional job description writer for Uganda's education sector.
-Generate a compelling, detailed job description based on the provided details.
-Include: responsibilities, requirements, qualifications, and what the school/organization offers.
-Make it professional but engaging.`;
+Generate a compelling, detailed job description.
+Include: responsibilities, requirements, qualifications, and what the organization offers.${formatRule}`;
 
     case 'jobs_cv_enhance':
       return `You are a career coach specializing in Uganda's education sector.
-Enhance the provided CV/profile text to be more professional, impactful, and ATS-friendly.
-Keep the original meaning but improve language, structure, and impact.
-Return the enhanced text only.`;
+Enhance the provided CV/profile text to be more professional and impactful.
+Return the enhanced text only.${formatRule}`;
 
     case 'jobs_notification':
       return `Generate a brief, friendly notification message about a job match.
@@ -127,17 +118,17 @@ Return just the message text, no JSON.`;
     case 'school_exam':
       return `You are an exam paper generator for Uganda's national curriculum (UNEB standards).
 Generate an exam paper based on:
-- Subject: ${context.subject || 'Not specified'}
-- Class: ${context.classLevel || 'Not specified'}
-- Term: ${context.term || 'Not specified'}
-- Topic(s): ${context.topics?.join(', ') || 'General'}
-- Duration: ${context.duration || '2 hours'}
+→ Subject: ${context.subject || 'Not specified'}
+→ Class: ${context.classLevel || 'Not specified'}
+→ Term: ${context.term || 'Not specified'}
+→ Topic(s): ${context.topics?.join(', ') || 'General'}
+→ Duration: ${context.duration || '2 hours'}
 
 Include:
-- Section A: Multiple choice questions (${context.mcqCount || 10} questions)
-- Section B: Structured questions (${context.structuredCount || 5} questions)
-- Section C: Essay questions (${context.essayCount || 2} questions)
-- Marking guide with answers and mark allocation
+→ Section A: Multiple choice questions (${context.mcqCount || 10} questions)
+→ Section B: Structured questions (${context.structuredCount || 5} questions)
+→ Section C: Essay questions (${context.essayCount || 2} questions)
+→ Marking guide with answers and mark allocation
 
 Return as JSON:
 {
@@ -153,20 +144,11 @@ Return as JSON:
 
     case 'school_report':
       return `You are an educational data analyst. Generate a performance report based on the provided data.
-Include:
-- Overall performance summary
-- Strengths and weaknesses
-- Comparison with class/school average
-- Specific recommendations for improvement
-- Suggested resources and study areas
-Be supportive and constructive in tone.`;
+Include overall summary, strengths, weaknesses, comparisons, and recommendations.
+Be supportive and constructive.${formatRule}`;
 
     case 'school_recommend':
-      return `Based on the student's performance data, provide personalized recommendations:
-1. Weak areas that need attention
-2. Specific topics to review
-3. Suggested study resources
-4. Study strategies
+      return `Based on the student's performance data, provide personalized recommendations.
 Return as JSON: {"weakAreas":["..."],"topicsToReview":["..."],"studyTips":["..."],"encouragement":"..."}`;
 
     case 'tutor_suggest':
@@ -177,12 +159,12 @@ Class: ${context.classLevel || ''}
 Return a JSON array of suggested search terms: ["term1", "term2", "term3"]`;
 
     default:
-      return 'You are a helpful educational assistant.';
+      return `You are a helpful educational assistant.${formatRule}`;
   }
 }
 
 async function callAI(model: string, systemPrompt: string, messages: any[], apiKey: string, stream: boolean = false) {
-  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+  return await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
@@ -197,8 +179,6 @@ async function callAI(model: string, systemPrompt: string, messages: any[], apiK
       stream,
     }),
   });
-
-  return response;
 }
 
 async function callWithFallback(task: TaskType, systemPrompt: string, messages: any[], apiKey: string, stream: boolean) {
@@ -206,21 +186,14 @@ async function callWithFallback(task: TaskType, systemPrompt: string, messages: 
   
   try {
     const response = await callAI(primaryModel, systemPrompt, messages, apiKey, stream);
-    
     if (response.ok) return response;
     
-    // If primary fails, try fallback model
     console.log(`Primary model ${primaryModel} failed (${response.status}), trying fallback...`);
-    
-    if (response.status === 429 || response.status === 402) {
-      // Rate limit or credits - return the error, don't retry
-      return response;
-    }
+    if (response.status === 429 || response.status === 402) return response;
   } catch (e) {
     console.error(`Primary model ${primaryModel} error:`, e);
   }
   
-  // Fallback: use balanced model if primary was fast/complex, or complex if balanced
   const fallbackModel = primaryModel === MODELS.balanced ? MODELS.complex : MODELS.balanced;
   console.log(`Falling back to ${fallbackModel}`);
   
@@ -231,7 +204,6 @@ async function callWithFallback(task: TaskType, systemPrompt: string, messages: 
     console.error(`Fallback model ${fallbackModel} error:`, e);
   }
   
-  // Last resort: try the remaining model
   const lastResort = primaryModel === MODELS.fast ? MODELS.complex : MODELS.fast;
   console.log(`Last resort: ${lastResort}`);
   return callAI(lastResort, systemPrompt, messages, apiKey, stream);
@@ -246,13 +218,8 @@ serve(async (req) => {
     const { task, messages, context = {}, stream = false } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
-    }
-
-    if (!task) {
-      throw new Error('Task type is required');
-    }
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+    if (!task) throw new Error('Task type is required');
 
     const systemPrompt = getSystemPrompt(task as TaskType, context);
     const response = await callWithFallback(task as TaskType, systemPrompt, messages || [], LOVABLE_API_KEY, stream);
@@ -260,21 +227,18 @@ serve(async (req) => {
     if (!response.ok) {
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: 'AI credits exhausted. Please add credits to continue.' }), {
-          status: 402,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       const errorText = await response.text();
       console.error('AI error:', response.status, errorText);
       return new Response(JSON.stringify({ error: 'AI service error' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
@@ -291,8 +255,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('AI Router error:', error);
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 });
