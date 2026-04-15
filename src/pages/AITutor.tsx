@@ -387,7 +387,28 @@ const AITutor = () => {
                           <p className="text-sm text-muted-foreground italic">Answer hidden</p>
                         ) : (
                           <>
-                            <p className="text-sm whitespace-pre-wrap">{message.content || (isLoading ? '...' : '')}</p>
+                            <div className="text-sm">
+                              {message.role === 'assistant' ? (
+                                (message.content || (isLoading ? '...' : '')).split('\n').map((line, idx) => {
+                                  const trimmed = line.trim();
+                                  if (!trimmed) return <br key={idx} />;
+                                  // Clean asterisks and hashtags
+                                  const clean = trimmed
+                                    .replace(/#{1,6}\s*/g, '')
+                                    .replace(/\*\*([^*]+)\*\*/g, '$1')
+                                    .replace(/\*([^*]+)\*/g, '$1');
+                                  if (clean.length < 60 && clean === clean.toUpperCase() && clean.length > 3) {
+                                    return <p key={idx} className="font-bold mt-2 mb-1">{clean}</p>;
+                                  }
+                                  if (clean.startsWith('→ ') || clean.startsWith('- ') || clean.startsWith('• ')) {
+                                    return <p key={idx} className="ml-3 my-0.5">{clean}</p>;
+                                  }
+                                  return <p key={idx} className="my-0.5">{clean}</p>;
+                                })
+                              ) : (
+                                <span>{message.content}</span>
+                              )}
+                            </div>
                             {message.imageUrl && (
                               <div className="mt-2">
                                 <img 
