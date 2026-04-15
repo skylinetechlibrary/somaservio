@@ -32,6 +32,31 @@ interface ResourcePreviewProps {
   onDownload: () => void;
 }
 
+// Extract text from PDF using pdf.js-like approach via canvas
+async function extractPdfText(url: string): Promise<string> {
+  try {
+    const pdfjsLib = await import('pdfjs-dist');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+    
+    const pdf = await pdfjsLib.getDocument(url).promise;
+    const pages: string[] = [];
+    
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items
+        .map((item: any) => item.str)
+        .join(' ');
+      pages.push(`--- Page ${i} ---\n${pageText}`);
+    }
+    
+    return pages.join('\n\n');
+  } catch (e) {
+    console.error('PDF text extraction failed:', e);
+    return '';
+  }
+}
+
 const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +74,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [pendingPage, setPendingPage] = useState<number | null>(null);
   const [showAI, setShowAI] = useState(false);
   const [fileTextContent, setFileTextContent] = useState<string>("");
+  const [extractingText, setExtractingText] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
@@ -96,7 +122,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         .createSignedUrl(resource.file_path, 3600);
       if (downloadError) throw downloadError;
       setPreviewUrl(data.signedUrl);
-      if (isPdfFile(resource.file_type)) setTotalPages(1); // updated by PdfMobileViewer
+      if (isPdfFile(resource.file_type)) setTotalPages(1);
     } catch (err) {
       console.error("Preview loading error:", err);
       setError("Failed to load preview. Please retry.");
@@ -104,6 +130,34 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       setLoading(false);
     }
   };
+
+  // Extract full text content for AI when AI panel is opened
+  const loadTextForAI = useCallback(async () => {
+    if (fileTextContent || extractingText || !previewUrl) return;
+    setExtractingText(true);
+
+    try {
+      if (isPdfFile(resource.file_type)) {
+        const text = await extractPdfText(previewUrl);
+        if (text) {
+          setFileTextContent(text);
+        } else {
+          setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}\n\n[PDF text extraction unavailable - AI will work with document metadata]`);
+        }
+      } else if (isTextFile(resource.file_type)) {
+        const resp = await fetch(previewUrl);
+        const text = await resp.text();
+        setFileTextContent(text);
+      } else {
+        setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}`);
+      }
+    } catch (e) {
+      console.error('Text extraction error:', e);
+      setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}`);
+    } finally {
+      setExtractingText(false);
+    }
+  }, [fileTextContent, extractingText, previewUrl, resource]);
 
   const isImageFile = (ft: string) => ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ft?.toLowerCase() || "");
   const isPdfFile = (ft: string) => ft?.toLowerCase() === "pdf";
@@ -179,7 +233,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
-    // Word / PowerPoint / Text — render via Google Docs Viewer or inline
     if (isDocFile(resource.file_type) || isPptFile(resource.file_type)) {
       const viewerSrc = `https://docs.google.com/gview?url=${encodeURIComponent(previewUrl)}&embedded=true`;
       return (
@@ -198,7 +251,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       return <TextFileViewer url={previewUrl} height={previewHeight} zoom={zoom} />;
     }
 
-    // Truly unsupported — still show info, not "download to view"
     return (
       <div className="flex flex-col items-center justify-center gap-4" style={{ height: previewHeight }}>
         <FileText className="h-14 w-14 text-muted-foreground" />
@@ -248,12 +300,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                     size="icon"
                     onClick={() => {
                       setShowAI(!showAI);
-                      // Fetch text content for AI if not already loaded
-                      if (!fileTextContent && previewUrl && isTextFile(resource.file_type)) {
-                        fetch(previewUrl).then(r => r.text()).then(t => setFileTextContent(t)).catch(() => {});
-                      } else if (!fileTextContent) {
-                        setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}`);
-                      }
+                      if (!showAI) loadTextForAI();
                     }}
                     className="h-8 w-8"
                     title="AI Assistant"
@@ -308,13 +355,22 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
             {/* AI Assistant Panel */}
             {showAI && (
               <div className={`${isMobile ? "mb-2" : "mb-3"} mt-3`}>
-                <AIFileAssistant
-                  fileContent={fileTextContent}
-                  title={resource.title}
-                  subject={resource.subject}
-                  classLevel={resource.class_level}
-                  onClose={() => setShowAI(false)}
-                />
+                {extractingText ? (
+                  <Card className="border-border/50 p-6">
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary border-t-transparent" />
+                      <span className="text-sm text-muted-foreground">Reading full document...</span>
+                    </div>
+                  </Card>
+                ) : (
+                  <AIFileAssistant
+                    fileContent={fileTextContent}
+                    title={resource.title}
+                    subject={resource.subject}
+                    classLevel={resource.class_level}
+                    onClose={() => setShowAI(false)}
+                  />
+                )}
               </div>
             )}
           </div>
