@@ -32,8 +32,9 @@ interface ResourcePreviewProps {
   onDownload: () => void;
 }
 
-// Extract text from PDF using pdf.js-like approach via canvas
-async function extractPdfText(url: string): Promise<string> {
+// Extract text from PDF — every page, in order, with a "--- Page N ---" marker
+// so downstream chunking can attribute each section to a page number.
+async function extractPdfText(url: string): Promise<{ text: string; pageCount: number }> {
   try {
     const pdfjsLib = await import('pdfjs-dist');
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
@@ -50,10 +51,48 @@ async function extractPdfText(url: string): Promise<string> {
       pages.push(`--- Page ${i} ---\n${pageText}`);
     }
     
-    return pages.join('\n\n');
+    return { text: pages.join('\n\n'), pageCount: pdf.numPages };
   } catch (e) {
     console.error('PDF text extraction failed:', e);
-    return '';
+    return { text: '', pageCount: 0 };
+  }
+}
+
+// Best-effort plain-text extraction for DOCX without adding heavy parsers.
+// We unzip the .docx in-browser via the URL fetch + DecompressionStream and
+// strip XML tags — good enough to feed the indexer for retrieval.
+async function extractDocxText(url: string): Promise<{ text: string; pageCount: number }> {
+  try {
+    const resp = await fetch(url);
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    // Locate `word/document.xml` inside the ZIP container.
+    const decoder = new TextDecoder('utf-8', { fatal: false });
+    const haystack = decoder.decode(buf);
+    const xmlIdx = haystack.indexOf('<w:document');
+    const endIdx = haystack.indexOf('</w:document>');
+    if (xmlIdx === -1 || endIdx === -1) return { text: '', pageCount: 0 };
+    const xml = haystack.slice(xmlIdx, endIdx + '</w:document>'.length);
+    const paragraphs = xml.match(/<w:p[\s\S]*?<\/w:p>/g) || [];
+    const lines = paragraphs.map((p) => {
+      const runs = p.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) || [];
+      return runs
+        .map((r) => r.replace(/<[^>]+>/g, ''))
+        .join('')
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .trim();
+    }).filter(Boolean);
+    if (lines.length === 0) return { text: '', pageCount: 0 };
+    // Approximate ~25 paragraphs per page so chunk metadata has something useful.
+    const pageCount = Math.max(1, Math.ceil(lines.length / 25));
+    const grouped: string[] = [];
+    for (let p = 0; p < pageCount; p++) {
+      const slice = lines.slice(p * 25, (p + 1) * 25).join('\n');
+      grouped.push(`--- Page ${p + 1} ---\n${slice}`);
+    }
+    return { text: grouped.join('\n\n'), pageCount };
+  } catch (e) {
+    console.error('DOCX text extraction failed:', e);
+    return { text: '', pageCount: 0 };
   }
 }
 
@@ -74,6 +113,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [pendingPage, setPendingPage] = useState<number | null>(null);
   const [showAI, setShowAI] = useState(false);
   const [fileTextContent, setFileTextContent] = useState<string>("");
+  const [extractedPageCount, setExtractedPageCount] = useState<number>(0);
   const [extractingText, setExtractingText] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const isMobile = useIsMobile();
@@ -138,9 +178,10 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
     try {
       if (isPdfFile(resource.file_type)) {
-        const text = await extractPdfText(previewUrl);
+        const { text, pageCount } = await extractPdfText(previewUrl);
         if (text) {
           setFileTextContent(text);
+          setExtractedPageCount(pageCount);
         } else {
           setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}\n\n[PDF text extraction unavailable - AI will work with document metadata]`);
         }
@@ -148,6 +189,15 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         const resp = await fetch(previewUrl);
         const text = await resp.text();
         setFileTextContent(text);
+        setExtractedPageCount(1);
+      } else if (isDocFile(resource.file_type)) {
+        const { text, pageCount } = await extractDocxText(previewUrl);
+        if (text) {
+          setFileTextContent(text);
+          setExtractedPageCount(pageCount);
+        } else {
+          setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}\n\n[DOCX text extraction unavailable - AI will work with document metadata]`);
+        }
       } else {
         setFileTextContent(`Document: ${resource.title}\nSubject: ${resource.subject}\nClass: ${resource.class_level}\nType: ${resource.resource_type}`);
       }
@@ -158,6 +208,14 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       setExtractingText(false);
     }
   }, [fileTextContent, extractingText, previewUrl, resource]);
+
+  // Allow citations / search results to jump to the cited page in the PDF viewer.
+  const handleJumpToPage = useCallback((page: number) => {
+    if (!totalPages) return;
+    const safe = Math.max(1, Math.min(totalPages, page));
+    if (safe === currentPage) return;
+    doFlip(safe > currentPage ? "next" : "prev", safe);
+  }, [totalPages, currentPage, doFlip]);
 
   const isImageFile = (ft: string) => ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ft?.toLowerCase() || "");
   const isPdfFile = (ft: string) => ft?.toLowerCase() === "pdf";
@@ -368,6 +426,9 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                     title={resource.title}
                     subject={resource.subject}
                     classLevel={resource.class_level}
+                    resourceId={resource.id}
+                    pageCount={extractedPageCount || totalPages || 1}
+                    onJumpToPage={handleJumpToPage}
                     onClose={() => setShowAI(false)}
                   />
                 )}

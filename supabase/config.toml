@@ -24,3 +24,9 @@ verify_jwt = false
 
 [functions.end-live-session]
 verify_jwt = false
+
+[functions.index-resource-document]
+verify_jwt = false
+
+[functions.search-resource-document]
+verify_jwt = false

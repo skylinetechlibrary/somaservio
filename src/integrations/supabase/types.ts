@@ -1717,6 +1717,119 @@ export type Database = {
           },
         ]
       }
+      resource_document_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          created_at: string
+          embedding: number[]
+          id: string
+          metadata: Json
+          page_end: number
+          page_start: number
+          resource_document_id: string
+          resource_id: string
+          word_count: number
+        }
+        Insert: {
+          chunk_index: number
+          content: string
+          created_at?: string
+          embedding: number[]
+          id?: string
+          metadata?: Json
+          page_end?: number
+          page_start?: number
+          resource_document_id: string
+          resource_id: string
+          word_count?: number
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          created_at?: string
+          embedding?: number[]
+          id?: string
+          metadata?: Json
+          page_end?: number
+          page_start?: number
+          resource_document_id?: string
+          resource_id?: string
+          word_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_document_chunks_resource_document_id_fkey"
+            columns: ["resource_document_id"]
+            isOneToOne: false
+            referencedRelation: "resource_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resource_document_chunks_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resource_documents: {
+        Row: {
+          chunk_count: number
+          content_hash: string
+          created_at: string
+          full_text: string | null
+          id: string
+          indexed_at: string | null
+          last_processed_at: string | null
+          metadata: Json
+          page_count: number
+          parser_version: string
+          processing_status: string
+          resource_id: string
+          updated_at: string
+        }
+        Insert: {
+          chunk_count?: number
+          content_hash: string
+          created_at?: string
+          full_text?: string | null
+          id?: string
+          indexed_at?: string | null
+          last_processed_at?: string | null
+          metadata?: Json
+          page_count?: number
+          parser_version?: string
+          processing_status?: string
+          resource_id: string
+          updated_at?: string
+        }
+        Update: {
+          chunk_count?: number
+          content_hash?: string
+          created_at?: string
+          full_text?: string | null
+          id?: string
+          indexed_at?: string | null
+          last_processed_at?: string | null
+          metadata?: Json
+          page_count?: number
+          parser_version?: string
+          processing_status?: string
+          resource_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_documents_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: true
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resource_likes: {
         Row: {
           created_at: string
@@ -3775,6 +3888,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_resource_index: {
+        Args: { _resource_id: string }
+        Returns: boolean
+      }
       can_download_resource: {
         Args: { _resource_id: string; _user_id: string }
         Returns: boolean
@@ -3831,6 +3948,30 @@ export type Database = {
       is_user_blocked_in_session: {
         Args: { _feature: string; _session_id: string; _user_id: string }
         Returns: boolean
+      }
+      match_resource_document_chunks: {
+        Args: {
+          p_match_count?: number
+          p_min_similarity?: number
+          p_query_embedding: number[]
+          p_resource_id: string
+        }
+        Returns: {
+          chunk_id: string
+          chunk_index: number
+          content: string
+          metadata: Json
+          page_end: number
+          page_start: number
+          resource_document_id: string
+          resource_id: string
+          similarity: number
+          word_count: number
+        }[]
+      }
+      resource_chunk_cosine_similarity: {
+        Args: { a: number[]; b: number[] }
+        Returns: number
       }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
