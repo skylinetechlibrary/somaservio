@@ -20,7 +20,7 @@ interface AIFileAssistantProps {
   onClose: () => void;
 }
 
-type AssistantTab = 'chat' | 'summary' | 'quiz' | 'suggest';
+type AssistantTab = 'chat' | 'search' | 'summary' | 'quiz' | 'suggest';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
