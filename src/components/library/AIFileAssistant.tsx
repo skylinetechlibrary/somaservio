@@ -1,11 +1,12 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { MessageSquare, Send, FileText, BookOpen, Brain, Lightbulb, X, Loader2, Volume2, VolumeX, Play, Pause, Timer, Download, Save, Share2 } from 'lucide-react';
+import { MessageSquare, Send, FileText, BookOpen, Brain, Lightbulb, X, Loader2, Volume2, VolumeX, Timer, Download, Search } from 'lucide-react';
 import { useAIRouter } from '@/hooks/useAIRouter';
+import { useResourceDocument, type DocumentChunkMatch } from '@/hooks/useResourceDocument';
 import { toast } from 'sonner';
 
 interface AIFileAssistantProps {
@@ -13,6 +14,9 @@ interface AIFileAssistantProps {
   title: string;
   subject?: string;
   classLevel?: string;
+  resourceId?: string;
+  pageCount?: number;
+  onJumpToPage?: (page: number) => void;
   onClose: () => void;
 }
 
@@ -44,7 +48,7 @@ const formatAIText = (text: string): string => {
     .trim();
 };
 
-const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: AIFileAssistantProps) => {
+const AIFileAssistant = ({ fileContent, title, subject, classLevel, resourceId, pageCount = 1, onJumpToPage, onClose }: AIFileAssistantProps) => {
   const [activeTab, setActiveTab] = useState<AssistantTab>('chat');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -53,8 +57,6 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
   const [suggestions, setSuggestions] = useState<any[] | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [showAnswers, setShowAnswers] = useState(false);
-  const [contentChunks, setContentChunks] = useState<string[]>([]);
-  const [currentChunk, setCurrentChunk] = useState(0);
   // Quiz timer
   const [quizTimer, setQuizTimer] = useState(0);
   const [quizTimerActive, setQuizTimerActive] = useState(false);
@@ -63,29 +65,48 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const [speakingWords, setSpeakingWords] = useState<string[]>([]);
+  // In-file search
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<DocumentChunkMatch[] | null>(null);
+  const [searching, setSearching] = useState(false);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const { callAI, isLoading } = useAIRouter();
+  const { state: indexState, ensureIndexed, search } = useResourceDocument(resourceId || null);
 
-  // Chunk the content for progressive processing
+  // Index the full document once we have the extracted text + a resourceId.
   useEffect(() => {
-    if (fileContent) {
-      const chunkSize = 6000;
-      const chunks: string[] = [];
-      for (let i = 0; i < fileContent.length; i += chunkSize) {
-        chunks.push(fileContent.substring(i, i + chunkSize));
-      }
-      setContentChunks(chunks);
+    if (resourceId && fileContent && indexState.status !== 'indexing' && indexState.status !== 'ready') {
+      ensureIndexed(fileContent, pageCount);
     }
-  }, [fileContent]);
+  }, [resourceId, fileContent, pageCount, ensureIndexed, indexState.status]);
 
-  // Get content up to current chunk level
-  const getContentUpTo = useCallback((chunkIndex: number) => {
-    return contentChunks.slice(0, chunkIndex + 1).join('');
-  }, [contentChunks]);
+  const indexedReady = indexState.status === 'ready';
+  const sectionLabel = indexedReady ? `${indexState.chunkCount} sections` : indexState.status === 'indexing' ? 'Indexing…' : '';
 
-  const fullContent = getContentUpTo(contentChunks.length - 1);
+  // Build a compact, numbered context block from retrieved chunks for grounded answers.
+  const buildContextBlock = (matches: DocumentChunkMatch[]): string => {
+    if (matches.length === 0) return '';
+    return matches
+      .map((m, i) => {
+        const pageRange = m.page_start === m.page_end ? `Page ${m.page_start}` : `Pages ${m.page_start}-${m.page_end}`;
+      const trimmed = m.content.length > 1800 ? m.content.slice(0, 1800) + ' …' : m.content;
+        return `[${i + 1}] (${pageRange})\n${trimmed}`;
+      })
+      .join('\n\n');
+  };
+
+  // Pull a representative slice for summary/quiz generation when we are indexed.
+  const buildOverviewContext = async (): Promise<{ block: string; matches: DocumentChunkMatch[] }> => {
+    if (!resourceId || !indexedReady) {
+      const fallback = (fileContent || '').slice(0, 9000);
+      return { block: fallback, matches: [] };
+    }
+    const seedQuery = [title, subject, classLevel, 'overview key concepts main topics summary'].filter(Boolean).join(' ');
+    const matches = await search(seedQuery, 8);
+    return { block: buildContextBlock(matches) || (fileContent || '').slice(0, 9000), matches };
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -133,25 +154,40 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
-    const userMsg: ChatMessage = { role: 'user', content: input };
-    setChatMessages(prev => [...prev, userMsg]);
+    const question = input.trim();
+    const userMsg: ChatMessage = { role: 'user', content: question };
+    setChatMessages(prev => [...prev, userMsg, { role: 'assistant', content: '' }]);
     setInput('');
 
-    let assistantContent = '';
-    setChatMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+    let matches: DocumentChunkMatch[] = [];
+    if (resourceId && indexedReady) {
+      matches = await search(question, 6);
+    }
 
+    const contextBlock = matches.length
+      ? buildContextBlock(matches)
+      : (fileContent || '').slice(0, 9000);
+
+    const userPayload = matches.length
+      ? `You are answering a question using ONLY the following retrieved passages from the document "${title}". Cite the section number in square brackets (for example [1] or [2]) for each fact. If the answer is genuinely not present in the passages, reply: "Not found in this document — using general knowledge:" then provide a careful general answer.\n\nRETRIEVED PASSAGES:\n${contextBlock}\n\nQUESTION: ${question}`
+      : `Document content (best-effort full text):\n${contextBlock}\n\nQuestion: ${question}`;
+
+    let assistantContent = '';
     await callAI({
       task: 'library_qa',
-      messages: [
-        { role: 'user', content: `Document content (full text):\n${fullContent}\n\nQuestion: ${input}` },
-      ],
+      messages: [{ role: 'user', content: userPayload }],
       context: { title, subject, classLevel },
       stream: true,
       onDelta: (delta) => {
         assistantContent += delta;
         setChatMessages(prev => {
           const updated = [...prev];
-          updated[updated.length - 1] = { role: 'assistant', content: formatAIText(assistantContent) };
+          const citations = matches.map((m, i) => ({
+            label: `[${i + 1}]`,
+            page: m.page_start,
+            pageEnd: m.page_end,
+          }));
+          updated[updated.length - 1] = { role: 'assistant', content: formatAIText(assistantContent), citations } as any;
           return updated;
         });
       },
@@ -160,9 +196,10 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
 
   const handleSummary = async () => {
     if (summary || isLoading) return;
+    const { block } = await buildOverviewContext();
     const result = await callAI({
       task: 'library_summary',
-      messages: [{ role: 'user', content: `Summarize this full document:\n${fullContent}` }],
+      messages: [{ role: 'user', content: `Summarize the document "${title}" using these representative passages drawn from across the file:\n\n${block}` }],
       context: { title, subject, classLevel },
     });
     if (result) setSummary(formatAIText(result));
@@ -170,9 +207,10 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
 
   const handleQuiz = async () => {
     if (quiz || isLoading) return;
+    const { block } = await buildOverviewContext();
     const result = await callAI({
       task: 'library_quiz',
-      messages: [{ role: 'user', content: `Generate a quiz from this full content:\n${fullContent}` }],
+      messages: [{ role: 'user', content: `Generate a quiz strictly from the following passages of "${title}". Do NOT invent facts that are not supported by the passages.\n\n${block}` }],
       context: { title, subject, classLevel, questionCount: 5 },
     });
     if (result) {
@@ -304,6 +342,7 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
 
   const tabs = [
     { id: 'chat' as const, icon: MessageSquare, label: 'Ask', action: undefined },
+    { id: 'search' as const, icon: Search, label: 'Search', action: undefined },
     { id: 'summary' as const, icon: FileText, label: 'Summary', action: handleSummary },
     { id: 'quiz' as const, icon: Brain, label: 'Quiz', action: handleQuiz },
     { id: 'suggest' as const, icon: Lightbulb, label: 'Suggest', action: handleSuggest },
@@ -312,6 +351,24 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
   const handleTabClick = (tab: typeof tabs[0]) => {
     setActiveTab(tab.id);
     tab.action?.();
+  };
+
+  const runInFileSearch = async () => {
+    if (!searchQuery.trim() || !resourceId) return;
+    setSearching(true);
+    const matches = await search(searchQuery, 8);
+    setSearchResults(matches);
+    setSearching(false);
+  };
+
+  const renderHighlighted = (text: string, query: string) => {
+    if (!query.trim()) return text;
+    const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig'));
+    return parts.map((p, i) =>
+      p.toLowerCase() === query.toLowerCase()
+        ? <mark key={i} className="bg-primary/30 text-primary rounded px-0.5">{p}</mark>
+        : <span key={i}>{p}</span>,
+    );
   };
 
   // Render formatted text with proper styling (no asterisks/hashtags)
@@ -367,9 +424,9 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
           <CardTitle className="text-sm flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-primary" />
             AI Assistant
-            {contentChunks.length > 1 && (
+            {sectionLabel && (
               <Badge variant="outline" className="text-[9px] ml-1">
-                {contentChunks.length} sections
+                {sectionLabel}
               </Badge>
             )}
           </CardTitle>
@@ -377,7 +434,7 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
             <X className="h-3 w-3" />
           </Button>
         </div>
-        <div className="flex gap-1">
+        <div className="flex gap-1 flex-wrap">
           {tabs.map(tab => (
             <Button
               key={tab.id}
@@ -403,7 +460,11 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
                   <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
                   <p>Ask questions about this document</p>
                   <p className="text-[9px] mt-1 text-muted-foreground/70">
-                    AI reads the full document ({contentChunks.length} section{contentChunks.length !== 1 ? 's' : ''})
+                    {indexedReady
+                      ? `AI searches all ${indexState.chunkCount} sections (${indexState.pageCount} page${indexState.pageCount === 1 ? '' : 's'}) and cites where the answer comes from.`
+                      : indexState.status === 'indexing'
+                        ? 'Indexing the full document for smart retrieval…'
+                        : 'AI will work with the extracted text of this document.'}
                   </p>
                   <div className="flex flex-wrap gap-1 mt-3 justify-center">
                     {['What is this about?', 'Explain the key concepts', 'List the main points'].map(q => (
@@ -430,6 +491,22 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
                       <div>{renderFormattedText(msg.content || '...')}</div>
                     ) : msg.content}
                   </div>
+                  {msg.role === 'assistant' && (msg as any).citations?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1 justify-start">
+                      {(msg as any).citations.map((c: any, ci: number) => (
+                        <Button
+                          key={ci}
+                          variant="outline"
+                          size="sm"
+                          className="h-5 px-1 text-[9px]"
+                          onClick={() => onJumpToPage?.(c.page)}
+                          title={`Jump to page ${c.page}`}
+                        >
+                          {c.label} p.{c.page}{c.pageEnd && c.pageEnd !== c.page ? `–${c.pageEnd}` : ''}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                   {msg.role === 'assistant' && msg.content && (
                     <Button variant="ghost" size="icon" className="h-5 w-5 ml-1" onClick={() => speakWithHighlight(msg.content)}>
                       {isSpeaking ? <VolumeX className="h-3 w-3 text-primary" /> : <Volume2 className="h-3 w-3" />}
@@ -452,6 +529,65 @@ const AIFileAssistant = ({ fileContent, title, subject, classLevel, onClose }: A
                 {isLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
               </Button>
             </div>
+          </div>
+        )}
+
+        {/* In-file Search Tab */}
+        {activeTab === 'search' && (
+          <div className="space-y-2">
+            <div className="flex gap-1">
+              <Input
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && runInFileSearch()}
+                placeholder="Search inside this document…"
+                className="h-8 text-xs"
+                disabled={!indexedReady || searching}
+              />
+              <Button size="sm" className="h-8 px-2" onClick={runInFileSearch} disabled={!indexedReady || searching || !searchQuery.trim()}>
+                {searching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}
+              </Button>
+            </div>
+            {!indexedReady && (
+              <p className="text-[10px] text-muted-foreground">
+                {indexState.status === 'indexing' ? 'Indexing the document…' : 'Open the AI panel and let the document finish indexing to enable search.'}
+              </p>
+            )}
+            <ScrollArea className="h-[260px]">
+              {searchResults === null ? (
+                <div className="text-center py-8 text-muted-foreground text-xs">
+                  <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p>Find any topic across all pages of this file.</p>
+                </div>
+              ) : searchResults.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-xs">No matching sections.</div>
+              ) : (
+                <div className="space-y-2">
+                  {searchResults.map((r) => (
+                    <Card key={r.chunk_id} className="border-border/50">
+                      <CardContent className="p-2 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="outline" className="text-[9px]">
+                            {r.page_start === r.page_end ? `Page ${r.page_start}` : `Pages ${r.page_start}-${r.page_end}`}
+                          </Badge>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 text-[10px]"
+                            onClick={() => onJumpToPage?.(r.page_start)}
+                          >
+                            Jump
+                          </Button>
+                        </div>
+                        <p className="text-[11px] leading-snug text-foreground/90 line-clamp-5">
+                          {renderHighlighted(r.content.slice(0, 400) + (r.content.length > 400 ? ' …' : ''), searchQuery)}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
           </div>
         )}
 
