@@ -24,13 +24,13 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
     if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      console.error("end-live-session config error:", {
+        hasUrl: Boolean(supabaseUrl),
+        hasAnonKey: Boolean(anonKey),
+        hasServiceRoleKey: Boolean(serviceRoleKey),
+      });
       return new Response(
-        JSON.stringify({
-          error: "Server configuration error: missing Supabase credentials",
-          hasUrl: Boolean(supabaseUrl),
-          hasAnonKey: Boolean(anonKey),
-          hasServiceRoleKey: Boolean(serviceRoleKey),
-        }),
+        JSON.stringify({ error: "Internal server error" }),
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
