@@ -1119,6 +1119,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "live_sessions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       message_reactions: {
@@ -2184,6 +2191,13 @@ export type Database = {
             columns: ["teacher_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_sessions_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
             referencedColumns: ["id"]
           },
         ]
@@ -3885,7 +3899,81 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string | null
+          education_level: string | null
+          facebook: string | null
+          first_name: string | null
+          id: string | null
+          instagram: string | null
+          is_verified: boolean | null
+          last_name: string | null
+          linkedin: string | null
+          qualification: string | null
+          school_or_workplace: string | null
+          subject: string | null
+          teaching_experience: string | null
+          theme_preference: string | null
+          tiktok: string | null
+          title_at_workplace: string | null
+          twitter: string | null
+          updated_at: string | null
+          whatsapp: string | null
+          youtube: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          education_level?: string | null
+          facebook?: string | null
+          first_name?: string | null
+          id?: string | null
+          instagram?: string | null
+          is_verified?: boolean | null
+          last_name?: string | null
+          linkedin?: string | null
+          qualification?: string | null
+          school_or_workplace?: string | null
+          subject?: string | null
+          teaching_experience?: string | null
+          theme_preference?: string | null
+          tiktok?: string | null
+          title_at_workplace?: string | null
+          twitter?: string | null
+          updated_at?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          education_level?: string | null
+          facebook?: string | null
+          first_name?: string | null
+          id?: string | null
+          instagram?: string | null
+          is_verified?: boolean | null
+          last_name?: string | null
+          linkedin?: string | null
+          qualification?: string | null
+          school_or_workplace?: string | null
+          subject?: string | null
+          teaching_experience?: string | null
+          theme_preference?: string | null
+          tiktok?: string | null
+          title_at_workplace?: string | null
+          twitter?: string | null
+          updated_at?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_access_resource_index: {
