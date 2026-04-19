@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { School, ChevronRight, MapPin, Star, Eye } from 'lucide-react';
 import { useTrendingSchools } from '@/hooks/useSchools';
 import { Skeleton } from '@/components/ui/skeleton';
+import OptimizedImage from '@/components/OptimizedImage';
+import { getOptimizedImageUrl } from '@/lib/image-utils';
 
 const TrendingSchoolsSection = () => {
   const { schools, loading } = useTrendingSchools();
@@ -42,11 +44,10 @@ const TrendingSchoolsSection = () => {
             <div className="rounded-2xl border border-border/50 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
               <div className="relative h-28">
                 {school.cover_image_url ? (
-                  <img
-                    src={school.cover_image_url}
+                  <OptimizedImage
+                    src={getOptimizedImageUrl(school.cover_image_url, { width: 440, quality: 70 })}
                     alt={school.name}
                     className="w-full h-full object-cover"
-                    loading="lazy"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-yellow-500/20 to-accent/20 flex items-center justify-center">
@@ -56,7 +57,11 @@ const TrendingSchoolsSection = () => {
                 {/* Logo overlay */}
                 {school.logo_url && (
                   <div className="absolute bottom-2 left-2 w-10 h-10 rounded-lg border-2 border-card bg-card overflow-hidden shadow-sm">
-                    <img src={school.logo_url} alt="" className="w-full h-full object-cover" />
+                    <OptimizedImage
+                      src={getOptimizedImageUrl(school.logo_url, { width: 80, quality: 75 })}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                 )}
               </div>
