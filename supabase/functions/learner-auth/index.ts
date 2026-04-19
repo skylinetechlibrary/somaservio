@@ -294,17 +294,77 @@ Deno.serve(async (req) => {
 
       // ==================== RESET PASSWORD ====================
     } else if (action === "reset_password") {
+      // Authorization: only the learner themselves OR a school admin
+      // (owner/administrator of the learner's school) may reset the password.
       if (!learner_id || !secret_code) {
         return jsonResponse({ error: "learner_id and secret_code are required" }, 400);
       }
 
+      // Require authenticated caller
+      const authHeader = req.headers.get("Authorization") || "";
+      if (!authHeader.startsWith("Bearer ")) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+      const callerJwt = authHeader.replace("Bearer ", "").trim();
+      const requestAuthClient = getRequestAuthClient();
+      const { data: claimsData, error: claimsError } =
+        await requestAuthClient.auth.getClaims(callerJwt);
+      const callerId = claimsData?.claims?.sub as string | undefined;
+      if (claimsError || !callerId) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+
       const { data: learner } = await supabase
         .from("school_learners")
-        .select("auth_user_id")
+        .select("auth_user_id, school_id")
         .eq("id", learner_id)
         .single();
 
-      if (learner?.auth_user_id) {
+      if (!learner) {
+        // Generic response to avoid enumeration
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+
+      // Check if caller is the learner themselves
+      let authorized = learner.auth_user_id && learner.auth_user_id === callerId;
+
+      // Or a global admin
+      if (!authorized) {
+        const { data: adminRole } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", callerId)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (adminRole) authorized = true;
+      }
+
+      // Or the owner of the learner's school
+      if (!authorized && learner.school_id) {
+        const { data: school } = await supabase
+          .from("schools")
+          .select("owner_id")
+          .eq("id", learner.school_id)
+          .maybeSingle();
+        if (school?.owner_id === callerId) authorized = true;
+      }
+
+      // Or a school administrator for that school
+      if (!authorized && learner.school_id) {
+        const { data: schoolAdmin } = await supabase
+          .from("school_administrators")
+          .select("id")
+          .eq("school_id", learner.school_id)
+          .eq("user_id", callerId)
+          .maybeSingle();
+        if (schoolAdmin) authorized = true;
+      }
+
+      if (!authorized) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+
+      if (learner.auth_user_id) {
         await supabase.auth.admin.updateUserById(learner.auth_user_id, { password: secret_code });
       }
 
