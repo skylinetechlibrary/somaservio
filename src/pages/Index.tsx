@@ -14,6 +14,7 @@ import Navigation from "@/components/Navigation";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 const quickAccessItems = [
@@ -30,13 +31,14 @@ const Index = () => {
   const [profile, setProfile] = useState<any>(null);
   const [trendingResources, setTrendingResources] = useState<any[]>([]);
   const [recentResources, setRecentResources] = useState<any[]>([]);
+  const [resourcesLoading, setResourcesLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAdmin, isExamBoard } = useUserRole();
 
   useEffect(() => {
+    // Fire user + resources in parallel — render UI immediately
     checkUser();
-    fetchTrending();
-    fetchRecent();
+    loadResources();
   }, []);
 
   const checkUser = async () => {
@@ -53,24 +55,28 @@ const Index = () => {
     }
   };
 
-  const fetchTrending = async () => {
-    const { data } = await supabase
-      .from("resources")
-      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type, file_path, file_type")
-      .eq("status", "approved")
-      .order("like_count", { ascending: false })
-      .limit(8);
-    setTrendingResources(data || []);
-  };
-
-  const fetchRecent = async () => {
-    const { data } = await supabase
-      .from("resources")
-      .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level, file_path, file_type")
-      .eq("status", "approved")
-      .order("created_at", { ascending: false })
-      .limit(6);
-    setRecentResources(data || []);
+  const loadResources = async () => {
+    try {
+      // Run trending + recent in parallel
+      const [trendingRes, recentRes] = await Promise.all([
+        supabase
+          .from("resources")
+          .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type, file_path, file_type")
+          .eq("status", "approved")
+          .order("like_count", { ascending: false })
+          .limit(8),
+        supabase
+          .from("resources")
+          .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level, file_path, file_type")
+          .eq("status", "approved")
+          .order("created_at", { ascending: false })
+          .limit(6),
+      ]);
+      setTrendingResources(trendingRes.data || []);
+      setRecentResources(recentRes.data || []);
+    } finally {
+      setResourcesLoading(false);
+    }
   };
 
   const firstName = profile?.first_name || "Learner";
@@ -182,7 +188,14 @@ const Index = () => {
       </section>
 
       {/* ── CONTINUE LEARNING ── */}
-      {recentResources.length > 0 && (
+      {resourcesLoading ? (
+        <section className="relative z-10 px-4 mb-6">
+          <Skeleton className="h-5 w-40 mb-3" />
+          <div className="flex gap-3 overflow-hidden">
+            {[1,2,3,4].map(i => <Skeleton key={i} className="h-44 w-40 rounded-[16px] shrink-0" />)}
+          </div>
+        </section>
+      ) : recentResources.length > 0 && (
         <section className="relative z-10 px-4 mb-6">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold">Continue Learning</h2>
