@@ -58,6 +58,7 @@ const SchoolHomeTab = ({
   const navigate = useNavigate();
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
 
   const categoryLabels = {
@@ -434,7 +435,7 @@ const SchoolHomeTab = ({
             {/* Reviews List */}
             {reviews.length > 0 ? (
               <div className="space-y-4 pt-4 border-t border-border">
-                {reviews.map((review) => (
+                {(showAllReviews ? reviews : reviews.slice(0, 3)).map((review) => (
                   <div key={review.id} className="flex gap-3">
                     <Avatar className="h-10 w-10">
                       <AvatarImage src={review.user?.avatar_url || undefined} />
@@ -457,6 +458,16 @@ const SchoolHomeTab = ({
                     </div>
                   </div>
                 ))}
+                {reviews.length > 3 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-primary"
+                    onClick={() => setShowAllReviews((v) => !v)}
+                  >
+                    {showAllReviews ? 'Show Less' : `View More (${reviews.length - 3} more)`}
+                  </Button>
+                )}
               </div>
             ) : (
               <p className="text-center text-muted-foreground py-4">

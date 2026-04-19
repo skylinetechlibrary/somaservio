@@ -73,7 +73,7 @@ const RecentJobsSection = () => {
         </Link>
       </div>
       <div className="space-y-2">
-        {jobs.slice(0, 4).map(job => (
+        {jobs.slice(0, 3).map(job => (
           <Link key={job.id} to="/jobs">
             <div className="rounded-2xl border border-border/50 bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.99] p-3 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
@@ -107,6 +107,14 @@ const RecentJobsSection = () => {
             </div>
           </Link>
         ))}
+        {jobs.length > 3 && (
+          <Link
+            to="/jobs"
+            className="block text-center text-xs font-semibold text-primary hover:underline py-2"
+          >
+            View More ({jobs.length - 3} more)
+          </Link>
+        )}
       </div>
     </section>
   );
