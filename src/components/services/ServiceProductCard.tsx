@@ -4,6 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { BadgeCheck, Eye, Package, Wrench, Truck, MapPin } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import OptimizedImage from "@/components/OptimizedImage";
+import { getOptimizedImageUrl } from "@/lib/image-utils";
 
 interface ServiceProductCardProps {
   product: {
@@ -62,12 +64,10 @@ export const ServiceProductCard = ({ product }: ServiceProductCardProps) => {
       {/* Image */}
       <div className="relative aspect-[4/3] bg-muted overflow-hidden">
         {mainImage ? (
-          <img 
-            src={mainImage} 
+          <OptimizedImage
+            src={getOptimizedImageUrl(mainImage, { width: 480, quality: 70 })}
             alt={product.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
-            decoding="async"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">

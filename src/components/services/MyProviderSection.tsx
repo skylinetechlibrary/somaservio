@@ -40,7 +40,19 @@ const MyProviderSection = ({ userId }: Props) => {
         <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
           <div className="flex items-center gap-3">
             {provider.logo_url ? (
-              <img src={provider.logo_url} alt={provider.business_name} className="w-10 h-10 rounded-lg object-cover" />
+              <img
+                src={(() => {
+                  // inline optimized URL — keep simple to avoid extra import
+                  const u = provider.logo_url as string;
+                  return u.includes('/storage/v1/object/public/')
+                    ? u.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=80&quality=75'
+                    : u;
+                })()}
+                alt={provider.business_name}
+                className="w-10 h-10 rounded-lg object-cover"
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                 <span className="text-sm font-bold text-primary">{provider.business_name?.charAt(0)}</span>

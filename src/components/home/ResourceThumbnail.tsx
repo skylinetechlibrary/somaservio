@@ -2,6 +2,8 @@ import React, { useMemo } from "react";
 import { BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
+import OptimizedImage from "@/components/OptimizedImage";
+import { getOptimizedImageUrl } from "@/lib/image-utils";
 
 interface ResourceThumbnailProps {
   filePath?: string;
@@ -32,7 +34,11 @@ const ResourceThumbnail: React.FC<ResourceThumbnailProps> = ({
   return (
     <div className={`${className} bg-muted flex items-center justify-center relative overflow-hidden`}>
       {thumbnailUrl ? (
-        <img src={thumbnailUrl} alt="" className="w-full h-full object-cover object-top" loading="lazy" />
+        <OptimizedImage
+          src={getOptimizedImageUrl(thumbnailUrl, { width: 320, quality: 70 })}
+          alt=""
+          className="w-full h-full object-cover object-top"
+        />
       ) : pdfUrl ? (
         <div className="w-full h-full overflow-hidden">
           <PdfThumbnail url={pdfUrl} className="w-full" />

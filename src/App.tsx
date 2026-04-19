@@ -1,14 +1,19 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Eager-loaded lightweight routes (instant nav, small bundles)
 import Index from "./pages/Index";
-import Library from "./pages/Library";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
@@ -18,40 +23,43 @@ import JobSeekerPublicProfile from "./pages/JobSeekerPublicProfile";
 import MyApplications from "./pages/MyApplications";
 import SavedJobs from "./pages/SavedJobs";
 import EmployerDashboard from "./pages/EmployerDashboard";
-import Videos from "./pages/Videos";
 import ExamBoardRegister from "./pages/ExamBoardRegister";
-import ExamBoardDashboard from "./pages/ExamBoardDashboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import Exams from "./pages/Exams";
 import Messages from "./pages/Messages";
 import UserProfile from "./pages/UserProfile";
 import NotFound from "./pages/NotFound";
-import LiveNow from "./pages/LiveNow";
-import GoLive from "./pages/GoLive";
-import HostLive from "./pages/HostLive";
-import JoinLive from "./pages/JoinLive";
-import AITutor from "./pages/AITutor";
 import Schools from "./pages/Schools";
 import SchoolProfile from "./pages/SchoolProfile";
-import SchoolOwnerDashboard from "./pages/SchoolOwnerDashboard";
-import TeacherSchoolDashboard from "./pages/TeacherSchoolDashboard";
 import Services from "./pages/Services";
 import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
-import ProviderDashboard from "./pages/ProviderDashboard";
 import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
-import LearnerPortal from "./pages/LearnerPortal";
 import SchoolAccess from "./pages/SchoolAccess";
+
+// Heavy / rarely-visited routes — code-split for faster first paint
+const Library = lazy(() => import("./pages/Library"));
+const Videos = lazy(() => import("./pages/Videos"));
+const AITutor = lazy(() => import("./pages/AITutor"));
+const LiveNow = lazy(() => import("./pages/LiveNow"));
+const GoLive = lazy(() => import("./pages/GoLive"));
+const HostLive = lazy(() => import("./pages/HostLive"));
+const JoinLive = lazy(() => import("./pages/JoinLive"));
+const Exams = lazy(() => import("./pages/Exams"));
+const ExamBoardDashboard = lazy(() => import("./pages/ExamBoardDashboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const SchoolOwnerDashboard = lazy(() => import("./pages/SchoolOwnerDashboard"));
+const TeacherSchoolDashboard = lazy(() => import("./pages/TeacherSchoolDashboard"));
+const ProviderDashboard = lazy(() => import("./pages/ProviderDashboard"));
+const LearnerPortal = lazy(() => import("./pages/LearnerPortal"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000,
-      gcTime: 10 * 60 * 1000,
+      staleTime: 15 * 60 * 1000, // 15m — pages feel instant on revisit
+      gcTime: 24 * 60 * 60 * 1000, // 24h — keep in memory + persisted store
       refetchOnWindowFocus: false,
+      refetchOnReconnect: true,
       retry: (failureCount, error: any) => {
-        // On JWT errors, try refreshing the token instead of logging out
         if (error?.code === 'PGRST303' || error?.message?.includes('JWT')) {
           supabase.auth.refreshSession();
           return failureCount < 2;
@@ -62,136 +70,90 @@ const queryClient = new QueryClient({
   },
 });
 
+// Persist React Query cache so refresh restores data instantly
+const persister = createSyncStoragePersister({
+  storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+  key: 'soma_rq_cache_v1',
+  throttleTime: 1000,
+});
+
+// Lightweight Suspense fallback — skeleton instead of blank screen
+const RouteFallback = () => (
+  <div className="min-h-screen bg-background p-4 space-y-3">
+    <Skeleton className="h-12 w-full" />
+    <Skeleton className="h-40 w-full" />
+    <div className="grid grid-cols-2 gap-3">
+      <Skeleton className="h-24" />
+      <Skeleton className="h-24" />
+      <Skeleton className="h-24" />
+      <Skeleton className="h-24" />
+    </div>
+  </div>
+);
+
 const App = () => (
-  <QueryClientProvider client={queryClient}>
+  <PersistQueryClientProvider
+    client={queryClient}
+    persistOptions={{
+      persister,
+      maxAge: 24 * 60 * 60 * 1000, // 24h
+      buster: 'v1',
+    }}
+  >
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
       <TooltipProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
           <RouteTracker />
-          <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/library" element={<Library />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/profile" element={
-            <ProtectedRoute>
-              <Profile />
-            </ProtectedRoute>
-          } />
-          <Route path="/jobs" element={<Jobs />} />
-          <Route path="/job-seekers" element={<JobSeekers />} />
-          <Route path="/job-seeker/:userId" element={<JobSeekerPublicProfile />} />
-          <Route path="/job-seeker-profile" element={
-            <ProtectedRoute>
-              <JobSeekerProfile />
-            </ProtectedRoute>
-          } />
-          <Route path="/my-applications" element={
-            <ProtectedRoute>
-              <MyApplications />
-            </ProtectedRoute>
-          } />
-          <Route path="/saved-jobs" element={
-            <ProtectedRoute>
-              <SavedJobs />
-            </ProtectedRoute>
-          } />
-          <Route path="/employer-dashboard" element={
-            <ProtectedRoute>
-              <EmployerDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/videos" element={<Videos />} />
-          <Route path="/exams" element={<Exams />} />
-          <Route path="/exam-board-register" element={<ExamBoardRegister />} />
-          <Route path="/exam-board" element={
-            <ProtectedRoute requiredRole="exam_board" redirectTo="/">
-              <ExamBoardDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/exam-board-dashboard" element={
-            <ProtectedRoute requiredRole="exam_board" redirectTo="/">
-              <ExamBoardDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/admin" element={
-            <ProtectedRoute requiredRole="admin" redirectTo="/">
-              <AdminDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/admin-dashboard" element={
-            <ProtectedRoute requiredRole="admin" redirectTo="/">
-              <AdminDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/messages" element={
-            <ProtectedRoute>
-              <Messages />
-            </ProtectedRoute>
-          } />
-          <Route path="/profile/:userId" element={
-            <ProtectedRoute>
-              <UserProfile />
-            </ProtectedRoute>
-          } />
-          <Route path="/live-now" element={<LiveNow />} />
-          <Route path="/go-live" element={
-            <ProtectedRoute>
-              <GoLive />
-            </ProtectedRoute>
-          } />
-          <Route path="/host-live/:sessionId" element={
-            <ProtectedRoute>
-              <HostLive />
-            </ProtectedRoute>
-          } />
-          <Route path="/join-live/:sessionId" element={<JoinLive />} />
-          <Route path="/ai-tutor" element={
-            <ProtectedRoute>
-              <AITutor />
-            </ProtectedRoute>
-          } />
-          <Route path="/schools" element={<Schools />} />
-          <Route path="/schools/:slug" element={<SchoolProfile />} />
-          <Route path="/school-dashboard" element={
-            <ProtectedRoute>
-              <SchoolOwnerDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/school-owner" element={
-            <ProtectedRoute>
-              <SchoolOwnerDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/teacher-dashboard" element={
-            <ProtectedRoute>
-              <TeacherSchoolDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/services" element={<Services />} />
-          <Route path="/services/:slug" element={<ServiceProfile />} />
-          <Route path="/services/product/:productId" element={<ServiceDetail />} />
-          <Route path="/provider-dashboard" element={
-            <ProtectedRoute>
-              <ProviderDashboard />
-            </ProtectedRoute>
-          } />
-          <Route path="/school-access" element={<SchoolAccess />} />
-          <Route path="/learner-login" element={<SchoolAccess />} />
-          <Route path="/learner-portal" element={
-            <ProtectedRoute>
-              <LearnerPortal />
-            </ProtectedRoute>
-          } />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/jobs" element={<Jobs />} />
+              <Route path="/job-seekers" element={<JobSeekers />} />
+              <Route path="/job-seeker/:userId" element={<JobSeekerPublicProfile />} />
+              <Route path="/job-seeker-profile" element={<ProtectedRoute><JobSeekerProfile /></ProtectedRoute>} />
+              <Route path="/my-applications" element={<ProtectedRoute><MyApplications /></ProtectedRoute>} />
+              <Route path="/saved-jobs" element={<ProtectedRoute><SavedJobs /></ProtectedRoute>} />
+              <Route path="/employer-dashboard" element={<ProtectedRoute><EmployerDashboard /></ProtectedRoute>} />
+              <Route path="/videos" element={<Videos />} />
+              <Route path="/exams" element={<Exams />} />
+              <Route path="/exam-board-register" element={<ExamBoardRegister />} />
+              <Route path="/exam-board" element={<ProtectedRoute requiredRole="exam_board" redirectTo="/"><ExamBoardDashboard /></ProtectedRoute>} />
+              <Route path="/exam-board-dashboard" element={<ProtectedRoute requiredRole="exam_board" redirectTo="/"><ExamBoardDashboard /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute requiredRole="admin" redirectTo="/"><AdminDashboard /></ProtectedRoute>} />
+              <Route path="/admin-dashboard" element={<ProtectedRoute requiredRole="admin" redirectTo="/"><AdminDashboard /></ProtectedRoute>} />
+              <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+              <Route path="/profile/:userId" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+              <Route path="/live-now" element={<LiveNow />} />
+              <Route path="/go-live" element={<ProtectedRoute><GoLive /></ProtectedRoute>} />
+              <Route path="/host-live/:sessionId" element={<ProtectedRoute><HostLive /></ProtectedRoute>} />
+              <Route path="/join-live/:sessionId" element={<JoinLive />} />
+              <Route path="/ai-tutor" element={<ProtectedRoute><AITutor /></ProtectedRoute>} />
+              <Route path="/schools" element={<Schools />} />
+              <Route path="/schools/:slug" element={<SchoolProfile />} />
+              <Route path="/school-dashboard" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
+              <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
+              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/services/:slug" element={<ServiceProfile />} />
+              <Route path="/services/product/:productId" element={<ServiceDetail />} />
+              <Route path="/provider-dashboard" element={<ProtectedRoute><ProviderDashboard /></ProtectedRoute>} />
+              <Route path="/school-access" element={<SchoolAccess />} />
+              <Route path="/learner-login" element={<SchoolAccess />} />
+              <Route path="/learner-portal" element={<ProtectedRoute><LearnerPortal /></ProtectedRoute>} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>
-  </QueryClientProvider>
+  </PersistQueryClientProvider>
 );
 
 export default App;

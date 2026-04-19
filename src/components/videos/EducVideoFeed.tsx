@@ -321,7 +321,13 @@ const EducVideoFeed = ({
                   {/* Thumbnail - 30% */}
                   <div className="w-[30%] flex-shrink-0 relative bg-muted aspect-video">
                     {thumb ? (
-                      <img src={thumb} alt={video.title} className="w-full h-full object-cover" loading="lazy" />
+                      <img
+                        src={thumb}
+                        alt={video.title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                         <Eye className="h-6 w-6" />

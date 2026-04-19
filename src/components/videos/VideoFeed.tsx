@@ -348,30 +348,50 @@ const VideoFeed = ({
         className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
         style={{ scrollBehavior: "smooth" }}
       >
-        {localVideos.map((video, index) => (
-          <div
-            key={video.id}
-            ref={(el) => {
-              if (el) videoRefs.current.set(index, el);
-            }}
-            className="h-full w-full snap-start snap-always"
-          >
-            <VideoCard
-              video={video}
-              isActive={index === currentIndex}
-              isLiked={localLiked.has(video.id)}
-              isSaved={localSaved.has(video.id)}
-              isFollowing={video.user_id ? followingUsers.has(video.user_id) : false}
-              currentUser={currentUser}
-              onLike={() => handleOptimisticLike(video.id)}
-              onSave={() => handleOptimisticSave(video.id)}
-              onComment={() => openComments(video.id)}
-              onShare={() => onShare(video)}
-              onFollow={() => video.user_id && onFollow(video.user_id)}
-              onUpload={onUpload}
-            />
-          </div>
-        ))}
+        {localVideos.map((video, index) => {
+          // Only mount videos within ±1 of current index — huge perf win
+          // for long feeds (no 100 iframes/<video> elements at once).
+          const shouldMount = Math.abs(index - currentIndex) <= 1;
+          return (
+            <div
+              key={video.id}
+              ref={(el) => {
+                if (el) videoRefs.current.set(index, el);
+              }}
+              className="h-full w-full snap-start snap-always"
+            >
+              {shouldMount ? (
+                <VideoCard
+                  video={video}
+                  isActive={index === currentIndex}
+                  isLiked={localLiked.has(video.id)}
+                  isSaved={localSaved.has(video.id)}
+                  isFollowing={video.user_id ? followingUsers.has(video.user_id) : false}
+                  currentUser={currentUser}
+                  onLike={() => handleOptimisticLike(video.id)}
+                  onSave={() => handleOptimisticSave(video.id)}
+                  onComment={() => openComments(video.id)}
+                  onShare={() => onShare(video)}
+                  onFollow={() => video.user_id && onFollow(video.user_id)}
+                  onUpload={onUpload}
+                />
+              ) : (
+                // Lightweight placeholder (poster only) for off-screen videos
+                <div className="relative h-full w-full bg-black flex items-center justify-center">
+                  {video.thumbnail_url && (
+                    <img
+                      src={video.thumbnail_url}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover opacity-60"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <VideoComments
