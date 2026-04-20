@@ -137,4 +137,46 @@ All colors MUST be HSL.
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  /* ---------------------------------------------------------------- */
+  /*  GLOBAL DESKTOP-ONLY POLISH UTILITIES                            */
+  /*  These are gated to `lg:` so mobile layouts are never affected.  */
+  /* ---------------------------------------------------------------- */
+
+  /* Unified interactive card hover — apply on top of any card.
+     Subtle lift + softer shadow + crisper border on desktop only. */
+  @media (min-width: 1024px) {
+    .card-interactive {
+      transition:
+        transform 200ms ease,
+        box-shadow 200ms ease,
+        border-color 200ms ease;
+    }
+    .card-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-elegant);
+      border-color: hsl(var(--border));
+    }
+  }
+
+  /* Convert a mobile horizontal-scroll rail into a tidy grid on lg+.
+     Usage: <div class="rail-to-grid lg:grid-cols-4 ...">  */
+  @media (min-width: 1024px) {
+    .rail-to-grid {
+      display: grid !important;
+      gap: 1rem;
+      overflow: visible !important;
+      scroll-snap-type: none !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    .rail-to-grid > * {
+      width: auto !important;
+      min-width: 0 !important;
+      flex-shrink: 1 !important;
+      scroll-snap-align: none !important;
+    }
+  }
 }

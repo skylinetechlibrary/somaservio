@@ -57,38 +57,38 @@ const RecentJobsSection = () => {
   };
 
   return (
-    <section className="relative z-10 px-4 mb-8">
-      <div className="flex items-center justify-between mb-3">
+    <section className="relative z-10 px-4 mb-8 lg:mb-12">
+      <div className="flex items-center justify-between mb-3 lg:mb-5">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center">
             <Briefcase className="h-4 w-4 text-amber-700" />
           </div>
           <div>
-            <h2 className="text-base font-bold leading-tight">Recent Jobs</h2>
-            <p className="text-[10px] text-muted-foreground">Apply now before deadline</p>
+            <h2 className="text-base lg:text-xl font-bold leading-tight">Recent Jobs</h2>
+            <p className="text-[10px] lg:text-xs text-muted-foreground">Apply now before deadline</p>
           </div>
         </div>
-        <Link to="/jobs" className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+        <Link to="/jobs" className="flex items-center gap-0.5 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
           View All <ChevronRight className="h-3.5 w-3.5" />
         </Link>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-4">
         {jobs.slice(0, 3).map(job => (
           <Link key={job.id} to="/jobs">
-            <div className="rounded-2xl border border-border/50 bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.99] p-3 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+            <div className="rounded-2xl border border-border/50 bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.99] card-interactive p-3 lg:p-4 flex items-center gap-3 h-full">
+              <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
                 <Briefcase className="h-5 w-5 text-amber-700" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-semibold leading-snug line-clamp-1">{job.job_title}</p>
+                <p className="text-[12px] lg:text-sm font-semibold leading-snug line-clamp-1">{job.job_title}</p>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   {job.location && (
-                    <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                    <span className="text-[10px] lg:text-[11px] text-muted-foreground flex items-center gap-0.5">
                       <MapPin className="h-2.5 w-2.5" />{job.location}
                     </span>
                   )}
                   {job.job_type && (
-                    <Badge variant="secondary" className="text-[8px] px-1.5 py-0 h-4 font-medium">
+                    <Badge variant="secondary" className="text-[8px] lg:text-[10px] px-1.5 py-0 h-4 font-medium">
                       {formatJobType(job.job_type)}
                     </Badge>
                   )}
@@ -96,7 +96,7 @@ const RecentJobsSection = () => {
                 {job.application_deadline && (
                   <div className="flex items-center gap-1 mt-1">
                     <Clock className="h-2.5 w-2.5 text-muted-foreground" />
-                    <span className={`text-[9px] font-medium ${isDeadlineSoon(job.application_deadline) ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    <span className={`text-[9px] lg:text-[11px] font-medium ${isDeadlineSoon(job.application_deadline) ? 'text-destructive' : 'text-muted-foreground'}`}>
                       {isDeadlineSoon(job.application_deadline) ? '⚠️ ' : ''}
                       Deadline: {formatDistanceToNow(new Date(job.application_deadline), { addSuffix: true })}
                     </span>
@@ -110,7 +110,7 @@ const RecentJobsSection = () => {
         {jobs.length > 3 && (
           <Link
             to="/jobs"
-            className="block text-center text-xs font-semibold text-primary hover:underline py-2"
+            className="block text-center text-xs lg:text-sm font-semibold text-primary hover:underline py-2 lg:col-span-3"
           >
             View More ({jobs.length - 3} more)
           </Link>

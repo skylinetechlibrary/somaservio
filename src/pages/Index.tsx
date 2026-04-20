@@ -15,6 +15,7 @@ import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import PageContainer from "@/components/layout/PageContainer";
 import { cn } from "@/lib/utils";
 
 const quickAccessItems = [
@@ -168,17 +169,18 @@ const Index = () => {
         </SheetContent>
       </Sheet>
 
+      <PageContainer size="xl">
       {/* ── HERO SECTION ── */}
-      <section className="relative z-10 px-5 pt-10 pb-6 text-center">
-        <h1 className="text-2xl font-bold tracking-tight mb-1">
+      <section className="relative z-10 px-5 pt-10 pb-6 text-center lg:pt-16 lg:pb-10">
+        <h1 className="text-2xl lg:text-4xl font-bold tracking-tight mb-1">
           Welcome back, {firstName} 👋
         </h1>
-        <p className="text-sm text-muted-foreground mb-6">
+        <p className="text-sm lg:text-base text-muted-foreground mb-6 lg:mb-8">
           Continue your learning journey.
         </p>
         <Link to="/library">
           <button
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full text-sm font-semibold shadow-lg hover:shadow-xl transition-all duration-200 active:scale-[0.97]"
+            className="inline-flex items-center gap-2 px-8 py-3.5 lg:px-10 lg:py-4 rounded-full text-sm lg:text-base font-semibold shadow-lg hover:shadow-xl transition-all duration-200 active:scale-[0.97]"
             style={{ background: "var(--gradient-gold)", color: "hsl(220 20% 10%)" }}
           >
             <Search className="h-4 w-4" />
@@ -196,40 +198,40 @@ const Index = () => {
           </div>
         </section>
       ) : recentResources.length > 0 && (
-        <section className="relative z-10 px-4 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold">Continue Learning</h2>
-            <Link to="/library" className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+        <section className="relative z-10 px-4 mb-6 lg:mb-10">
+          <div className="flex items-center justify-between mb-3 lg:mb-5">
+            <h2 className="text-base lg:text-xl font-bold">Continue Learning</h2>
+            <Link to="/library" className="flex items-center gap-0.5 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
               View All <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x snap-mandatory scrollbar-hide">
+          <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
             {recentResources.slice(0, 6).map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
-              <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40">
-                <div className="rounded-[16px] border border-border/50 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98]">
+              <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40 lg:w-auto">
+                <div className="rounded-[16px] border border-border/50 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98] card-interactive h-full">
                   <ResourceThumbnail
                     filePath={resource.file_path}
                     fileType={resource.file_type}
                     thumbnailPath={resource.thumbnail_path}
-                    className="h-24"
+                    className="h-24 lg:h-32"
                   />
-                  <div className="p-2.5">
-                    <p className="text-[11px] font-semibold leading-snug line-clamp-2 mb-1">
+                  <div className="p-2.5 lg:p-3">
+                    <p className="text-[11px] lg:text-[13px] font-semibold leading-snug line-clamp-2 mb-1">
                       {resource.title}
                       <span className="ml-1 uppercase text-[9px] font-medium bg-muted text-muted-foreground px-1 py-0.5 rounded">{typeLabel}</span>
                     </p>
                     <div className="flex items-center gap-1 mb-1.5 min-w-0">
-                      <p className="text-[10px] text-muted-foreground truncate">{resource.subject || "General"}</p>
+                      <p className="text-[10px] lg:text-[11px] text-muted-foreground truncate">{resource.subject || "General"}</p>
                       {resource.source_name && (
                         <>
                           <span className="text-[10px] text-muted-foreground shrink-0">•</span>
-                          <p className="text-[10px] text-muted-foreground truncate">{resource.source_name}</p>
+                          <p className="text-[10px] lg:text-[11px] text-muted-foreground truncate">{resource.source_name}</p>
                         </>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                    <div className="flex items-center gap-2 text-[10px] lg:text-[11px] text-muted-foreground">
                       <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-destructive fill-destructive" />{resource.like_count || 0}</span>
                       <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{resource.preview_count || 0}</span>
                       <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
@@ -243,18 +245,18 @@ const Index = () => {
       )}
 
       {/* ── QUICK ACCESS GRID ── */}
-      <section className="relative z-10 px-4 mb-6">
-        <h2 className="text-base font-bold mb-3">Quick Access</h2>
-        <div className="grid grid-cols-2 gap-3">
+      <section className="relative z-10 px-4 mb-6 lg:mb-10">
+        <h2 className="text-base lg:text-xl font-bold mb-3 lg:mb-5">Quick Access</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 lg:gap-4">
           {quickAccessItems.map(item => {
             const Icon = item.icon;
             return (
               <Link key={item.path} to={item.path}>
-                <div className="flex items-center gap-3 p-3.5 rounded-[18px] bg-card border border-border/50 shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-200">
-                  <div className={cn("w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 shadow-sm", item.iconBg)}>
-                    <Icon className={cn("h-5 w-5", item.iconFg)} />
+                <div className="flex items-center gap-3 p-3.5 lg:p-4 rounded-[18px] bg-card border border-border/50 shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-200 card-interactive h-full">
+                  <div className={cn("w-11 h-11 lg:w-12 lg:h-12 rounded-[14px] flex items-center justify-center shrink-0 shadow-sm", item.iconBg)}>
+                    <Icon className={cn("h-5 w-5 lg:h-6 lg:w-6", item.iconFg)} />
                   </div>
-                  <span className="text-sm font-semibold flex-1">{item.label}</span>
+                  <span className="text-sm lg:text-[15px] font-semibold flex-1">{item.label}</span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </div>
               </Link>
@@ -268,32 +270,32 @@ const Index = () => {
 
       {/* ── TRENDING RESOURCES ── */}
       {trendingResources.length > 0 && (
-        <section className="relative z-10 px-4 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold">Trending Resources</h2>
-            <Link to="/library" className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+        <section className="relative z-10 px-4 mb-6 lg:mb-10">
+          <div className="flex items-center justify-between mb-3 lg:mb-5">
+            <h2 className="text-base lg:text-xl font-bold">Trending Resources</h2>
+            <Link to="/library" className="flex items-center gap-0.5 text-xs lg:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
               View All <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x snap-mandatory scrollbar-hide">
+          <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
             {trendingResources.map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
-              <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40">
-                <div className="rounded-[16px] bg-card border border-border/50 shadow-sm overflow-hidden hover:shadow-md transition-all duration-200 active:scale-[0.98]">
+              <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40 lg:w-auto">
+                <div className="rounded-[16px] bg-card border border-border/50 shadow-sm overflow-hidden hover:shadow-md transition-all duration-200 active:scale-[0.98] card-interactive h-full">
                   <ResourceThumbnail
                     filePath={resource.file_path}
                     fileType={resource.file_type}
                     thumbnailPath={resource.thumbnail_path}
-                    className="h-24"
+                    className="h-24 lg:h-32"
                   />
-                  <div className="p-2.5">
-                    <p className="text-[11px] font-medium leading-snug line-clamp-2 mb-1">
+                  <div className="p-2.5 lg:p-3">
+                    <p className="text-[11px] lg:text-[13px] font-medium leading-snug line-clamp-2 mb-1">
                       {resource.title}
                       <span className="ml-1 uppercase text-[9px] font-medium bg-muted text-muted-foreground px-1 py-0.5 rounded">{typeLabel}</span>
                     </p>
-                    <p className="text-[10px] text-accent font-semibold truncate">{resource.subject || "Resource"}</p>
-                    <div className="flex items-center gap-2 mt-1.5 text-[10px] text-muted-foreground">
+                    <p className="text-[10px] lg:text-[11px] text-accent font-semibold truncate">{resource.subject || "Resource"}</p>
+                    <div className="flex items-center gap-2 mt-1.5 text-[10px] lg:text-[11px] text-muted-foreground">
                       <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5 text-destructive fill-destructive" />{resource.like_count || 0}</span>
                       <span className="flex items-center gap-0.5"><Download className="h-2.5 w-2.5" />{resource.download_count || 0}</span>
                     </div>
@@ -310,6 +312,7 @@ const Index = () => {
 
       {/* ── RECENT JOBS ── */}
       <RecentJobsSection />
+      </PageContainer>
 
       <Navigation />
     </div>
