@@ -47,7 +47,7 @@ const Exams = () => {
     const {
       data: boards,
       error: boardsError
-    } = await supabase.from('exam_boards').select('id, board_name, description, logo_url, is_verified').order('board_name');
+    } = await supabase.from('exam_boards_public' as any).select('id, board_name, description, logo_url, is_verified').order('board_name');
     if (boardsError) {
       toast({
         title: "Error",
@@ -64,7 +64,7 @@ const Exams = () => {
     }
 
     // For each board, get exam count and price range
-    const boardsWithStats = await Promise.all(boards.map(async board => {
+    const boardsWithStats = await Promise.all((boards as any[]).map(async (board: any) => {
       // Get exam count
       const {
         count
