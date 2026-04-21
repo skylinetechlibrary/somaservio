@@ -372,6 +372,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "exam_orders_exam_board_id_fkey"
+            columns: ["exam_board_id"]
+            isOneToOne: false
+            referencedRelation: "exam_boards_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "exam_orders_exam_id_fkey"
             columns: ["exam_id"]
             isOneToOne: false
@@ -477,6 +484,13 @@ export type Database = {
             columns: ["exam_board_id"]
             isOneToOne: false
             referencedRelation: "exam_boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exams_exam_board_id_fkey"
+            columns: ["exam_board_id"]
+            isOneToOne: false
+            referencedRelation: "exam_boards_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1965,6 +1979,13 @@ export type Database = {
             columns: ["exam_board_id"]
             isOneToOne: false
             referencedRelation: "exam_boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_exam_board_id_fkey"
+            columns: ["exam_board_id"]
+            isOneToOne: false
+            referencedRelation: "exam_boards_public"
             referencedColumns: ["id"]
           },
           {
@@ -3885,7 +3906,39 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      exam_boards_public: {
+        Row: {
+          board_name: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          is_verified: boolean | null
+          logo_url: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          board_name?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_verified?: boolean | null
+          logo_url?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          board_name?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_verified?: boolean | null
+          logo_url?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_access_resource_index: {
