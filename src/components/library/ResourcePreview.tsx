@@ -6,10 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
-import PdfMobileViewer from "@/components/library/pdf/PdfMobileViewer";
+import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
+import DocxViewer from "@/components/library/viewer/DocxViewer";
 import ViewerControls from "@/components/library/viewer/ViewerControls";
 import BookletOpening from "@/components/library/viewer/BookletOpening";
-import PageFlipEffect from "@/components/library/viewer/PageFlipEffect";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 
 interface Resource {
@@ -120,6 +120,9 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const playFlipSound = usePageFlipSound();
 
   useEffect(() => {
+    // Reset to page 1 whenever a new resource is opened so the booklet always starts from the beginning.
+    setCurrentPage(1);
+    setTotalPages(1);
     loadPreview();
   }, [resource.file_path]);
 
@@ -146,11 +149,23 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     setPendingPage(null);
   }, [pendingPage]);
 
+  // Two-page spread on desktop when bookletMode is on. Each "flip" advances by 2.
+  const useTwoPage = bookletMode && !isMobile;
+  const pageStep = useTwoPage ? 2 : 1;
+
   const handleNextPage = () => {
-    if (currentPage < totalPages) doFlip("next", currentPage + 1);
+    if (currentPage + pageStep <= totalPages) {
+      doFlip("next", currentPage + pageStep);
+    } else if (currentPage < totalPages) {
+      // last odd page in two-page mode — just move to the final page
+      doFlip("next", totalPages);
+    }
   };
   const handlePrevPage = () => {
-    if (currentPage > 1) doFlip("prev", currentPage - 1);
+    if (currentPage > 1) {
+      const target = Math.max(1, currentPage - pageStep);
+      doFlip("prev", target);
+    }
   };
 
   const loadPreview = async () => {
@@ -273,34 +288,40 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
     if (isPdfFile(resource.file_type)) {
       return (
-        <div className="relative overflow-hidden rounded-lg" style={{ height: previewHeight }}>
-          {bookletMode && <PageFlipEffect direction={flipDir} active={flipping} onComplete={handleFlipComplete} />}
-          <div style={{ transform: `scale(${zoom})`, transformOrigin: "top center", transition: "transform 0.2s", height: "100%" }}>
-            {isMobile || bookletMode ? (
-              <PdfMobileViewer url={previewUrl} page={currentPage} onPageCount={(n) => setTotalPages(n)} />
-            ) : (
-              <iframe
-                ref={iframeRef}
-                src={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-                className="w-full h-full rounded-lg border-0"
-                title={resource.title}
-              />
-            )}
-          </div>
+        <div
+          className="relative overflow-hidden rounded-lg"
+          style={{
+            height: previewHeight,
+            background: darkReading
+              ? "linear-gradient(180deg, hsl(225 15% 9%), hsl(225 15% 12%))"
+              : "linear-gradient(180deg, hsl(30 20% 94%), hsl(30 18% 89%))",
+          }}
+        >
+          <PdfBookViewer
+            url={previewUrl}
+            page={currentPage}
+            twoPage={useTwoPage}
+            zoom={zoom}
+            onPageCount={(n) => setTotalPages(n)}
+            flipDirection={flipping ? flipDir : null}
+            flipping={flipping}
+            onFlipComplete={handleFlipComplete}
+          />
         </div>
       );
     }
 
-    if (isDocFile(resource.file_type) || isPptFile(resource.file_type)) {
-      const viewerSrc = `https://docs.google.com/gview?url=${encodeURIComponent(previewUrl)}&embedded=true`;
+    if (isDocFile(resource.file_type)) {
+      return <DocxViewer url={previewUrl} height={previewHeight} zoom={zoom} />;
+    }
+
+    if (isPptFile(resource.file_type)) {
+      // PPT can't be reliably rendered in-app from a signed URL; offer download.
       return (
-        <div className="relative overflow-hidden rounded-lg" style={{ height: previewHeight }}>
-          <iframe
-            src={viewerSrc}
-            className="w-full h-full rounded-lg border-0"
-            title={resource.title}
-            onError={() => setError("Failed to load document preview")}
-          />
+        <div className="flex flex-col items-center justify-center gap-4" style={{ height: previewHeight }}>
+          <FileText className="h-14 w-14 text-muted-foreground" />
+          <p className="text-muted-foreground text-sm">PowerPoint preview is not supported in-app yet.</p>
+          <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>
         </div>
       );
     }
@@ -406,6 +427,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                   onToggleDarkReading={() => setDarkReading(!darkReading)}
                   onDownload={onDownload}
                   isPdf={isPdfFile(resource.file_type)}
+                  twoPage={useTwoPage}
                 />
               </CardContent>
             </Card>
