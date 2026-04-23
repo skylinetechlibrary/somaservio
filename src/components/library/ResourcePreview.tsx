@@ -427,6 +427,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
                   onToggleDarkReading={() => setDarkReading(!darkReading)}
                   onDownload={onDownload}
                   isPdf={isPdfFile(resource.file_type)}
+                  twoPage={useTwoPage}
                 />
               </CardContent>
             </Card>
