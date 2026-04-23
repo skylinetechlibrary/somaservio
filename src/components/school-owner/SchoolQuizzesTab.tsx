@@ -318,7 +318,7 @@ export const SchoolQuizzesTab = ({ schoolId }: Props) => {
       )}
 
       {loading ? (
-        <div className="text-center py-8 text-muted-foreground">Loading...</div>
+        <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => (<div key={i} className="h-20 w-full rounded-md bg-muted animate-pulse" />))}</div>
       ) : quizzes.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center">

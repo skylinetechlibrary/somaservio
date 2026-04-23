@@ -199,7 +199,7 @@ export const SchoolDisciplineTab = ({ schoolId }: SchoolDisciplineTabProps) => {
     ...learners.filter(l => l.user_id).map(l => ({ id: l.user_id, name: `${l.full_name} (Learner)` })),
   ];
 
-  if (loading) return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  if (loading) return (<div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => (<div key={i} className="h-20 w-full rounded-md bg-muted animate-pulse" />))}</div>);
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
