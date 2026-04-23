@@ -22,6 +22,7 @@ interface ViewerControlsProps {
   onToggleDarkReading: () => void;
   onDownload?: () => void;
   isPdf: boolean;
+  twoPage?: boolean;
 }
 
 const ViewerControls: React.FC<ViewerControlsProps> = ({
@@ -30,8 +31,12 @@ const ViewerControls: React.FC<ViewerControlsProps> = ({
   bookletMode, onToggleMode,
   zoom, onZoomIn, onZoomOut,
   darkReading, onToggleDarkReading,
-  onDownload, isPdf,
+  onDownload, isPdf, twoPage,
 }) => {
+  const pageLabel = twoPage && currentPage + 1 <= totalPages
+    ? `${currentPage}–${currentPage + 1} / ${totalPages}`
+    : `${currentPage} / ${totalPages}`;
+
   return (
     <div className="flex flex-col gap-2">
       {/* Page Navigation */}
@@ -40,8 +45,8 @@ const ViewerControls: React.FC<ViewerControlsProps> = ({
           <Button variant="outline" size="icon" onClick={onPrevPage} disabled={currentPage <= 1} className="h-9 w-9 rounded-full">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="text-sm text-muted-foreground font-medium min-w-[90px] text-center">
-            {currentPage} / {totalPages}
+          <span className="text-sm text-muted-foreground font-medium min-w-[110px] text-center">
+            {pageLabel}
           </span>
           <Button variant="outline" size="icon" onClick={onNextPage} disabled={currentPage >= totalPages} className="h-9 w-9 rounded-full">
             <ChevronRight className="h-4 w-4" />
