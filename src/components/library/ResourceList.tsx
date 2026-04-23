@@ -48,7 +48,8 @@ interface ResourceListProps {
 const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [shareResource, setShareResource] = useState<Resource | null>(null);
   const [user, setUser] = useState<any>(null);
@@ -331,10 +332,21 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   }
 
   if (loading) {
+    // Skeleton list — instant structure, no "loading" text
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        <span className="ml-2 text-muted-foreground">Loading resources...</span>
+      <div className="space-y-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border animate-pulse"
+          >
+            <div className="h-12 w-12 rounded-md bg-muted flex-shrink-0" />
+            <div className="flex-1 space-y-2 min-w-0">
+              <div className="h-3 w-3/4 rounded bg-muted" />
+              <div className="h-2 w-1/2 rounded bg-muted" />
+            </div>
+          </div>
+        ))}
       </div>);
 
   }

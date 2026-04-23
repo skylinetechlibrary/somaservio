@@ -154,20 +154,15 @@ const Library = () => {
     );
   }
 
-  // Shelf phase
+  // Shelf phase — render instantly with default level if user level not yet loaded
   if (phase === "shelf") {
-    return educationLevel ? (
+    return (
       <div className="min-h-screen bg-background pb-20">
         <BookshelfSelector
-          educationLevel={educationLevel}
+          educationLevel={educationLevel ?? ("primary" as EducationLevel)}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
         />
-        <Navigation />
-      </div>
-    ) : (
-      <div className="min-h-screen flex items-center justify-center bg-background pb-20">
-        <p className="text-muted-foreground">Loading your education level...</p>
         <Navigation />
       </div>
     );
