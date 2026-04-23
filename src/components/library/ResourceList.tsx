@@ -84,7 +84,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel]);
 
   const fetchResources = async () => {
-    setLoading(true);
+    // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
+    if (!hasFetched) setLoading(true);
     try {
       let query = supabase.
       from('resources').
@@ -211,6 +212,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       });
     } finally {
       setLoading(false);
+      setHasFetched(true);
     }
   };
 
