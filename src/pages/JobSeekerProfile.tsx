@@ -157,7 +157,13 @@ const JobSeekerProfile = () => {
     }));
   };
 
-  if (loading) return <div className="min-h-screen bg-background flex items-center justify-center"><p>Loading...</p></div>;
+  if (loading) return (
+    <div className="min-h-screen bg-background p-4 space-y-3">
+      <div className="h-32 w-full rounded-md bg-muted animate-pulse" />
+      <div className="h-6 w-1/2 rounded bg-muted animate-pulse" />
+      <div className="h-40 w-full rounded-md bg-muted animate-pulse" />
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background pb-24 md:pb-6">

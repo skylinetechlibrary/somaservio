@@ -211,7 +211,13 @@ const EmployerDashboard = () => {
         )}
 
         {/* Applications */}
-        {loading ? <div className="text-center py-12">Loading...</div> : jobs.length === 0 ? (
+        {loading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-24 w-full rounded-md bg-muted animate-pulse" />
+            ))}
+          </div>
+        ) : jobs.length === 0 ? (
           <Card><CardContent className="p-12 text-center"><Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">You haven't posted any jobs yet</p><Button onClick={() => navigate("/jobs")} className="mt-4">Post a Job</Button></CardContent></Card>
         ) : applications.length === 0 ? (
           <Card><CardContent className="p-12 text-center"><Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">No applications yet for this job</p></CardContent></Card>
