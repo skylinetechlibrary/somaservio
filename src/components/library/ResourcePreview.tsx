@@ -6,10 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
-import PdfMobileViewer from "@/components/library/pdf/PdfMobileViewer";
+import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
+import DocxViewer from "@/components/library/viewer/DocxViewer";
 import ViewerControls from "@/components/library/viewer/ViewerControls";
 import BookletOpening from "@/components/library/viewer/BookletOpening";
-import PageFlipEffect from "@/components/library/viewer/PageFlipEffect";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 
 interface Resource {
