@@ -102,8 +102,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [showOpening, setShowOpening] = useState(true);
-  const [viewerReady, setViewerReady] = useState(false);
+  const [showOpening, setShowOpening] = useState(false);
+  const [viewerReady, setViewerReady] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [bookletMode, setBookletMode] = useState(true);
   const [zoom, setZoom] = useState(1);
@@ -251,13 +251,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const renderPreviewContent = () => {
     const previewHeight = isMobile ? "calc(100vh - 200px)" : "70vh";
 
-    if (loading) {
-      return (
-        <div className="flex flex-col items-center justify-center gap-3" style={{ height: previewHeight }}>
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
-          <span className="text-sm text-muted-foreground">Loading resource…</span>
-        </div>
-      );
+    if (loading && !previewUrl) {
+      return <div style={{ height: previewHeight }} />;
     }
 
     if (error || !previewUrl) {
