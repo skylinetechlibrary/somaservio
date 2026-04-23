@@ -120,6 +120,9 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const playFlipSound = usePageFlipSound();
 
   useEffect(() => {
+    // Reset to page 1 whenever a new resource is opened so the booklet always starts from the beginning.
+    setCurrentPage(1);
+    setTotalPages(1);
     loadPreview();
   }, [resource.file_path]);
 
