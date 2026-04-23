@@ -65,7 +65,16 @@ const Messages = () => {
   }, [navigate, recipientId]);
 
   if (!currentUserId) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    return (
+      <div className="min-h-screen bg-background p-4 space-y-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border animate-pulse">
+            <div className="h-10 w-10 rounded-full bg-muted" />
+            <div className="flex-1 space-y-2"><div className="h-3 w-1/2 rounded bg-muted" /><div className="h-2 w-3/4 rounded bg-muted" /></div>
+          </div>
+        ))}
+      </div>
+    );
   }
 
   const selectedConversation = conversations.find((c) => c.id === currentConversation);

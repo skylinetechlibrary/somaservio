@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
+import RoutePreloader from "@/components/RoutePreloader";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Eager-loaded lightweight routes (instant nav, small bundles)
@@ -106,6 +107,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <RouteTracker />
+          <RoutePreloader />
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Index />} />

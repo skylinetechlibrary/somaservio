@@ -102,7 +102,7 @@ export const SchoolAcademicsTab = ({ schoolId }: SchoolAcademicsTabProps) => {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-6">
-        <div className="text-center py-8 text-muted-foreground">Loading...</div>
+        <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => (<div key={i} className="h-20 w-full rounded-md bg-muted animate-pulse" />))}</div>
       </div>
     );
   }

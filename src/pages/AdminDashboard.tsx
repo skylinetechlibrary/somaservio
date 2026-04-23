@@ -648,8 +648,10 @@ const AdminDashboard = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
-        <div className="container mx-auto px-4 py-8">
-          <p>Loading...</p>
+        <div className="container mx-auto px-4 py-8 space-y-3">
+          <div className="h-10 w-1/2 rounded bg-muted animate-pulse" />
+          <div className="h-32 w-full rounded-md bg-muted animate-pulse" />
+          <div className="h-32 w-full rounded-md bg-muted animate-pulse" />
         </div>
       </div>
     );

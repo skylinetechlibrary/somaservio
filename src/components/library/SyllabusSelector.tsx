@@ -80,7 +80,7 @@ const SyllabusSelector = ({ classLevel, onSelectionChange, requireAll = false, s
         <Label className="text-xs">Subject {requireAll && <span className="text-destructive">*</span>}</Label>
         <Select value={selectedSubjectId} onValueChange={setSelectedSubjectId}>
           <SelectTrigger className="h-9 text-xs">
-            <SelectValue placeholder={loadingSubjects ? "Loading..." : "Select subject"} />
+            <SelectValue placeholder="Select subject" />
           </SelectTrigger>
           <SelectContent>
             {subjects.map(s => (
@@ -113,7 +113,7 @@ const SyllabusSelector = ({ classLevel, onSelectionChange, requireAll = false, s
           <Label className="text-xs">Theme</Label>
           <Select value={selectedThemeId} onValueChange={setSelectedThemeId}>
             <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder={loadingThemes ? "Loading..." : "Select theme"} />
+              <SelectValue placeholder="Select theme" />
             </SelectTrigger>
             <SelectContent>
               {themes.map(t => (
@@ -130,7 +130,7 @@ const SyllabusSelector = ({ classLevel, onSelectionChange, requireAll = false, s
           <Label className="text-xs">Topic {requireAll && <span className="text-destructive">*</span>}</Label>
           <Select value={selectedTopicId} onValueChange={setSelectedTopicId}>
             <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder={loadingTopics ? "Loading..." : "Select topic"} />
+              <SelectValue placeholder="Select topic" />
             </SelectTrigger>
             <SelectContent>
               {topics.map(t => (

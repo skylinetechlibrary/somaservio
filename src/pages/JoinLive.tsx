@@ -199,7 +199,13 @@ const JoinLive = () => {
   }
 
   if (loading || !session) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+    return (
+      <div className="min-h-screen bg-background p-4 space-y-3">
+        <div className="h-10 w-1/2 rounded bg-muted animate-pulse" />
+        <div className="h-64 w-full rounded-md bg-muted animate-pulse" />
+        <div className="h-20 w-full rounded-md bg-muted animate-pulse" />
+      </div>
+    );
   }
 
   const isYouTube = session.streaming_platform === 'youtube';

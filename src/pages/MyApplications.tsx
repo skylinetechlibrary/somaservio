@@ -124,7 +124,13 @@ const MyApplications = () => {
           </TabsList>
 
           <TabsContent value="applications" className="space-y-3">
-            {loading ? <div className="text-center py-12">Loading...</div> : applications.length === 0 ? (
+            {loading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-24 w-full rounded-md bg-muted animate-pulse" />
+                ))}
+              </div>
+            ) : applications.length === 0 ? (
               <Card><CardContent className="p-12 text-center"><FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">You haven't applied to any jobs yet</p><Button onClick={() => navigate("/jobs")} className="mt-4">Browse Jobs</Button></CardContent></Card>
             ) : applications.map((app) => (
               <Card key={app.id}>

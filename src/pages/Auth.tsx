@@ -227,7 +227,7 @@ const Auth = () => {
                     />
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Loading..." : "Login"}
+                    {loading ? "Signing in…" : "Login"}
                   </Button>
                 </form>
               </TabsContent>
@@ -298,7 +298,7 @@ const Auth = () => {
                   </div>
 
                   <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Loading..." : "Sign Up"}
+                    {loading ? "Creating account…" : "Sign Up"}
                   </Button>
                 </form>
               </TabsContent>
