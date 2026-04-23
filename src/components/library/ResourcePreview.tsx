@@ -285,34 +285,40 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
     if (isPdfFile(resource.file_type)) {
       return (
-        <div className="relative overflow-hidden rounded-lg" style={{ height: previewHeight }}>
-          {bookletMode && <PageFlipEffect direction={flipDir} active={flipping} onComplete={handleFlipComplete} />}
-          <div style={{ transform: `scale(${zoom})`, transformOrigin: "top center", transition: "transform 0.2s", height: "100%" }}>
-            {isMobile || bookletMode ? (
-              <PdfMobileViewer url={previewUrl} page={currentPage} onPageCount={(n) => setTotalPages(n)} />
-            ) : (
-              <iframe
-                ref={iframeRef}
-                src={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-                className="w-full h-full rounded-lg border-0"
-                title={resource.title}
-              />
-            )}
-          </div>
+        <div
+          className="relative overflow-hidden rounded-lg"
+          style={{
+            height: previewHeight,
+            background: darkReading
+              ? "linear-gradient(180deg, hsl(225 15% 9%), hsl(225 15% 12%))"
+              : "linear-gradient(180deg, hsl(30 20% 94%), hsl(30 18% 89%))",
+          }}
+        >
+          <PdfBookViewer
+            url={previewUrl}
+            page={currentPage}
+            twoPage={useTwoPage}
+            zoom={zoom}
+            onPageCount={(n) => setTotalPages(n)}
+            flipDirection={flipping ? flipDir : null}
+            flipping={flipping}
+            onFlipComplete={handleFlipComplete}
+          />
         </div>
       );
     }
 
-    if (isDocFile(resource.file_type) || isPptFile(resource.file_type)) {
-      const viewerSrc = `https://docs.google.com/gview?url=${encodeURIComponent(previewUrl)}&embedded=true`;
+    if (isDocFile(resource.file_type)) {
+      return <DocxViewer url={previewUrl} height={previewHeight} zoom={zoom} />;
+    }
+
+    if (isPptFile(resource.file_type)) {
+      // PPT can't be reliably rendered in-app from a signed URL; offer download.
       return (
-        <div className="relative overflow-hidden rounded-lg" style={{ height: previewHeight }}>
-          <iframe
-            src={viewerSrc}
-            className="w-full h-full rounded-lg border-0"
-            title={resource.title}
-            onError={() => setError("Failed to load document preview")}
-          />
+        <div className="flex flex-col items-center justify-center gap-4" style={{ height: previewHeight }}>
+          <FileText className="h-14 w-14 text-muted-foreground" />
+          <p className="text-muted-foreground text-sm">PowerPoint preview is not supported in-app yet.</p>
+          <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>
         </div>
       );
     }
