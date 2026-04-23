@@ -146,11 +146,23 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     setPendingPage(null);
   }, [pendingPage]);
 
+  // Two-page spread on desktop when bookletMode is on. Each "flip" advances by 2.
+  const useTwoPage = bookletMode && !isMobile;
+  const pageStep = useTwoPage ? 2 : 1;
+
   const handleNextPage = () => {
-    if (currentPage < totalPages) doFlip("next", currentPage + 1);
+    if (currentPage + pageStep <= totalPages) {
+      doFlip("next", currentPage + pageStep);
+    } else if (currentPage < totalPages) {
+      // last odd page in two-page mode — just move to the final page
+      doFlip("next", totalPages);
+    }
   };
   const handlePrevPage = () => {
-    if (currentPage > 1) doFlip("prev", currentPage - 1);
+    if (currentPage > 1) {
+      const target = Math.max(1, currentPage - pageStep);
+      doFlip("prev", target);
+    }
   };
 
   const loadPreview = async () => {
