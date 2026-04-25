@@ -56,10 +56,10 @@ serve(async (req) => {
     // Service-role client used for DB mutation (must NOT carry user Authorization header)
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
-    const userId = claimsData?.claims?.sub;
+    const { data: userData, error: userError } = await authClient.auth.getUser(token);
+    const userId = userData?.user?.id;
 
-    if (claimsError || !userId) {
+    if (userError || !userId) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
