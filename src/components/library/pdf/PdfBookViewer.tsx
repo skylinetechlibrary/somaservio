@@ -34,13 +34,15 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth })
   const highCanvasRef = useRef<HTMLCanvasElement>(null);
   const [aspect, setAspect] = useState(0.707); // A4 portrait fallback
   const [highReady, setHighReady] = useState(false);
+  const lastPageRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!pdf || !pageNumber || pageNumber < 1 || pageNumber > pdf.numPages) return;
     let cancelled = false;
     let lowTask: any = null;
     let highTask: any = null;
-    setHighReady(false);
+    if (lastPageRef.current !== pageNumber) setHighReady(false);
+    lastPageRef.current = pageNumber;
 
     (async () => {
       try {
@@ -83,6 +85,7 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth })
         if (!cancelled) setHighReady(true);
       } catch (e: any) {
         if (e?.name === "RenderingCancelledException") return;
+        if (e?.message?.includes("Worker was destroyed")) return;
       }
     })();
 
@@ -139,9 +142,14 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   flipDirection, flipping, onFlipComplete,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onPageCountRef = useRef(onPageCount);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [containerWidth, setContainerWidth] = useState(800);
+
+  useEffect(() => {
+    onPageCountRef.current = onPageCount;
+  }, [onPageCount]);
 
   // Load document
   useEffect(() => {
@@ -157,9 +165,11 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
         if (cancelled) { try { doc.destroy(); } catch {} return; }
         setPdf(doc);
         setNumPages(doc.numPages);
-        onPageCount?.(doc.numPages);
+        onPageCountRef.current?.(doc.numPages);
       } catch (e) {
-        console.error("PDF load error", e);
+        if (!(e as any)?.message?.includes("Worker was destroyed")) {
+          console.error("PDF load error", e);
+        }
       }
     })();
 
@@ -167,17 +177,26 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
       cancelled = true;
       try { loadingTask?.destroy?.(); } catch {}
     };
-  }, [url, onPageCount]);
+  }, [url]);
 
   // Track container width
   useEffect(() => {
+    let raf = 0;
     const update = () => {
-      if (containerRef.current) setContainerWidth(containerRef.current.clientWidth);
+      if (!containerRef.current) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const nextWidth = Math.floor(containerRef.current?.getBoundingClientRect().width || 800);
+        setContainerWidth((current) => Math.abs(current - nextWidth) < 24 ? current : nextWidth);
+      });
     };
     update();
     const ro = new ResizeObserver(update);
     if (containerRef.current) ro.observe(containerRef.current);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, []);
 
   const pageWidth = useMemo(() => {

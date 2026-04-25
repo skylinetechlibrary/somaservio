@@ -115,6 +115,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [fileTextContent, setFileTextContent] = useState<string>("");
   const [extractedPageCount, setExtractedPageCount] = useState<number>(0);
   const [extractingText, setExtractingText] = useState(false);
+  const signedUrlCache = useRef<Map<string, string>>(new Map());
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
@@ -169,6 +170,12 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   };
 
   const loadPreview = async () => {
+    const cachedUrl = signedUrlCache.current.get(resource.file_path);
+    if (cachedUrl) {
+      setPreviewUrl(cachedUrl);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -176,6 +183,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         .from("library-resources")
         .createSignedUrl(resource.file_path, 3600);
       if (downloadError) throw downloadError;
+      signedUrlCache.current.set(resource.file_path, data.signedUrl);
       setPreviewUrl(data.signedUrl);
       if (isPdfFile(resource.file_type)) setTotalPages(1);
     } catch (err) {
@@ -252,7 +260,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     const previewHeight = isMobile ? "calc(100vh - 200px)" : "70vh";
 
     if (loading && !previewUrl) {
-      return <div style={{ height: previewHeight }} />;
+      return <InstantPaperFallback height={previewHeight} />;
     }
 
     if (error || !previewUrl) {
@@ -432,10 +440,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
               <div className={`${isMobile ? "mb-2" : "mb-3"} mt-3`}>
                 {extractingText ? (
                   <Card className="border-border/50 p-6">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary border-t-transparent" />
-                      <span className="text-sm text-muted-foreground">Reading full document...</span>
-                    </div>
+                    <InstantPaperFallback height="120px" />
                   </Card>
                 ) : (
                   <AIFileAssistant
@@ -471,11 +476,7 @@ const TextFileViewer = ({ url, height, zoom }: { url: string; height: string; zo
   }, [url]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center" style={{ height }}>
-        <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent" />
-      </div>
-    );
+    return <InstantPaperFallback height={height} />;
   }
 
   return (
@@ -484,5 +485,22 @@ const TextFileViewer = ({ url, height, zoom }: { url: string; height: string; zo
     </div>
   );
 };
+
+const InstantPaperFallback = ({ height }: { height: string }) => (
+  <div className="overflow-hidden bg-muted/30" style={{ height }}>
+    <div className="flex justify-center py-4 px-3">
+      <div
+        className="rounded bg-card border border-border shadow-sm"
+        style={{
+          width: "min(100%, 760px)",
+          height: "min(100%, 68vh)",
+          minHeight: height === "120px" ? "88px" : "360px",
+          backgroundImage:
+            "linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--muted)) 100%)",
+        }}
+      />
+    </div>
+  </div>
+);
 
 export default ResourcePreview;
