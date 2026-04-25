@@ -40,9 +40,21 @@ const DocxViewer: React.FC<DocxViewerProps> = ({ url, height, zoom }) => {
   }, [url]);
 
   if (loading) {
+    // Skeleton paper instead of spinner — feels instant
     return (
-      <div className="flex items-center justify-center" style={{ height }}>
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
+      <div className="overflow-auto" style={{ height }}>
+        <div className="flex justify-center py-6 px-4">
+          <div
+            className="bg-white rounded shadow-md"
+            style={{
+              width: "min(100%, 820px)",
+              height: "70vh",
+              boxShadow: "0 6px 20px hsl(0 0% 0% / 0.18)",
+              backgroundImage:
+                "linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(40 20% 98%) 100%)",
+            }}
+          />
+        </div>
       </div>
     );
   }

@@ -17,10 +17,10 @@ interface PdfBookViewerProps {
 }
 
 /**
- * Fast PDF page renderer using direct canvas rendering (no data-URL conversion).
- * - Renders the requested page immediately at low scale for instant paint
- * - Then upgrades to high-DPI scale in the background
- * - Heavy preloading is avoided to keep things fast on slow networks
+ * Premium book-style PDF renderer:
+ * - Renders requested page instantly at low quality, then upgrades to high-DPI
+ * - Preloads previous and next pages in the background for zero-delay flips
+ * - Realistic page-curl flip animation with paper shadow + lighting
  */
 
 interface PageCanvasProps {
@@ -30,14 +30,17 @@ interface PageCanvasProps {
 }
 
 const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
+  const lowCanvasRef = useRef<HTMLCanvasElement>(null);
+  const highCanvasRef = useRef<HTMLCanvasElement>(null);
   const [aspect, setAspect] = useState(0.707); // A4 portrait fallback
+  const [highReady, setHighReady] = useState(false);
 
   useEffect(() => {
-    if (!pdf || !pageNumber || pageNumber < 1) return;
+    if (!pdf || !pageNumber || pageNumber < 1 || pageNumber > pdf.numPages) return;
     let cancelled = false;
-    let renderTask: any = null;
+    let lowTask: any = null;
+    let highTask: any = null;
+    setHighReady(false);
 
     (async () => {
       try {
@@ -46,51 +49,86 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth })
         const baseViewport = page.getViewport({ scale: 1 });
         setAspect(baseViewport.height / baseViewport.width);
 
-        const canvas = canvasRef.current;
-        if (!canvas) return;
+        // ---- Low-res instant paint ----
+        const lowCanvas = lowCanvasRef.current;
+        if (lowCanvas) {
+          const lowScale = (Math.min(targetWidth, 480) / baseViewport.width);
+          const lowVp = page.getViewport({ scale: lowScale });
+          lowCanvas.width = Math.floor(lowVp.width);
+          lowCanvas.height = Math.floor(lowVp.height);
+          const lctx = lowCanvas.getContext("2d", { alpha: false });
+          if (lctx) {
+            lctx.fillStyle = "#ffffff";
+            lctx.fillRect(0, 0, lowCanvas.width, lowCanvas.height);
+            lowTask = (page as any).render({ canvasContext: lctx, viewport: lowVp, canvas: lowCanvas } as any);
+            await lowTask.promise;
+          }
+        }
+        if (cancelled) return;
 
+        // ---- High-DPI upgrade ----
+        const highCanvas = highCanvasRef.current;
+        if (!highCanvas) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const scale = (targetWidth / baseViewport.width) * dpr;
         const viewport = page.getViewport({ scale });
-
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        canvas.style.width = "100%";
-        canvas.style.height = "auto";
-
-        const ctx = canvas.getContext("2d", { alpha: false });
-        if (!ctx) return;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        renderTask = (page as any).render({ canvasContext: ctx, viewport, canvas } as any);
-        await renderTask.promise;
-        if (!cancelled) setReady(true);
+        highCanvas.width = Math.floor(viewport.width);
+        highCanvas.height = Math.floor(viewport.height);
+        const hctx = highCanvas.getContext("2d", { alpha: false });
+        if (!hctx) return;
+        hctx.fillStyle = "#ffffff";
+        hctx.fillRect(0, 0, highCanvas.width, highCanvas.height);
+        highTask = (page as any).render({ canvasContext: hctx, viewport, canvas: highCanvas } as any);
+        await highTask.promise;
+        if (!cancelled) setHighReady(true);
       } catch (e: any) {
         if (e?.name === "RenderingCancelledException") return;
-        // Silent — UI will just keep skeleton
       }
     })();
 
     return () => {
       cancelled = true;
-      try { renderTask?.cancel?.(); } catch {}
+      try { lowTask?.cancel?.(); } catch {}
+      try { highTask?.cancel?.(); } catch {}
     };
   }, [pdf, pageNumber, targetWidth]);
 
   return (
     <div
-      className="bg-white rounded shadow-md overflow-hidden relative"
+      className="bg-white rounded overflow-hidden relative"
       style={{
         width: "100%",
         aspectRatio: String(1 / aspect),
-        boxShadow: "0 6px 20px hsl(0 0% 0% / 0.18), inset 0 0 0 1px hsl(0 0% 0% / 0.05)",
+        boxShadow:
+          "0 10px 30px hsl(0 0% 0% / 0.22), 0 2px 6px hsl(0 0% 0% / 0.08), inset 0 0 0 1px hsl(0 0% 0% / 0.05)",
+        backgroundImage:
+          "linear-gradient(135deg, hsl(0 0% 100%) 0%, hsl(40 20% 98%) 60%, hsl(40 20% 96%) 100%)",
       }}
     >
+      {/* Low-res instant layer */}
       <canvas
-        ref={canvasRef}
-        className="block"
-        style={{ width: "100%", height: "100%", opacity: ready ? 1 : 0, transition: "opacity 120ms" }}
+        ref={lowCanvasRef}
+        className="block absolute inset-0"
+        style={{ width: "100%", height: "100%", filter: highReady ? "none" : "blur(0.4px)" }}
+      />
+      {/* High-DPI upgrade layer */}
+      <canvas
+        ref={highCanvasRef}
+        className="block absolute inset-0"
+        style={{
+          width: "100%",
+          height: "100%",
+          opacity: highReady ? 1 : 0,
+          transition: "opacity 120ms ease-out",
+        }}
+      />
+      {/* Subtle paper texture + inner page-curl shadow */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(120% 80% at 50% 0%, transparent 60%, hsl(30 20% 80% / 0.18) 100%)",
+        }}
       />
     </div>
   );
@@ -114,7 +152,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
 
     (async () => {
       try {
-        loadingTask = getDocument({ url, disableAutoFetch: true, disableStream: false });
+        loadingTask = getDocument({ url, disableAutoFetch: false, disableStream: false });
         const doc = await loadingTask.promise;
         if (cancelled) { try { doc.destroy(); } catch {} return; }
         setPdf(doc);
@@ -147,7 +185,24 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
     return Math.max(320, Math.floor(base * zoom));
   }, [containerWidth, twoPage, zoom]);
 
-  // Flip animation handling
+  // ---- Background preload of adjacent pages (no rendering, just decode) ----
+  useEffect(() => {
+    if (!pdf) return;
+    const step = twoPage ? 2 : 1;
+    const targets = [page - step, page + step, page + step * 2].filter(
+      (n) => n >= 1 && n <= pdf.numPages
+    );
+    let cancelled = false;
+    (async () => {
+      for (const n of targets) {
+        if (cancelled) return;
+        try { await pdf.getPage(n); } catch {}
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [pdf, page, twoPage]);
+
+  // ---- Flip animation ----
   const [flipPhase, setFlipPhase] = useState(0);
   const flipRafRef = useRef<number | null>(null);
   useEffect(() => {
@@ -156,10 +211,12 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
       return;
     }
     const start = performance.now();
-    const duration = 350;
+    const duration = 420;
+    // ease-in-out cubic for natural feel
+    const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      setFlipPhase(t);
+      setFlipPhase(easeInOut(t));
       if (t < 1) {
         flipRafRef.current = requestAnimationFrame(step);
       } else {
@@ -175,12 +232,14 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   const leftPage = page;
   const rightPage = twoPage ? page + 1 : null;
   const flipAngle = flipping ? flipPhase * 180 : 0;
+  // Lift effect: page rises slightly during the flip
+  const lift = flipping ? Math.sin(flipPhase * Math.PI) * 14 : 0;
 
   return (
     <div ref={containerRef} className="w-full h-full overflow-auto py-4 px-2 flex justify-center bg-transparent">
       <div
         className={`flex gap-3 items-start ${twoPage ? "flex-row" : "flex-col"}`}
-        style={{ perspective: "1800px" }}
+        style={{ perspective: "2200px" }}
       >
         {twoPage ? (
           <>
@@ -189,7 +248,15 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
                 width: pageWidth,
                 transformStyle: "preserve-3d",
                 transformOrigin: "right center",
-                transform: flipping && flipDirection === "prev" ? `rotateY(${flipAngle}deg)` : undefined,
+                transform:
+                  flipping && flipDirection === "prev"
+                    ? `translateZ(${lift}px) rotateY(${flipAngle}deg)`
+                    : undefined,
+                filter:
+                  flipping && flipDirection === "prev"
+                    ? `brightness(${1 - flipPhase * 0.15})`
+                    : undefined,
+                willChange: "transform",
               }}
             >
               <PageCanvas pdf={pdf} pageNumber={leftPage} targetWidth={pageWidth} />
@@ -200,7 +267,15 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
                   width: pageWidth,
                   transformStyle: "preserve-3d",
                   transformOrigin: "left center",
-                  transform: flipping && flipDirection === "next" ? `rotateY(-${flipAngle}deg)` : undefined,
+                  transform:
+                    flipping && flipDirection === "next"
+                      ? `translateZ(${lift}px) rotateY(-${flipAngle}deg)`
+                      : undefined,
+                  filter:
+                    flipping && flipDirection === "next"
+                      ? `brightness(${1 - flipPhase * 0.15})`
+                      : undefined,
+                  willChange: "transform",
                 }}
               >
                 <PageCanvas pdf={pdf} pageNumber={rightPage} targetWidth={pageWidth} />
@@ -214,8 +289,10 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
               transformStyle: "preserve-3d",
               transformOrigin: flipDirection === "next" ? "left center" : "right center",
               transform: flipping
-                ? `rotateY(${flipDirection === "next" ? "-" : ""}${flipAngle}deg)`
+                ? `translateZ(${lift}px) rotateY(${flipDirection === "next" ? "-" : ""}${flipAngle}deg)`
                 : undefined,
+              filter: flipping ? `brightness(${1 - flipPhase * 0.15})` : undefined,
+              willChange: "transform",
             }}
           >
             <PageCanvas pdf={pdf} pageNumber={leftPage} targetWidth={pageWidth} />
