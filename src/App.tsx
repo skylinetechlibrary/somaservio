@@ -101,7 +101,7 @@ const App = () => (
       buster: 'v1',
     }}
   >
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} forcedTheme="light">
       <TooltipProvider>
         <Toaster />
         <Sonner />

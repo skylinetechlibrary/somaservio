@@ -7,8 +7,10 @@ type ThemeProviderProps = {
   defaultTheme?: string;
   enableSystem?: boolean;
   storageKey?: string;
+  forcedTheme?: string;
 };
 
-export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
-  return <NextThemesProvider {...props} forcedTheme={undefined}>{children}</NextThemesProvider>;
+export function ThemeProvider({ children, forcedTheme = "light", ...props }: ThemeProviderProps) {
+  // Strict light mode app-wide. Ignore device/system preference.
+  return <NextThemesProvider {...props} forcedTheme={forcedTheme} enableSystem={false}>{children}</NextThemesProvider>;
 }
