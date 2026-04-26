@@ -37,7 +37,7 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center overflow-hidden cursor-pointer"
+      className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden cursor-pointer"
       onClick={handlePush}
       style={{ background: "transparent" }}
     >
