@@ -61,7 +61,7 @@ const Navigation = () => {
 
   return (
     <>
-      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
         <div className="absolute inset-0 backdrop-blur-xl bg-card/80 border-t border-border/50 shadow-[0_-4px_20px_-4px_hsl(var(--foreground)/0.06)]" />
         <div className="relative w-full px-2 py-1.5 flex items-center justify-around">
           {visiblePrimary.map((item) => {
