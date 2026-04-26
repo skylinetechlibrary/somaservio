@@ -13,21 +13,22 @@ const Navigation = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   
-  const unreadCount = useUnreadMessagesCount();
+  const unreadCount = menuOpen ? useUnreadMessagesCount() : 0;
   const { isAdmin, isExamBoard } = useUserRole();
 
   useEffect(() => {
-    checkAuth();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      checkAuth();
+    let active = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (active) setIsAuthenticated(!!session?.user);
     });
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
-
-  const checkAuth = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    setIsAuthenticated(!!user);
-  };
 
   const primaryTabs = [
     { path: "/", icon: Home, label: "Home" },
