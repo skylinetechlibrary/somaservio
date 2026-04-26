@@ -1,0 +1,209 @@
+import { useEffect, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  Home,
+  BookOpen,
+  School,
+  Bot,
+  Video,
+  MessageCircle,
+  FileText,
+  ShoppingBag,
+  Briefcase,
+  Shield,
+  GraduationCap,
+  Building2,
+  Wrench,
+  Radio,
+  Upload,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
+import { useMySchools } from "@/hooks/useMySchools";
+import somaLogo from "@/assets/soma-logo-new.png";
+
+type NavItem = {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
+  requiresAuth?: boolean;
+};
+
+export const AppSidebar = () => {
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
+  const location = useLocation();
+  const navigate = useNavigate();
+  const unreadCount = useUnreadMessagesCount();
+  const { isAdmin, isExamBoard } = useUserRole();
+  const { schools } = useMySchools();
+
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isProvider, setIsProvider] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      setIsAuthenticated(!!user);
+      if (user) {
+        const { data } = await supabase
+          .from("service_providers")
+          .select("id")
+          .eq("owner_id", user.id)
+          .maybeSingle();
+        if (active) setIsProvider(!!data);
+      } else {
+        setIsProvider(false);
+      }
+    };
+    check();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => check());
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const primary: NavItem[] = [
+    { to: "/", label: "Home", icon: Home },
+    { to: "/library", label: "Library", icon: BookOpen },
+    { to: "/schools", label: "Schools", icon: School },
+    { to: "/ai-tutor", label: "AI Tutor", icon: Bot, requiresAuth: true },
+    { to: "/videos", label: "Videos", icon: Video },
+    { to: "/messages", label: "Chats", icon: MessageCircle, requiresAuth: true, badge: unreadCount },
+    { to: "/exams", label: "Exams", icon: FileText },
+    { to: "/services", label: "Services", icon: ShoppingBag },
+    { to: "/jobs", label: "Jobs", icon: Briefcase },
+  ];
+
+  const secondary: NavItem[] = [];
+  if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
+  if (schools && schools.length > 0) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
+  if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
+  if (isAdmin) secondary.push({ to: "/admin", label: "Admin Panel", icon: Shield });
+
+  const visiblePrimary = primary.filter((i) => !i.requiresAuth || isAuthenticated);
+
+  const renderItem = (item: NavItem) => {
+    const Icon = item.icon;
+    const active = location.pathname === item.to;
+    return (
+      <SidebarMenuItem key={item.to}>
+        <SidebarMenuButton
+          asChild
+          tooltip={item.label}
+          className={cn(
+            "transition-colors",
+            active && "bg-sidebar-accent text-sidebar-accent-foreground font-semibold",
+          )}
+        >
+          <NavLink to={item.to} end={item.to === "/"}>
+            <Icon className="h-4 w-4 shrink-0" />
+            <span>{item.label}</span>
+            {!collapsed && item.badge && item.badge > 0 ? (
+              <Badge variant="destructive" className="ml-auto h-5 min-w-[20px] px-1 text-[10px]">
+                {item.badge > 99 ? "99+" : item.badge}
+              </Badge>
+            ) : null}
+          </NavLink>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  };
+
+  return (
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <SidebarHeader className="px-3 py-3">
+        <button
+          onClick={() => navigate("/")}
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-sidebar-accent transition-colors"
+        >
+          <img src={somaLogo} alt="SOMA" className="h-8 w-8 rounded-md object-contain" />
+          {!collapsed && (
+            <div className="flex flex-col items-start leading-tight">
+              <span className="text-sm font-bold text-sidebar-foreground">SOMA</span>
+              <span className="text-[10px] text-muted-foreground">Education Platform</span>
+            </div>
+          )}
+        </button>
+      </SidebarHeader>
+
+      <SidebarContent>
+        {/* Quick actions */}
+        {isAuthenticated && (
+          <SidebarGroup>
+            {!collapsed && <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>}
+            <SidebarGroupContent className="px-2 space-y-2">
+              <Button
+                onClick={() => navigate("/go-live")}
+                className={cn(
+                  "w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm",
+                  collapsed && "px-0",
+                )}
+                size={collapsed ? "icon" : "default"}
+              >
+                <Radio className="h-4 w-4" />
+                {!collapsed && <span>Go Live</span>}
+              </Button>
+              <Button
+                onClick={() => navigate("/library?upload=1")}
+                variant="secondary"
+                className={cn("w-full", collapsed && "px-0")}
+                size={collapsed ? "icon" : "default"}
+              >
+                <Upload className="h-4 w-4" />
+                {!collapsed && <span>Upload</span>}
+              </Button>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+
+        <SidebarGroup>
+          {!collapsed && <SidebarGroupLabel>Explore</SidebarGroupLabel>}
+          <SidebarGroupContent>
+            <SidebarMenu>{visiblePrimary.map(renderItem)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {secondary.length > 0 && (
+          <SidebarGroup>
+            {!collapsed && <SidebarGroupLabel>Workspaces</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu>{secondary.map(renderItem)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-sidebar-border p-2">
+        {!isAuthenticated && (
+          <Button onClick={() => navigate("/auth")} className="w-full" size="sm">
+            {collapsed ? "→" : "Sign in"}
+          </Button>
+        )}
+      </SidebarFooter>
+    </Sidebar>
+  );
+};
+
+export default AppSidebar;
