@@ -52,7 +52,7 @@ export const AppSidebar = () => {
   const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
-  const unreadCount = useUnreadMessagesCount();
+  const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
   const { schools } = useMySchools();
 
@@ -61,23 +61,25 @@ export const AppSidebar = () => {
 
   useEffect(() => {
     let active = true;
-    const check = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+    const check = async (knownUserId?: string) => {
+      const userId = knownUserId ?? (await supabase.auth.getSession()).data.session?.user?.id;
       if (!active) return;
-      setIsAuthenticated(!!user);
-      if (user) {
+      setIsAuthenticated(!!userId);
+      if (userId) {
         const { data } = await (supabase as any)
           .from("service_providers")
           .select("id")
-          .eq("owner_id", user.id)
+          .eq("owner_id", userId)
           .maybeSingle();
         if (active) setIsProvider(!!data);
       } else {
         setIsProvider(false);
       }
     };
-    check();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => check());
+    void check();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => void check(session?.user?.id), 0);
+    });
     return () => {
       active = false;
       subscription.unsubscribe();
