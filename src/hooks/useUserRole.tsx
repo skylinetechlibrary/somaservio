@@ -6,20 +6,27 @@ export const useUserRole = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    checkRole();
+    let active = true;
+    checkRole(active);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      checkRole();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => {
+        if (active) checkRole(active, session?.user?.id);
+      }, 0);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const checkRole = async () => {
+  const checkRole = async (active = true, knownUserId?: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const userId = knownUserId ?? (await supabase.auth.getSession()).data.session?.user?.id;
       
-      if (!user) {
+      if (!userId) {
+        if (!active) return;
         setRole(null);
         setLoading(false);
         return;
@@ -28,8 +35,9 @@ export const useUserRole = () => {
       const { data: roles } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', user.id);
+        .eq('user_id', userId);
 
+      if (!active) return;
       if (roles?.some(r => r.role === 'admin')) {
         setRole('admin');
       } else if (roles?.some(r => r.role === 'exam_board')) {

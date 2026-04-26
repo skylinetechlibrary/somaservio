@@ -36,7 +36,6 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
-import { useMySchools } from "@/hooks/useMySchools";
 import somaLogo from "@/assets/soma-logo-new.png";
 
 type NavItem = {
@@ -52,32 +51,48 @@ export const AppSidebar = () => {
   const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
-  const unreadCount = useUnreadMessagesCount();
+  const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
-  const { schools } = useMySchools();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
+  const [hasSchool, setHasSchool] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const check = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+    const check = async (knownUserId?: string) => {
+      const userId = knownUserId ?? (await supabase.auth.getSession()).data.session?.user?.id;
       if (!active) return;
-      setIsAuthenticated(!!user);
-      if (user) {
-        const { data } = await (supabase as any)
-          .from("service_providers")
-          .select("id")
-          .eq("owner_id", user.id)
-          .maybeSingle();
-        if (active) setIsProvider(!!data);
+      setIsAuthenticated(!!userId);
+      if (userId) {
+        const [providerResult, schoolResult] = await Promise.all([
+          (supabase as any)
+            .from("service_providers")
+            .select("id")
+            .eq("owner_id", userId)
+            .limit(1)
+            .maybeSingle(),
+          supabase
+            .from("schools")
+            .select("id")
+            .eq("owner_id", userId)
+            .eq("status", "approved")
+            .limit(1)
+            .maybeSingle(),
+        ]);
+        if (active) {
+          setIsProvider(!!providerResult.data);
+          setHasSchool(!!schoolResult.data);
+        }
       } else {
         setIsProvider(false);
+        setHasSchool(false);
       }
     };
-    check();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => check());
+    void check();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => void check(session?.user?.id), 0);
+    });
     return () => {
       active = false;
       subscription.unsubscribe();
@@ -98,7 +113,7 @@ export const AppSidebar = () => {
 
   const secondary: NavItem[] = [];
   if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
-  if (schools && schools.length > 0) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
+  if (hasSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
   if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
   if (isAdmin) secondary.push({ to: "/admin", label: "Admin Panel", icon: Shield });
 

@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-export const useUnreadMessagesCount = () => {
+export const useUnreadMessagesCount = (enabled = true) => {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
+    if (!enabled) {
+      setUnreadCount(0);
+      return;
+    }
+
     const fetchUnreadCount = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
@@ -68,7 +73,7 @@ export const useUnreadMessagesCount = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [enabled]);
 
   return unreadCount;
 };

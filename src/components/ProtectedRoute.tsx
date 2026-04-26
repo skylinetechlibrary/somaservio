@@ -17,24 +17,44 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    checkAuthorization();
-  }, []);
+    let active = true;
+    checkAuthorization(active);
 
-  const checkAuthorization = async () => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => {
+        if (!active) return;
+        if (session?.user) {
+          void checkAuthorization(active, session.user.id);
+        } else {
+          setIsAuthorized(false);
+          setIsLoading(false);
+        }
+      }, 0);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [location.pathname, location.search, location.hash, requiredRole, redirectTo]);
+
+  const checkAuthorization = async (active = true, knownUserId?: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      setIsLoading(true);
+      const userId = knownUserId ?? (await supabase.auth.getSession()).data.session?.user?.id;
       
-      if (!user) {
+      if (!userId) {
         // Store intended destination before redirecting to auth
         const fullPath = location.pathname + location.search + location.hash;
         setRedirectAfterLogin(fullPath);
         toast.error("Please login to access this page");
-        navigate("/auth");
+        navigate("/auth", { replace: true });
         return;
       }
 
       // If no specific role required, just authenticated is enough
       if (!requiredRole) {
+        if (!active) return;
         setIsAuthorized(true);
         setIsLoading(false);
         return;
@@ -44,23 +64,24 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
       const { data: roleData } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .eq("role", requiredRole)
         .maybeSingle();
 
       if (!roleData) {
         toast.error("You don't have permission to access this page");
-        navigate(redirectTo);
+        navigate(redirectTo, { replace: true });
         return;
       }
 
+      if (!active) return;
       setIsAuthorized(true);
     } catch (error) {
       console.error("Authorization error:", error);
       toast.error("Authorization failed");
-      navigate(redirectTo);
+      navigate(redirectTo, { replace: true });
     } finally {
-      setIsLoading(false);
+      if (active) setIsLoading(false);
     }
   };
 

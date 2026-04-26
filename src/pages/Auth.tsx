@@ -29,9 +29,11 @@ const Auth = () => {
   // State for prompting existing users who lack education_level
   const [showLevelPicker, setShowLevelPicker] = useState(false);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     const checkUserAndRedirect = async (userId: string) => {
+      setRedirecting(true);
       // Check if user has education_level set
       const { data: profile } = await supabase
         .from("profiles")
@@ -40,6 +42,7 @@ const Auth = () => {
         .single();
 
       if (!profile?.education_level) {
+        setRedirecting(false);
         setPendingUserId(userId);
         setShowLevelPicker(true);
         return;
@@ -50,13 +53,14 @@ const Auth = () => {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        checkUserAndRedirect(session.user.id);
+        void checkUserAndRedirect(session.user.id);
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
-        checkUserAndRedirect(session.user.id);
+        // Defer Supabase queries outside the auth callback to avoid auth-lock races.
+        setTimeout(() => void checkUserAndRedirect(session.user.id), 0);
       }
     });
 
@@ -66,24 +70,29 @@ const Auth = () => {
   const doRedirect = async (userId: string) => {
     const redirectPath = getRedirectAfterLogin();
     if (redirectPath) {
-      navigate(redirectPath);
+      navigate(redirectPath, { replace: true });
       return;
     }
 
-    const { data: roles } = await supabase
+    const roleQuery = supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
+
+    const { data: roles } = await Promise.race([
+      roleQuery,
+      new Promise<{ data: null }>((resolve) => setTimeout(() => resolve({ data: null }), 700)),
+    ]);
 
     const isAdmin = roles?.some((r) => r.role === "admin");
     const isExamBoard = roles?.some((r) => r.role === "exam_board");
 
     if (isAdmin) {
-      navigate("/admin-dashboard");
+      navigate("/admin-dashboard", { replace: true });
     } else if (isExamBoard) {
-      navigate("/exam-board-dashboard");
+      navigate("/exam-board-dashboard", { replace: true });
     } else {
-      navigate("/library");
+      navigate("/library", { replace: true });
     }
   };
 
@@ -114,6 +123,7 @@ const Auth = () => {
         password: loginPassword,
       });
       if (error) throw error;
+      setRedirecting(true);
       toast.success("Logged in successfully!");
     } catch (error: any) {
       toast.error(error.message || "Failed to log in");
@@ -171,6 +181,20 @@ const Auth = () => {
         <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
           <EducationLevelPicker onSelect={handleLevelSelected} loading={loading} />
         </main>
+      </div>
+    );
+  }
+
+  if (redirecting) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-4 text-center">
+          <img src={somaLogo} alt="SOMA" className="mx-auto h-12 w-12 rounded-full border border-border bg-card shadow-sm" />
+          <div className="space-y-2">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <p className="text-sm font-medium text-foreground">Opening SOMA…</p>
+          </div>
+        </div>
       </div>
     );
   }
