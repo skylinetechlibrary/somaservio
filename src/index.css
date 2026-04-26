@@ -43,15 +43,15 @@ All colors MUST be HSL.
 
     --radius: 0.875rem;
 
-    /* Sidebar */
-    --sidebar-background: 224 30% 12%;
-    --sidebar-foreground: 220 14% 92%;
-    --sidebar-primary: 187 80% 50%;
-    --sidebar-primary-foreground: 224 30% 12%;
-    --sidebar-accent: 230 40% 22%;
-    --sidebar-accent-foreground: 220 14% 92%;
-    --sidebar-border: 230 25% 20%;
-    --sidebar-ring: 187 80% 50%;
+    /* Sidebar — Premium Light */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 224 30% 18%;
+    --sidebar-primary: 230 65% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 16% 95%;
+    --sidebar-accent-foreground: 230 65% 52%;
+    --sidebar-border: 220 14% 90%;
+    --sidebar-ring: 230 65% 52%;
 
     /* Premium gradients */
     --gradient-gold: linear-gradient(135deg, hsl(230 65% 52%), hsl(187 80% 42%));
