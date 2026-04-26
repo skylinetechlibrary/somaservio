@@ -66,7 +66,7 @@ export const AppSidebar = () => {
       if (!active) return;
       setIsAuthenticated(!!user);
       if (user) {
-        const { data } = await supabase
+        const { data } = await (supabase as any)
           .from("service_providers")
           .select("id")
           .eq("owner_id", user.id)
