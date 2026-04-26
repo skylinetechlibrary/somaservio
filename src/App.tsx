@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
 import RoutePreloader from "@/components/RoutePreloader";
 import { Skeleton } from "@/components/ui/skeleton";
+import AppShell from "@/components/layout/AppShell";
 
 // Eager-loaded lightweight routes (instant nav, small bundles)
 import Index from "./pages/Index";
@@ -108,6 +109,7 @@ const App = () => (
         <BrowserRouter>
           <RouteTracker />
           <RoutePreloader />
+          <AppShell>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Index />} />
@@ -152,6 +154,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          </AppShell>
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>
