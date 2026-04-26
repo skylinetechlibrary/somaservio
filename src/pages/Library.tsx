@@ -147,7 +147,7 @@ const Library = () => {
   // Door phase
   if (phase === "door") {
     return (
-      <div className="min-h-screen bg-background pb-20">
+      <div className="relative min-h-[calc(100svh-3.5rem)] lg:min-h-[calc(100svh-3.5rem)] min-h-screen bg-background pb-20 overflow-hidden">
         <LibraryDoor onOpen={handleDoorOpen} />
         <Navigation />
       </div>
