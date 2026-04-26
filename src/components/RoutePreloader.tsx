@@ -1,14 +1,19 @@
 import { useEffect } from "react";
 
 /**
- * Warms lazy-loaded route chunks in the background after first paint.
- * Uses requestIdleCallback so it never blocks the main thread.
- * Result: subsequent navigation to these routes feels instant.
+ * Aggressively warms lazy-loaded route chunks immediately after first paint.
+ * Goal: every navigation feels instant (<1s perceived).
+ *
+ * - Fires right after first paint via requestAnimationFrame (not idle callback)
+ *   so the chunks land in cache within the first ~500ms.
+ * - Parallel-fetches all heavy routes (browser will queue per its connection
+ *   limits anyway, but they all start ASAP).
  */
 const RoutePreloader = () => {
   useEffect(() => {
-    const preload = () => {
-      // Preload the most commonly visited heavy routes
+    let cancelled = false;
+    const start = () => {
+      if (cancelled) return;
       const tasks = [
         () => import("@/pages/Library"),
         () => import("@/pages/Videos"),
@@ -16,23 +21,28 @@ const RoutePreloader = () => {
         () => import("@/pages/LiveNow"),
         () => import("@/pages/Exams"),
         () => import("@/pages/LearnerPortal"),
+        () => import("@/pages/GoLive"),
+        () => import("@/pages/ExamBoardDashboard"),
+        () => import("@/pages/SchoolOwnerDashboard"),
+        () => import("@/pages/AdminDashboard"),
+        () => import("@/pages/ProviderDashboard"),
+        () => import("@/pages/HostLive"),
+        () => import("@/pages/JoinLive"),
       ];
-      // Stagger so we don't saturate network
-      tasks.forEach((task, i) => {
-        setTimeout(() => {
-          task().catch(() => {});
-        }, i * 250);
+      tasks.forEach((task) => {
+        task().catch(() => {});
       });
     };
 
-    const ric =
-      (window as any).requestIdleCallback ||
-      ((cb: () => void) => setTimeout(cb, 1500));
-    const handle = ric(preload);
+    // Fire on next frame so we don't compete with first paint
+    const raf = requestAnimationFrame(() => {
+      // tiny delay to let initial render settle
+      setTimeout(start, 50);
+    });
 
     return () => {
-      const cic = (window as any).cancelIdleCallback;
-      if (cic && typeof handle === "number") cic(handle);
+      cancelled = true;
+      cancelAnimationFrame(raf);
     };
   }, []);
 
