@@ -185,6 +185,20 @@ const Auth = () => {
     );
   }
 
+  if (redirecting) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-4 text-center">
+          <img src={somaLogo} alt="SOMA" className="mx-auto h-12 w-12 rounded-full border border-border bg-card shadow-sm" />
+          <div className="space-y-2">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <p className="text-sm font-medium text-foreground">Opening SOMA…</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-card border-b border-border p-4 shadow-sm">
