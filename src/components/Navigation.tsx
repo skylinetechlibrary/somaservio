@@ -13,7 +13,7 @@ const Navigation = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   
-  const unreadCount = menuOpen ? useUnreadMessagesCount() : 0;
+  const unreadCount = useUnreadMessagesCount(menuOpen);
   const { isAdmin, isExamBoard } = useUserRole();
 
   useEffect(() => {
