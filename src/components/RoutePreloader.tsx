@@ -14,6 +14,12 @@ const RoutePreloader = () => {
         () => import("@/pages/Library"),
         () => import("@/pages/Videos"),
         () => import("@/pages/Exams"),
+        () => import("@/pages/Schools"),
+        () => import("@/pages/Jobs"),
+        () => import("@/pages/JobSeekers"),
+        () => import("@/pages/Services"),
+        () => import("@/pages/Messages"),
+        () => import("@/pages/AITutor"),
       ];
       tasks.forEach((task) => {
         task().catch(() => {});
