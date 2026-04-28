@@ -34,11 +34,20 @@ const Auth = () => {
   useEffect(() => {
     const checkUserAndRedirect = async (userId: string) => {
       setRedirecting(true);
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user || user.id !== userId) {
+        await supabase.auth.signOut({ scope: "local" });
+        setRedirecting(false);
+        setPendingUserId(null);
+        setShowLevelPicker(false);
+        return;
+      }
+
       // Check if user has education_level set
       const { data: profile, error } = await supabase
         .from("profiles")
         .select("education_level")
-        .eq("id", userId)
+        .eq("id", user.id)
         .single();
 
       if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
@@ -56,7 +65,7 @@ const Auth = () => {
         return;
       }
 
-      doRedirect(userId);
+      doRedirect(user.id);
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
