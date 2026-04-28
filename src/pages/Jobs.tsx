@@ -146,7 +146,7 @@ const Jobs = () => {
       onNavigate?.();
     }}>
         <User className="h-3 w-3 mr-1" />
-        My Profile
+        Job Profile
       </Button>
       <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 text-xs justify-start" onClick={() => {
       navigate("/my-applications");
@@ -167,26 +167,29 @@ const Jobs = () => {
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50 px-[9px] py-0">
         <div className="container flex items-center justify-between gap-2 mx-0 my-0 px-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <Link to="/">
+            <Link to="/" className="lg:hidden">
               <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-7 w-7 sm:h-8 sm:w-8 p-0">
-                <ArrowLeft className="h-4 w-4 my-0 py-0 px-0 mx-0" />
+                <ArrowLeft className="h-4 w-4" />
               </Button>
             </Link>
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
-            <div className="flex items-center gap-1">
-              <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base mx-[38px]">Jobs</h1>
-              <span onClick={() => navigate("/job-seekers")} className="md:hidden font-bold text-yellow-300 drop-shadow-sm text-sm sm:text-base cursor-pointer hover:text-yellow-200 transition-colors my-0 py-[3px] mx-0 px-0">
-                job_Seekers
-              </span>
-            </div>
+            <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base">Jobs</h1>
+            <span onClick={() => navigate("/job-seekers")} className="md:hidden ml-2 font-bold text-yellow-300 drop-shadow-sm text-sm cursor-pointer hover:text-yellow-200 transition-colors">
+              job_Seekers
+            </span>
           </div>
           
           <div className="flex items-center gap-1">
             <NotificationBell className="lg:hidden" />
             
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex lg:hidden items-center gap-1">
+            {/* Tablet Navigation (md only, hidden on lg where sidebar exists) */}
+            <div className="hidden md:flex lg:hidden items-center gap-1 flex-wrap justify-end">
               <NavLinks />
+              <PostJobDialog onJobPosted={fetchJobs} />
+            </div>
+
+            {/* Desktop quick action — sidebar provides nav links */}
+            <div className="hidden lg:flex items-center gap-1">
               <PostJobDialog onJobPosted={fetchJobs} />
             </div>
             
