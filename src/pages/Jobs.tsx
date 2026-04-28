@@ -175,7 +175,7 @@ const Jobs = () => {
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
             <div className="flex items-center gap-1">
               <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base mx-[38px]">Jobs</h1>
-              <span onClick={() => navigate("/job-seekers")} className="font-bold text-yellow-300 drop-shadow-sm text-sm sm:text-base cursor-pointer hover:text-yellow-200 transition-colors my-0 py-[3px] mx-0 px-0">
+              <span onClick={() => navigate("/job-seekers")} className="md:hidden font-bold text-yellow-300 drop-shadow-sm text-sm sm:text-base cursor-pointer hover:text-yellow-200 transition-colors my-0 py-[3px] mx-0 px-0">
                 job_Seekers
               </span>
             </div>
@@ -185,7 +185,7 @@ const Jobs = () => {
             <NotificationBell className="lg:hidden" />
             
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-1">
+            <div className="hidden md:flex lg:hidden items-center gap-1">
               <NavLinks />
               <PostJobDialog onJobPosted={fetchJobs} />
             </div>
