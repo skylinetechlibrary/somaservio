@@ -5,6 +5,69 @@ import type { Database } from './types';
 const SUPABASE_URL = "https://ektkqvtsneldsgwuoapm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A";
 
+const PROJECT_REF = new URL(SUPABASE_URL).hostname.split('.')[0];
+const AUTH_STORAGE_KEY = `sb-${PROJECT_REF}-auth-token`;
+
+let supabaseInstance: ReturnType<typeof createClient<Database>> | null = null;
+let refreshPromise: Promise<string | null> | null = null;
+
+const isExpiredJwtResponse = async (response: Response) => {
+  if (![401, 403].includes(response.status)) return false;
+  try {
+    const text = await response.clone().text();
+    return /PGRST303|JWT expired|invalid JWT|bad_jwt|token.*expired/i.test(text);
+  } catch {
+    return false;
+  }
+};
+
+const isAuthRefreshRequest = (input: RequestInfo | URL) => {
+  const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+  return url.includes('/auth/v1/token') || url.includes('/auth/v1/logout');
+};
+
+const clearStoredSession = () => {
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in restricted browser contexts.
+  }
+};
+
+const refreshAccessToken = async () => {
+  if (!supabaseInstance) return null;
+  if (!refreshPromise) {
+    refreshPromise = supabaseInstance.auth
+      .refreshSession()
+      .then(({ data, error }) => {
+        if (error || !data.session?.access_token) {
+          clearStoredSession();
+          return null;
+        }
+        return data.session.access_token;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+};
+
+const retryWithToken = (input: RequestInfo | URL, init: RequestInit | undefined, token: string | null) => {
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  } else {
+    headers.delete('Authorization');
+  }
+
+  if (input instanceof Request) {
+    return fetch(new Request(input, { headers }), init ? { ...init, headers } : undefined);
+  }
+
+  return fetch(input, { ...init, headers });
+};
+
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
@@ -15,5 +78,19 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
     detectSessionInUrl: true,
     flowType: 'implicit',
-  }
+  },
+  global: {
+    fetch: async (input, init) => {
+      const retryInput = input instanceof Request ? input.clone() : input;
+      const response = await fetch(input, init);
+      if (isAuthRefreshRequest(input) || !(await isExpiredJwtResponse(response))) {
+        return response;
+      }
+
+      const freshToken = await refreshAccessToken();
+      return retryWithToken(retryInput, init, freshToken);
+    },
+  },
 });
+
+supabaseInstance = supabase;

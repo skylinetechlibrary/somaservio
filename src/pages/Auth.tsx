@@ -34,12 +34,29 @@ const Auth = () => {
   useEffect(() => {
     const checkUserAndRedirect = async (userId: string) => {
       setRedirecting(true);
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user || user.id !== userId) {
+        await supabase.auth.signOut({ scope: "local" });
+        setRedirecting(false);
+        setPendingUserId(null);
+        setShowLevelPicker(false);
+        return;
+      }
+
       // Check if user has education_level set
-      const { data: profile } = await supabase
+      const { data: profile, error } = await supabase
         .from("profiles")
         .select("education_level")
-        .eq("id", userId)
+        .eq("id", user.id)
         .single();
+
+      if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
+        await supabase.auth.signOut({ scope: "local" });
+        setRedirecting(false);
+        setPendingUserId(null);
+        setShowLevelPicker(false);
+        return;
+      }
 
       if (!profile?.education_level) {
         setRedirecting(false);
@@ -48,7 +65,7 @@ const Auth = () => {
         return;
       }
 
-      doRedirect(userId);
+      doRedirect(user.id);
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -100,13 +117,22 @@ const Auth = () => {
     if (!pendingUserId) return;
     setLoading(true);
     try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user || user.id !== pendingUserId) {
+        await supabase.auth.signOut({ scope: "local" });
+        setPendingUserId(null);
+        setShowLevelPicker(false);
+        toast.error("Session expired. Please login again.");
+        return;
+      }
+
       const { error } = await supabase
         .from("profiles")
         .update({ education_level: level } as any)
-        .eq("id", pendingUserId);
+        .eq("id", user.id);
       if (error) throw error;
       setShowLevelPicker(false);
-      doRedirect(pendingUserId);
+      doRedirect(user.id);
     } catch (error: any) {
       toast.error("Failed to save education level");
     } finally {
