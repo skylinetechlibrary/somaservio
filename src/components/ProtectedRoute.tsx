@@ -41,9 +41,13 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
   const checkAuthorization = async (active = true, knownUserId?: string) => {
     try {
       setIsLoading(true);
-      const userId = knownUserId ?? (await supabase.auth.getSession()).data.session?.user?.id;
+      const { data: { user }, error: userError } = knownUserId
+        ? { data: { user: { id: knownUserId } }, error: null }
+        : await supabase.auth.getUser();
+      const userId = user?.id;
       
-      if (!userId) {
+      if (userError || !userId) {
+        await supabase.auth.signOut({ scope: "local" });
         // Store intended destination before redirecting to auth
         const fullPath = location.pathname + location.search + location.hash;
         setRedirectAfterLogin(fullPath);
