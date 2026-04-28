@@ -85,7 +85,9 @@ const Schools = () => {
               </Button>
             )}
           </div>
-          <UserMenu />
+          <div className="lg:hidden">
+            <UserMenu />
+          </div>
         </div>
       </header>
 
