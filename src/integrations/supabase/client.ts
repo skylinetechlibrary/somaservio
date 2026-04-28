@@ -78,5 +78,19 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
     detectSessionInUrl: true,
     flowType: 'implicit',
-  }
+  },
+  global: {
+    fetch: async (input, init) => {
+      const retryInput = input instanceof Request ? input.clone() : input;
+      const response = await fetch(input, init);
+      if (isAuthRefreshRequest(input) || !(await isExpiredJwtResponse(response))) {
+        return response;
+      }
+
+      const freshToken = await refreshAccessToken();
+      return retryWithToken(retryInput, init, freshToken);
+    },
+  },
 });
+
+supabaseInstance = supabase;
