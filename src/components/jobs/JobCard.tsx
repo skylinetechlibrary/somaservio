@@ -104,14 +104,14 @@ const JobCard = ({
         </div>
 
         {/* Action Buttons - Equal sizing */}
-        <div className="grid grid-cols-4 gap-1.5 pt-2 mt-auto border-t border-border/70">
+        <div className="grid grid-cols-[minmax(6rem,1.8fr)_repeat(3,minmax(2rem,1fr))] gap-1.5 pt-2 mt-auto border-t border-border/70">
           <Button 
             size="sm" 
             onClick={e => {
               e.stopPropagation();
               onApply(job);
             }} 
-            className="col-span-2 h-8 text-xs px-2"
+            className="h-8 text-xs px-2"
           >
             Apply Now
           </Button>
