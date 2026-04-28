@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Star, MapPin, Users, Eye, Share2 } from 'lucide-react';
+import OptimizedImage from '@/components/OptimizedImage';
 import type { School } from './types';
 
 interface SchoolCardProps {
@@ -17,12 +18,10 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
           {/* Cover Image Background */}
           <div className="relative h-48">
             {school.cover_image_url ? (
-              <img
+              <OptimizedImage
                 src={school.cover_image_url}
                 alt={school.name}
                 className="w-full h-full object-cover"
-                loading="lazy"
-                decoding="async"
               />
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-primary/30 to-secondary/30" />
@@ -44,12 +43,10 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
                 {/* Logo - Square with rounded corners */}
                 <div className="flex items-end gap-3">
                   {school.logo_url ? (
-                    <img
+                    <OptimizedImage
                       src={school.logo_url}
                       alt={`${school.name} logo`}
                       className="w-14 h-14 rounded-lg border-2 border-white object-cover bg-white shadow-md"
-                      loading="lazy"
-                      decoding="async"
                     />
                   ) : (
                     <div className="w-14 h-14 rounded-lg border-2 border-white bg-muted flex items-center justify-center shadow-md">
@@ -99,17 +96,15 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
 
   // List view for All Schools section (horizontal card)
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow bg-card">
-      <Link to={`/schools/${school.slug}`} className="flex">
+    <Card className="overflow-hidden bg-card card-interactive h-full">
+      <Link to={`/schools/${school.slug}`} className="flex h-full md:flex-col">
         {/* Left: School Image (square) */}
-        <div className="w-28 h-28 sm:w-36 sm:h-36 flex-shrink-0">
+        <div className="h-28 w-28 flex-shrink-0 sm:h-36 sm:w-36 md:h-40 md:w-full xl:h-44">
           {school.cover_image_url ? (
-            <img
+            <OptimizedImage
               src={school.cover_image_url}
               alt={school.name}
               className="w-full h-full object-cover"
-              loading="lazy"
-              decoding="async"
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
@@ -121,9 +116,9 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
         </div>
         
         {/* Right: Details */}
-        <div className="flex-1 p-3 flex flex-col justify-between">
+        <div className="flex-1 p-3 flex flex-col justify-between md:p-4">
           <div>
-            <h3 className="font-bold text-base line-clamp-1">{school.name}</h3>
+            <h3 className="font-bold text-base line-clamp-1 md:text-lg">{school.name}</h3>
             <p className="text-sm text-destructive flex items-center gap-1 mt-0.5">
               <MapPin className="h-3 w-3" />
               {school.district}
