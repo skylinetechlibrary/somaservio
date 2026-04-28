@@ -57,14 +57,14 @@ const JobCard = ({
   };
 
   return (
-    <Card className="shadow-sm hover:shadow-md transition-all overflow-hidden">
-      <CardHeader className="p-3 sm:p-4 pb-2">
+    <Card className="card-interactive flex h-full flex-col overflow-hidden border-border/80 shadow-card">
+      <CardHeader className="p-3 sm:p-4 pb-2 lg:p-5 lg:pb-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <CardTitle className="text-sm sm:text-base mb-1 line-clamp-1">
+            <CardTitle className="text-sm sm:text-base lg:text-lg mb-1 line-clamp-2 leading-snug">
               {job.job_title}
             </CardTitle>
-            <CardDescription className="text-xs line-clamp-1">
+            <CardDescription className="text-xs lg:text-sm line-clamp-1">
               {job.profiles?.first_name} {job.profiles?.last_name}
               {job.profiles?.school_or_workplace && ` • ${job.profiles.school_or_workplace}`}
             </CardDescription>
@@ -77,18 +77,18 @@ const JobCard = ({
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="p-3 sm:p-4 pt-0 space-y-2 sm:space-y-3">
-        <div className="flex flex-wrap gap-1">
+      <CardContent className="flex flex-1 flex-col p-3 sm:p-4 lg:p-5 pt-0 lg:pt-0 space-y-2 sm:space-y-3">
+        <div className="flex min-h-6 flex-wrap gap-1.5">
           {job.job_categories && <Badge variant="secondary" className="text-xs">{job.job_categories.name}</Badge>}
           {job.job_type && <Badge variant="outline" className="text-xs">{getJobTypeLabel(job.job_type)}</Badge>}
           {job.subject && <Badge variant="outline" className="text-xs">{job.subject}</Badge>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground">
+        <div className="grid gap-2 text-xs text-muted-foreground lg:grid-cols-1">
           {job.location && (
             <div className="flex items-center gap-1">
               <MapPin className="h-3 w-3" />
-              <span className="truncate max-w-[100px]">{job.location}</span>
+              <span className="truncate">{job.location}</span>
             </div>
           )}
           {(job.salary_min || job.salary_max) && (
@@ -104,14 +104,14 @@ const JobCard = ({
         </div>
 
         {/* Action Buttons - Equal sizing */}
-        <div className="grid grid-cols-4 gap-1.5 pt-1">
+        <div className="grid grid-cols-4 gap-1.5 pt-2 mt-auto border-t border-border/70">
           <Button 
             size="sm" 
             onClick={e => {
               e.stopPropagation();
               onApply(job);
             }} 
-            className="h-8 text-xs px-1"
+            className="col-span-2 h-8 text-xs px-2"
           >
             Apply Now
           </Button>
