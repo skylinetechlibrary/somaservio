@@ -101,7 +101,7 @@ const Index = () => {
       </div>
 
       {/* ── HEADER ── */}
-      <header className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2">
+      <header className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2 lg:hidden">
         {/* Hamburger */}
         <button
           onClick={() => setMenuOpen(true)}
@@ -119,7 +119,7 @@ const Index = () => {
 
         {/* Right: bell + avatar */}
         <div className="flex items-center gap-2">
-          {user && <NotificationBell />}
+          {user && <NotificationBell className="lg:hidden" />}
           <Link to={user ? "/profile" : "/auth"}>
             <Avatar className="h-9 w-9 border-2 border-border shadow-sm">
               <AvatarImage src={profile?.avatar_url || ""} />

@@ -207,7 +207,7 @@ const ResourceCard = ({
   };
 
   return (
-    <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md max-w-[320px] mx-auto w-full">
+    <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
       {/* TOP: Framed document preview */}
       <div className="p-2.5 pb-0 bg-slate-700">
         <div

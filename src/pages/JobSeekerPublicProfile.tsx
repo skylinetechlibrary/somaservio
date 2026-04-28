@@ -95,7 +95,7 @@ const JobSeekerPublicProfile = () => {
               Job Seeker Profile
             </h1>
           </div>
-          <NotificationBell />
+          <NotificationBell className="lg:hidden" />
         </div>
       </header>
 

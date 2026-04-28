@@ -196,7 +196,7 @@ const Library = () => {
                 {selectedClassName}
               </h1>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 flex-shrink-0 lg:hidden">
               <NotificationBell />
               <Button onClick={() => setShowUpload(true)} variant="secondary" size="sm" className="h-8">
                 <Upload className="h-4 w-4 mr-1" />

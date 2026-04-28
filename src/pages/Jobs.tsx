@@ -182,7 +182,7 @@ const Jobs = () => {
           </div>
           
           <div className="flex items-center gap-1">
-            <NotificationBell />
+            <NotificationBell className="lg:hidden" />
             
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1">
