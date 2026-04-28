@@ -10,6 +10,7 @@ import {
   FileText,
   ShoppingBag,
   Briefcase,
+  Users,
   Shield,
   GraduationCap,
   Building2,
@@ -109,6 +110,7 @@ export const AppSidebar = () => {
     { to: "/exams", label: "Exams", icon: FileText },
     { to: "/services", label: "Services", icon: ShoppingBag },
     { to: "/jobs", label: "Jobs", icon: Briefcase },
+    { to: "/job-seekers", label: "Job Seekers", icon: Users },
   ];
 
   const secondary: NavItem[] = [];
