@@ -120,7 +120,7 @@ const SwipeableNotification = ({
   );
 };
 
-const NotificationBell = () => {
+const NotificationBell = ({ className = "" }: { className?: string } = {}) => {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -213,6 +213,7 @@ const NotificationBell = () => {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
+      <div className={className}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative mx-[13px]">
           <Bell className="h-5 w-5" />
