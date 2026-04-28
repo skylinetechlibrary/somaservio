@@ -101,7 +101,7 @@ const Index = () => {
       </div>
 
       {/* ── HEADER ── */}
-      <header className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2">
+      <header className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2 lg:hidden">
         {/* Hamburger */}
         <button
           onClick={() => setMenuOpen(true)}
