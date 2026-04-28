@@ -11,9 +11,9 @@ interface SchoolsListProps {
 const SchoolsList = ({ schools, loading }: SchoolsListProps) => {
   if (loading) {
     return (
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <Skeleton key={i} className="h-28 rounded-lg" />
+          <Skeleton key={i} className="h-32 rounded-lg md:h-56" />
         ))}
       </div>
     );
@@ -32,7 +32,7 @@ const SchoolsList = ({ schools, loading }: SchoolsListProps) => {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {schools.map((school) => (
         <SchoolCard key={school.id} school={school} />
       ))}

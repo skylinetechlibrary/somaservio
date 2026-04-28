@@ -224,8 +224,8 @@ const AITutor = () => {
             <Bot className="h-6 w-6 text-primary" />
             <h1 className="font-bold text-lg">AI Tutor</h1>
           </div>
-          <div className="flex items-center gap-2">
-            <NotificationBell className="lg:hidden" />
+          <div className="flex items-center gap-2 lg:hidden">
+            <NotificationBell />
             <UserMenu />
           </div>
         </div>
