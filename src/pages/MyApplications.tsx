@@ -112,7 +112,7 @@ const MyApplications = () => {
             <Button variant="ghost" size="sm" onClick={() => navigate("/jobs")} className="text-white hover:bg-white/10 h-8 px-2"><ArrowLeft className="h-4 w-4" /></Button>
             <h1 className="font-bold text-white text-base">My Applications</h1>
           </div>
-          <NotificationBell />
+          <NotificationBell className="lg:hidden" />
         </div>
       </header>
 

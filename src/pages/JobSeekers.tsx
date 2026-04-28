@@ -125,7 +125,7 @@ const JobSeekers = () => {
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">Job Seekers</h1>
           </div>
-          <NotificationBell />
+          <NotificationBell className="lg:hidden" />
         </div>
       </header>
 

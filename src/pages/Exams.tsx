@@ -130,7 +130,7 @@ const Exams = () => {
                 Browse and order past papers & marking schemes
               </p>
             </div>
-            <NotificationBell />
+            <NotificationBell className="lg:hidden" />
           </div>
         </div>
       </header>

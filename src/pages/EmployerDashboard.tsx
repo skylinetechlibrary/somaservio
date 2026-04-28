@@ -186,7 +186,7 @@ const EmployerDashboard = () => {
             </Button>
             <h1 className="font-bold text-white text-base">Employer Dashboard</h1>
           </div>
-          <NotificationBell />
+          <NotificationBell className="lg:hidden" />
         </div>
       </header>
 

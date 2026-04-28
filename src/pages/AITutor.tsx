@@ -225,7 +225,7 @@ const AITutor = () => {
             <h1 className="font-bold text-lg">AI Tutor</h1>
           </div>
           <div className="flex items-center gap-2">
-            <NotificationBell />
+            <NotificationBell className="lg:hidden" />
             <UserMenu />
           </div>
         </div>
