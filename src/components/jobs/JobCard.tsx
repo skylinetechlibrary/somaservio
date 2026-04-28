@@ -84,6 +84,12 @@ const JobCard = ({
           {job.subject && <Badge variant="outline" className="text-xs">{job.subject}</Badge>}
         </div>
 
+        {job.job_description && (
+          <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
+            {job.job_description}
+          </p>
+        )}
+
         <div className="grid gap-2 text-xs text-muted-foreground lg:grid-cols-1">
           {job.location && (
             <div className="flex items-center gap-1">
