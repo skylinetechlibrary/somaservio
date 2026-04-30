@@ -179,17 +179,13 @@ const Jobs = () => {
             </span>
           </div>
           
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 sm:gap-2">
+            {/* Bell: mobile + tablet only, hidden on desktop */}
             <NotificationBell className="lg:hidden" />
-            
-            {/* Tablet Navigation (md only, hidden on lg where sidebar exists) */}
-            <div className="hidden md:flex lg:hidden items-center gap-1 flex-wrap justify-end">
-              <NavLinks />
-              <PostJobDialog onJobPosted={fetchJobs} />
-            </div>
 
-            {/* Desktop quick action — sidebar provides nav links */}
-            <div className="hidden lg:flex items-center gap-1">
+            {/* Tablet & Desktop Navigation */}
+            <div className="hidden md:flex items-center gap-1 lg:gap-2 justify-end">
+              <NavLinks />
               <PostJobDialog onJobPosted={fetchJobs} />
             </div>
             
