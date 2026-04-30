@@ -234,9 +234,52 @@ export const useMessaging = () => {
       );
 
       // Deduplicate by conversation ID
-      const uniqueConversations = validConversations.filter((conv, index, self) =>
-        index === self.findIndex(c => c.id === conv.id)
+      const seenIds = new Set<string>();
+      let uniqueConversations = validConversations.filter((conv) => {
+        if (seenIds.has(conv.id)) return false;
+        seenIds.add(conv.id);
+        return true;
+      });
+
+      // Defensive dedup: collapse 1-to-1 chats that share the same participant pair.
+      // Keep the most recently updated one and merge unread counts.
+      const pairMap = new Map<string, typeof uniqueConversations[number]>();
+      const collapsed: typeof uniqueConversations = [];
+      for (const conv of uniqueConversations) {
+        if (conv.is_group || conv.participants.length !== 2) {
+          collapsed.push(conv);
+          continue;
+        }
+        const key = conv.participants.map((p) => p.user_id).sort().join('|');
+        const existing = pairMap.get(key);
+        if (!existing) {
+          pairMap.set(key, conv);
+          collapsed.push(conv);
+        } else {
+          // Merge unread counts; keep the entry with newer last message
+          existing.unread_count = (existing.unread_count || 0) + (conv.unread_count || 0);
+          const existingTime = existing.last_message
+            ? new Date(existing.last_message.created_at).getTime()
+            : new Date(existing.updated_at).getTime();
+          const convTime = conv.last_message
+            ? new Date(conv.last_message.created_at).getTime()
+            : new Date(conv.updated_at).getTime();
+          if (convTime > existingTime) {
+            existing.last_message = conv.last_message;
+            existing.updated_at = conv.updated_at;
+          }
+        }
+      }
+      uniqueConversations = collapsed.filter((c, i, self) =>
+        i === self.findIndex((x) => x.id === c.id)
       );
+
+      // Sort again by last activity
+      uniqueConversations.sort((a, b) => {
+        const at = a.last_message ? new Date(a.last_message.created_at).getTime() : new Date(a.updated_at).getTime();
+        const bt = b.last_message ? new Date(b.last_message.created_at).getTime() : new Date(b.updated_at).getTime();
+        return bt - at;
+      });
 
       setConversations(uniqueConversations);
     } catch (error) {
