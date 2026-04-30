@@ -121,7 +121,7 @@ const Messages = () => {
             </div>
 
             {/* Chat Window */}
-            <div className={`md:col-span-2 min-h-0 h-full ${!currentConversation ? 'hidden md:flex' : 'flex'}`}>
+            <div className={`md:col-span-2 min-h-0 h-full overflow-hidden ${!currentConversation ? 'hidden md:flex' : 'flex'}`}>
               {selectedConversation ? (
                 <ChatWindow
                   conversation={selectedConversation}
