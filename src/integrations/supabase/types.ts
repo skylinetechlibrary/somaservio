@@ -158,6 +158,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string | null
           created_by: string | null
+          dm_pair_key: string | null
           id: string
           is_group: boolean | null
           name: string | null
@@ -167,6 +168,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           created_by?: string | null
+          dm_pair_key?: string | null
           id?: string
           is_group?: boolean | null
           name?: string | null
@@ -176,6 +178,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string | null
           created_by?: string | null
+          dm_pair_key?: string | null
           id?: string
           is_group?: boolean | null
           name?: string | null
@@ -4021,6 +4024,10 @@ export type Database = {
           similarity: number
           word_count: number
         }[]
+      }
+      refresh_dm_pair_key: {
+        Args: { _conversation_id: string }
+        Returns: undefined
       }
       resource_chunk_cosine_similarity: {
         Args: { a: number[]; b: number[] }
