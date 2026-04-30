@@ -105,11 +105,11 @@ const Messages = () => {
       
       <Navigation />
 
-      <div className="container mx-auto p-4 max-w-7xl h-[calc(100vh-8rem)]">
+      <div className="container mx-auto p-4 max-w-7xl h-[calc(100vh-7rem)] min-h-0">
         <Card className="h-full overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-3 h-full">
+          <div className="grid grid-cols-1 md:grid-cols-3 h-full min-h-0">
             {/* Conversation List */}
-            <div className={`${currentConversation ? 'hidden md:block' : ''}`}>
+            <div className={`min-h-0 h-full ${currentConversation ? 'hidden md:block' : ''}`}>
               <ConversationList
                 conversations={conversations}
                 currentConversation={currentConversation}
@@ -121,7 +121,7 @@ const Messages = () => {
             </div>
 
             {/* Chat Window */}
-            <div className={`md:col-span-2 ${!currentConversation ? 'hidden md:flex' : ''}`}>
+            <div className={`md:col-span-2 min-h-0 h-full ${!currentConversation ? 'hidden md:flex' : 'flex'}`}>
               {selectedConversation ? (
                 <ChatWindow
                   conversation={selectedConversation}

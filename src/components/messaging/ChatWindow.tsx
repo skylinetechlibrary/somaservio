@@ -71,7 +71,7 @@ export const ChatWindow = ({
   }, [messages]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full w-full min-h-0">
       {/* Header */}
       <div className="border-b p-4 flex items-center gap-3 flex-shrink-0">
         <Button size="icon" variant="ghost" onClick={onBack} className="md:hidden">
