@@ -131,6 +131,7 @@ const Auth = () => {
         .update({ education_level: level } as any)
         .eq("id", user.id);
       if (error) throw error;
+      try { localStorage.setItem("soma_education_level", level); } catch {}
       setShowLevelPicker(false);
       doRedirect(user.id);
     } catch (error: any) {
