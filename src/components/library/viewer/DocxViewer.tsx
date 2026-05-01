@@ -28,7 +28,13 @@ const DocxViewer: React.FC<DocxViewerProps> = ({ url, height, zoom }) => {
         const mammoth = await import("mammoth");
         const result = await mammoth.convertToHtml({ arrayBuffer });
         if (cancelled) return;
-        setHtml(result.value || "<p>(Empty document)</p>");
+        // Sanitize HTML to prevent stored XSS from malicious DOCX uploads
+        const DOMPurify = (await import("dompurify")).default;
+        const clean = DOMPurify.sanitize(result.value || "", {
+          FORBID_TAGS: ["script", "object", "embed", "iframe", "style"],
+          FORBID_ATTR: ["onerror", "onload", "onclick", "onmouseover", "onfocus", "onblur"],
+        });
+        setHtml(clean || "<p>(Empty document)</p>");
       } catch (e: any) {
         console.error("DOCX render error:", e);
         if (!cancelled) setError(e?.message || "Could not render document");
