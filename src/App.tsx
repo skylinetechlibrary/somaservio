@@ -39,20 +39,43 @@ import LearnerLogin from "./pages/LearnerLogin";
 import SchoolAccess from "./pages/SchoolAccess";
 
 // Heavy / rarely-visited routes — code-split for faster first paint
-const Library = lazy(() => import("./pages/Library"));
-const Videos = lazy(() => import("./pages/Videos"));
-const AITutor = lazy(() => import("./pages/AITutor"));
-const LiveNow = lazy(() => import("./pages/LiveNow"));
-const GoLive = lazy(() => import("./pages/GoLive"));
-const HostLive = lazy(() => import("./pages/HostLive"));
-const JoinLive = lazy(() => import("./pages/JoinLive"));
-const Exams = lazy(() => import("./pages/Exams"));
-const ExamBoardDashboard = lazy(() => import("./pages/ExamBoardDashboard"));
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
-const SchoolOwnerDashboard = lazy(() => import("./pages/SchoolOwnerDashboard"));
-const TeacherSchoolDashboard = lazy(() => import("./pages/TeacherSchoolDashboard"));
-const ProviderDashboard = lazy(() => import("./pages/ProviderDashboard"));
-const LearnerPortal = lazy(() => import("./pages/LearnerPortal"));
+// Retry dynamic imports — handles stale chunk hashes after a redeploy
+// by force-reloading once instead of crashing the route.
+const lazyWithRetry = <T extends { default: any }>(factory: () => Promise<T>) =>
+  lazy(async () => {
+    const reloadKey = `lovable_chunk_reload_${factory.toString().slice(0, 60)}`;
+    try {
+      return await factory();
+    } catch (err: any) {
+      const msg = String(err?.message || "");
+      const isChunkErr =
+        msg.includes("Failed to fetch dynamically imported module") ||
+        msg.includes("Importing a module script failed") ||
+        msg.includes("error loading dynamically imported module");
+      if (isChunkErr && typeof window !== "undefined" && !sessionStorage.getItem(reloadKey)) {
+        sessionStorage.setItem(reloadKey, "1");
+        window.location.reload();
+        // Return an empty component while the reload happens
+        return { default: (() => null) as any } as T;
+      }
+      throw err;
+    }
+  });
+
+const Library = lazyWithRetry(() => import("./pages/Library"));
+const Videos = lazyWithRetry(() => import("./pages/Videos"));
+const AITutor = lazyWithRetry(() => import("./pages/AITutor"));
+const LiveNow = lazyWithRetry(() => import("./pages/LiveNow"));
+const GoLive = lazyWithRetry(() => import("./pages/GoLive"));
+const HostLive = lazyWithRetry(() => import("./pages/HostLive"));
+const JoinLive = lazyWithRetry(() => import("./pages/JoinLive"));
+const Exams = lazyWithRetry(() => import("./pages/Exams"));
+const ExamBoardDashboard = lazyWithRetry(() => import("./pages/ExamBoardDashboard"));
+const AdminDashboard = lazyWithRetry(() => import("./pages/AdminDashboard"));
+const SchoolOwnerDashboard = lazyWithRetry(() => import("./pages/SchoolOwnerDashboard"));
+const TeacherSchoolDashboard = lazyWithRetry(() => import("./pages/TeacherSchoolDashboard"));
+const ProviderDashboard = lazyWithRetry(() => import("./pages/ProviderDashboard"));
+const LearnerPortal = lazyWithRetry(() => import("./pages/LearnerPortal"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
