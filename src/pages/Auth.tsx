@@ -131,6 +131,7 @@ const Auth = () => {
         .update({ education_level: level } as any)
         .eq("id", user.id);
       if (error) throw error;
+      try { localStorage.setItem("soma_education_level", level); } catch {}
       setShowLevelPicker(false);
       doRedirect(user.id);
     } catch (error: any) {
@@ -186,6 +187,7 @@ const Auth = () => {
           .from("profiles")
           .update({ education_level: signupLevel } as any)
           .eq("id", data.user.id);
+        try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         toast.success("Account created successfully! Please check your email to verify.");
       }
     } catch (error: any) {

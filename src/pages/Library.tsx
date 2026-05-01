@@ -19,7 +19,12 @@ import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
 type LibraryPhase = "door" | "shelf" | "resources";
 
 const Library = () => {
-  const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
+  // Cache the level in localStorage so refresh doesn't flash the wrong shelf.
+  const cachedLevel = (typeof window !== "undefined"
+    ? (localStorage.getItem("soma_education_level") as EducationLevel | null)
+    : null);
+  const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(cachedLevel);
+  const [levelLoading, setLevelLoading] = useState(!cachedLevel);
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
@@ -29,31 +34,35 @@ const Library = () => {
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
 
-  // Load user's education level from profile, default to primary
+  // Always load the user's stored education level. Never default to primary.
   useEffect(() => {
+    let cancelled = false;
     const loadUserLevel = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("education_level")
-            .eq("id", session.user.id)
-            .single();
-          if (profile?.education_level) {
-            setEducationLevel(profile.education_level as EducationLevel);
-            return;
-          }
+        if (!session?.user) {
+          if (!cancelled) setLevelLoading(false);
+          return;
+        }
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("education_level")
+          .eq("id", session.user.id)
+          .single();
+        if (cancelled) return;
+        if (profile?.education_level) {
+          const lvl = profile.education_level as EducationLevel;
+          setEducationLevel(lvl);
+          try { localStorage.setItem("soma_education_level", lvl); } catch {}
         }
       } catch (e) {
         console.error("Error loading education level:", e);
-      }
-      // Default to primary if not logged in or no level set
-      if (!educationLevel) {
-        setEducationLevel("primary" as EducationLevel);
+      } finally {
+        if (!cancelled) setLevelLoading(false);
       }
     };
     loadUserLevel();
+    return () => { cancelled = true; };
   }, []);
 
   // Get available subjects based on selected class
@@ -154,12 +163,31 @@ const Library = () => {
     );
   }
 
-  // Shelf phase — render instantly with default level if user level not yet loaded
+  // Shelf phase — wait for the stored level so we never flash the wrong shelf.
   if (phase === "shelf") {
+    if (levelLoading && !educationLevel) {
+      return (
+        <div className="min-h-screen bg-background pb-20 flex items-center justify-center">
+          <p className="text-sm text-muted-foreground">Loading your library…</p>
+          <Navigation />
+        </div>
+      );
+    }
+    if (!educationLevel) {
+      return (
+        <div className="min-h-screen bg-background pb-20 flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-sm text-muted-foreground">
+            We need your education level to load the right library.
+          </p>
+          <Button onClick={() => (window.location.href = "/auth")}>Set my level</Button>
+          <Navigation />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-background pb-20">
         <BookshelfSelector
-          educationLevel={educationLevel ?? ("primary" as EducationLevel)}
+          educationLevel={educationLevel}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
         />
