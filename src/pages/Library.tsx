@@ -163,12 +163,31 @@ const Library = () => {
     );
   }
 
-  // Shelf phase — render instantly with default level if user level not yet loaded
+  // Shelf phase — wait for the stored level so we never flash the wrong shelf.
   if (phase === "shelf") {
+    if (levelLoading && !educationLevel) {
+      return (
+        <div className="min-h-screen bg-background pb-20 flex items-center justify-center">
+          <p className="text-sm text-muted-foreground">Loading your library…</p>
+          <Navigation />
+        </div>
+      );
+    }
+    if (!educationLevel) {
+      return (
+        <div className="min-h-screen bg-background pb-20 flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-sm text-muted-foreground">
+            We need your education level to load the right library.
+          </p>
+          <Button onClick={() => (window.location.href = "/auth")}>Set my level</Button>
+          <Navigation />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-background pb-20">
         <BookshelfSelector
-          educationLevel={educationLevel ?? ("primary" as EducationLevel)}
+          educationLevel={educationLevel}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
         />
