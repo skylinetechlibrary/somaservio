@@ -47,6 +47,36 @@ export const OrdersTab = ({ orders, onOrdersChange }: OrdersTabProps) => {
   const { toast } = useToast();
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
   const [orderItems, setOrderItems] = useState<Record<string, OrderItem[]>>({});
+  const [processingOpen, setProcessingOpen] = useState<Record<string, boolean>>({});
+  const [processMsg, setProcessMsg] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState<Record<string, boolean>>({});
+
+  const handleProcessOrder = async (orderId: string) => {
+    const message = (processMsg[orderId] || "").trim();
+    if (!message) {
+      toast({ title: "Message required", description: "Please type a delivery message first.", variant: "destructive" });
+      return;
+    }
+    setSubmitting(s => ({ ...s, [orderId]: true }));
+    try {
+      const { error } = await supabase
+        .from('exam_orders')
+        .update({
+          order_status: 'processed',
+          processing_message: message,
+          processed_at: new Date().toISOString(),
+        } as any)
+        .eq('id', orderId);
+      if (error) throw error;
+      toast({ title: "Order processed", description: "Customer has been notified." });
+      setProcessingOpen(p => ({ ...p, [orderId]: false }));
+      onOrdersChange();
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setSubmitting(s => ({ ...s, [orderId]: false }));
+    }
+  };
 
   const handleStatusUpdate = async (orderId: string, newStatus: string) => {
     try {
