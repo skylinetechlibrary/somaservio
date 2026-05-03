@@ -29,6 +29,7 @@ const Exams = () => {
   const [loading, setLoading] = useState(true);
   const [selectedBoard, setSelectedBoard] = useState<ExamBoard | null>(null);
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+  const [myOrdersOpen, setMyOrdersOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   useEffect(() => {
     loadExamBoards();
