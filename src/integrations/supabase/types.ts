@@ -310,6 +310,7 @@ export type Database = {
       }
       exam_orders: {
         Row: {
+          completed_at: string | null
           created_at: string | null
           delivery_address: string | null
           exam_board_id: string
@@ -320,6 +321,7 @@ export type Database = {
           phone_number: string | null
           price: number
           processed_at: string | null
+          processing_message: string | null
           quantity: number | null
           status: Database["public"]["Enums"]["order_status"] | null
           total_amount: number | null
@@ -329,6 +331,7 @@ export type Database = {
           user_name: string
         }
         Insert: {
+          completed_at?: string | null
           created_at?: string | null
           delivery_address?: string | null
           exam_board_id: string
@@ -339,6 +342,7 @@ export type Database = {
           phone_number?: string | null
           price: number
           processed_at?: string | null
+          processing_message?: string | null
           quantity?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
           total_amount?: number | null
@@ -348,6 +352,7 @@ export type Database = {
           user_name: string
         }
         Update: {
+          completed_at?: string | null
           created_at?: string | null
           delivery_address?: string | null
           exam_board_id?: string
@@ -358,6 +363,7 @@ export type Database = {
           phone_number?: string | null
           price?: number
           processed_at?: string | null
+          processing_message?: string | null
           quantity?: number | null
           status?: Database["public"]["Enums"]["order_status"] | null
           total_amount?: number | null
