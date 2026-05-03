@@ -8,7 +8,9 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, BookOpen, ShoppingCart } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { EnhancedOrderDialog } from "@/components/exams/EnhancedOrderDialog";
+import { MyOrdersDialog } from "@/components/exams/MyOrdersDialog";
 import NotificationBell from "@/components/NotificationBell";
+import { Package } from "lucide-react";
 interface ExamBoard {
   id: string;
   board_name: string;
@@ -27,6 +29,7 @@ const Exams = () => {
   const [loading, setLoading] = useState(true);
   const [selectedBoard, setSelectedBoard] = useState<ExamBoard | null>(null);
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+  const [myOrdersOpen, setMyOrdersOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   useEffect(() => {
     loadExamBoards();
@@ -130,7 +133,20 @@ const Exams = () => {
                 Browse and order past papers & marking schemes
               </p>
             </div>
-            <NotificationBell className="lg:hidden" />
+            <div className="flex items-center gap-1 shrink-0">
+              {user && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMyOrdersOpen(true)}
+                  className="hover:bg-primary-foreground/10 h-8 px-2 gap-1 text-xs"
+                >
+                  <Package className="h-4 w-4" />
+                  <span className="hidden sm:inline">My Orders</span>
+                </Button>
+              )}
+              <NotificationBell className="lg:hidden" />
+            </div>
           </div>
         </div>
       </header>
@@ -182,6 +198,8 @@ const Exams = () => {
       </main>
 
       {selectedBoard && <EnhancedOrderDialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen} examBoardId={selectedBoard.id} examBoardName={selectedBoard.board_name} onSuccess={() => loadExamBoards()} />}
+
+      <MyOrdersDialog open={myOrdersOpen} onOpenChange={setMyOrdersOpen} />
 
       <Navigation />
     </div>;

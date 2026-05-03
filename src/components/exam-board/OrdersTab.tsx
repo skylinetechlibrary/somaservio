@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, Package, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle, Package, ChevronDown, ChevronUp, Truck } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface OrderItem {
@@ -31,6 +32,7 @@ interface Order {
   phone_number: string | null;
   delivery_address: string | null;
   order_type: string;
+  processing_message?: string | null;
   exams: {
     title: string;
   };
@@ -45,6 +47,36 @@ export const OrdersTab = ({ orders, onOrdersChange }: OrdersTabProps) => {
   const { toast } = useToast();
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
   const [orderItems, setOrderItems] = useState<Record<string, OrderItem[]>>({});
+  const [processingOpen, setProcessingOpen] = useState<Record<string, boolean>>({});
+  const [processMsg, setProcessMsg] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState<Record<string, boolean>>({});
+
+  const handleProcessOrder = async (orderId: string) => {
+    const message = (processMsg[orderId] || "").trim();
+    if (!message) {
+      toast({ title: "Message required", description: "Please type a delivery message first.", variant: "destructive" });
+      return;
+    }
+    setSubmitting(s => ({ ...s, [orderId]: true }));
+    try {
+      const { error } = await supabase
+        .from('exam_orders')
+        .update({
+          order_status: 'processed',
+          processing_message: message,
+          processed_at: new Date().toISOString(),
+        } as any)
+        .eq('id', orderId);
+      if (error) throw error;
+      toast({ title: "Order processed", description: "Customer has been notified." });
+      setProcessingOpen(p => ({ ...p, [orderId]: false }));
+      onOrdersChange();
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setSubmitting(s => ({ ...s, [orderId]: false }));
+    }
+  };
 
   const handleStatusUpdate = async (orderId: string, newStatus: string) => {
     try {
@@ -105,12 +137,12 @@ export const OrdersTab = ({ orders, onOrdersChange }: OrdersTabProps) => {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      pending: "secondary",
-      processed: "default",
-      delivered: "default",
-    };
-    return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
+    const label = status === 'completed' || status === 'delivered' ? 'Completed'
+      : status === 'processed' || status === 'processing' ? 'Processed'
+      : 'Pending';
+    const variant: "default" | "secondary" | "outline" =
+      label === 'Completed' ? 'default' : label === 'Processed' ? 'default' : 'secondary';
+    return <Badge variant={variant}>{label}</Badge>;
   };
 
   const totalRevenue = orders.reduce((sum, order) => {
@@ -175,23 +207,20 @@ export const OrdersTab = ({ orders, onOrdersChange }: OrdersTabProps) => {
                           </div>
 
                           <div className="flex gap-2 items-start">
-                            {order.order_status === 'pending' && (
+                            {(order.order_status === 'pending' || !order.order_status) && (
                               <Button
                                 size="sm"
-                                onClick={() => handleStatusUpdate(order.id, 'processed')}
+                                onClick={() => setProcessingOpen(p => ({ ...p, [order.id]: !p[order.id] }))}
                               >
                                 <Package className="h-4 w-4 mr-1" />
                                 Process
                               </Button>
                             )}
-                            {order.order_status === 'processed' && (
-                              <Button
-                                size="sm"
-                                onClick={() => handleStatusUpdate(order.id, 'delivered')}
-                              >
-                                <CheckCircle className="h-4 w-4 mr-1" />
-                                Deliver
-                              </Button>
+                            {(order.order_status === 'processed' || order.order_status === 'completed' || order.order_status === 'delivered') && (
+                              <Badge variant="outline" className="gap-1">
+                                <CheckCircle className="h-3 w-3" />
+                                {order.order_status === 'processed' ? 'Awaiting delivery confirmation' : 'Delivered'}
+                              </Badge>
                             )}
                             <CollapsibleTrigger asChild>
                               <Button variant="outline" size="sm">
@@ -204,6 +233,36 @@ export const OrdersTab = ({ orders, onOrdersChange }: OrdersTabProps) => {
                             </CollapsibleTrigger>
                           </div>
                         </div>
+
+                        {(order.order_status === 'pending' || !order.order_status) && processingOpen[order.id] && (
+                          <div className="mt-3 p-3 bg-muted/50 border rounded-md space-y-2">
+                            <label className="text-xs font-semibold">Delivery message to customer</label>
+                            <div className="flex gap-2">
+                              <Input
+                                placeholder="e.g. Mr. Joseph Okello will deliver in 4 hours. Contact: 0777777777"
+                                value={processMsg[order.id] || ''}
+                                onChange={(e) => setProcessMsg(m => ({ ...m, [order.id]: e.target.value }))}
+                              />
+                              <Button
+                                size="sm"
+                                disabled={!(processMsg[order.id] || '').trim() || submitting[order.id]}
+                                onClick={() => handleProcessOrder(order.id)}
+                              >
+                                <Truck className="h-4 w-4 mr-1" />
+                                {submitting[order.id] ? 'Sending...' : 'Send & Process'}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+
+                        {order.processing_message && order.order_status !== 'pending' && (
+                          <div className="mt-3 p-3 bg-primary/5 border border-primary/20 rounded-md text-sm">
+                            <p className="text-xs font-semibold mb-1 flex items-center gap-1">
+                              <Truck className="h-3 w-3" /> Delivery message sent
+                            </p>
+                            <p>{order.processing_message}</p>
+                          </div>
+                        )}
 
                         <CollapsibleContent className="mt-4">
                           {items.length > 0 ? (
