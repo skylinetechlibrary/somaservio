@@ -137,12 +137,12 @@ export const OrdersTab = ({ orders, onOrdersChange }: OrdersTabProps) => {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      pending: "secondary",
-      processed: "default",
-      delivered: "default",
-    };
-    return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
+    const label = status === 'completed' || status === 'delivered' ? 'Completed'
+      : status === 'processed' || status === 'processing' ? 'Processed'
+      : 'Pending';
+    const variant: "default" | "secondary" | "outline" =
+      label === 'Completed' ? 'default' : label === 'Processed' ? 'default' : 'secondary';
+    return <Badge variant={variant}>{label}</Badge>;
   };
 
   const totalRevenue = orders.reduce((sum, order) => {
