@@ -199,6 +199,8 @@ const Exams = () => {
 
       {selectedBoard && <EnhancedOrderDialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen} examBoardId={selectedBoard.id} examBoardName={selectedBoard.board_name} onSuccess={() => loadExamBoards()} />}
 
+      <MyOrdersDialog open={myOrdersOpen} onOpenChange={setMyOrdersOpen} />
+
       <Navigation />
     </div>;
 };
