@@ -32,6 +32,7 @@ interface Order {
   phone_number: string | null;
   delivery_address: string | null;
   order_type: string;
+  processing_message?: string | null;
   exams: {
     title: string;
   };
