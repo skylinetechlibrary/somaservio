@@ -133,7 +133,20 @@ const Exams = () => {
                 Browse and order past papers & marking schemes
               </p>
             </div>
-            <NotificationBell className="lg:hidden" />
+            <div className="flex items-center gap-1 shrink-0">
+              {user && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMyOrdersOpen(true)}
+                  className="hover:bg-primary-foreground/10 h-8 px-2 gap-1 text-xs"
+                >
+                  <Package className="h-4 w-4" />
+                  <span className="hidden sm:inline">My Orders</span>
+                </Button>
+              )}
+              <NotificationBell className="lg:hidden" />
+            </div>
           </div>
         </div>
       </header>
