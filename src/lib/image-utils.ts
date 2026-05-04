@@ -6,33 +6,12 @@ const SUPABASE_URL = "https://ektkqvtsneldsgwuoapm.supabase.co";
  */
 export const getOptimizedImageUrl = (
   url: string | null | undefined,
-  options?: { width?: number; height?: number; quality?: number }
+  _options?: { width?: number; height?: number; quality?: number }
 ): string | undefined => {
   if (!url) return undefined;
-
-  // Already an optimized render URL
-  if (url.includes("/render/image")) return url;
-
-  // Only transform Supabase storage URLs
-  if (!url.includes(SUPABASE_URL) || !url.includes("/storage/v1/object/public/")) {
-    return url;
-  }
-
-  // Replace /object/public/ with /render/image/public/
-  let optimized = url.replace(
-    "/storage/v1/object/public/",
-    "/storage/v1/render/image/public/"
-  );
-
-  const params = new URLSearchParams();
-  if (options?.width) params.set("width", String(options.width));
-  if (options?.height) params.set("height", String(options.height));
-  if (options?.quality) params.set("quality", String(options.quality));
-
-  const qs = params.toString();
-  if (qs) optimized += `?${qs}`;
-
-  return optimized;
+  // Image transformation is not enabled on this Supabase tenant.
+  // Return the original URL to avoid 403 FeatureNotEnabled errors.
+  return url;
 };
 
 /**
