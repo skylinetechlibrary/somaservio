@@ -49,7 +49,7 @@ export const ProfileTab = ({ examBoard, onProfileChange }: ProfileTabProps) => {
           .upload(fileName, logoFile);
 
         if (uploadError) throw uploadError;
-        logoUrl = fileName;
+        logoUrl = supabase.storage.from('exam-board-logos').getPublicUrl(fileName).data.publicUrl;
       }
 
       const { error } = await supabase
