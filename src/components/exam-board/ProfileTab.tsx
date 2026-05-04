@@ -49,7 +49,7 @@ export const ProfileTab = ({ examBoard, onProfileChange }: ProfileTabProps) => {
           .upload(fileName, logoFile);
 
         if (uploadError) throw uploadError;
-        logoUrl = fileName;
+        logoUrl = supabase.storage.from('exam-board-logos').getPublicUrl(fileName).data.publicUrl;
       }
 
       const { error } = await supabase
@@ -100,7 +100,7 @@ export const ProfileTab = ({ examBoard, onProfileChange }: ProfileTabProps) => {
               <div className="mb-4">
                 <Label>Current Logo</Label>
                 <img
-                  src={`https://ektkqvtsneldsgwuoapm.supabase.co/storage/v1/object/public/exam-board-logos/${examBoard.logo_url}`}
+                  src={examBoard.logo_url.startsWith('http') ? examBoard.logo_url : `https://ektkqvtsneldsgwuoapm.supabase.co/storage/v1/object/public/exam-board-logos/${examBoard.logo_url}`}
                   alt="Exam Board Logo"
                   className="w-32 h-32 object-cover rounded-md mt-2"
                 />
