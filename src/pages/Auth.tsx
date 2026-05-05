@@ -15,6 +15,7 @@ import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
 import type { EducationLevel } from "@/lib/constants";
 import EducationLevelPicker from "@/components/EducationLevelPicker";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 
 const Auth = () => {
   const navigate = useNavigate();
