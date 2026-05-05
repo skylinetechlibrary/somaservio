@@ -11,8 +11,8 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
 import RoutePreloader from "@/components/RoutePreloader";
-import { Skeleton } from "@/components/ui/skeleton";
 import AppShell from "@/components/layout/AppShell";
+import LoadingScreen from "@/components/LoadingScreen";
 
 // Eager-loaded lightweight routes (instant nav, small bundles)
 import Index from "./pages/Index";
@@ -102,19 +102,8 @@ const persister = createSyncStoragePersister({
   throttleTime: 1000,
 });
 
-// Lightweight Suspense fallback — skeleton instead of blank screen
-const RouteFallback = () => (
-  <div className="min-h-screen bg-background p-4 space-y-3">
-    <Skeleton className="h-12 w-full" />
-    <Skeleton className="h-40 w-full" />
-    <div className="grid grid-cols-2 gap-3">
-      <Skeleton className="h-24" />
-      <Skeleton className="h-24" />
-      <Skeleton className="h-24" />
-      <Skeleton className="h-24" />
-    </div>
-  </div>
-);
+// Branded loading fallback — shows the SOMA Konnect logo
+const RouteFallback = () => <LoadingScreen />;
 
 const App = () => (
   <PersistQueryClientProvider
