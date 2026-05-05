@@ -15,6 +15,7 @@ import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
 import type { EducationLevel } from "@/lib/constants";
 import EducationLevelPicker from "@/components/EducationLevelPicker";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -137,6 +138,23 @@ const Auth = () => {
     } catch (error: any) {
       toast.error("Failed to save education level");
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+          queryParams: { access_type: "offline", prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      toast.error(error.message || "Failed to sign in with Google");
       setLoading(false);
     }
   };
@@ -281,6 +299,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Signing in…" : "Login"}
                   </Button>
+                  <GoogleAuthButton onClick={handleGoogleSignIn} loading={loading} label="Continue with Google" />
                 </form>
               </TabsContent>
 
@@ -352,6 +371,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Creating account…" : "Sign Up"}
                   </Button>
+                  <GoogleAuthButton onClick={handleGoogleSignIn} loading={loading} label="Sign up with Google" />
                 </form>
               </TabsContent>
             </Tabs>
