@@ -14,6 +14,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 const Videos = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [videos, setVideos] = useState<any[]>([]);
   const [liveSessions, setLiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
