@@ -7,11 +7,14 @@ import EducVideoFeed from "@/components/videos/EducVideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
+import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const Videos = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [videos, setVideos] = useState<any[]>([]);
   const [liveSessions, setLiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -338,6 +341,42 @@ const Videos = () => {
           video={shareVideo}
         />
         <Navigation />
+      </div>
+    );
+  }
+
+  // Desktop / tablet (>=768px) → premium multi-panel layout for fy/schools/more
+  if (!isMobile) {
+    return (
+      <div className="h-screen bg-black flex flex-col">
+        <VideoDesktopLayout
+          videos={getFilteredVideos()}
+          currentUser={user}
+          likedVideos={likedVideos}
+          savedVideos={savedVideos}
+          followingUsers={followingUsers}
+          onLike={handleLike}
+          onSave={handleSave}
+          onShare={(video) => setShareVideo(video)}
+          onFollow={handleFollow}
+          onUpload={handleUpload}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          liveCounts={liveSessions.length}
+        />
+        <UploadVideoDialog
+          open={uploadOpen}
+          onOpenChange={setUploadOpen}
+          user={user}
+          onUploaded={fetchVideos}
+        />
+        <VideoShareDialog
+          isOpen={!!shareVideo}
+          onClose={() => setShareVideo(null)}
+          video={shareVideo}
+        />
       </div>
     );
   }
