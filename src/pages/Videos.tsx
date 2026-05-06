@@ -345,6 +345,42 @@ const Videos = () => {
     );
   }
 
+  // Desktop / tablet (>=768px) → premium multi-panel layout for fy/schools/more
+  if (!isMobile) {
+    return (
+      <div className="h-screen bg-black flex flex-col">
+        <VideoDesktopLayout
+          videos={getFilteredVideos()}
+          currentUser={user}
+          likedVideos={likedVideos}
+          savedVideos={savedVideos}
+          followingUsers={followingUsers}
+          onLike={handleLike}
+          onSave={handleSave}
+          onShare={(video) => setShareVideo(video)}
+          onFollow={handleFollow}
+          onUpload={handleUpload}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          liveCounts={liveSessions.length}
+        />
+        <UploadVideoDialog
+          open={uploadOpen}
+          onOpenChange={setUploadOpen}
+          user={user}
+          onUploaded={fetchVideos}
+        />
+        <VideoShareDialog
+          isOpen={!!shareVideo}
+          onClose={() => setShareVideo(null)}
+          video={shareVideo}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="h-screen bg-black flex flex-col pb-14">
       <VideoTabs
