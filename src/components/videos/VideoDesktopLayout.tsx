@@ -757,8 +757,8 @@ const LandscapeLayout = ({
             </div>
           </div>
 
-          {/* 16:9 player */}
-          <div className="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/5">
+          {/* 16:9 player with overlay prev/next */}
+          <div className="relative rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/5 group">
             <Player
               key={video.id}
               video={video}
@@ -767,6 +767,24 @@ const LandscapeLayout = ({
               className="aspect-video w-full"
               controls
             />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                disabled={!hasPrev}
+                onClick={onPrev}
+                title="Previous"
+                className="bg-white/10 hover:bg-white/25 disabled:opacity-20 backdrop-blur-md p-2.5 rounded-full transition"
+              >
+                <ChevronUp className="h-5 w-5 text-white" />
+              </button>
+              <button
+                disabled={!hasNext}
+                onClick={onNext}
+                title="Next"
+                className="bg-white/10 hover:bg-white/25 disabled:opacity-20 backdrop-blur-md p-2.5 rounded-full transition"
+              >
+                <ChevronDown className="h-5 w-5 text-white" />
+              </button>
+            </div>
           </div>
 
           {/* Title + meta */}
@@ -779,79 +797,6 @@ const LandscapeLayout = ({
             {video.description && (
               <p className="text-sm mt-3 whitespace-pre-wrap text-white/80">{video.description}</p>
             )}
-          </div>
-
-          {/* Prev / Next nav */}
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onPrev}
-              disabled={!hasPrev}
-              className="bg-white/10 hover:bg-white/20 text-white border-0"
-            >
-              <ChevronLeft className="h-4 w-4 mr-1" />
-              Previous
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onNext}
-              disabled={!hasNext}
-              className="bg-white/10 hover:bg-white/20 text-white border-0"
-            >
-              Next
-              <ChevronRight className="h-4 w-4 ml-1" />
-            </Button>
-          </div>
-
-          {/* Share section */}
-          <div className="rounded-xl border border-white/10 p-4 bg-zinc-950">
-            <h3 className="text-sm font-semibold mb-3 text-white">Share this video</h3>
-            <div className="flex items-center gap-3 mb-3 flex-wrap">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(video.title + " " + shareUrl)}`}
-                target="_blank"
-                rel="noreferrer"
-                title="WhatsApp"
-                className="bg-green-500 hover:bg-green-600 text-white p-2.5 rounded-full"
-              >
-                <MessageCircle className="h-4 w-4" />
-              </a>
-              <a
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
-                target="_blank"
-                rel="noreferrer"
-                title="Facebook"
-                className="bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded-full"
-              >
-                <Share2 className="h-4 w-4" />
-              </a>
-              <a
-                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(video.title)}`}
-                target="_blank"
-                rel="noreferrer"
-                title="X / Twitter"
-                className="bg-zinc-800 hover:bg-zinc-700 text-white p-2.5 rounded-full"
-              >
-                <Share2 className="h-4 w-4" />
-              </a>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  navigator.clipboard.writeText(shareUrl);
-                  toast.success("Link copied!");
-                }}
-                className="bg-white/5 border-white/10 text-white hover:bg-white/10"
-              >
-                <Copy className="h-4 w-4 mr-1" />
-                Copy link
-              </Button>
-            </div>
-            <div className="bg-white/5 text-xs px-3 py-2 rounded-lg truncate text-white/70">
-              {shareUrl}
-            </div>
           </div>
         </div>
       </div>
