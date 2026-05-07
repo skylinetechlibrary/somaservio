@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,6 +17,8 @@ import {
   Search,
   ChevronUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Send,
   Radio,
   GraduationCap,
@@ -28,6 +30,8 @@ import {
   Briefcase,
   Home,
   Copy,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
@@ -126,14 +130,12 @@ const getEmbedUrl = (url: string, isMuted: boolean): string => {
   }
 };
 
-// Detects portrait vs landscape orientation by loading metadata
 function useOrientation(url: string, thumbnail?: string | null) {
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("landscape");
 
   useEffect(() => {
     if (!url) return;
     const platform = detectPlatform(url);
-    // For TikTok / shorts, treat portrait
     if (platform === "tiktok" || url.includes("/shorts/")) {
       setOrientation("portrait");
       return;
@@ -149,7 +151,6 @@ function useOrientation(url: string, thumbnail?: string | null) {
       v.addEventListener("loadedmetadata", handler);
       return () => v.removeEventListener("loadedmetadata", handler);
     }
-    // Try thumbnail
     if (thumbnail) {
       const img = new Image();
       img.onload = () => {
@@ -199,6 +200,22 @@ const CommentsPanel = ({
     fetchComments();
   }, [fetchComments]);
 
+  // Live updates
+  useEffect(() => {
+    if (!videoId) return;
+    const channel = supabase
+      .channel(`video-comments-${videoId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${videoId}` },
+        () => fetchComments()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [videoId, fetchComments]);
+
   const submit = async () => {
     if (!currentUser) {
       toast.error("Please login to comment");
@@ -220,17 +237,14 @@ const CommentsPanel = ({
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-border">
-        <h3 className="font-semibold text-sm">Comments ({comments.length})</h3>
-      </div>
+    <div className="flex flex-col h-full bg-zinc-950 text-white">
       <ScrollArea className="flex-1 px-4 py-3">
         {loading ? (
           <div className="flex justify-center py-8">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white/60" />
           </div>
         ) : comments.length === 0 ? (
-          <div className="text-center text-xs text-muted-foreground py-8">
+          <div className="text-center text-xs text-white/50 py-8">
             No comments yet. Be the first!
           </div>
         ) : (
@@ -246,17 +260,17 @@ const CommentsPanel = ({
                     <span className="text-xs font-semibold">
                       @{c.user?.first_name?.toLowerCase()}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[10px] text-white/40">
                       {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
                     </span>
                   </div>
-                  <p className="text-xs mt-0.5 break-words">{c.content}</p>
-                  <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">
-                    <button className="hover:text-foreground flex items-center gap-1">
+                  <p className="text-xs mt-0.5 break-words text-white/90">{c.content}</p>
+                  <div className="flex items-center gap-3 mt-1 text-[10px] text-white/50">
+                    <button className="hover:text-white flex items-center gap-1">
                       <Heart className="h-3 w-3" />
                       {c.likes_count || 0}
                     </button>
-                    <button className="hover:text-foreground">Reply</button>
+                    <button className="hover:text-white">Reply</button>
                   </div>
                 </div>
               </div>
@@ -264,18 +278,130 @@ const CommentsPanel = ({
           </div>
         )}
       </ScrollArea>
-      <div className="p-3 border-t border-border flex items-center gap-2">
+      <div className="p-3 border-t border-white/10 flex items-center gap-2">
         <Input
           value={text}
           placeholder={currentUser ? "Add a comment..." : "Login to comment"}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           disabled={!currentUser}
-          className="text-xs"
+          className="text-xs bg-white/5 border-white/10 text-white placeholder:text-white/40"
         />
         <Button size="icon" onClick={submit} disabled={!text.trim()}>
           <Send className="h-4 w-4" />
         </Button>
+      </div>
+    </div>
+  );
+};
+
+// ---- Creator Videos Panel ----
+const CreatorVideosPanel = ({
+  videos,
+  currentVideoId,
+  onSelect,
+}: {
+  videos: any[];
+  currentVideoId: string;
+  onSelect: (v: any) => void;
+}) => {
+  const list = videos.filter((v) => v.id !== currentVideoId);
+  return (
+    <ScrollArea className="h-full bg-zinc-950">
+      <div className="p-3 space-y-3">
+        {list.length === 0 && (
+          <div className="text-xs text-white/50 text-center py-8">No related videos</div>
+        )}
+        {list.map((v) => (
+          <button
+            key={v.id}
+            onClick={() => onSelect(v)}
+            className="w-full flex gap-2 group text-left hover:bg-white/5 rounded-lg p-1 transition"
+          >
+            <div className="w-32 aspect-video bg-zinc-900 rounded-lg overflow-hidden flex-shrink-0 relative">
+              {v.thumbnail_url ? (
+                <img src={v.thumbnail_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-white/30 text-[10px]">
+                  No thumb
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold line-clamp-2 text-white group-hover:text-primary">
+                {v.title}
+              </div>
+              <div className="text-[10px] text-white/50 mt-1">
+                {v.uploader?.first_name} {v.uploader?.last_name}
+              </div>
+              <div className="text-[10px] text-white/40">
+                {fmt(v.views_count)} views
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </ScrollArea>
+  );
+};
+
+// ---- Right Panel with Tabs ----
+const RightPanel = ({
+  videoId,
+  videos,
+  currentUser,
+  onSelectVideo,
+  onCommentAdded,
+  commentsCount,
+}: {
+  videoId: string;
+  videos: any[];
+  currentUser: any;
+  onSelectVideo: (v: any) => void;
+  onCommentAdded?: () => void;
+  commentsCount: number;
+}) => {
+  const [tab, setTab] = useState<"comments" | "creator">("comments");
+  return (
+    <div className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
+      <div className="flex border-b border-white/10 shrink-0">
+        <button
+          onClick={() => setTab("comments")}
+          className={cn(
+            "flex-1 py-3 text-sm font-semibold transition",
+            tab === "comments"
+              ? "text-white border-b-2 border-primary"
+              : "text-white/50 hover:text-white/80"
+          )}
+        >
+          Comments ({fmt(commentsCount)})
+        </button>
+        <button
+          onClick={() => setTab("creator")}
+          className={cn(
+            "flex-1 py-3 text-sm font-semibold transition",
+            tab === "creator"
+              ? "text-white border-b-2 border-primary"
+              : "text-white/50 hover:text-white/80"
+          )}
+        >
+          Creator videos
+        </button>
+      </div>
+      <div className="flex-1 min-h-0">
+        {tab === "comments" ? (
+          <CommentsPanel
+            videoId={videoId}
+            currentUser={currentUser}
+            onCommentAdded={onCommentAdded}
+          />
+        ) : (
+          <CreatorVideosPanel
+            videos={videos}
+            currentVideoId={videoId}
+            onSelect={onSelectVideo}
+          />
+        )}
       </div>
     </div>
   );
@@ -343,7 +469,7 @@ const Player = ({
   );
 };
 
-// ---- Action Bar (vertical for portrait) ----
+// ---- Vertical action bar (portrait) ----
 const VerticalActions = ({
   video,
   isLiked,
@@ -355,14 +481,13 @@ const VerticalActions = ({
   onShare,
   onFollow,
   onUpload,
-  onComment,
 }: any) => {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col items-center gap-5">
+    <div className="flex flex-col items-center gap-4">
       <div className="relative">
         <button onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}>
-          <Avatar className="h-14 w-14 border-2 border-white shadow-lg">
+          <Avatar className="h-12 w-12 border-2 border-white shadow-lg">
             <AvatarImage src={video.uploader?.avatar_url || ""} />
             <AvatarFallback className="bg-primary text-primary-foreground">
               {video.uploader?.first_name?.[0] || "U"}
@@ -374,7 +499,7 @@ const VerticalActions = ({
             onClick={() => onFollow(video.user_id)}
             className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary rounded-full p-0.5 shadow-md"
           >
-            <Plus className="h-4 w-4 text-primary-foreground" />
+            <Plus className="h-3 w-3 text-primary-foreground" />
           </button>
         )}
       </div>
@@ -382,39 +507,39 @@ const VerticalActions = ({
         <div
           className={cn(
             "p-3 rounded-full bg-white/10 backdrop-blur group-hover:bg-white/20 transition",
-            isLiked && "text-red-500"
+            isLiked && "bg-red-500/20"
           )}
         >
-          <Heart className={cn("h-6 w-6 text-white", isLiked && "fill-current text-red-500")} />
+          <Heart className={cn("h-5 w-5 text-white", isLiked && "fill-red-500 text-red-500")} />
         </div>
-        <span className="text-white text-xs font-semibold">{fmt(video.likes_count)}</span>
+        <span className="text-white text-[11px] font-semibold">{fmt(video.likes_count)}</span>
       </button>
-      <button onClick={onComment} className="flex flex-col items-center gap-1 group">
-        <div className="p-3 rounded-full bg-white/10 backdrop-blur group-hover:bg-white/20 transition">
-          <MessageCircle className="h-6 w-6 text-white" />
+      <div className="flex flex-col items-center gap-1">
+        <div className="p-3 rounded-full bg-white/10 backdrop-blur">
+          <MessageCircle className="h-5 w-5 text-white" />
         </div>
-        <span className="text-white text-xs font-semibold">{fmt(video.comments_count)}</span>
-      </button>
+        <span className="text-white text-[11px] font-semibold">{fmt(video.comments_count)}</span>
+      </div>
       <button onClick={() => onSave(video.id)} className="flex flex-col items-center gap-1 group">
         <div
           className={cn(
             "p-3 rounded-full bg-white/10 backdrop-blur group-hover:bg-white/20 transition",
-            isSaved && "text-yellow-400"
+            isSaved && "bg-yellow-400/20"
           )}
         >
-          <Bookmark className={cn("h-6 w-6 text-white", isSaved && "fill-current text-yellow-400")} />
+          <Bookmark className={cn("h-5 w-5 text-white", isSaved && "fill-yellow-400 text-yellow-400")} />
         </div>
-        <span className="text-white text-xs font-semibold">{fmt(video.bookmarks_count || 0)}</span>
+        <span className="text-white text-[11px] font-semibold">{fmt(video.bookmarks_count || 0)}</span>
       </button>
       <button onClick={() => onShare(video)} className="flex flex-col items-center gap-1 group">
         <div className="p-3 rounded-full bg-white/10 backdrop-blur group-hover:bg-white/20 transition">
-          <Share2 className="h-6 w-6 text-white" />
+          <Share2 className="h-5 w-5 text-white" />
         </div>
-        <span className="text-white text-xs font-semibold">{fmt(video.shares_count || 0)}</span>
+        <span className="text-white text-[11px] font-semibold">{fmt(video.shares_count || 0)}</span>
       </button>
       <button onClick={onUpload} className="flex flex-col items-center gap-1 group">
         <div className="p-3 rounded-full bg-primary group-hover:bg-primary/90 transition shadow-lg">
-          <Plus className="h-6 w-6 text-primary-foreground" />
+          <Plus className="h-5 w-5 text-primary-foreground" />
         </div>
       </button>
     </div>
@@ -423,12 +548,16 @@ const VerticalActions = ({
 
 // ---- Sidebar ----
 const Sidebar = ({
+  collapsed,
+  onToggleCollapsed,
   activeTab,
   onTabChange,
   searchQuery,
   onSearchChange,
   liveCounts,
 }: {
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
   activeTab: VideoTab;
   onTabChange: (t: VideoTab) => void;
   searchQuery: string;
@@ -436,26 +565,35 @@ const Sidebar = ({
   liveCounts: number;
 }) => {
   return (
-    <aside className="w-60 shrink-0 bg-background/40 backdrop-blur-xl border-r border-white/10 flex flex-col">
-      <div className="p-4 border-b border-white/10 flex items-center gap-2">
-        <img src="/soma-logo-new.png" alt="SOMA" className="h-10 w-10 rounded-full" />
-        <div className="text-white">
-          <div className="text-sm font-bold leading-none">SOMA</div>
-          <div className="text-[10px] text-white/60 tracking-widest">KONNECT</div>
-        </div>
+    <aside
+      className={cn(
+        "shrink-0 bg-zinc-950 border-r border-white/10 flex flex-col transition-all duration-300",
+        collapsed ? "w-14" : "w-56"
+      )}
+    >
+      <div className="p-2 flex items-center justify-end border-b border-white/10">
+        <button
+          onClick={onToggleCollapsed}
+          className="p-2 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition"
+          title={collapsed ? "Expand" : "Collapse"}
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
       </div>
-      <div className="p-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search videos..."
-            className="pl-9 bg-white/10 border-white/10 text-white placeholder:text-white/50 h-9"
-          />
+      {!collapsed && (
+        <div className="p-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search videos..."
+              className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-white/40 h-9"
+            />
+          </div>
         </div>
-      </div>
-      <ScrollArea className="flex-1 px-2">
+      )}
+      <ScrollArea className="flex-1 px-2 py-2">
         <div className="space-y-1">
           {SIDEBAR_TABS.map((t) => {
             const Icon = t.icon;
@@ -464,15 +602,17 @@ const Sidebar = ({
               <button
                 key={t.id}
                 onClick={() => onTabChange(t.id)}
+                title={t.label}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition",
+                  "w-full flex items-center gap-3 rounded-lg text-sm transition",
+                  collapsed ? "justify-center p-2.5" : "px-3 py-2.5",
                   active
                     ? "bg-primary text-primary-foreground font-semibold"
                     : "text-white/80 hover:bg-white/10"
                 )}
               >
-                <Icon className="h-4 w-4" />
-                {t.label}
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span>{t.label}</span>}
               </button>
             );
           })}
@@ -483,29 +623,36 @@ const Sidebar = ({
               <button
                 key={c.label}
                 onClick={() => onTabChange("more")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-white/80 hover:bg-white/10"
+                title={c.label}
+                className={cn(
+                  "w-full flex items-center gap-3 rounded-lg text-sm text-white/80 hover:bg-white/10",
+                  collapsed ? "justify-center p-2.5" : "px-3 py-2.5"
+                )}
               >
-                <Icon className="h-4 w-4" />
-                {c.label}
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span>{c.label}</span>}
               </button>
             );
           })}
         </div>
       </ScrollArea>
-      <div className="p-3 border-t border-white/10">
+      <div className="p-2 border-t border-white/10">
         <button
           onClick={() => onTabChange("live")}
+          title="LIVE"
           className={cn(
-            "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold",
-            activeTab === "live"
-              ? "bg-red-500 text-white"
-              : "bg-red-500/20 text-red-400 hover:bg-red-500/30"
+            "w-full flex items-center gap-2 rounded-lg text-sm font-bold bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 transition",
+            collapsed ? "justify-center p-2.5" : "px-3 py-2.5"
           )}
         >
-          <Radio className="h-4 w-4" />
-          LIVE
-          {liveCounts > 0 && (
-            <Badge className="ml-auto bg-white text-red-500">{liveCounts}</Badge>
+          <Radio className="h-4 w-4 shrink-0 animate-pulse" />
+          {!collapsed && (
+            <>
+              <span>LIVE</span>
+              {liveCounts > 0 && (
+                <Badge className="ml-auto bg-white text-red-600">{liveCounts}</Badge>
+              )}
+            </>
           )}
         </button>
       </div>
@@ -530,31 +677,36 @@ const LandscapeLayout = ({
   onUpload,
   onSelectVideo,
   onCommentAdded,
+  onPrev,
+  onNext,
+  hasPrev,
+  hasNext,
 }: any) => {
   const navigate = useNavigate();
   const shareUrl = `${window.location.origin}/videos?v=${video.id}`;
-  const related = videos.filter((v: any) => v.id !== video.id).slice(0, 8);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-background">
-      <div className="max-w-[1600px] mx-auto p-6 grid grid-cols-[1fr_360px] gap-6">
-        <div className="min-w-0 space-y-4">
-          {/* Creator header */}
-          <div className="flex items-center justify-between">
+    <div className="flex-1 flex bg-black min-h-0">
+      <div className="flex-1 overflow-y-auto min-w-0">
+        <div className="p-6 space-y-4 max-w-[1400px] mx-auto">
+          {/* Top: creator + actions inline */}
+          <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}
-              className="flex items-center gap-3"
+              className="flex items-center gap-2"
             >
               <Avatar className="h-10 w-10">
                 <AvatarImage src={video.uploader?.avatar_url || ""} />
                 <AvatarFallback>{video.uploader?.first_name?.[0] || "U"}</AvatarFallback>
               </Avatar>
               <div className="text-left">
-                <div className="font-semibold text-sm flex items-center gap-1">
+                <div className="font-semibold text-sm flex items-center gap-1 text-white">
                   {video.uploader?.first_name} {video.uploader?.last_name}
                   {video.uploader?.is_verified && <VerifiedBadge isVerified className="h-4 w-4" />}
                 </div>
-                <div className="text-xs text-muted-foreground">@{video.uploader?.first_name?.toLowerCase()}</div>
+                <div className="text-[11px] text-white/50">
+                  @{video.uploader?.first_name?.toLowerCase()}
+                </div>
               </div>
             </button>
             {video.user_id !== currentUser?.id && video.user_id && (
@@ -566,10 +718,47 @@ const LandscapeLayout = ({
                 {isFollowing ? "Following" : "Follow"}
               </Button>
             )}
+            <div className="flex items-center gap-2 ml-auto flex-wrap">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onLike(video.id)}
+                className={cn("text-white hover:bg-white/10", isLiked && "text-red-500")}
+              >
+                <Heart className={cn("h-4 w-4 mr-1.5", isLiked && "fill-current")} />
+                {fmt(video.likes_count)}
+              </Button>
+              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
+                <MessageCircle className="h-4 w-4 mr-1.5" />
+                {fmt(video.comments_count)}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onShare(video)}
+                className="text-white hover:bg-white/10"
+              >
+                <Share2 className="h-4 w-4 mr-1.5" />
+                {fmt(video.shares_count || 0)}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onSave(video.id)}
+                className={cn("text-white hover:bg-white/10", isSaved && "text-yellow-400")}
+              >
+                <Bookmark className={cn("h-4 w-4 mr-1.5", isSaved && "fill-current")} />
+                {fmt(video.bookmarks_count || 0)}
+              </Button>
+              <Button size="sm" onClick={onUpload}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Upload
+              </Button>
+            </div>
           </div>
 
           {/* 16:9 player */}
-          <div className="rounded-2xl overflow-hidden shadow-xl">
+          <div className="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/5">
             <Player
               key={video.id}
               video={video}
@@ -581,59 +770,50 @@ const LandscapeLayout = ({
           </div>
 
           {/* Title + meta */}
-          <div>
+          <div className="text-white">
             <h1 className="text-xl font-bold">{video.title}</h1>
-            <div className="text-xs text-muted-foreground mt-1">
+            <div className="text-xs text-white/50 mt-1">
               {fmt(video.views_count)} views ·{" "}
               {formatDistanceToNow(new Date(video.created_at), { addSuffix: true })}
             </div>
             {video.description && (
-              <p className="text-sm mt-3 whitespace-pre-wrap">{video.description}</p>
+              <p className="text-sm mt-3 whitespace-pre-wrap text-white/80">{video.description}</p>
             )}
           </div>
 
-          {/* Action row */}
-          <div className="flex items-center gap-2 flex-wrap">
+          {/* Prev / Next nav */}
+          <div className="flex items-center justify-between gap-3 pt-2">
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => onLike(video.id)}
-              className={cn(isLiked && "text-red-500")}
+              onClick={onPrev}
+              disabled={!hasPrev}
+              className="bg-white/10 hover:bg-white/20 text-white border-0"
             >
-              <Heart className={cn("h-4 w-4 mr-2", isLiked && "fill-current")} />
-              {fmt(video.likes_count)}
-            </Button>
-            <Button variant="secondary" size="sm">
-              <MessageCircle className="h-4 w-4 mr-2" />
-              {fmt(video.comments_count)}
+              <ChevronLeft className="h-4 w-4 mr-1" />
+              Previous
             </Button>
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => onSave(video.id)}
-              className={cn(isSaved && "text-yellow-500")}
+              onClick={onNext}
+              disabled={!hasNext}
+              className="bg-white/10 hover:bg-white/20 text-white border-0"
             >
-              <Bookmark className={cn("h-4 w-4 mr-2", isSaved && "fill-current")} />
-              {fmt(video.bookmarks_count || 0)}
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => onShare(video)}>
-              <Share2 className="h-4 w-4 mr-2" />
-              {fmt(video.shares_count || 0)}
-            </Button>
-            <Button size="sm" onClick={onUpload}>
-              <Plus className="h-4 w-4 mr-2" />
-              Upload
+              Next
+              <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
 
           {/* Share section */}
-          <div className="rounded-xl border border-border p-4 bg-card">
-            <h3 className="text-sm font-semibold mb-3">Share this video</h3>
-            <div className="flex items-center gap-3 mb-3">
+          <div className="rounded-xl border border-white/10 p-4 bg-zinc-950">
+            <h3 className="text-sm font-semibold mb-3 text-white">Share this video</h3>
+            <div className="flex items-center gap-3 mb-3 flex-wrap">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(video.title + " " + shareUrl)}`}
                 target="_blank"
                 rel="noreferrer"
+                title="WhatsApp"
                 className="bg-green-500 hover:bg-green-600 text-white p-2.5 rounded-full"
               >
                 <MessageCircle className="h-4 w-4" />
@@ -642,6 +822,7 @@ const LandscapeLayout = ({
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
                 target="_blank"
                 rel="noreferrer"
+                title="Facebook"
                 className="bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded-full"
               >
                 <Share2 className="h-4 w-4" />
@@ -650,7 +831,8 @@ const LandscapeLayout = ({
                 href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(video.title)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="bg-black hover:bg-gray-800 text-white p-2.5 rounded-full"
+                title="X / Twitter"
+                className="bg-zinc-800 hover:bg-zinc-700 text-white p-2.5 rounded-full"
               >
                 <Share2 className="h-4 w-4" />
               </a>
@@ -661,57 +843,30 @@ const LandscapeLayout = ({
                   navigator.clipboard.writeText(shareUrl);
                   toast.success("Link copied!");
                 }}
+                className="bg-white/5 border-white/10 text-white hover:bg-white/10"
               >
                 <Copy className="h-4 w-4 mr-1" />
                 Copy link
               </Button>
             </div>
-            <div className="bg-muted text-xs px-3 py-2 rounded-lg truncate">{shareUrl}</div>
-          </div>
-
-          {/* Comments */}
-          <div className="rounded-xl border border-border bg-card h-[500px]">
-            <CommentsPanel
-              videoId={video.id}
-              currentUser={currentUser}
-              onCommentAdded={onCommentAdded}
-            />
+            <div className="bg-white/5 text-xs px-3 py-2 rounded-lg truncate text-white/70">
+              {shareUrl}
+            </div>
           </div>
         </div>
-
-        {/* Right rail: related videos */}
-        <aside className="space-y-3">
-          <h3 className="text-sm font-semibold">Creator videos</h3>
-          {related.map((v: any) => (
-            <button
-              key={v.id}
-              onClick={() => onSelectVideo(v)}
-              className="w-full flex gap-2 group text-left"
-            >
-              <div className="w-40 aspect-video bg-muted rounded-lg overflow-hidden flex-shrink-0 relative">
-                {v.thumbnail_url ? (
-                  <img src={v.thumbnail_url} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                    No thumb
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold line-clamp-2 group-hover:text-primary">
-                  {v.title}
-                </div>
-                <div className="text-[10px] text-muted-foreground mt-1">
-                  {v.uploader?.first_name} {v.uploader?.last_name}
-                </div>
-                <div className="text-[10px] text-muted-foreground">
-                  {fmt(v.views_count)} views
-                </div>
-              </div>
-            </button>
-          ))}
-        </aside>
       </div>
+
+      {/* Right rail: tabbed comments + creator videos */}
+      <aside className="w-[360px] shrink-0 hidden lg:block">
+        <RightPanel
+          videoId={video.id}
+          videos={videos}
+          currentUser={currentUser}
+          onSelectVideo={onSelectVideo}
+          onCommentAdded={onCommentAdded}
+          commentsCount={video.comments_count || 0}
+        />
+      </aside>
     </div>
   );
 };
@@ -719,6 +874,7 @@ const LandscapeLayout = ({
 // ---- Portrait layout ----
 const PortraitLayout = ({
   video,
+  videos,
   currentUser,
   isLiked,
   isSaved,
@@ -734,14 +890,15 @@ const PortraitLayout = ({
   onNext,
   hasPrev,
   hasNext,
+  onSelectVideo,
   onCommentAdded,
 }: any) => {
   const navigate = useNavigate();
   return (
     <div className="flex-1 flex bg-black min-h-0">
       {/* Center: video stage */}
-      <div className="flex-1 relative flex items-center justify-center min-w-0">
-        <div className="relative h-[calc(100vh-80px)] aspect-[9/16] max-h-[900px] rounded-2xl overflow-hidden shadow-2xl">
+      <div className="flex-1 relative flex items-center justify-center min-w-0 p-4">
+        <div className="relative h-full max-h-[calc(100vh-100px)] aspect-[9/16] rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10">
           <Player
             key={video.id}
             video={video}
@@ -750,10 +907,10 @@ const PortraitLayout = ({
             className="w-full h-full"
           />
           {/* Bottom info overlay */}
-          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white">
+          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
             <button
               onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}
-              className="font-bold text-sm flex items-center gap-1"
+              className="font-bold text-sm flex items-center gap-1 pointer-events-auto"
             >
               @{video.uploader?.first_name}
               {video.uploader?.is_verified && <VerifiedBadge isVerified className="h-4 w-4" />}
@@ -764,28 +921,10 @@ const PortraitLayout = ({
             )}
           </div>
         </div>
-
-        {/* Prev / Next vertical nav */}
-        <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3">
-          <button
-            disabled={!hasPrev}
-            onClick={onPrev}
-            className="bg-white/10 hover:bg-white/20 disabled:opacity-30 backdrop-blur p-2 rounded-full"
-          >
-            <ChevronUp className="h-5 w-5 text-white" />
-          </button>
-          <button
-            disabled={!hasNext}
-            onClick={onNext}
-            className="bg-white/10 hover:bg-white/20 disabled:opacity-30 backdrop-blur p-2 rounded-full"
-          >
-            <ChevronDown className="h-5 w-5 text-white" />
-          </button>
-        </div>
       </div>
 
-      {/* Right action bar */}
-      <div className="w-20 flex items-center justify-center px-2">
+      {/* Right action bar: actions then prev/next */}
+      <div className="w-20 flex flex-col items-center justify-center gap-6 px-2 shrink-0">
         <VerticalActions
           video={video}
           isLiked={isLiked}
@@ -797,16 +936,36 @@ const PortraitLayout = ({
           onShare={onShare}
           onFollow={onFollow}
           onUpload={onUpload}
-          onComment={() => {}}
         />
+        <div className="flex flex-col gap-2">
+          <button
+            disabled={!hasPrev}
+            onClick={onPrev}
+            title="Previous"
+            className="bg-white/10 hover:bg-white/20 disabled:opacity-30 backdrop-blur p-2.5 rounded-full transition"
+          >
+            <ChevronUp className="h-5 w-5 text-white" />
+          </button>
+          <button
+            disabled={!hasNext}
+            onClick={onNext}
+            title="Next"
+            className="bg-white/10 hover:bg-white/20 disabled:opacity-30 backdrop-blur p-2.5 rounded-full transition"
+          >
+            <ChevronDown className="h-5 w-5 text-white" />
+          </button>
+        </div>
       </div>
 
-      {/* Far right comments */}
-      <div className="w-[360px] shrink-0 bg-background border-l border-border">
-        <CommentsPanel
+      {/* Right tabbed panel */}
+      <div className="w-[360px] shrink-0 hidden lg:block">
+        <RightPanel
           videoId={video.id}
+          videos={videos}
           currentUser={currentUser}
+          onSelectVideo={onSelectVideo}
           onCommentAdded={onCommentAdded}
+          commentsCount={video.comments_count || 0}
         />
       </div>
     </div>
@@ -835,6 +994,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
 
   const [index, setIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const current = videos[index];
 
   useEffect(() => {
@@ -867,6 +1027,8 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     return (
       <div className="flex-1 flex bg-black">
         <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
           activeTab={activeTab}
           onTabChange={onTabChange}
           searchQuery={searchQuery}
@@ -897,11 +1059,22 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     onFollow,
     onUpload,
     onCommentAdded: () => {},
+    onSelectVideo: (v: any) => {
+      const i = videos.findIndex((x) => x.id === v.id);
+      if (i >= 0) setIndex(i);
+    },
+    onPrev: () => setIndex((i) => Math.max(0, i - 1)),
+    onNext: () => setIndex((i) => Math.min(videos.length - 1, i + 1)),
+    hasPrev: index > 0,
+    hasNext: index < videos.length - 1,
+    videos,
   };
 
   return (
     <div className="flex h-[calc(100vh-56px)] bg-black overflow-hidden">
       <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
         activeTab={activeTab}
         onTabChange={onTabChange}
         searchQuery={searchQuery}
@@ -909,22 +1082,9 @@ const VideoDesktopLayout = (props: DesktopProps) => {
         liveCounts={liveCounts}
       />
       {orientation === "portrait" ? (
-        <PortraitLayout
-          {...sharedActionProps}
-          onPrev={() => setIndex((i) => Math.max(0, i - 1))}
-          onNext={() => setIndex((i) => Math.min(videos.length - 1, i + 1))}
-          hasPrev={index > 0}
-          hasNext={index < videos.length - 1}
-        />
+        <PortraitLayout {...sharedActionProps} />
       ) : (
-        <LandscapeLayout
-          {...sharedActionProps}
-          videos={videos}
-          onSelectVideo={(v: any) => {
-            const i = videos.findIndex((x) => x.id === v.id);
-            if (i >= 0) setIndex(i);
-          }}
-        />
+        <LandscapeLayout {...sharedActionProps} />
       )}
     </div>
   );
