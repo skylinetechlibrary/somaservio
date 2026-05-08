@@ -307,6 +307,42 @@ const Videos = () => {
   }
 
   if (activeTab === "educ") {
+    // Desktop / tablet → premium cinematic educational layout
+    if (!isMobile) {
+      return (
+        <div className="h-screen bg-black flex flex-col">
+          <VideoDesktopLayout
+            videos={getFilteredVideos()}
+            currentUser={user}
+            likedVideos={likedVideos}
+            savedVideos={savedVideos}
+            followingUsers={followingUsers}
+            onLike={handleLike}
+            onSave={handleSave}
+            onShare={(video) => setShareVideo(video)}
+            onFollow={handleFollow}
+            onUpload={handleUpload}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            liveCounts={liveSessions.length}
+          />
+          <UploadVideoDialog
+            open={uploadOpen}
+            onOpenChange={setUploadOpen}
+            user={user}
+            onUploaded={fetchVideos}
+          />
+          <VideoShareDialog
+            isOpen={!!shareVideo}
+            onClose={() => setShareVideo(null)}
+            video={shareVideo}
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-background flex flex-col pb-14">
         <VideoTabs
