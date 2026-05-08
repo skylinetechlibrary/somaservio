@@ -8,6 +8,7 @@ import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
+import EducDesktopLayout from "@/components/videos/EducDesktopLayout";
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
