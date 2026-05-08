@@ -312,8 +312,8 @@ const Videos = () => {
     if (!isMobile) {
       return (
         <div className="h-screen bg-black flex flex-col">
-          <VideoDesktopLayout
-            videos={getFilteredVideos()}
+          <EducDesktopLayout
+            videos={videos}
             currentUser={user}
             likedVideos={likedVideos}
             savedVideos={savedVideos}
@@ -323,11 +323,7 @@ const Videos = () => {
             onShare={(video) => setShareVideo(video)}
             onFollow={handleFollow}
             onUpload={handleUpload}
-            activeTab={activeTab}
             onTabChange={setActiveTab}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            liveCounts={liveSessions.length}
           />
           <UploadVideoDialog
             open={uploadOpen}
