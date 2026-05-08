@@ -8,6 +8,7 @@ import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
+import EducDesktopLayout from "@/components/videos/EducDesktopLayout";
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -311,8 +312,8 @@ const Videos = () => {
     if (!isMobile) {
       return (
         <div className="h-screen bg-black flex flex-col">
-          <VideoDesktopLayout
-            videos={getFilteredVideos()}
+          <EducDesktopLayout
+            videos={videos}
             currentUser={user}
             likedVideos={likedVideos}
             savedVideos={savedVideos}
@@ -322,11 +323,7 @@ const Videos = () => {
             onShare={(video) => setShareVideo(video)}
             onFollow={handleFollow}
             onUpload={handleUpload}
-            activeTab={activeTab}
             onTabChange={setActiveTab}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            liveCounts={liveSessions.length}
           />
           <UploadVideoDialog
             open={uploadOpen}
