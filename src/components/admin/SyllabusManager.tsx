@@ -353,7 +353,7 @@ const SyllabusManager = () => {
             <CardContent className="space-y-3">
               <div className="flex gap-2">
                 <Input
-                  value={view === "themes" ? "" : newName}
+                  value={newName}
                   onChange={e => setNewName(e.target.value)}
                   placeholder="New topic name"
                   className="h-8 text-xs"
