@@ -235,15 +235,51 @@ export const CommentsPanel = ({
       video_id: videoId,
       user_id: currentUser.id,
       content: text.trim(),
+      parent_id: replyTo?.id || null,
     });
     if (error) {
       toast.error("Failed");
       return;
     }
     setText("");
+    setReplyTo(null);
     onCommentAdded?.();
     fetchComments();
   };
+
+  const renderComment = (c: any, isReply = false) => (
+    <div key={c.id} className={cn("flex gap-2", isReply && "ml-8 mt-2")}>
+      <Avatar className="h-8 w-8">
+        <AvatarImage src={c.user?.avatar_url || ""} />
+        <AvatarFallback>{c.user?.first_name?.[0] || "U"}</AvatarFallback>
+      </Avatar>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold">
+            @{c.user?.first_name?.toLowerCase()}
+          </span>
+          <span className="text-[10px] text-white/40">
+            {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
+          </span>
+        </div>
+        <p className="text-xs mt-0.5 break-words text-white/90">{c.content}</p>
+        <div className="flex items-center gap-3 mt-1 text-[10px] text-white/50">
+          <button className="hover:text-white flex items-center gap-1">
+            <Heart className="h-3 w-3" />
+            {c.likes_count || 0}
+          </button>
+          {!isReply && (
+            <button
+              className="hover:text-white"
+              onClick={() => setReplyTo(c)}
+            >
+              Reply
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full bg-zinc-950 text-white">
@@ -259,38 +295,34 @@ export const CommentsPanel = ({
         ) : (
           <div className="space-y-4">
             {comments.map((c) => (
-              <div key={c.id} className="flex gap-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={c.user?.avatar_url || ""} />
-                  <AvatarFallback>{c.user?.first_name?.[0] || "U"}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold">
-                      @{c.user?.first_name?.toLowerCase()}
-                    </span>
-                    <span className="text-[10px] text-white/40">
-                      {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
-                    </span>
-                  </div>
-                  <p className="text-xs mt-0.5 break-words text-white/90">{c.content}</p>
-                  <div className="flex items-center gap-3 mt-1 text-[10px] text-white/50">
-                    <button className="hover:text-white flex items-center gap-1">
-                      <Heart className="h-3 w-3" />
-                      {c.likes_count || 0}
-                    </button>
-                    <button className="hover:text-white">Reply</button>
-                  </div>
-                </div>
+              <div key={c.id}>
+                {renderComment(c)}
+                {c.replies?.map((r: any) => renderComment(r, true))}
               </div>
             ))}
           </div>
         )}
       </ScrollArea>
+      {replyTo && (
+        <div className="flex items-center justify-between bg-white/5 px-3 py-1.5 text-xs">
+          <span className="text-white/60">
+            Replying to @{replyTo.user?.first_name?.toLowerCase()}
+          </span>
+          <button onClick={() => setReplyTo(null)} className="text-primary">
+            Cancel
+          </button>
+        </div>
+      )}
       <div className="p-3 border-t border-white/10 flex items-center gap-2">
         <Input
           value={text}
-          placeholder={currentUser ? "Add a comment..." : "Login to comment"}
+          placeholder={
+            currentUser
+              ? replyTo
+                ? "Write a reply..."
+                : "Add a comment..."
+              : "Login to comment"
+          }
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           disabled={!currentUser}
