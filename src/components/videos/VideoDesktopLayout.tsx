@@ -165,7 +165,7 @@ function useOrientation(url: string, thumbnail?: string | null) {
 }
 
 // ---- Comments Panel ----
-const CommentsPanel = ({
+export const CommentsPanel = ({
   videoId,
   currentUser,
   onCommentAdded,
@@ -177,6 +177,7 @@ const CommentsPanel = ({
   const [comments, setComments] = useState<any[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [replyTo, setReplyTo] = useState<any | null>(null);
 
   const fetchComments = useCallback(async () => {
     if (!videoId) return;
@@ -192,7 +193,15 @@ const CommentsPanel = ({
       .select("id, first_name, last_name, avatar_url")
       .in("id", userIds.length ? userIds : ["__none__"]);
     const map = new Map((profiles || []).map((p) => [p.id, p]));
-    setComments((data || []).map((c) => ({ ...c, user: map.get(c.user_id) })));
+    const all = (data || []).map((c) => ({ ...c, user: map.get(c.user_id) }));
+    // Build parent/reply tree
+    const parents = all.filter((c) => !c.parent_id);
+    const replies = all.filter((c) => c.parent_id);
+    const tree = parents.map((p) => ({
+      ...p,
+      replies: replies.filter((r) => r.parent_id === p.id),
+    }));
+    setComments(tree);
     setLoading(false);
   }, [videoId]);
 
