@@ -71,13 +71,13 @@ const MORE_CATS = [
   { label: "Services", icon: Briefcase },
 ];
 
-const fmt = (n: number) => {
+export const fmt = (n: number) => {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return `${n || 0}`;
 };
 
-const detectPlatform = (url: string) => {
+export const detectPlatform = (url: string) => {
   if (!url) return "direct";
   if (url.includes("youtube.com") || url.includes("youtu.be")) return "youtube";
   if (url.includes("vimeo.com")) return "vimeo";
@@ -130,7 +130,7 @@ const getEmbedUrl = (url: string, isMuted: boolean): string => {
   }
 };
 
-function useOrientation(url: string, thumbnail?: string | null) {
+export function useOrientation(url: string, thumbnail?: string | null) {
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("landscape");
 
   useEffect(() => {
@@ -387,7 +387,7 @@ const CreatorVideosPanel = ({
 };
 
 // ---- Right Panel with Tabs ----
-const RightPanel = ({
+export const RightPanel = ({
   videoId,
   videos,
   currentUser,
@@ -449,7 +449,7 @@ const RightPanel = ({
 };
 
 // ---- Player ----
-const Player = ({
+export const Player = ({
   video,
   isMuted,
   setIsMuted,
@@ -511,7 +511,7 @@ const Player = ({
 };
 
 // ---- Vertical action bar (portrait) ----
-const VerticalActions = ({
+export const VerticalActions = ({
   video,
   isLiked,
   isSaved,
