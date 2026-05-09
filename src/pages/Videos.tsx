@@ -9,6 +9,7 @@ import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
 import EducDesktopLayout from "@/components/videos/EducDesktopLayout";
+import EducVideoPlayerDialog from "@/components/videos/EducVideoPlayerDialog";
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -28,6 +29,7 @@ const Videos = () => {
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [educPlayerVideo, setEducPlayerVideo] = useState<any>(null);
 
   useEffect(() => {
     checkUser();
@@ -266,8 +268,7 @@ const Videos = () => {
   };
 
   const handleEducVideoClick = (video: any) => {
-    // Open video in a simple way - could navigate to detail page
-    window.open(video.video_url, "_blank");
+    setEducPlayerVideo(video);
   };
 
   if (activeTab === "live") {
@@ -372,6 +373,15 @@ const Videos = () => {
           isOpen={!!shareVideo}
           onClose={() => setShareVideo(null)}
           video={shareVideo}
+        />
+        <EducVideoPlayerDialog
+          video={educPlayerVideo}
+          onClose={() => setEducPlayerVideo(null)}
+          liked={educPlayerVideo ? likedVideos.has(educPlayerVideo.id) : false}
+          saved={educPlayerVideo ? savedVideos.has(educPlayerVideo.id) : false}
+          onLike={handleLike}
+          onSave={handleSave}
+          onShare={(v) => setShareVideo(v)}
         />
         <Navigation />
       </div>
