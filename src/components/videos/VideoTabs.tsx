@@ -87,21 +87,32 @@ const VideoTabs = ({
           <div className="flex items-center flex-1">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id || (tab.id === "more" && selectedCategory);
-              
+              const isLive = tab.id === "live";
+
               return (
                 <button
                   key={tab.id}
                   onClick={() => handleTabClick(tab.id)}
                   className={cn(
-                    "flex flex-col items-center px-2 py-1 rounded-lg text-xs font-medium transition-colors flex-1",
-                    isActive
-                      ? "bg-white text-black"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                    "flex flex-col items-center px-2 py-1 rounded-lg text-xs font-semibold transition-colors flex-1",
+                    isLive
+                      ? cn(
+                          "bg-red-600 text-white shadow-[0_0_12px_rgba(239,68,68,0.6)] hover:bg-red-500",
+                          isActive && "ring-2 ring-white"
+                        )
+                      : isActive
+                        ? "bg-white text-black"
+                        : "text-white/70 hover:text-white hover:bg-white/10"
                   )}
                 >
-                  {tab.id === "live" && liveCounts > 0 && (
-                    <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full mb-0.5">
-                      {liveCounts}
+                  {isLive && (
+                    <span className="flex items-center gap-1 mb-0.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                      {liveCounts > 0 && (
+                        <span className="bg-white text-red-600 text-[9px] px-1.5 py-0.5 rounded-full font-bold">
+                          {liveCounts}
+                        </span>
+                      )}
                     </span>
                   )}
                   {tab.label}
