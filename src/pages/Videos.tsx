@@ -374,6 +374,15 @@ const Videos = () => {
           onClose={() => setShareVideo(null)}
           video={shareVideo}
         />
+        <EducVideoPlayerDialog
+          video={educPlayerVideo}
+          onClose={() => setEducPlayerVideo(null)}
+          liked={educPlayerVideo ? likedVideos.has(educPlayerVideo.id) : false}
+          saved={educPlayerVideo ? savedVideos.has(educPlayerVideo.id) : false}
+          onLike={handleLike}
+          onSave={handleSave}
+          onShare={(v) => setShareVideo(v)}
+        />
         <Navigation />
       </div>
     );
