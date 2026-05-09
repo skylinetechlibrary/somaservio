@@ -268,8 +268,7 @@ const Videos = () => {
   };
 
   const handleEducVideoClick = (video: any) => {
-    // Open video in a simple way - could navigate to detail page
-    window.open(video.video_url, "_blank");
+    setEducPlayerVideo(video);
   };
 
   if (activeTab === "live") {
