@@ -29,6 +29,7 @@ const Videos = () => {
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [educPlayerVideo, setEducPlayerVideo] = useState<any>(null);
 
   useEffect(() => {
     checkUser();
