@@ -341,8 +341,12 @@ const Videos = () => {
       );
     }
 
+    // Mobile educational videos → use the same in-app vertical TikTok-style
+    // feed as other tabs, filtered to educational content. Search bar and
+    // category filters stay pinned above the feed and remain visible while
+    // any video is playing.
     return (
-      <div className="min-h-screen bg-background flex flex-col pb-14">
+      <div className="h-screen bg-black flex flex-col pb-14">
         <VideoTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -352,17 +356,24 @@ const Videos = () => {
           onCategorySelect={setSelectedCategory}
           liveCounts={liveSessions.length}
         />
-        <EducVideoFeed
-          videos={videos}
-          loading={loading}
-          likedVideos={likedVideos}
-          savedVideos={savedVideos}
-          onLike={handleLike}
-          onSave={handleSave}
-          onShare={(video) => setShareVideo(video)}
-          onUpload={handleUpload}
-          onVideoClick={handleEducVideoClick}
-        />
+        <div className="flex-1 overflow-hidden">
+          <VideoFeed
+            videos={getFilteredVideos()}
+            currentUser={user}
+            likedVideos={likedVideos}
+            savedVideos={savedVideos}
+            onLike={handleLike}
+            onSave={handleSave}
+            onShare={(video) => setShareVideo(video)}
+            onFollow={handleFollow}
+            onUpload={handleUpload}
+            followingUsers={followingUsers}
+            loading={loading}
+            setVideos={setVideos}
+            setLikedVideos={setLikedVideos}
+            setSavedVideos={setSavedVideos}
+          />
+        </div>
         <UploadVideoDialog
           open={uploadOpen}
           onOpenChange={setUploadOpen}
@@ -373,15 +384,6 @@ const Videos = () => {
           isOpen={!!shareVideo}
           onClose={() => setShareVideo(null)}
           video={shareVideo}
-        />
-        <EducVideoPlayerDialog
-          video={educPlayerVideo}
-          onClose={() => setEducPlayerVideo(null)}
-          liked={educPlayerVideo ? likedVideos.has(educPlayerVideo.id) : false}
-          saved={educPlayerVideo ? savedVideos.has(educPlayerVideo.id) : false}
-          onLike={handleLike}
-          onSave={handleSave}
-          onShare={(v) => setShareVideo(v)}
         />
         <Navigation />
       </div>
