@@ -308,7 +308,7 @@ const Library = () => {
         </div>
       </div>
 
-      <main className="container mx-auto px-3 py-4 pb-24 md:pb-6">
+      <main className="container mx-auto px-4 sm:px-6 md:px-8 py-4 pb-24 md:pb-6 max-w-6xl">
         <ResourceList
           classLevel={selectedClass}
           resourceType={selectedResourceType}
