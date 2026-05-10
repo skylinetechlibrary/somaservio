@@ -9,7 +9,7 @@ import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
 import EducDesktopLayout from "@/components/videos/EducDesktopLayout";
-import EducVideoPlayerDialog from "@/components/videos/EducVideoPlayerDialog";
+import EducFiltersBar, { EducFilters } from "@/components/videos/EducFiltersBar";
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
