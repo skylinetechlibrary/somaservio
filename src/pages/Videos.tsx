@@ -29,7 +29,14 @@ const Videos = () => {
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [educPlayerVideo, setEducPlayerVideo] = useState<any>(null);
+  const [educFilters, setEducFilters] = useState<EducFilters>({
+    search: "",
+    level: null,
+    class: "all",
+    subject: "all",
+    term: "all",
+    topic: "all",
+  });
 
   useEffect(() => {
     checkUser();
