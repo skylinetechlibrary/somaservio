@@ -349,6 +349,22 @@ const Videos = () => {
     // feed as other tabs, filtered to educational content. Search bar and
     // category filters stay pinned above the feed and remain visible while
     // any video is playing.
+    // Apply educational filters (class, subject, term, topic + search)
+    const educFiltered = videos.filter((v) => {
+      if (!v.level || !v.subject) return false;
+      if (educFilters.level && v.level !== educFilters.level) return false;
+      if (educFilters.class !== "all" && v.class !== educFilters.class) return false;
+      if (educFilters.subject !== "all" && v.subject !== educFilters.subject) return false;
+      if (educFilters.term !== "all" && v.topic !== educFilters.term) return false;
+      if (educFilters.topic !== "all" && v.subtopic !== educFilters.topic) return false;
+      if (educFilters.search.trim()) {
+        const q = educFilters.search.toLowerCase();
+        const hay = `${v.title || ""} ${v.description || ""} ${v.subject || ""} ${v.topic || ""} ${v.subtopic || ""} ${v.class || ""} ${v.uploader?.first_name || ""} ${v.uploader?.last_name || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
     return (
       <div className="h-screen bg-black flex flex-col pb-14">
         <VideoTabs
@@ -360,9 +376,14 @@ const Videos = () => {
           onCategorySelect={setSelectedCategory}
           liveCounts={liveSessions.length}
         />
+        <EducFiltersBar
+          filters={educFilters}
+          onChange={setEducFilters}
+          count={educFiltered.length}
+        />
         <div className="flex-1 overflow-hidden">
           <VideoFeed
-            videos={getFilteredVideos()}
+            videos={educFiltered}
             currentUser={user}
             likedVideos={likedVideos}
             savedVideos={savedVideos}
