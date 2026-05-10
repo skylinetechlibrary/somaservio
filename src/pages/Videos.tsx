@@ -274,9 +274,6 @@ const Videos = () => {
     return filtered;
   };
 
-  const handleEducVideoClick = (video: any) => {
-    setEducPlayerVideo(video);
-  };
 
   if (activeTab === "live") {
     return (
