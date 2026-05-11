@@ -1306,6 +1306,48 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_communications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          is_active: boolean
+          link_url: string | null
+          message: string
+          priority: Database["public"]["Enums"]["communication_priority"]
+          starts_at: string | null
+          type: Database["public"]["Enums"]["communication_type"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          link_url?: string | null
+          message: string
+          priority?: Database["public"]["Enums"]["communication_priority"]
+          starts_at?: string | null
+          type?: Database["public"]["Enums"]["communication_type"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_active?: boolean
+          link_url?: string | null
+          message?: string
+          priority?: Database["public"]["Enums"]["communication_priority"]
+          starts_at?: string | null
+          type?: Database["public"]["Enums"]["communication_type"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -4063,6 +4105,8 @@ export type Database = {
         | "senior_four"
         | "senior_five"
         | "senior_six"
+      communication_priority: "high" | "normal" | "low"
+      communication_type: "announcement" | "advert" | "alert"
       curriculum_type: "local" | "cambridge" | "international" | "mixed"
       exam_type: "softcopy" | "hardcopy"
       job_type: "full_time" | "part_time" | "remote" | "contract"
@@ -4224,6 +4268,8 @@ export const Constants = {
         "senior_five",
         "senior_six",
       ],
+      communication_priority: ["high", "normal", "low"],
+      communication_type: ["announcement", "advert", "alert"],
       curriculum_type: ["local", "cambridge", "international", "mixed"],
       exam_type: ["softcopy", "hardcopy"],
       job_type: ["full_time", "part_time", "remote", "contract"],
