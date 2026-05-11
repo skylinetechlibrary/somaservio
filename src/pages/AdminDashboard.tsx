@@ -1284,6 +1284,17 @@ const AdminDashboard = () => {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <TabsContent value="communications">
+            <Card>
+              <CardHeader>
+                <CardTitle>Platform Communications</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PlatformCommunicationsManager />
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
 
         <AlertDialog open={deleteDialog.open} onOpenChange={(open) => !open && setDeleteDialog({ open: false, type: null, id: null, title: "" })}>
