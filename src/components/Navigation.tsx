@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import CommunicationBanner from "@/components/CommunicationBanner";
 
 const Navigation = () => {
   const location = useLocation();
@@ -63,6 +64,11 @@ const Navigation = () => {
   return (
     <>
       <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
+        <div className="absolute -top-10 left-0 right-0 px-2 pointer-events-none">
+          <div className="pointer-events-auto">
+            <CommunicationBanner variant="mobile" dismissible />
+          </div>
+        </div>
         <div className="absolute inset-0 backdrop-blur-xl bg-card/80 border-t border-border/50 shadow-[0_-4px_20px_-4px_hsl(var(--foreground)/0.06)]" />
         <div className="relative w-full px-2 py-1.5 flex items-center justify-around">
           {visiblePrimary.map((item) => {

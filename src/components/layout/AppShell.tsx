@@ -5,6 +5,7 @@ import AppSidebar from "@/components/layout/AppSidebar";
 import NotificationBell from "@/components/NotificationBell";
 import { UserMenu } from "@/components/UserMenu";
 import PoweredByFooter from "@/components/PoweredByFooter";
+import CommunicationBanner from "@/components/CommunicationBanner";
 
 interface AppShellProps {
   children: ReactNode;
@@ -47,6 +48,9 @@ const AppShell = ({ children }: AppShellProps) => {
           <header className="sticky top-0 z-30 hidden lg:flex h-14 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="h-8 w-8" />
+            </div>
+            <div className="flex-1 flex justify-center px-4 min-w-0">
+              <CommunicationBanner variant="desktop" />
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
