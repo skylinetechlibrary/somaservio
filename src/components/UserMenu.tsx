@@ -20,34 +20,55 @@ export const UserMenu = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchProfile();
-  }, []);
+    let active = true;
 
-  const fetchProfile = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setLoading(false);
+    const loadProfile = async (userId: string | undefined) => {
+      if (!userId) {
+        if (active) {
+          setProfile(null);
+          setLoading(false);
+        }
         return;
       }
+      try {
+        const { data } = await supabase
+          .from('profiles')
+          .select('first_name, last_name, avatar_url, is_verified, email')
+          .eq('id', userId)
+          .single();
+        if (active) setProfile(data);
+      } catch (error) {
+        console.error('Error fetching profile:', error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
-      const { data } = await supabase
-        .from('profiles')
-        .select('first_name, last_name, avatar_url, is_verified, email')
-        .eq('id', user.id)
-        .single();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      void loadProfile(session?.user?.id);
+    });
 
-      setProfile(data);
-    } catch (error) {
-      console.error('Error fetching profile:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        if (active) {
+          setProfile(null);
+          setLoading(false);
+        }
+      } else {
+        setTimeout(() => void loadProfile(session.user.id), 0);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const handleLogout = async () => {
     localStorage.removeItem('teacher_active_school');
     localStorage.removeItem('teacher_session_context');
+    setProfile(null);
     await supabase.auth.signOut();
     navigate('/');
   };
