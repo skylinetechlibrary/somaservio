@@ -3990,6 +3990,62 @@ export type Database = {
         }
         Relationships: []
       }
+      school_teachers_public: {
+        Row: {
+          class_ids: string[] | null
+          class_names: string[] | null
+          created_at: string | null
+          display_title: string | null
+          full_name: string | null
+          id: string | null
+          photo_url: string | null
+          school_id: string | null
+          status: string | null
+          subjects: string[] | null
+          teacher_uid: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          class_ids?: string[] | null
+          class_names?: string[] | null
+          created_at?: string | null
+          display_title?: string | null
+          full_name?: string | null
+          id?: string | null
+          photo_url?: string | null
+          school_id?: string | null
+          status?: string | null
+          subjects?: string[] | null
+          teacher_uid?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          class_ids?: string[] | null
+          class_names?: string[] | null
+          created_at?: string | null
+          display_title?: string | null
+          full_name?: string | null
+          id?: string | null
+          photo_url?: string | null
+          school_id?: string | null
+          status?: string | null
+          subjects?: string[] | null
+          teacher_uid?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_teachers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       can_access_resource_index: {
