@@ -32,7 +32,28 @@ serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!SUPABASE_URL || !SERVICE_ROLE) throw new Error("Missing Supabase config");
+    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!SUPABASE_URL || !SERVICE_ROLE || !ANON_KEY) throw new Error("Missing Supabase config");
+
+    // Require authenticated caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const supabaseAuth = createClient(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: claimsData, error: claimsErr } = await supabaseAuth.auth.getClaims(
+      authHeader.replace("Bearer ", "")
+    );
+    if (claimsErr || !claimsData?.claims?.sub) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const callerId = claimsData.claims.sub as string;
 
     const body = await req.json().catch(() => ({}));
     const resourceId = body?.resourceId as string | undefined;
@@ -53,16 +74,47 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
-    // Confirm resource exists.
+    // Confirm resource exists and caller is allowed to (re)index it.
     const { data: resource, error: resourceErr } = await supabase
       .from("resources")
-      .select("id, title, subject, class_level")
+      .select("id, title, subject, class_level, uploader_id, uploaded_by_user_id, exam_board_id")
       .eq("id", resourceId)
       .maybeSingle();
     if (resourceErr) throw resourceErr;
     if (!resource) {
       return new Response(JSON.stringify({ error: "Resource not found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Authorization: uploader, exam-board owner of the resource, or admin
+    const isUploader =
+      resource.uploader_id === callerId || resource.uploaded_by_user_id === callerId;
+
+    let isAdmin = false;
+    {
+      const { data: roleRow } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", callerId)
+        .eq("role", "admin")
+        .maybeSingle();
+      isAdmin = !!roleRow;
+    }
+
+    let isBoardOwner = false;
+    if (!isUploader && !isAdmin && resource.exam_board_id) {
+      const { data: board } = await supabase
+        .from("exam_boards")
+        .select("user_id")
+        .eq("id", resource.exam_board_id)
+        .maybeSingle();
+      isBoardOwner = board?.user_id === callerId;
+    }
+
+    if (!isUploader && !isAdmin && !isBoardOwner) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
