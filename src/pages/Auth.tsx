@@ -262,7 +262,8 @@ const Auth = () => {
 
       <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
         <Card className="w-full max-w-2xl shadow-elegant">
-          <CardHeader>
+          <CardHeader className="text-center">
+            <img src={somaLogo} alt="SOMA logo" className="mx-auto h-16 w-16 rounded-2xl border border-border bg-card shadow-sm mb-3" />
             <CardTitle>Welcome to SOMA</CardTitle>
             <CardDescription>Login or create an account to continue</CardDescription>
           </CardHeader>
