@@ -48,8 +48,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
-  const signedUrlCache = useRef<Map<string, string>>(new Map());
-  const isMobile = useIsMobile();
 
   const shareUrl = `${window.location.origin}/library?class=${resource.class_level}&type=${resource.resource_type}&subject=${encodeURIComponent(resource.subject || "")}&resource=${resource.id}`;
   const shareText = `Check out this educational resource: ${resource.title}`;
