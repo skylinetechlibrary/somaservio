@@ -218,8 +218,71 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     );
   };
 
+  const shareInline = (
+    <div className="hidden lg:flex items-center gap-1">
+      {shareTargets.map((t) => (
+        <Button
+          key={t.name}
+          variant="ghost"
+          size="icon"
+          onClick={() => openShare(t.href)}
+          className={`h-8 w-8 ${t.color}`}
+          title={`Share on ${t.name}`}
+        >
+          {t.icon}
+        </Button>
+      ))}
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={copyLink}
+        className="h-8 w-8"
+        title="Copy link"
+      >
+        {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+      </Button>
+    </div>
+  );
+
+  const shareDropdown = (
+    <Popover open={shareOpen} onOpenChange={setShareOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-8 w-8 lg:hidden" title="Share">
+          <Share2 className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={8} className="w-56 p-2 z-[70]">
+        <div className="flex flex-col">
+          {shareTargets.map((t) => (
+            <Button
+              key={t.name}
+              variant="ghost"
+              size="sm"
+              onClick={() => openShare(t.href)}
+              className={`justify-start gap-3 ${t.color}`}
+            >
+              {t.icon}
+              <span className="text-sm">{t.name}</span>
+            </Button>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={copyLink}
+            className="justify-start gap-3"
+          >
+            {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+            <span className="text-sm">{copied ? "Copied!" : "Copy link"}</span>
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+
   return (
-    <div className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden lg:top-14 lg:left-[var(--sidebar-width,16rem)] group-data-[state=collapsed]/sidebar-wrapper:lg:left-[var(--sidebar-width-icon,3rem)]"
+    >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50 bg-card/80 backdrop-blur shrink-0">
         <div className="flex-1 min-w-0">
@@ -231,10 +294,12 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <Badge variant="outline" className="text-xs hidden sm:inline-flex">
             {resource.file_type?.toUpperCase() || "FILE"}{resource.file_size ? ` • ${formatFileSize(resource.file_size)}` : ""}
           </Badge>
+          {shareInline}
+          {shareDropdown}
           <Button variant="ghost" size="icon" onClick={onDownload} className="h-8 w-8" title="Download">
             <Download className="h-4 w-4" />
           </Button>
@@ -243,6 +308,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
           </Button>
         </div>
       </div>
+
 
       {/* Single non-scrollable page area */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
