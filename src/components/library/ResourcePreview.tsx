@@ -280,9 +280,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   );
 
   return (
-    <div
-      className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden lg:top-14 lg:left-[var(--sidebar-width,16rem)] group-data-[state=collapsed]/sidebar-wrapper:lg:left-[var(--sidebar-width-icon,3rem)]"
-    >
+    <div className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden lg:top-14 lg:left-[var(--sidebar-width,16rem)]">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50 bg-card/80 backdrop-blur shrink-0">
         <div className="flex-1 min-w-0">
