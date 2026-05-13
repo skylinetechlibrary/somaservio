@@ -45,6 +45,58 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const signedUrlCache = useRef<Map<string, string>>(new Map());
   const isMobile = useIsMobile();
 
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+  const signedUrlCache = useRef<Map<string, string>>(new Map());
+  const isMobile = useIsMobile();
+
+  const shareUrl = `${window.location.origin}/library?class=${resource.class_level}&type=${resource.resource_type}&subject=${encodeURIComponent(resource.subject || "")}&resource=${resource.id}`;
+  const shareText = `Check out this educational resource: ${resource.title}`;
+
+  const shareTargets = [
+    {
+      name: "WhatsApp",
+      icon: <WhatsAppIcon className="h-4 w-4" />,
+      color: "text-emerald-500 hover:bg-emerald-500/10",
+      href: `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
+    },
+    {
+      name: "WhatsApp Business",
+      icon: <WhatsAppIcon className="h-4 w-4" />,
+      color: "text-emerald-600 hover:bg-emerald-600/10",
+      href: `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
+    },
+    {
+      name: "LinkedIn",
+      icon: <Linkedin className="h-4 w-4" />,
+      color: "text-blue-600 hover:bg-blue-600/10",
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+    },
+    {
+      name: "Facebook",
+      icon: <Facebook className="h-4 w-4" />,
+      color: "text-blue-500 hover:bg-blue-500/10",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+    },
+  ];
+
+  const openShare = (href: string) => {
+    window.open(href, "_blank", "noopener,noreferrer");
+    setShareOpen(false);
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      toast({ title: "Link copied!", description: "Resource link copied to clipboard." });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
+  };
+
   useEffect(() => {
     setCurrentPage(1);
     setTotalPages(1);
@@ -54,6 +106,11 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
   const loadPreview = async () => {
     const cachedUrl = signedUrlCache.current.get(resource.file_path);
+    if (cachedUrl) {
+      setPreviewUrl(cachedUrl);
+      setLoading(false);
+      return;
+    }
     if (cachedUrl) {
       setPreviewUrl(cachedUrl);
       setLoading(false);
