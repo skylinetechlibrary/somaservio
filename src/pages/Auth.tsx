@@ -44,12 +44,41 @@ const Auth = () => {
         return;
       }
 
-      // Check if user has education_level set
+      // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level")
+        .select("education_level, first_name, last_name, avatar_url, email")
         .eq("id", user.id)
         .single();
+
+      // Auto-sync Google/OAuth metadata into profile (only fill missing fields)
+      try {
+        const meta: any = user.user_metadata || {};
+        const googleFirst = meta.first_name || meta.given_name || "";
+        const googleLast = meta.last_name || meta.family_name || "";
+        const googleFull = meta.full_name || meta.name || "";
+        const googleAvatar = meta.avatar_url || meta.picture || "";
+
+        let derivedFirst = googleFirst;
+        let derivedLast = googleLast;
+        if ((!derivedFirst || !derivedLast) && googleFull) {
+          const parts = googleFull.trim().split(/\s+/);
+          if (!derivedFirst) derivedFirst = parts[0] || "";
+          if (!derivedLast && parts.length > 1) derivedLast = parts.slice(1).join(" ");
+        }
+
+        const updates: Record<string, any> = {};
+        if (!profile?.first_name && derivedFirst) updates.first_name = derivedFirst;
+        if (!profile?.last_name && derivedLast) updates.last_name = derivedLast;
+        if (!profile?.avatar_url && googleAvatar) updates.avatar_url = googleAvatar;
+        if (!profile?.email && user.email) updates.email = user.email;
+
+        if (Object.keys(updates).length > 0) {
+          await supabase.from("profiles").update(updates).eq("id", user.id);
+        }
+      } catch (e) {
+        console.warn("Profile auto-sync skipped:", e);
+      }
 
       if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
         await supabase.auth.signOut({ scope: "local" });
