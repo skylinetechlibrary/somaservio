@@ -109,11 +109,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       setLoading(false);
       return;
     }
-    if (cachedUrl) {
-      setPreviewUrl(cachedUrl);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {
