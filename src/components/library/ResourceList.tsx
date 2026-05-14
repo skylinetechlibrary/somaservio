@@ -57,6 +57,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const fetchingRef = useRef(false);
 
   useEffect(() => {
     checkUser();
