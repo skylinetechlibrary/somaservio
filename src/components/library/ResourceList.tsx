@@ -223,6 +223,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
     } finally {
       setLoading(false);
       setHasFetched(true);
+      fetchingRef.current = false;
     }
   };
 
