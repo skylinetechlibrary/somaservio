@@ -183,7 +183,14 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         throw error;
       }
 
-      setResources(data || []);
+      // Dedupe by id (defensive)
+      const seenIds = new Set<string>();
+      const deduped = (data || []).filter((r: any) => {
+        if (!r?.id || seenIds.has(r.id)) return false;
+        seenIds.add(r.id);
+        return true;
+      });
+      setResources(deduped);
 
       // Fetch uploader profiles
       if (data && data.length > 0) {
