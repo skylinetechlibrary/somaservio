@@ -85,6 +85,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel]);
 
   const fetchResources = async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
     if (!hasFetched) setLoading(true);
     try {
