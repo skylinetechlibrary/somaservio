@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +31,7 @@ const Jobs = () => {
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [contactJob, setContactJob] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const fetchingRef = useRef(false);
   useEffect(() => {
     checkUser();
     fetchCategories();
@@ -61,6 +62,8 @@ const Jobs = () => {
     setSavedJobIds(new Set(data?.map(s => s.job_id) || []));
   };
   const fetchJobs = async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
       const {
         data: jobsData,
@@ -69,7 +72,13 @@ const Jobs = () => {
         ascending: false
       });
       if (error) throw error;
-      const jobsList = jobsData || [];
+      // Dedupe by id (defensive against any duplicate rows)
+      const seen = new Set<string>();
+      const jobsList = (jobsData || []).filter((j: any) => {
+        if (!j?.id || seen.has(j.id)) return false;
+        seen.add(j.id);
+        return true;
+      });
       const userIds = Array.from(new Set(jobsList.map((j: any) => j.user_id).filter(Boolean)));
       let profilesById: Record<string, any> = {};
       if (userIds.length > 0) {
@@ -89,6 +98,7 @@ const Jobs = () => {
       console.error("Error fetching jobs:", error);
     } finally {
       setLoading(false);
+      fetchingRef.current = false;
     }
   };
   const toggleSaveJob = async (jobId: string) => {

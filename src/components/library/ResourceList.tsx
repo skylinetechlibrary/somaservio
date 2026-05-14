@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -57,6 +57,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const fetchingRef = useRef(false);
 
   useEffect(() => {
     checkUser();
@@ -84,6 +85,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel]);
 
   const fetchResources = async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
     if (!hasFetched) setLoading(true);
     try {
@@ -180,7 +183,14 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         throw error;
       }
 
-      setResources(data || []);
+      // Dedupe by id (defensive)
+      const seenIds = new Set<string>();
+      const deduped = (data || []).filter((r: any) => {
+        if (!r?.id || seenIds.has(r.id)) return false;
+        seenIds.add(r.id);
+        return true;
+      });
+      setResources(deduped);
 
       // Fetch uploader profiles
       if (data && data.length > 0) {
@@ -213,6 +223,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
     } finally {
       setLoading(false);
       setHasFetched(true);
+      fetchingRef.current = false;
     }
   };
 
