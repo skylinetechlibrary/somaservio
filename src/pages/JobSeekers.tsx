@@ -125,7 +125,13 @@ const JobSeekers = () => {
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">Job Seekers</h1>
           </div>
-          <NotificationBell className="lg:hidden" />
+          <div className="flex items-center gap-2">
+            <Link to="/job-seeker-profile" className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors">
+              <UserCircle className="h-4 w-4" />
+              My Job Seek Profile
+            </Link>
+            <NotificationBell className="lg:hidden" />
+          </div>
         </div>
       </header>
 
