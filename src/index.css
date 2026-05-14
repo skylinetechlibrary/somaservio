@@ -179,4 +179,34 @@ All colors MUST be HSL.
       scroll-snap-align: none !important;
     }
   }
+
+  /* ---------------------------------------------------------------- */
+  /*  MOBILE CHROME PAINT-ARTIFACT FIXES                              */
+  /*  Stops "ghost stripes / stacked card" repaint glitches caused    */
+  /*  by sticky + backdrop-blur combinations on Android Chrome.       */
+  /* ---------------------------------------------------------------- */
+  html, body, #root {
+    /* Stable mobile viewport — avoid 100vh jumping when URL bar shows/hides */
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Force GPU-isolated paint layer on cards so scrolling does not leave
+     ghost paint trails on mobile Chrome. */
+  [class*="card-interactive"],
+  .shadow-card {
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+    will-change: auto;
+  }
+
+  /* Sticky headers with backdrop-blur are the main source of repaint
+     artifacts on Android Chrome — promote them to their own layer. */
+  header.sticky,
+  .sticky[class*="backdrop-blur"] {
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+  }
 }
+
