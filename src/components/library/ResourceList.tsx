@@ -193,6 +193,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         return true;
       });
       setResources(deduped);
+      onCountChange?.(deduped.length);
 
       // Fetch uploader profiles
       if (data && data.length > 0) {
