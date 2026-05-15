@@ -43,9 +43,11 @@ interface ResourceListProps {
   topic?: string | null;
   searchQuery: string;
   educationLevel?: string | null;
+  onCountChange?: (n: number) => void;
+  hideInlineHeader?: boolean;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel, onCountChange, hideInlineHeader }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(false);
@@ -191,6 +193,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         return true;
       });
       setResources(deduped);
+      onCountChange?.(deduped.length);
 
       // Fetch uploader profiles
       if (data && data.length > 0) {
@@ -383,7 +386,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className={`flex items-center justify-between gap-2 flex-wrap ${hideInlineHeader ? 'lg:hidden' : ''}`}>
         <div className="flex items-center gap-2">
           <h3 className="text-base font-medium text-foreground">
             {resources.length} resource{resources.length !== 1 ? 's' : ''} found
