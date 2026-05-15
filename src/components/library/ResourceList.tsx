@@ -386,7 +386,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className={`flex items-center justify-between gap-2 flex-wrap ${hideInlineHeader ? 'lg:hidden' : ''}`}>
         <div className="flex items-center gap-2">
           <h3 className="text-base font-medium text-foreground">
             {resources.length} resource{resources.length !== 1 ? 's' : ''} found
