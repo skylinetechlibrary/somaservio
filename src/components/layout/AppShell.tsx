@@ -60,7 +60,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
           <main className="flex-1 min-w-0">{children}</main>
         </SidebarInset>
-        <PoweredByFooter />
+        
       </div>
     </SidebarProvider>
   );
