@@ -183,28 +183,27 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
   );
 
   const renderShelves = (rows: Tile[][], cols: number) => (
-    <>
+    <div className="flex flex-col h-full justify-between">
       {rows.map((row, idx) => (
-        <div key={idx} className="relative mb-4">
+        <div key={idx} className="relative flex-1 min-h-0 flex flex-col justify-end">
           <div
-            className="grid justify-items-center items-end gap-3 sm:gap-4 md:gap-5 px-6 sm:px-10 pb-0 relative z-10"
+            className="grid justify-items-center items-end gap-2 sm:gap-3 md:gap-4 px-4 sm:px-8 pb-0 relative z-10"
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           >
             {row.map((tile) => (
-              <div key={tile.id} className="w-full max-w-[140px] md:max-w-[160px]">
+              <div key={tile.id} className="w-full max-w-[110px] md:max-w-[140px] lg:max-w-[150px]">
                 {renderBook(tile)}
               </div>
             ))}
-            {/* Filler placeholders to keep alignment if row is short */}
             {row.length < cols &&
               Array.from({ length: cols - row.length }).map((_, i) => (
-                <div key={`spacer-${i}`} className="w-full max-w-[140px] md:max-w-[160px]" aria-hidden />
+                <div key={`spacer-${i}`} className="w-full max-w-[110px] md:max-w-[140px] lg:max-w-[150px]" aria-hidden />
               ))}
           </div>
           {renderShelfBar()}
         </div>
       ))}
-    </>
+    </div>
   );
 
   return (
