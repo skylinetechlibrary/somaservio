@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const AI_ROUTER_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-router`;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -62,11 +63,19 @@ export function useAIRouter() {
     abortRef.current = new AbortController();
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+      if (!accessToken) {
+        toast.error('Please sign in to use AI features.');
+        return null;
+      }
+
       const response = await fetch(AI_ROUTER_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${ANON_KEY}`,
+          'Authorization': `Bearer ${accessToken}`,
+          'apikey': ANON_KEY,
         },
         body: JSON.stringify({ task, messages, context, stream }),
         signal: abortRef.current.signal,
