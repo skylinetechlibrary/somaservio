@@ -209,9 +209,12 @@ const Library = () => {
 
   // Resources phase (preserves existing logic)
   const allClasses = educationLevel ? CLASS_LEVELS_BY_EDUCATION[educationLevel] : [];
+  const selectedResourceTypeName = selectedResourceType
+    ? RESOURCE_TYPES.find(r => r.id === selectedResourceType)?.name
+    : null;
   const selectedClassName = selectedClass
     ? (allClasses as readonly { id: string; name: string; order: number }[]).find(c => c.id === selectedClass)?.name || selectedClass
-    : "";
+    : (selectedResourceTypeName || "Library");
 
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
   const showUneb = selectedClass ? unebClasses.includes(selectedClass) : false;
@@ -219,6 +222,12 @@ const Library = () => {
     if (rt.id === 'uneb_reports' || rt.id === 'uneb_timetables') return showUneb;
     return true;
   });
+
+  const handleClassFilterChange = (val: string) => {
+    setSelectedClass(val === "all" ? null : (val as ClassLevel));
+    setSelectedSubject(null);
+    setSelectedTopic(null);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -248,8 +257,25 @@ const Library = () => {
 
       {/* Inline Filter Bar */}
       <div className="sticky top-0 z-50 bg-card border-b border-border shadow-sm">
-        <div className="container mx-auto px-2 py-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="container mx-auto px-2 py-2 max-w-6xl">
+          <div className="flex items-center gap-1.5 lg:gap-2 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1 scrollbar-none">
+            {/* Class filter — shown when entering via a resource-type shelf (no class selected) */}
+            {!selectedClass && allClasses.length > 0 && (
+              <Select value={selectedClass || "all"} onValueChange={handleClassFilterChange}>
+                <SelectTrigger className="h-8 text-xs min-w-[90px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Class" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  <SelectItem value="all" className="text-xs">All Classes</SelectItem>
+                  {allClasses.map((c: any) => (
+                    <SelectItem key={c.id} value={c.id} className="text-xs">
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
             {/* Resource Type */}
             <Select value={selectedResourceType || "all"} onValueChange={handleResourceTypeChange}>
               <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
@@ -315,11 +341,18 @@ const Library = () => {
                 </SelectContent>
               </Select>
             )}
+
+            {/* Desktop-only resource count, right-aligned */}
+            <div className="hidden lg:flex items-center ml-auto pl-2">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">
+                {resourceCount} resource{resourceCount === 1 ? '' : 's'} found
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      <main className="container mx-auto px-4 sm:px-6 md:px-8 py-4 pb-24 md:pb-6 max-w-6xl">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 md:pb-6 max-w-6xl">
         <ResourceList
           classLevel={selectedClass}
           resourceType={selectedResourceType}
@@ -328,6 +361,8 @@ const Library = () => {
           topic={selectedTopic}
           searchQuery=""
           educationLevel={educationLevel}
+          onCountChange={setResourceCount}
+          hideInlineHeader
         />
       </main>
 
