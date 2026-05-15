@@ -208,28 +208,28 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
   );
 
   return (
-    <div className="min-h-screen relative bg-background pb-20">
-      <div className="relative z-10">
-        <div className="flex items-center justify-between px-3 pt-3 pb-2">
+    <div className="h-[100svh] relative bg-background overflow-hidden flex flex-col">
+      <div className="relative z-10 flex-1 flex flex-col min-h-0">
+        <div className="flex items-center justify-between px-3 pt-2 pb-1 flex-shrink-0">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground hover:text-foreground hover:bg-muted">
             <ArrowLeft className="h-4 w-4 mr-1" />
             Door
           </Button>
         </div>
 
-        <div className="mx-auto w-fit mb-6">
-          <h2 className="text-foreground text-base md:text-lg font-bold tracking-wide text-center italic">
+        <div className="mx-auto w-fit mb-2 flex-shrink-0">
+          <h2 className="text-foreground text-sm md:text-base font-bold tracking-wide text-center italic">
             Choose One Class From the Shelf to Continue:
           </h2>
         </div>
 
         {/* Mobile / Tablet shelves: 3 per row */}
-        <div className="lg:hidden space-y-0 max-w-3xl mx-auto px-2 pb-28">
+        <div className="lg:hidden flex-1 min-h-0 space-y-0 max-w-3xl w-full mx-auto px-2 pb-16 overflow-hidden">
           {renderShelves(mobileRows, 3)}
         </div>
 
         {/* Desktop shelves: 4 per row */}
-        <div className="hidden lg:block space-y-0 max-w-5xl mx-auto px-4 pb-28">
+        <div className="hidden lg:flex flex-1 min-h-0 flex-col space-y-0 max-w-5xl w-full mx-auto px-4 pb-6 overflow-hidden">
           {renderShelves(desktopRows, 4)}
         </div>
       </div>
