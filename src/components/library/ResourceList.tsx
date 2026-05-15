@@ -43,9 +43,11 @@ interface ResourceListProps {
   topic?: string | null;
   searchQuery: string;
   educationLevel?: string | null;
+  onCountChange?: (n: number) => void;
+  hideInlineHeader?: boolean;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel, onCountChange, hideInlineHeader }: ResourceListProps) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(false);
