@@ -87,8 +87,19 @@ const Library = () => {
     setPhase("shelf");
   };
 
-  const handleClassSelect = (cls: ClassLevel) => {
-    setSelectedClass(cls);
+  const handleClassSelect = (cls: ClassLevel | string) => {
+    // Virtual tiles from the shelf: "__type_<resource_type>__"
+    if (typeof cls === "string" && cls.startsWith("__type_")) {
+      const rt = cls.replace("__type_", "").replace(/__$/, "") as ResourceType;
+      setSelectedClass(null);
+      setSelectedResourceType(rt);
+      setSelectedSubject(null);
+      setSelectedTerm(null);
+      setSelectedTopic(null);
+      setPhase("resources");
+      return;
+    }
+    setSelectedClass(cls as ClassLevel);
     setSelectedSubject(null);
     setSelectedTerm(null);
     setSelectedResourceType(null);
