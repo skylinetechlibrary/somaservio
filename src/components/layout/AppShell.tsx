@@ -4,7 +4,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import AppSidebar from "@/components/layout/AppSidebar";
 import NotificationBell from "@/components/NotificationBell";
 import { UserMenu } from "@/components/UserMenu";
-import PoweredByFooter from "@/components/PoweredByFooter";
+
 import CommunicationBanner from "@/components/CommunicationBanner";
 
 interface AppShellProps {
