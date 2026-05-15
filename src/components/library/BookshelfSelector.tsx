@@ -47,7 +47,7 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
     ? [
         classes[0], classes[1], classes[2],
         classes[3], classes[4], classes[5],
-        PRIMARY_EXTRAS[0], classes[6], PRIMARY_EXTRAS[1],
+        classes[6], PRIMARY_EXTRAS[0], PRIMARY_EXTRAS[1],
       ]
     : [...classes];
   const mobileRows = chunk(mobileTiles, 3);
