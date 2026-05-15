@@ -391,9 +391,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
           <h3 className="text-base font-medium text-foreground">
             {resources.length} resource{resources.length !== 1 ? 's' : ''} found
           </h3>
-          <AdvancedFilters
-            onFiltersChange={setFilters}
-            examBoards={examBoards} />
         </div>
       </div>
 
