@@ -31,6 +31,7 @@ const Library = () => {
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  const [resourceCount, setResourceCount] = useState(0);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
 
