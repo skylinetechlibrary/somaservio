@@ -32,7 +32,7 @@ const AppShell = ({ children }: AppShellProps) => {
     location.pathname.startsWith("/host-live") ||
     location.pathname.startsWith("/join-live");
 
-  if (isBare) return <>{children}<PoweredByFooter /></>;
+  if (isBare) return <>{children}</>;
 
   return (
     <SidebarProvider defaultOpen>
