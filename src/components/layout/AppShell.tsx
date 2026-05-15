@@ -4,7 +4,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import AppSidebar from "@/components/layout/AppSidebar";
 import NotificationBell from "@/components/NotificationBell";
 import { UserMenu } from "@/components/UserMenu";
-import PoweredByFooter from "@/components/PoweredByFooter";
+
 import CommunicationBanner from "@/components/CommunicationBanner";
 
 interface AppShellProps {
@@ -32,7 +32,7 @@ const AppShell = ({ children }: AppShellProps) => {
     location.pathname.startsWith("/host-live") ||
     location.pathname.startsWith("/join-live");
 
-  if (isBare) return <>{children}<PoweredByFooter /></>;
+  if (isBare) return <>{children}</>;
 
   return (
     <SidebarProvider defaultOpen>
@@ -60,7 +60,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
           <main className="flex-1 min-w-0">{children}</main>
         </SidebarInset>
-        <PoweredByFooter />
+        
       </div>
     </SidebarProvider>
   );

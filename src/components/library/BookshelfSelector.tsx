@@ -47,7 +47,7 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
     ? [
         classes[0], classes[1], classes[2],
         classes[3], classes[4], classes[5],
-        PRIMARY_EXTRAS[0], classes[6], PRIMARY_EXTRAS[1],
+        classes[6], PRIMARY_EXTRAS[0], PRIMARY_EXTRAS[1],
       ]
     : [...classes];
   const mobileRows = chunk(mobileTiles, 3);
@@ -183,53 +183,52 @@ const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfS
   );
 
   const renderShelves = (rows: Tile[][], cols: number) => (
-    <>
+    <div className="flex flex-col h-full justify-between">
       {rows.map((row, idx) => (
-        <div key={idx} className="relative mb-4">
+        <div key={idx} className="relative flex-1 min-h-0 flex flex-col justify-end">
           <div
-            className="grid justify-items-center items-end gap-3 sm:gap-4 md:gap-5 px-6 sm:px-10 pb-0 relative z-10"
+            className="grid justify-items-center items-end gap-2 sm:gap-3 md:gap-4 px-4 sm:px-8 pb-0 relative z-10"
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           >
             {row.map((tile) => (
-              <div key={tile.id} className="w-full max-w-[140px] md:max-w-[160px]">
+              <div key={tile.id} className="w-full max-w-[110px] md:max-w-[140px] lg:max-w-[150px]">
                 {renderBook(tile)}
               </div>
             ))}
-            {/* Filler placeholders to keep alignment if row is short */}
             {row.length < cols &&
               Array.from({ length: cols - row.length }).map((_, i) => (
-                <div key={`spacer-${i}`} className="w-full max-w-[140px] md:max-w-[160px]" aria-hidden />
+                <div key={`spacer-${i}`} className="w-full max-w-[110px] md:max-w-[140px] lg:max-w-[150px]" aria-hidden />
               ))}
           </div>
           {renderShelfBar()}
         </div>
       ))}
-    </>
+    </div>
   );
 
   return (
-    <div className="min-h-screen relative bg-background pb-20">
-      <div className="relative z-10">
-        <div className="flex items-center justify-between px-3 pt-3 pb-2">
+    <div className="h-[100svh] relative bg-background overflow-hidden flex flex-col">
+      <div className="relative z-10 flex-1 flex flex-col min-h-0">
+        <div className="flex items-center justify-between px-3 pt-2 pb-1 flex-shrink-0">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground hover:text-foreground hover:bg-muted">
             <ArrowLeft className="h-4 w-4 mr-1" />
             Door
           </Button>
         </div>
 
-        <div className="mx-auto w-fit mb-6">
-          <h2 className="text-foreground text-base md:text-lg font-bold tracking-wide text-center italic">
+        <div className="mx-auto w-fit mb-2 flex-shrink-0">
+          <h2 className="text-foreground text-sm md:text-base font-bold tracking-wide text-center italic">
             Choose One Class From the Shelf to Continue:
           </h2>
         </div>
 
         {/* Mobile / Tablet shelves: 3 per row */}
-        <div className="lg:hidden space-y-0 max-w-3xl mx-auto px-2 pb-28">
+        <div className="lg:hidden flex-1 min-h-0 space-y-0 max-w-3xl w-full mx-auto px-2 pb-16 overflow-hidden">
           {renderShelves(mobileRows, 3)}
         </div>
 
         {/* Desktop shelves: 4 per row */}
-        <div className="hidden lg:block space-y-0 max-w-5xl mx-auto px-4 pb-28">
+        <div className="hidden lg:flex flex-1 min-h-0 flex-col space-y-0 max-w-5xl w-full mx-auto px-4 pb-6 overflow-hidden">
           {renderShelves(desktopRows, 4)}
         </div>
       </div>
