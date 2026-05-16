@@ -126,6 +126,8 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
   }
 }
 
@@ -189,6 +191,17 @@ All colors MUST be HSL.
     /* Stable mobile viewport — avoid 100vh jumping when URL bar shows/hides */
     min-height: 100dvh;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    isolation: isolate;
+  }
+
+  .video-feed-scroll,
+  [class*="overflow-y-auto"],
+  [class*="overflow-x-auto"] {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   /* Force GPU-isolated paint layer on cards so scrolling does not leave

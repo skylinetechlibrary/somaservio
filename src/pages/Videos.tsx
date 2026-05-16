@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +13,8 @@ import EducFiltersBar, { EducFilters } from "@/components/videos/EducFiltersBar"
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { dedupeById } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 
 const Videos = () => {
   const navigate = useNavigate();
@@ -37,12 +39,113 @@ const Videos = () => {
     term: "all",
     topic: "all",
   });
+  const { run } = useStableAsync();
+
+  const checkUser = useCallback(async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    setUser(session?.user || null);
+  }, []);
+
+  const fetchVideos = useCallback(async () => {
+    await run(async (signal) => {
+      const { data, error } = await supabase
+        .from("videos")
+        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
+        .order("created_at", { ascending: false })
+        .abortSignal(signal);
+      if (error) throw error;
+      const uniqueVideos = dedupeById(data || []);
+
+      // Fetch uploader profiles
+      const userIds = [
+        ...new Set(uniqueVideos.map((v) => v.user_id).filter(Boolean)),
+      ];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, first_name, last_name, avatar_url, is_verified")
+        .in("id", userIds.length > 0 ? userIds : ['__none__'])
+        .abortSignal(signal);
+
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+      // Fetch school data for videos with school_id
+      const schoolIds = [
+        ...new Set(uniqueVideos.map((v) => v.school_id).filter(Boolean)),
+      ];
+      let schoolMap = new Map();
+      if (schoolIds.length > 0) {
+        const { data: schools } = await supabase
+          .from("schools")
+          .select("id, name, logo_url, category")
+          .in("id", schoolIds)
+          .abortSignal(signal);
+        schoolMap = new Map((schools || []).map((s) => [s.id, s]));
+      }
+
+      const videosWithUploaders = uniqueVideos.map((v) => ({
+        ...v,
+        uploader: profileMap.get(v.user_id),
+        school: v.school_id ? schoolMap.get(v.school_id) || null : null,
+      }));
+
+      setVideos(videosWithUploaders);
+    }, { key: "videos:list", cancelPrevious: true }).catch((error) => {
+      console.error("Error fetching videos:", error);
+    }).finally(() => {
+      setLoading(false);
+    });
+  }, [run]);
+
+  const fetchLiveSessions = useCallback(async () => {
+    await run(async (signal) => {
+      const { data, error } = await supabase
+        .from("live_sessions")
+        .select(
+          "*, teacher:profiles!live_sessions_teacher_id_fkey(id, first_name, last_name, avatar_url, is_verified)"
+        )
+        .eq("is_active", true)
+        .abortSignal(signal);
+      if (error) throw error;
+      setLiveSessions(dedupeById(data || []));
+    }, { key: "videos:live", cancelPrevious: true }).catch((error) => {
+      console.error("Error fetching live sessions:", error);
+    });
+  }, [run]);
+
+  const fetchLikedVideos = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("video_likes")
+      .select("video_id")
+      .eq("user_id", user.id);
+    setLikedVideos(new Set((data || []).map((l) => l.video_id)));
+  }, [user]);
+
+  const fetchSavedVideos = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("saved_videos")
+      .select("video_id")
+      .eq("user_id", user.id);
+    setSavedVideos(new Set((data || []).map((s) => s.video_id)));
+  }, [user]);
+
+  const fetchFollowing = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("followers")
+      .select("following_id")
+      .eq("follower_id", user.id);
+    setFollowingUsers(new Set((data || []).map((f) => f.following_id)));
+  }, [user]);
 
   useEffect(() => {
     checkUser();
     fetchVideos();
     fetchLiveSessions();
-  }, []);
+  }, [checkUser, fetchVideos, fetchLiveSessions]);
 
   useEffect(() => {
     if (user) {
@@ -50,102 +153,7 @@ const Videos = () => {
       fetchSavedVideos();
       fetchFollowing();
     }
-  }, [user]);
-
-  const checkUser = async () => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    setUser(session?.user || null);
-  };
-
-  const fetchVideos = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("videos")
-        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-
-      // Fetch uploader profiles
-      const userIds = [
-        ...new Set((data || []).map((v) => v.user_id).filter(Boolean)),
-      ];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url, is_verified")
-        .in("id", userIds.length > 0 ? userIds : ['__none__']);
-
-      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
-
-      // Fetch school data for videos with school_id
-      const schoolIds = [
-        ...new Set((data || []).map((v) => v.school_id).filter(Boolean)),
-      ];
-      let schoolMap = new Map();
-      if (schoolIds.length > 0) {
-        const { data: schools } = await supabase
-          .from("schools")
-          .select("id, name, logo_url, category")
-          .in("id", schoolIds);
-        schoolMap = new Map((schools || []).map((s) => [s.id, s]));
-      }
-
-      const videosWithUploaders = (data || []).map((v) => ({
-        ...v,
-        uploader: profileMap.get(v.user_id),
-        school: v.school_id ? schoolMap.get(v.school_id) || null : null,
-      }));
-
-      setVideos(videosWithUploaders);
-    } catch (error) {
-      console.error("Error fetching videos:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchLiveSessions = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("live_sessions")
-        .select(
-          "*, teacher:profiles!live_sessions_teacher_id_fkey(id, first_name, last_name, avatar_url, is_verified)"
-        )
-        .eq("is_active", true);
-      if (error) throw error;
-      setLiveSessions(data || []);
-    } catch (error) {
-      console.error("Error fetching live sessions:", error);
-    }
-  };
-
-  const fetchLikedVideos = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("video_likes")
-      .select("video_id")
-      .eq("user_id", user.id);
-    setLikedVideos(new Set((data || []).map((l) => l.video_id)));
-  };
-
-  const fetchSavedVideos = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("saved_videos")
-      .select("video_id")
-      .eq("user_id", user.id);
-    setSavedVideos(new Set((data || []).map((s) => s.video_id)));
-  };
-
-  const fetchFollowing = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("followers")
-      .select("following_id")
-      .eq("follower_id", user.id);
-    setFollowingUsers(new Set((data || []).map((f) => f.following_id)));
-  };
+  }, [user, fetchLikedVideos, fetchSavedVideos, fetchFollowing]);
 
   const handleLike = async (videoId: string) => {
     if (!user) {
@@ -245,7 +253,7 @@ const Videos = () => {
     setUploadOpen(true);
   };
 
-  const getFilteredVideos = () => {
+  const filteredVideos = useMemo(() => {
     let filtered = [...videos];
 
     if (activeTab === "educ") {
@@ -271,8 +279,8 @@ const Videos = () => {
       );
     }
 
-    return filtered;
-  };
+    return dedupeById(filtered);
+  }, [videos, activeTab, selectedCategory, searchQuery]);
 
 
   if (activeTab === "live") {
@@ -316,7 +324,7 @@ const Videos = () => {
     // Desktop / tablet → premium cinematic educational layout
     if (!isMobile) {
       return (
-        <div className="h-screen bg-black flex flex-col">
+        <div className="h-[100dvh] bg-black flex flex-col">
           <EducDesktopLayout
             videos={videos}
             currentUser={user}
@@ -366,7 +374,7 @@ const Videos = () => {
     });
 
     return (
-      <div className="h-screen bg-black flex flex-col pb-14">
+      <div className="h-[100dvh] bg-black flex flex-col pb-14">
         <VideoTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -418,9 +426,9 @@ const Videos = () => {
   // Desktop / tablet (>=768px) → premium multi-panel layout for fy/schools/more
   if (!isMobile) {
     return (
-      <div className="h-screen bg-black flex flex-col">
+      <div className="h-[100dvh] bg-black flex flex-col">
         <VideoDesktopLayout
-          videos={getFilteredVideos()}
+            videos={filteredVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}
@@ -452,7 +460,7 @@ const Videos = () => {
   }
 
   return (
-    <div className="h-screen bg-black flex flex-col pb-14">
+    <div className="h-[100dvh] bg-black flex flex-col pb-14">
       <VideoTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -464,7 +472,7 @@ const Videos = () => {
       />
       <div className="flex-1 overflow-hidden">
         <VideoFeed
-          videos={getFilteredVideos()}
+          videos={filteredVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}

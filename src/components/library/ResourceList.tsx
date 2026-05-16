@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -6,7 +6,9 @@ import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
 import ResourceCard from "./ResourceCard";
-import AdvancedFilters, { FilterOptions } from "./AdvancedFilters";
+import type { FilterOptions } from "./AdvancedFilters";
+import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
@@ -59,7 +61,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
-  const fetchingRef = useRef(false);
+  const { run } = useStableAsync();
+  const hasFetchedRef = useRef(false);
+  const activeRequestKeyRef = useRef("");
 
   useEffect(() => {
     checkUser();
@@ -82,16 +86,12 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
     }
   };
 
-  useEffect(() => {
-    fetchResources();
-  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel]);
-
-  const fetchResources = async () => {
-    if (fetchingRef.current) return;
-    fetchingRef.current = true;
-    // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
-    if (!hasFetched) setLoading(true);
-    try {
+  const fetchResources = useCallback(async () => {
+    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel });
+    activeRequestKeyRef.current = requestKey;
+    await run(async (signal) => {
+      // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
+      if (!hasFetchedRef.current) setLoading(true);
       let query = supabase.
       from('resources').
       select('id, title, class_level, resource_type, subject, term, source_name, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
@@ -179,33 +179,28 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
           query = query.order('created_at', { ascending: false });
       }
 
-      const { data, error } = await query;
+      const { data, error } = await query.abortSignal(signal);
 
       if (error) {
         throw error;
       }
 
-      // Dedupe by id (defensive)
-      const seenIds = new Set<string>();
-      const deduped = (data || []).filter((r: any) => {
-        if (!r?.id || seenIds.has(r.id)) return false;
-        seenIds.add(r.id);
-        return true;
-      });
+      const deduped = dedupeById(data || []);
       setResources(deduped);
       onCountChange?.(deduped.length);
 
       // Fetch uploader profiles
       if (data && data.length > 0) {
         const uploaderIds = [...new Set(
-          data.map((r) => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
+          deduped.map((r) => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
         )] as string[];
 
         if (uploaderIds.length > 0) {
           const { data: profiles } = await supabase.
           from('profiles').
           select('id, first_name, last_name, avatar_url, is_verified').
-          in('id', uploaderIds);
+          in('id', uploaderIds).
+          abortSignal(signal);
 
           if (profiles) {
             const profilesMap: Record<string, UploaderProfile> = {};
@@ -215,20 +210,27 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
             setUploaderProfiles(profilesMap);
           }
         }
+      } else {
+        setUploaderProfiles({});
       }
-    } catch (error) {
+    }, { key: `resources:${requestKey}`, cancelPrevious: true }).catch((error) => {
       console.error('Error fetching resources:', error);
       toast({
         title: "Error",
         description: "Failed to load resources. Please try again.",
         variant: "destructive"
       });
-    } finally {
+    }).finally(() => {
+      if (activeRequestKeyRef.current !== requestKey) return;
       setLoading(false);
       setHasFetched(true);
-      fetchingRef.current = false;
-    }
-  };
+      hasFetchedRef.current = true;
+    });
+  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel, onCountChange, run, toast]);
+
+  useEffect(() => {
+    fetchResources();
+  }, [fetchResources]);
 
   const handleDownload = async (resource: Resource) => {
     if (!user) {
@@ -353,7 +355,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       <div className="space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <div
-            key={i}
+            key={stablePrimitiveKey('resource-skeleton', i)}
             className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border animate-pulse"
           >
             <div className="h-12 w-12 rounded-md bg-muted flex-shrink-0" />

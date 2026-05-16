@@ -1,19 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { dedupeById } from '@/lib/stability';
+import { useStableAsync } from '@/hooks/useStableAsync';
 import type { School, SchoolFilters, SchoolAdministration, SchoolReview, SchoolUpdate, SchoolMedia, SchoolAcademics } from '@/components/schools/types';
 
 export const useSchools = (filters?: SchoolFilters) => {
   const [schools, setSchools] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { run } = useStableAsync();
 
-  useEffect(() => {
-    fetchSchools();
-  }, [filters?.search, filters?.category, filters?.district, filters?.curriculum]);
-
-  const fetchSchools = async () => {
-    try {
+  const fetchSchools = useCallback(async () => {
+    await run(async (signal) => {
       setLoading(true);
       let query = supabase
         .from('schools')
@@ -34,20 +33,21 @@ export const useSchools = (filters?: SchoolFilters) => {
         query = query.eq('curriculum', filters.curriculum as any);
       }
 
-      const { data, error } = await query;
+      const { data, error } = await query.abortSignal(signal);
       if (error) throw error;
 
-      if (!data || data.length === 0) {
+      const uniqueSchools = dedupeById(data || []);
+      if (uniqueSchools.length === 0) {
         setSchools([]);
         return;
       }
 
       // Batch fetch ratings & followers for all schools at once
-      const schoolIds = data.map(s => s.id);
+      const schoolIds = uniqueSchools.map(s => s.id);
 
       const [{ data: allRatings }, { data: followerCounts }] = await Promise.all([
-        supabase.from('school_ratings').select('school_id, rating').in('school_id', schoolIds),
-        supabase.from('school_followers').select('school_id').in('school_id', schoolIds),
+        supabase.from('school_ratings').select('school_id, rating').in('school_id', schoolIds).abortSignal(signal),
+        supabase.from('school_followers').select('school_id').in('school_id', schoolIds).abortSignal(signal),
       ]);
 
       // Aggregate ratings
@@ -63,7 +63,7 @@ export const useSchools = (filters?: SchoolFilters) => {
         followerMap.set(f.school_id, (followerMap.get(f.school_id) || 0) + 1);
       });
 
-      const schoolsWithStats = data.map(school => {
+      const schoolsWithStats = uniqueSchools.map(school => {
         const ratings = ratingMap.get(school.id) || [];
         const avgRating = ratings.length
           ? ratings.reduce((a, b) => a + b, 0) / ratings.length
@@ -77,13 +77,17 @@ export const useSchools = (filters?: SchoolFilters) => {
       });
 
       setSchools(schoolsWithStats as School[]);
-    } catch (err: any) {
+    }, { key: `schools:${JSON.stringify(filters || {})}`, cancelPrevious: true }).catch((err: any) => {
       setError(err.message);
       toast.error('Failed to load schools');
-    } finally {
+    }).finally(() => {
       setLoading(false);
-    }
-  };
+    });
+  }, [filters, run]);
+
+  useEffect(() => {
+    fetchSchools();
+  }, [fetchSchools]);
 
   return { schools, loading, error, refetch: fetchSchools };
 };
@@ -91,25 +95,29 @@ export const useSchools = (filters?: SchoolFilters) => {
 export const useTrendingSchools = () => {
   const [schools, setSchools] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
+  const { run } = useStableAsync();
 
   useEffect(() => {
     const fetchTrending = async () => {
-      try {
+      await run(async (signal) => {
         const { data, error } = await supabase
           .from('schools')
           .select('id, name, slug, district, category, logo_url, cover_image_url, motto, view_count')
           .eq('is_active', true)
           .order('view_count', { ascending: false })
-          .limit(10);
+          .limit(10)
+          .abortSignal(signal);
 
         if (error) throw error;
-        if (!data || data.length === 0) { setSchools([]); return; }
+        const uniqueSchools = dedupeById(data || []);
+        if (uniqueSchools.length === 0) { setSchools([]); return; }
 
-        const schoolIds = data.map(s => s.id);
+        const schoolIds = uniqueSchools.map(s => s.id);
         const { data: allRatings } = await supabase
           .from('school_ratings')
           .select('school_id, rating')
-          .in('school_id', schoolIds);
+          .in('school_id', schoolIds)
+          .abortSignal(signal);
 
         const ratingMap = new Map<string, number[]>();
         (allRatings || []).forEach(r => {
@@ -117,7 +125,7 @@ export const useTrendingSchools = () => {
           ratingMap.get(r.school_id)!.push(r.rating);
         });
 
-        const schoolsWithRatings = data.map(school => {
+        const schoolsWithRatings = uniqueSchools.map(school => {
           const ratings = ratingMap.get(school.id) || [];
           const avgRating = ratings.length
             ? ratings.reduce((a, b) => a + b, 0) / ratings.length
@@ -130,15 +138,15 @@ export const useTrendingSchools = () => {
         });
 
         setSchools(schoolsWithRatings as School[]);
-      } catch (err) {
+      }, { key: 'schools:trending', cancelPrevious: true }).catch((err) => {
         console.error('Error fetching trending schools:', err);
-      } finally {
+      }).finally(() => {
         setLoading(false);
-      }
+      });
     };
 
     fetchTrending();
-  }, []);
+  }, [run]);
 
   return { schools, loading };
 };

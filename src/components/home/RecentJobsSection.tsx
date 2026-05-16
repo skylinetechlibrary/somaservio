@@ -5,28 +5,32 @@ import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
+import { dedupeById, stablePrimitiveKey } from '@/lib/stability';
+import { useStableAsync } from '@/hooks/useStableAsync';
 
 const RecentJobsSection = () => {
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { run } = useStableAsync();
 
   useEffect(() => {
     const fetch = async () => {
-      try {
+      await run(async (signal) => {
         const { data } = await supabase
           .from('jobs')
           .select('id, job_title, location, job_type, application_deadline, created_at, contact')
           .order('created_at', { ascending: false })
-          .limit(6);
-        setJobs(data || []);
-      } catch {
+          .limit(6)
+          .abortSignal(signal);
+        setJobs(dedupeById(data || []));
+      }, { key: 'home:jobs', cancelPrevious: true }).catch(() => {
         setJobs([]);
-      } finally {
+      }).finally(() => {
         setLoading(false);
-      }
+      });
     };
     fetch();
-  }, []);
+  }, [run]);
 
   if (loading) {
     return (
@@ -36,7 +40,7 @@ const RecentJobsSection = () => {
         </div>
         <div className="space-y-2">
           {[1, 2, 3].map(i => (
-            <Skeleton key={i} className="h-20 rounded-2xl" />
+            <Skeleton key={stablePrimitiveKey('recent-job-skeleton', i)} className="h-20 rounded-2xl" />
           ))}
         </div>
       </section>
@@ -73,7 +77,7 @@ const RecentJobsSection = () => {
         </Link>
       </div>
       <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-4">
-        {jobs.slice(0, 3).map(job => (
+        {dedupeById(jobs).slice(0, 3).map(job => (
           <Link key={job.id} to="/jobs">
             <div className="rounded-2xl border border-border/50 bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.99] card-interactive p-3 lg:p-4 flex items-center gap-3 h-full">
               <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">

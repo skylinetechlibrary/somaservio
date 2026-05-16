@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, ChevronRight, Eye, Heart, Download, Menu, Search, FileText } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import ResourceThumbnail from "@/components/home/ResourceThumbnail";
 import TrendingSchoolsSection from "@/components/home/TrendingSchoolsSection";
 import DiscoverServicesSection from "@/components/home/DiscoverServicesSection";
@@ -17,6 +17,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Skeleton } from "@/components/ui/skeleton";
 import PageContainer from "@/components/layout/PageContainer";
 import { cn } from "@/lib/utils";
+import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 
 const quickAccessItems = [
   { path: "/library",  icon: BookOpen,     label: "Library",  iconBg: "bg-blue-600",   iconFg: "text-primary-foreground" },
@@ -35,29 +37,28 @@ const Index = () => {
   const [resourcesLoading, setResourcesLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAdmin, isExamBoard } = useUserRole();
+  const { run } = useStableAsync();
 
-  useEffect(() => {
-    // Fire user + resources in parallel — render UI immediately
-    checkUser();
-    loadResources();
-  }, []);
+  const checkUser = useCallback(async () => {
+    await run(async (signal) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (signal.aborted) return;
+      const currentUser = session?.user || null;
+      setUser(currentUser);
+      if (currentUser) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("first_name, last_name, avatar_url")
+          .eq("id", currentUser.id)
+          .abortSignal(signal)
+          .single();
+        setProfile(data);
+      }
+    }, { key: "home:user", cancelPrevious: true });
+  }, [run]);
 
-  const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const currentUser = session?.user || null;
-    setUser(currentUser);
-    if (currentUser) {
-      const { data } = await supabase
-        .from("profiles")
-        .select("first_name, last_name, avatar_url")
-        .eq("id", currentUser.id)
-        .single();
-      setProfile(data);
-    }
-  };
-
-  const loadResources = async () => {
-    try {
+  const loadResources = useCallback(async () => {
+    await run(async (signal) => {
       // Run trending + recent in parallel
       const [trendingRes, recentRes] = await Promise.all([
         supabase
@@ -65,20 +66,28 @@ const Index = () => {
           .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type, file_path, file_type")
           .eq("status", "approved")
           .order("like_count", { ascending: false })
-          .limit(8),
+          .limit(8)
+          .abortSignal(signal),
         supabase
           .from("resources")
           .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level, file_path, file_type")
           .eq("status", "approved")
           .order("created_at", { ascending: false })
-          .limit(6),
+          .limit(6)
+          .abortSignal(signal),
       ]);
-      setTrendingResources(trendingRes.data || []);
-      setRecentResources(recentRes.data || []);
-    } finally {
+      setTrendingResources(dedupeById(trendingRes.data || []));
+      setRecentResources(dedupeById(recentRes.data || []));
+    }, { key: "home:resources", cancelPrevious: true }).finally(() => {
       setResourcesLoading(false);
-    }
-  };
+    });
+  }, [run]);
+
+  useEffect(() => {
+    // Fire user + resources in parallel — render UI immediately
+    checkUser();
+    loadResources();
+  }, [checkUser, loadResources]);
 
   const firstName = profile?.first_name || "Learner";
   const initials = profile ? (profile.first_name?.[0] || "") + (profile.last_name?.[0] || "") : "?";
@@ -194,7 +203,7 @@ const Index = () => {
         <section className="relative z-10 px-4 mb-6">
           <Skeleton className="h-5 w-40 mb-3" />
           <div className="flex gap-3 overflow-hidden">
-            {[1,2,3,4].map(i => <Skeleton key={i} className="h-44 w-40 rounded-[16px] shrink-0" />)}
+            {[1,2,3,4].map(i => <Skeleton key={stablePrimitiveKey("home-resource-skeleton", i)} className="h-44 w-40 rounded-[16px] shrink-0" />)}
           </div>
         </section>
       ) : recentResources.length > 0 && (
@@ -206,7 +215,7 @@ const Index = () => {
             </Link>
           </div>
           <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
-            {recentResources.slice(0, 6).map(resource => {
+            {dedupeById(recentResources).slice(0, 6).map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
               <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40 lg:w-auto">
@@ -278,7 +287,7 @@ const Index = () => {
             </Link>
           </div>
           <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
-            {trendingResources.map(resource => {
+            {dedupeById(trendingResources).map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
               <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40 lg:w-auto">

@@ -4,6 +4,9 @@ import { toast } from "sonner";
 import VideoCard from "./VideoCard";
 import VideoComments from "./VideoComments";
 import { Button } from "@/components/ui/button";
+import { dedupeById } from "@/lib/stability";
+
+const viewedVideosInSession = new Set<string>();
 
 interface Video {
   id: string;
@@ -72,7 +75,7 @@ const VideoFeed = ({
   setLikedVideos,
   setSavedVideos,
 }: VideoFeedProps) => {
-  const [localVideos, setLocalVideos] = useState(videos);
+  const [localVideos, setLocalVideos] = useState(() => dedupeById(videos));
   const [localLiked, setLocalLiked] = useState(likedVideos);
   const [localSaved, setLocalSaved] = useState(savedVideos);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -81,10 +84,12 @@ const VideoFeed = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const viewedVideos = useRef<Set<string>>(new Set());
+  const scrollRafRef = useRef<number | null>(null);
 
   // Sync with props
   useEffect(() => {
-    setLocalVideos(videos);
+    setLocalVideos(dedupeById(videos));
+    setCurrentIndex((index) => Math.min(index, Math.max(0, videos.length - 1)));
   }, [videos]);
 
   useEffect(() => {
@@ -97,30 +102,40 @@ const VideoFeed = ({
 
   const handleScroll = useCallback(() => {
     if (!containerRef.current) return;
+    if (scrollRafRef.current !== null) return;
 
-    const container = containerRef.current;
-    const scrollTop = container.scrollTop;
-    const viewportHeight = container.clientHeight;
-    const newIndex = Math.round(scrollTop / viewportHeight);
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      if (!containerRef.current) return;
+      const container = containerRef.current;
+      const scrollTop = container.scrollTop;
+      const viewportHeight = container.clientHeight;
+      const newIndex = Math.round(scrollTop / viewportHeight);
 
-    if (newIndex !== currentIndex && newIndex >= 0 && newIndex < localVideos.length) {
-      setCurrentIndex(newIndex);
-    }
-  }, [currentIndex, localVideos.length]);
+      setCurrentIndex((current) =>
+        newIndex !== current && newIndex >= 0 && newIndex < localVideos.length ? newIndex : current
+      );
+    });
+  }, [localVideos.length]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      if (scrollRafRef.current !== null) window.cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    };
   }, [handleScroll]);
 
   // Track view when video changes
   useEffect(() => {
     const video = localVideos[currentIndex];
-    if (video && !viewedVideos.current.has(video.id)) {
+    if (video && !viewedVideos.current.has(video.id) && !viewedVideosInSession.has(video.id)) {
       viewedVideos.current.add(video.id);
+      viewedVideosInSession.add(video.id);
       trackView(video.id);
     }
   }, [currentIndex, localVideos]);
@@ -157,11 +172,11 @@ const VideoFeed = ({
       return newSet;
     });
 
-    setLocalVideos(prev => prev.map(v =>
+    setLocalVideos(prev => dedupeById(prev.map(v =>
       v.id === videoId
         ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? -1 : 1) }
         : v
-    ));
+    )));
 
     // Also update parent state if available
     if (setLikedVideos) {
@@ -177,11 +192,11 @@ const VideoFeed = ({
     }
 
     if (setVideos) {
-      setVideos(prev => prev.map(v =>
+      setVideos(prev => dedupeById(prev.map(v =>
         v.id === videoId
           ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? -1 : 1) }
           : v
-      ));
+      )));
     }
 
     // Database operation (triggers handle count)
@@ -207,11 +222,11 @@ const VideoFeed = ({
         }
         return newSet;
       });
-      setLocalVideos(prev => prev.map(v =>
+      setLocalVideos(prev => dedupeById(prev.map(v =>
         v.id === videoId
           ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? 1 : -1) }
           : v
-      ));
+      )));
       toast.error("Failed to update like");
     }
   };
@@ -236,11 +251,11 @@ const VideoFeed = ({
       return newSet;
     });
 
-    setLocalVideos(prev => prev.map(v =>
+    setLocalVideos(prev => dedupeById(prev.map(v =>
       v.id === videoId
         ? { ...v, bookmarks_count: (v.bookmarks_count || 0) + (isCurrentlySaved ? -1 : 1) }
         : v
-    ));
+    )));
 
     // Also update parent state if available
     if (setSavedVideos) {
@@ -256,11 +271,11 @@ const VideoFeed = ({
     }
 
     if (setVideos) {
-      setVideos(prev => prev.map(v =>
+      setVideos(prev => dedupeById(prev.map(v =>
         v.id === videoId
           ? { ...v, bookmarks_count: (v.bookmarks_count || 0) + (isCurrentlySaved ? -1 : 1) }
           : v
-      ));
+      )));
     }
 
     toast.success(isCurrentlySaved ? "Removed from saved" : "Saved!");
@@ -288,11 +303,11 @@ const VideoFeed = ({
         }
         return newSet;
       });
-      setLocalVideos(prev => prev.map(v =>
+      setLocalVideos(prev => dedupeById(prev.map(v =>
         v.id === videoId
           ? { ...v, bookmarks_count: (v.bookmarks_count || 0) + (isCurrentlySaved ? 1 : -1) }
           : v
-      ));
+      )));
       toast.error("Failed to update save");
     }
   };
@@ -304,17 +319,17 @@ const VideoFeed = ({
 
   const handleCommentAdded = () => {
     if (selectedVideoId) {
-      setLocalVideos(prev => prev.map(v =>
+      setLocalVideos(prev => dedupeById(prev.map(v =>
         v.id === selectedVideoId
           ? { ...v, comments_count: v.comments_count + 1 }
           : v
-      ));
+      )));
       if (setVideos) {
-        setVideos(prev => prev.map(v =>
+        setVideos(prev => dedupeById(prev.map(v =>
           v.id === selectedVideoId
             ? { ...v, comments_count: v.comments_count + 1 }
             : v
-        ));
+        )));
       }
     }
   };
@@ -345,7 +360,7 @@ const VideoFeed = ({
     <>
       <div
         ref={containerRef}
-        className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
+        className="h-full overflow-y-auto overscroll-contain snap-y snap-mandatory scrollbar-hide video-feed-scroll"
         style={{ scrollBehavior: "smooth" }}
       >
         {localVideos.map((video, index) => {

@@ -4,29 +4,33 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { dedupeById, stablePrimitiveKey } from '@/lib/stability';
+import { useStableAsync } from '@/hooks/useStableAsync';
 
 const DiscoverServicesSection = () => {
   const [providers, setProviders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { run } = useStableAsync();
 
   useEffect(() => {
     const fetch = async () => {
-      try {
+      await run(async (signal) => {
         const { data } = await (supabase
           .from('service_providers' as any)
           .select('id, business_name, slug, description, logo_url, district, is_verified, category:service_categories(name)')
           .eq('is_approved', true)
           .order('created_at', { ascending: false })
-          .limit(8) as any);
-        setProviders(data || []);
-      } catch {
+          .limit(8)
+          .abortSignal(signal) as any);
+        setProviders(dedupeById(data || []));
+      }, { key: 'home:services', cancelPrevious: true }).catch(() => {
         setProviders([]);
-      } finally {
+      }).finally(() => {
         setLoading(false);
-      }
+      });
     };
     fetch();
-  }, []);
+  }, [run]);
 
   if (loading) {
     return (
@@ -36,7 +40,7 @@ const DiscoverServicesSection = () => {
         </div>
         <div className="flex gap-3 overflow-hidden">
           {[1, 2, 3].map(i => (
-            <Skeleton key={i} className="min-w-[180px] h-36 rounded-2xl" />
+            <Skeleton key={stablePrimitiveKey('discover-service-skeleton', i)} className="min-w-[180px] h-36 rounded-2xl" />
           ))}
         </div>
       </section>
@@ -62,7 +66,7 @@ const DiscoverServicesSection = () => {
         </Link>
       </div>
       <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
-        {providers.map(provider => (
+        {dedupeById(providers).map(provider => (
           <Link key={provider.id} to={`/services/${provider.slug}`} className="snap-start shrink-0 w-[180px] lg:w-auto">
             <div className="rounded-2xl border border-border/50 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98] card-interactive p-3 lg:p-4 flex flex-col items-center text-center gap-2 h-full">
               <Avatar className="h-14 w-14 lg:h-16 lg:w-16 rounded-xl border border-border/50">

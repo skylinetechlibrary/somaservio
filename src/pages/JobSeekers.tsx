@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,6 +13,8 @@ import NotificationBell from "@/components/NotificationBell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import JobSeekerContactModal from "@/components/jobs/JobSeekerContactModal";
 import JobSeekerCard from "@/components/jobs/JobSeekerCard";
+import { dedupeById } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 
 const LOCATIONS = ["Kampala", "Wakiso", "Mukono", "Jinja", "Entebbe", "Mbarara", "Gulu", "Lira", "Mbale", "Other"];
 const EXPERIENCE_LEVELS = [
@@ -32,36 +34,36 @@ const JobSeekers = () => {
   const [selectedSkill, setSelectedSkill] = useState<string>("all");
   const [selectedJobSeeker, setSelectedJobSeeker] = useState<any>(null);
   const [allSkills, setAllSkills] = useState<string[]>([]);
+  const { run } = useStableAsync();
 
-  useEffect(() => {
-    fetchJobSeekers();
-  }, []);
-
-  const fetchJobSeekers = async () => {
-    try {
+  const fetchJobSeekers = useCallback(async () => {
+    await run(async (signal) => {
       const { data: seekersData, error } = await supabase
         .from("job_seeker_profiles")
         .select("*")
         .eq("is_visible", true)
-        .order("updated_at", { ascending: false });
+        .order("updated_at", { ascending: false })
+        .abortSignal(signal);
 
       if (error) throw error;
 
-      const userIds = (seekersData || []).map(s => s.user_id).filter(Boolean);
+      const seekersList = dedupeById(seekersData || []);
+      const userIds = seekersList.map(s => s.user_id).filter(Boolean);
       let profilesById: Record<string, any> = {};
       
       if (userIds.length > 0) {
         const { data: profilesData } = await supabase
           .from("profiles")
           .select("id, first_name, last_name, avatar_url, email, bio")
-          .in("id", userIds);
+          .in("id", userIds)
+          .abortSignal(signal);
         profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
           acc[p.id] = p;
           return acc;
         }, {});
       }
 
-      const seekersWithProfiles = (seekersData || []).map(s => ({
+      const seekersWithProfiles = seekersList.map(s => ({
         ...s,
         profile: profilesById[s.user_id] || null
       }));
@@ -75,12 +77,16 @@ const JobSeekers = () => {
         s.teaching_subjects?.forEach((subject: string) => skills.add(subject));
       });
       setAllSkills(Array.from(skills).sort());
-    } catch (error) {
+    }, { key: "job-seekers:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching job seekers:", error);
-    } finally {
+    }).finally(() => {
       setLoading(false);
-    }
-  };
+    });
+  }, [run]);
+
+  useEffect(() => {
+    fetchJobSeekers();
+  }, [fetchJobSeekers]);
 
   const filteredJobSeekers = jobSeekers.filter(seeker => {
     const matchesSearch = 
