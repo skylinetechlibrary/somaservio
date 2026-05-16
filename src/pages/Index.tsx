@@ -39,12 +39,6 @@ const Index = () => {
   const { isAdmin, isExamBoard } = useUserRole();
   const { run } = useStableAsync();
 
-  useEffect(() => {
-    // Fire user + resources in parallel — render UI immediately
-    checkUser();
-    loadResources();
-  }, [checkUser, loadResources]);
-
   const checkUser = useCallback(async () => {
     await run(async (signal) => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -56,8 +50,8 @@ const Index = () => {
           .from("profiles")
           .select("first_name, last_name, avatar_url")
           .eq("id", currentUser.id)
-          .single()
-          .abortSignal(signal);
+          .abortSignal(signal)
+          .single();
         setProfile(data);
       }
     }, { key: "home:user", cancelPrevious: true });
@@ -88,6 +82,12 @@ const Index = () => {
       setResourcesLoading(false);
     });
   }, [run]);
+
+  useEffect(() => {
+    // Fire user + resources in parallel — render UI immediately
+    checkUser();
+    loadResources();
+  }, [checkUser, loadResources]);
 
   const firstName = profile?.first_name || "Learner";
   const initials = profile ? (profile.first_name?.[0] || "") + (profile.last_name?.[0] || "") : "?";
