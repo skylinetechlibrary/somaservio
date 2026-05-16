@@ -34,35 +34,27 @@ const Jobs = () => {
   const [contactJob, setContactJob] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { run } = useStableAsync();
-  useEffect(() => {
-    checkUser();
-    fetchCategories();
-    fetchJobs();
-  }, []);
-  useEffect(() => {
-    if (user) fetchSavedJobs();
-  }, [user]);
-  const checkUser = async () => {
+  const checkUser = useCallback(async () => {
     const {
       data: {
         session
       }
     } = await supabase.auth.getSession();
     setUser(session?.user || null);
-  };
-  const fetchCategories = async () => {
+  }, []);
+  const fetchCategories = useCallback(async () => {
     const {
       data
     } = await supabase.from("job_categories").select("*").order("name");
-    setCategories(data || []);
-  };
-  const fetchSavedJobs = async () => {
+    setCategories(dedupeById(data || []));
+  }, []);
+  const fetchSavedJobs = useCallback(async () => {
     if (!user) return;
     const {
       data
     } = await supabase.from("saved_jobs").select("job_id").eq("user_id", user.id);
     setSavedJobIds(new Set(data?.map(s => s.job_id) || []));
-  };
+  }, [user]);
   const fetchJobs = useCallback(async () => {
     await run(async (signal) => {
       const {
@@ -94,6 +86,14 @@ const Jobs = () => {
       setLoading(false);
     });
   }, [run]);
+  useEffect(() => {
+    checkUser();
+    fetchCategories();
+    fetchJobs();
+  }, [checkUser, fetchCategories, fetchJobs]);
+  useEffect(() => {
+    if (user) fetchSavedJobs();
+  }, [user, fetchSavedJobs]);
   const toggleSaveJob = async (jobId: string) => {
     if (!user) {
       toast.error("Please login to save jobs");
