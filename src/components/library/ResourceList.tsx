@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -6,7 +6,9 @@ import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
 import ResourceCard from "./ResourceCard";
-import AdvancedFilters, { FilterOptions } from "./AdvancedFilters";
+import type { FilterOptions } from "./AdvancedFilters";
+import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
@@ -59,7 +61,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
   const { toast } = useToast();
   const navigate = useNavigate();
-  const fetchingRef = useRef(false);
+  const { run } = useStableAsync();
 
   useEffect(() => {
     checkUser();
