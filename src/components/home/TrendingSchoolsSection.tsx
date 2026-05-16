@@ -4,6 +4,7 @@ import { useTrendingSchools } from '@/hooks/useSchools';
 import { Skeleton } from '@/components/ui/skeleton';
 import OptimizedImage from '@/components/OptimizedImage';
 import { getOptimizedImageUrl } from '@/lib/image-utils';
+import { dedupeById, stablePrimitiveKey } from '@/lib/stability';
 
 const TrendingSchoolsSection = () => {
   const { schools, loading } = useTrendingSchools();
@@ -16,7 +17,7 @@ const TrendingSchoolsSection = () => {
         </div>
         <div className="flex gap-3 overflow-hidden">
           {[1, 2, 3].map(i => (
-            <Skeleton key={i} className="min-w-[220px] h-40 rounded-2xl" />
+            <Skeleton key={stablePrimitiveKey('trending-school-skeleton', i)} className="min-w-[220px] h-40 rounded-2xl" />
           ))}
         </div>
       </section>
@@ -39,7 +40,7 @@ const TrendingSchoolsSection = () => {
         </Link>
       </div>
       <div className="rail-to-grid lg:grid-cols-4 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
-        {schools.slice(0, 8).map(school => (
+        {dedupeById(schools).slice(0, 8).map(school => (
           <Link key={school.id} to={`/schools/${school.slug}`} className="snap-start shrink-0 w-[220px] lg:w-auto">
             <div className="rounded-2xl border border-border/50 overflow-hidden bg-card shadow-sm hover:shadow-md transition-all duration-200 active:scale-[0.98] card-interactive h-full">
               <div className="relative h-28 lg:h-36">
