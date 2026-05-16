@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -62,6 +62,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   const { toast } = useToast();
   const navigate = useNavigate();
   const { run } = useStableAsync();
+  const hasFetchedRef = useRef(false);
+  const activeRequestKeyRef = useRef("");
 
   useEffect(() => {
     checkUser();
@@ -86,9 +88,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
 
   const fetchResources = useCallback(async () => {
     const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel });
+    activeRequestKeyRef.current = requestKey;
     await run(async (signal) => {
       // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
-      if (!hasFetched) setLoading(true);
+      if (!hasFetchedRef.current) setLoading(true);
       let query = supabase.
       from('resources').
       select('id, title, class_level, resource_type, subject, term, source_name, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
@@ -218,10 +221,12 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         variant: "destructive"
       });
     }).finally(() => {
+      if (activeRequestKeyRef.current !== requestKey) return;
       setLoading(false);
       setHasFetched(true);
+      hasFetchedRef.current = true;
     });
-  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel, hasFetched, onCountChange, run, toast]);
+  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel, onCountChange, run, toast]);
 
   useEffect(() => {
     fetchResources();
