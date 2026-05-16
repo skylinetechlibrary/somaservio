@@ -428,7 +428,7 @@ const Videos = () => {
     return (
       <div className="h-screen bg-black flex flex-col">
         <VideoDesktopLayout
-          videos={getFilteredVideos()}
+            videos={filteredVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}
@@ -472,7 +472,7 @@ const Videos = () => {
       />
       <div className="flex-1 overflow-hidden">
         <VideoFeed
-          videos={getFilteredVideos()}
+          videos={filteredVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}
