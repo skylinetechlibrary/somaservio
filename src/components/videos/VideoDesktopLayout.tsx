@@ -1007,12 +1007,12 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (orientation !== "portrait") return;
-      if (e.key === "ArrowDown") setIndex((i) => Math.min(videos.length - 1, i + 1));
+      if (e.key === "ArrowDown") setIndex((i) => Math.min(stableVideos.length - 1, i + 1));
       else if (e.key === "ArrowUp") setIndex((i) => Math.max(0, i - 1));
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [orientation, videos.length]);
+  }, [orientation, stableVideos.length]);
 
   if (!current) {
     return (
@@ -1051,18 +1051,18 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     onUpload,
     onCommentAdded: () => {},
     onSelectVideo: (v: any) => {
-      const i = videos.findIndex((x) => x.id === v.id);
+      const i = stableVideos.findIndex((x) => x.id === v.id);
       if (i >= 0) setIndex(i);
     },
     onPrev: () => setIndex((i) => Math.max(0, i - 1)),
-    onNext: () => setIndex((i) => Math.min(videos.length - 1, i + 1)),
+    onNext: () => setIndex((i) => Math.min(stableVideos.length - 1, i + 1)),
     hasPrev: index > 0,
-    hasNext: index < videos.length - 1,
-    videos,
+    hasNext: index < stableVideos.length - 1,
+    videos: stableVideos,
   };
 
   return (
-    <div className="flex h-[calc(100vh-56px)] bg-black overflow-hidden">
+    <div className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
