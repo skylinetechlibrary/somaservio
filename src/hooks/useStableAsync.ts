@@ -7,7 +7,8 @@ type RunOptions = {
 
 export const useStableAsync = () => {
   const mountedRef = useRef(true);
-  const latestRunRef = useRef(0);
+  const nextRunRef = useRef(0);
+  const latestRunByKeyRef = useRef(new Map<string, number>());
   const inFlightRef = useRef(new Set<string>());
   const controllersRef = useRef(new Map<string, AbortController>());
 
@@ -33,14 +34,15 @@ export const useStableAsync = () => {
     }
 
     const controller = new AbortController();
-    const runId = latestRunRef.current + 1;
-    latestRunRef.current = runId;
+    const runId = nextRunRef.current + 1;
+    nextRunRef.current = runId;
+    latestRunByKeyRef.current.set(key, runId);
     controllersRef.current.set(key, controller);
     inFlightRef.current.add(key);
 
     try {
       const result = await task(controller.signal, runId);
-      if (!mountedRef.current || controller.signal.aborted || runId !== latestRunRef.current) return undefined;
+      if (!mountedRef.current || controller.signal.aborted || runId !== latestRunByKeyRef.current.get(key)) return undefined;
       return result;
     } catch (error: any) {
       if (error?.name === "AbortError" || controller.signal.aborted) return undefined;
