@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +13,8 @@ import EducFiltersBar, { EducFilters } from "@/components/videos/EducFiltersBar"
 import { LiveProfileCard } from "@/components/live/LiveProfileCard";
 import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { dedupeById } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 
 const Videos = () => {
   const navigate = useNavigate();
@@ -37,73 +39,64 @@ const Videos = () => {
     term: "all",
     topic: "all",
   });
+  const { run } = useStableAsync();
 
-  useEffect(() => {
-    checkUser();
-    fetchVideos();
-    fetchLiveSessions();
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      fetchLikedVideos();
-      fetchSavedVideos();
-      fetchFollowing();
-    }
-  }, [user]);
-
-  const checkUser = async () => {
+  const checkUser = useCallback(async () => {
     const {
       data: { session },
     } = await supabase.auth.getSession();
     setUser(session?.user || null);
-  };
+  }, []);
 
-  const fetchVideos = async () => {
-    try {
+  const fetchVideos = useCallback(async () => {
+    await run(async (signal) => {
       const { data, error } = await supabase
         .from("videos")
         .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .abortSignal(signal);
       if (error) throw error;
+      const uniqueVideos = dedupeById(data || []);
 
       // Fetch uploader profiles
       const userIds = [
-        ...new Set((data || []).map((v) => v.user_id).filter(Boolean)),
+        ...new Set(uniqueVideos.map((v) => v.user_id).filter(Boolean)),
       ];
       const { data: profiles } = await supabase
         .from("profiles")
         .select("id, first_name, last_name, avatar_url, is_verified")
-        .in("id", userIds.length > 0 ? userIds : ['__none__']);
+        .in("id", userIds.length > 0 ? userIds : ['__none__'])
+        .abortSignal(signal);
 
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
       // Fetch school data for videos with school_id
       const schoolIds = [
-        ...new Set((data || []).map((v) => v.school_id).filter(Boolean)),
+        ...new Set(uniqueVideos.map((v) => v.school_id).filter(Boolean)),
       ];
       let schoolMap = new Map();
       if (schoolIds.length > 0) {
         const { data: schools } = await supabase
           .from("schools")
           .select("id, name, logo_url, category")
-          .in("id", schoolIds);
+          .in("id", schoolIds)
+          .abortSignal(signal);
         schoolMap = new Map((schools || []).map((s) => [s.id, s]));
       }
 
-      const videosWithUploaders = (data || []).map((v) => ({
+      const videosWithUploaders = uniqueVideos.map((v) => ({
         ...v,
         uploader: profileMap.get(v.user_id),
         school: v.school_id ? schoolMap.get(v.school_id) || null : null,
       }));
 
       setVideos(videosWithUploaders);
-    } catch (error) {
+    }, { key: "videos:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching videos:", error);
-    } finally {
+    }).finally(() => {
       setLoading(false);
-    }
-  };
+    });
+  }, [run]);
 
   const fetchLiveSessions = async () => {
     try {
