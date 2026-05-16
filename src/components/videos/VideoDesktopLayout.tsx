@@ -984,17 +984,19 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   const [index, setIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const current = videos[index];
+  const stableVideos = useMemo(() => dedupeById(videos), [videos]);
+  const current = stableVideos[index];
 
   useEffect(() => {
-    setIndex(0);
-  }, [activeTab]);
+    setIndex((currentIndex) => (currentIndex >= stableVideos.length ? 0 : currentIndex));
+  }, [activeTab, stableVideos.length]);
 
   const orientation = useOrientation(current?.video_url || "", current?.thumbnail_url);
 
   // Track view
   useEffect(() => {
-    if (!current) return;
+    if (!current || desktopViewedVideos.has(current.id)) return;
+    desktopViewedVideos.add(current.id);
     supabase
       .from("video_views")
       .insert({ video_id: current.id, user_id: currentUser?.id || null })
