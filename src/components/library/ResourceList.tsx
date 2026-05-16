@@ -192,7 +192,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       // Fetch uploader profiles
       if (data && data.length > 0) {
         const uploaderIds = [...new Set(
-          data.map((r) => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
+          deduped.map((r) => r.uploader_id || r.uploaded_by_user_id).filter(Boolean)
         )] as string[];
 
         if (uploaderIds.length > 0) {
@@ -355,7 +355,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       <div className="space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <div
-            key={i}
+            key={stablePrimitiveKey('resource-skeleton', i)}
             className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border animate-pulse"
           >
             <div className="h-12 w-12 rounded-md bg-muted flex-shrink-0" />
