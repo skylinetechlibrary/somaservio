@@ -324,7 +324,7 @@ const Videos = () => {
     // Desktop / tablet → premium cinematic educational layout
     if (!isMobile) {
       return (
-        <div className="h-screen bg-black flex flex-col">
+        <div className="h-[100dvh] bg-black flex flex-col">
           <EducDesktopLayout
             videos={videos}
             currentUser={user}
@@ -374,7 +374,7 @@ const Videos = () => {
     });
 
     return (
-      <div className="h-screen bg-black flex flex-col pb-14">
+      <div className="h-[100dvh] bg-black flex flex-col pb-14">
         <VideoTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -426,7 +426,7 @@ const Videos = () => {
   // Desktop / tablet (>=768px) → premium multi-panel layout for fy/schools/more
   if (!isMobile) {
     return (
-      <div className="h-screen bg-black flex flex-col">
+      <div className="h-[100dvh] bg-black flex flex-col">
         <VideoDesktopLayout
             videos={filteredVideos}
           currentUser={user}
@@ -460,7 +460,7 @@ const Videos = () => {
   }
 
   return (
-    <div className="h-screen bg-black flex flex-col pb-14">
+    <div className="h-[100dvh] bg-black flex flex-col pb-14">
       <VideoTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
