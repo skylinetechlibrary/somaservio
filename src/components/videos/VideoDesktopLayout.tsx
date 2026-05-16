@@ -38,6 +38,9 @@ import { formatDistanceToNow } from "date-fns";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { toast } from "sonner";
 import type { VideoTab } from "./VideoTabs";
+import { dedupeById } from "@/lib/stability";
+
+const desktopViewedVideos = new Set<string>();
 
 interface DesktopProps {
   videos: any[];
