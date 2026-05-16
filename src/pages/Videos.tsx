@@ -98,47 +98,62 @@ const Videos = () => {
     });
   }, [run]);
 
-  const fetchLiveSessions = async () => {
-    try {
+  const fetchLiveSessions = useCallback(async () => {
+    await run(async (signal) => {
       const { data, error } = await supabase
         .from("live_sessions")
         .select(
           "*, teacher:profiles!live_sessions_teacher_id_fkey(id, first_name, last_name, avatar_url, is_verified)"
         )
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .abortSignal(signal);
       if (error) throw error;
-      setLiveSessions(data || []);
-    } catch (error) {
+      setLiveSessions(dedupeById(data || []));
+    }, { key: "videos:live", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching live sessions:", error);
-    }
-  };
+    });
+  }, [run]);
 
-  const fetchLikedVideos = async () => {
+  const fetchLikedVideos = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from("video_likes")
       .select("video_id")
       .eq("user_id", user.id);
     setLikedVideos(new Set((data || []).map((l) => l.video_id)));
-  };
+  }, [user]);
 
-  const fetchSavedVideos = async () => {
+  const fetchSavedVideos = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from("saved_videos")
       .select("video_id")
       .eq("user_id", user.id);
     setSavedVideos(new Set((data || []).map((s) => s.video_id)));
-  };
+  }, [user]);
 
-  const fetchFollowing = async () => {
+  const fetchFollowing = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from("followers")
       .select("following_id")
       .eq("follower_id", user.id);
     setFollowingUsers(new Set((data || []).map((f) => f.following_id)));
-  };
+  }, [user]);
+
+  useEffect(() => {
+    checkUser();
+    fetchVideos();
+    fetchLiveSessions();
+  }, [checkUser, fetchVideos, fetchLiveSessions]);
+
+  useEffect(() => {
+    if (user) {
+      fetchLikedVideos();
+      fetchSavedVideos();
+      fetchFollowing();
+    }
+  }, [user, fetchLikedVideos, fetchSavedVideos, fetchFollowing]);
 
   const handleLike = async (videoId: string) => {
     if (!user) {
