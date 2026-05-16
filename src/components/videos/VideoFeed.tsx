@@ -319,17 +319,17 @@ const VideoFeed = ({
 
   const handleCommentAdded = () => {
     if (selectedVideoId) {
-      setLocalVideos(prev => prev.map(v =>
+      setLocalVideos(prev => dedupeById(prev.map(v =>
         v.id === selectedVideoId
           ? { ...v, comments_count: v.comments_count + 1 }
           : v
-      ));
+      )));
       if (setVideos) {
-        setVideos(prev => prev.map(v =>
+        setVideos(prev => dedupeById(prev.map(v =>
           v.id === selectedVideoId
             ? { ...v, comments_count: v.comments_count + 1 }
             : v
-        ));
+        )));
       }
     }
   };
@@ -360,7 +360,7 @@ const VideoFeed = ({
     <>
       <div
         ref={containerRef}
-        className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
+        className="h-full overflow-y-auto overscroll-contain snap-y snap-mandatory scrollbar-hide video-feed-scroll"
         style={{ scrollBehavior: "smooth" }}
       >
         {localVideos.map((video, index) => {
