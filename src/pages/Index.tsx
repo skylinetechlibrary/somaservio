@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, ChevronRight, Eye, Heart, Download, Menu, Search, FileText } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import ResourceThumbnail from "@/components/home/ResourceThumbnail";
 import TrendingSchoolsSection from "@/components/home/TrendingSchoolsSection";
 import DiscoverServicesSection from "@/components/home/DiscoverServicesSection";
@@ -17,6 +17,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Skeleton } from "@/components/ui/skeleton";
 import PageContainer from "@/components/layout/PageContainer";
 import { cn } from "@/lib/utils";
+import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
+import { useStableAsync } from "@/hooks/useStableAsync";
 
 const quickAccessItems = [
   { path: "/library",  icon: BookOpen,     label: "Library",  iconBg: "bg-blue-600",   iconFg: "text-primary-foreground" },
@@ -35,29 +37,34 @@ const Index = () => {
   const [resourcesLoading, setResourcesLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAdmin, isExamBoard } = useUserRole();
+  const { run } = useStableAsync();
 
   useEffect(() => {
     // Fire user + resources in parallel — render UI immediately
     checkUser();
     loadResources();
-  }, []);
+  }, [checkUser, loadResources]);
 
-  const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const currentUser = session?.user || null;
-    setUser(currentUser);
-    if (currentUser) {
-      const { data } = await supabase
-        .from("profiles")
-        .select("first_name, last_name, avatar_url")
-        .eq("id", currentUser.id)
-        .single();
-      setProfile(data);
-    }
-  };
+  const checkUser = useCallback(async () => {
+    await run(async (signal) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (signal.aborted) return;
+      const currentUser = session?.user || null;
+      setUser(currentUser);
+      if (currentUser) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("first_name, last_name, avatar_url")
+          .eq("id", currentUser.id)
+          .single()
+          .abortSignal(signal);
+        setProfile(data);
+      }
+    }, { key: "home:user", cancelPrevious: true });
+  }, [run]);
 
-  const loadResources = async () => {
-    try {
+  const loadResources = useCallback(async () => {
+    await run(async (signal) => {
       // Run trending + recent in parallel
       const [trendingRes, recentRes] = await Promise.all([
         supabase
@@ -65,20 +72,22 @@ const Index = () => {
           .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, resource_type, file_path, file_type")
           .eq("status", "approved")
           .order("like_count", { ascending: false })
-          .limit(8),
+          .limit(8)
+          .abortSignal(signal),
         supabase
           .from("resources")
           .select("id, title, subject, thumbnail_path, like_count, preview_count, download_count, source_name, resource_type, class_level, file_path, file_type")
           .eq("status", "approved")
           .order("created_at", { ascending: false })
-          .limit(6),
+          .limit(6)
+          .abortSignal(signal),
       ]);
-      setTrendingResources(trendingRes.data || []);
-      setRecentResources(recentRes.data || []);
-    } finally {
+      setTrendingResources(dedupeById(trendingRes.data || []));
+      setRecentResources(dedupeById(recentRes.data || []));
+    }, { key: "home:resources", cancelPrevious: true }).finally(() => {
       setResourcesLoading(false);
-    }
-  };
+    });
+  }, [run]);
 
   const firstName = profile?.first_name || "Learner";
   const initials = profile ? (profile.first_name?.[0] || "") + (profile.last_name?.[0] || "") : "?";
