@@ -63,30 +63,22 @@ const Jobs = () => {
     } = await supabase.from("saved_jobs").select("job_id").eq("user_id", user.id);
     setSavedJobIds(new Set(data?.map(s => s.job_id) || []));
   };
-  const fetchJobs = async () => {
-    if (fetchingRef.current) return;
-    fetchingRef.current = true;
-    try {
+  const fetchJobs = useCallback(async () => {
+    await run(async (signal) => {
       const {
         data: jobsData,
         error
       } = await supabase.from("jobs").select(`id, job_title, job_description, job_type, location, contact, salary_min, salary_max, salary_scale, subject, class_level, requirements, responsibilities, application_deadline, created_at, user_id, category_id, subcategory_id, contact_instructions, emails, phone_numbers, job_categories(name), job_subcategories(name)`).order("created_at", {
         ascending: false
-      });
+      }).abortSignal(signal);
       if (error) throw error;
-      // Dedupe by id (defensive against any duplicate rows)
-      const seen = new Set<string>();
-      const jobsList = (jobsData || []).filter((j: any) => {
-        if (!j?.id || seen.has(j.id)) return false;
-        seen.add(j.id);
-        return true;
-      });
+      const jobsList = dedupeById(jobsData || []);
       const userIds = Array.from(new Set(jobsList.map((j: any) => j.user_id).filter(Boolean)));
       let profilesById: Record<string, any> = {};
       if (userIds.length > 0) {
         const {
           data: profilesData
-        } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds);
+        } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds).abortSignal(signal);
         profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
           acc[p.id] = p;
           return acc;
@@ -96,13 +88,12 @@ const Jobs = () => {
         ...j,
         profiles: profilesById[j.user_id] || null
       })));
-    } catch (error) {
+    }, { key: "jobs:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching jobs:", error);
-    } finally {
+    }).finally(() => {
       setLoading(false);
-      fetchingRef.current = false;
-    }
-  };
+    });
+  }, [run]);
   const toggleSaveJob = async (jobId: string) => {
     if (!user) {
       toast.error("Please login to save jobs");
