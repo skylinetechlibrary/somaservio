@@ -48,8 +48,10 @@ export const useStableAsync = () => {
       if (error?.name === "AbortError" || controller.signal.aborted) return undefined;
       throw error;
     } finally {
-      if (controllersRef.current.get(key) === controller) controllersRef.current.delete(key);
-      inFlightRef.current.delete(key);
+      if (controllersRef.current.get(key) === controller) {
+        controllersRef.current.delete(key);
+        inFlightRef.current.delete(key);
+      }
     }
   }, []);
 
