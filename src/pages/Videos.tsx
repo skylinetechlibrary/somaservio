@@ -253,7 +253,7 @@ const Videos = () => {
     setUploadOpen(true);
   };
 
-  const getFilteredVideos = () => {
+  const filteredVideos = useMemo(() => {
     let filtered = [...videos];
 
     if (activeTab === "educ") {
@@ -279,8 +279,8 @@ const Videos = () => {
       );
     }
 
-    return filtered;
-  };
+    return dedupeById(filtered);
+  }, [videos, activeTab, selectedCategory, searchQuery]);
 
 
   if (activeTab === "live") {
