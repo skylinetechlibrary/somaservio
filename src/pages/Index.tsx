@@ -203,7 +203,7 @@ const Index = () => {
         <section className="relative z-10 px-4 mb-6">
           <Skeleton className="h-5 w-40 mb-3" />
           <div className="flex gap-3 overflow-hidden">
-            {[1,2,3,4].map(i => <Skeleton key={i} className="h-44 w-40 rounded-[16px] shrink-0" />)}
+            {[1,2,3,4].map(i => <Skeleton key={stablePrimitiveKey("home-resource-skeleton", i)} className="h-44 w-40 rounded-[16px] shrink-0" />)}
           </div>
         </section>
       ) : recentResources.length > 0 && (
@@ -215,7 +215,7 @@ const Index = () => {
             </Link>
           </div>
           <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
-            {recentResources.slice(0, 6).map(resource => {
+            {dedupeById(recentResources).slice(0, 6).map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
               <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40 lg:w-auto">
@@ -287,7 +287,7 @@ const Index = () => {
             </Link>
           </div>
           <div className="rail-to-grid lg:grid-cols-6 flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 snap-x snap-mandatory scrollbar-hide">
-            {trendingResources.map(resource => {
+            {dedupeById(trendingResources).map(resource => {
               const typeLabel = resource.resource_type === "past_paper" ? "Exam" : resource.resource_type === "notes" ? "Notes" : resource.resource_type === "textbook" ? "Book" : resource.resource_type || "PDF";
               return (
               <Link key={resource.id} to="/library" className="snap-start shrink-0 w-40 lg:w-auto">
