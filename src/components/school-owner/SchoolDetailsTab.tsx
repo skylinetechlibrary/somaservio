@@ -35,7 +35,48 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     twitter: school.twitter || '',
     instagram: school.instagram || '',
     youtube: school.youtube || '',
+    location_lat: school.location_lat != null ? String(school.location_lat) : '',
+    location_lng: school.location_lng != null ? String(school.location_lng) : '',
   });
+
+  const parseLatLng = (text: string): { lat: number; lng: number } | null => {
+    // Accepts "lat,lng" or a Google Maps URL containing @lat,lng or !3dlat!4dlng or q=lat,lng
+    const trimmed = text.trim();
+    const pair = trimmed.match(/(-?\d+(?:\.\d+)?)[ ,]+(-?\d+(?:\.\d+)?)/);
+    const atMatch = trimmed.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    const qMatch = trimmed.match(/[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    const m = atMatch || qMatch || pair;
+    if (!m) return null;
+    const lat = parseFloat(m[1]);
+    const lng = parseFloat(m[2]);
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat, lng };
+  };
+
+  const handleMapsPaste = (text: string) => {
+    const c = parseLatLng(text);
+    if (c) {
+      setFormData(prev => ({ ...prev, location_lat: String(c.lat), location_lng: String(c.lng) }));
+      toast.success('Coordinates extracted');
+    } else {
+      toast.error('Could not detect coordinates in that link');
+    }
+  };
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return toast.error('Geolocation not supported');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFormData(prev => ({
+          ...prev,
+          location_lat: String(pos.coords.latitude),
+          location_lng: String(pos.coords.longitude),
+        }));
+        toast.success('Location captured');
+      },
+      () => toast.error('Could not get your location')
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
