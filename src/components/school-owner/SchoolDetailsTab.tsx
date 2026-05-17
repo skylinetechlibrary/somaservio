@@ -83,12 +83,17 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     setSaving(true);
 
     try {
+      const { location_lat, location_lng, ...rest } = formData;
+      const lat = location_lat ? parseFloat(location_lat) : null;
+      const lng = location_lng ? parseFloat(location_lng) : null;
       const { error } = await supabase
         .from('schools')
         .update({
-          ...formData,
-          category: formData.category as 'nursery' | 'primary' | 'secondary' | 'mixed',
-          curriculum: formData.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
+          ...rest,
+          category: rest.category as 'nursery' | 'primary' | 'secondary' | 'mixed',
+          curriculum: rest.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
+          location_lat: lat,
+          location_lng: lng,
         })
         .eq('id', school.id);
 
