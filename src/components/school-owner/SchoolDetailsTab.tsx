@@ -283,6 +283,51 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           </CardContent>
         </Card>
 
+        {/* Map Location */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Map Location</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="maps_link">Paste Google Maps link</Label>
+              <Input
+                id="maps_link"
+                placeholder="https://www.google.com/maps/...@0.3476,32.5825,17z"
+                onBlur={(e) => e.target.value && handleMapsPaste(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                We'll auto-extract coordinates on blur. Or paste "lat,lng" directly.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="location_lat">Latitude</Label>
+                <Input
+                  id="location_lat"
+                  inputMode="decimal"
+                  value={formData.location_lat}
+                  onChange={(e) => setFormData(prev => ({ ...prev, location_lat: e.target.value }))}
+                  placeholder="0.3476"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="location_lng">Longitude</Label>
+                <Input
+                  id="location_lng"
+                  inputMode="decimal"
+                  value={formData.location_lng}
+                  onChange={(e) => setFormData(prev => ({ ...prev, location_lng: e.target.value }))}
+                  placeholder="32.5825"
+                />
+              </div>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
+              Use my current location
+            </Button>
+          </CardContent>
+        </Card>
+
         {/* Social Media */}
         <Card>
           <CardHeader>
