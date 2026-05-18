@@ -38,6 +38,8 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     youtube: school.youtube || '',
     location_lat: school.location_lat != null ? String(school.location_lat) : '',
     location_lng: school.location_lng != null ? String(school.location_lng) : '',
+    boarding_type: school.boarding_type || '',
+    gender_type: school.gender_type || '',
   });
 
   const parseLatLng = (text: string): { lat: number; lng: number } | null => {
