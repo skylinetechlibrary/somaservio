@@ -138,8 +138,8 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
         </div>
 
         {/* Details */}
-        <div className="flex-1 p-3 flex flex-col">
-          <h3 className="font-semibold text-sm sm:text-base line-clamp-1">{school.name}</h3>
+        <div className="flex-1 p-3 flex flex-col bg-gray-950">
+          <h3 className="font-semibold text-sm sm:text-base line-clamp-1 text-slate-100 bg-gray-950">{school.name}</h3>
           <div className="text-xs text-destructive mt-0.5">
             <DistanceLink />
           </div>
