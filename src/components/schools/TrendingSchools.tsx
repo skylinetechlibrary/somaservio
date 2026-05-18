@@ -36,9 +36,9 @@ const TrendingSchools = () => {
           <TrendingUp className="h-5 w-5 text-secondary" />
           <h2 className="text-xl font-bold">Trending Schools</h2>
         </div>
-        {/* Mobile: horizontal scroll rail. Tablet: 2-3 cols. Desktop: 4 per row */}
-        <div className="lg:grid lg:grid-cols-4 flex gap-3 lg:gap-4 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 lg:mx-0 snap-x snap-mandatory scrollbar-hide">
-          {items.map((school) => (
+        {/* Mobile: horizontal scroll rail. Desktop: 4 full cards per row */}
+        <div className="lg:grid lg:grid-cols-4 flex gap-3 lg:gap-4 overflow-x-auto lg:overflow-visible pb-2 -mx-4 px-4 lg:px-0 lg:mx-0 snap-x snap-mandatory lg:snap-none scrollbar-hide">
+          {items.slice(0, 4).map((school) => (
             <div key={school.id} className="snap-start shrink-0 w-[240px] sm:w-[280px] lg:w-auto">
               <SchoolCard school={school} compact />
             </div>
