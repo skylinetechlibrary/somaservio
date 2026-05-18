@@ -37,27 +37,41 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
     </div>
   );
 
-  // ───────────── COMPACT (Trending Schools) — matches image 2 ─────────────
+  // ───────────── COMPACT (Trending Schools) — text overlaid ON cover image ─────────────
   if (compact) {
     return (
       <Link to={`/schools/${school.slug}`} className="block w-full">
-        <Card className="overflow-hidden bg-card hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 h-full rounded-2xl">
-          {/* Big cover */}
-          <div className="relative aspect-[4/3] bg-muted">
-            {school.cover_image_url ? (
-              <OptimizedImage
-                src={getOptimizedImageUrl(school.cover_image_url, { width: 480, quality: 72 })}
-                alt={school.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-primary/30 to-secondary/30" />
-            )}
-          </div>
+        <Card className="relative overflow-hidden bg-black hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5 h-full rounded-2xl aspect-[4/5]">
+          {/* Cover image fills the whole card */}
+          {school.cover_image_url ? (
+            <OptimizedImage
+              src={getOptimizedImageUrl(school.cover_image_url, { width: 600, quality: 75 })}
+              alt={school.name}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/40 to-secondary/40" />
+          )}
 
-          {/* Info section with overlapping logo */}
-          <div className="relative px-3 pt-6 pb-3">
-            <div className="absolute -top-6 left-3 w-12 h-12 rounded-xl border-2 border-background bg-background shadow-md overflow-hidden">
+          {/* Bottom gradient for text legibility */}
+          <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/90 via-black/60 to-transparent pointer-events-none" />
+
+          {/* Heart top-right */}
+          <button
+            type="button"
+            aria-label="Favorite"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+            className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white hover:bg-black/60"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+
+          {/* Overlay content - all text directly on image */}
+          <div className="absolute inset-x-0 bottom-0 p-3 flex items-end gap-2 z-[1]">
+            {/* Logo */}
+            <div className="w-11 h-11 rounded-xl border-2 border-white bg-white shadow-lg overflow-hidden shrink-0">
               {school.logo_url ? (
                 <OptimizedImage
                   src={getOptimizedImageUrl(school.logo_url, { width: 96, quality: 80 })}
@@ -71,26 +85,28 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
               )}
             </div>
 
-            <h3 className="font-bold text-sm uppercase line-clamp-1 tracking-tight">{school.name}</h3>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-sm uppercase line-clamp-1 tracking-tight text-white drop-shadow">{school.name}</h3>
 
-            <a
-              href={mapsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="mt-1 flex items-center gap-1 text-[11px] hover:underline"
-            >
-              <MapPin className="h-3 w-3 text-destructive shrink-0" />
-              <span className="text-foreground/80">{school.district || 'Uganda'}</span>
-              <span className="text-muted-foreground">•</span>
-              <span className="text-destructive font-medium">{distanceLabel}</span>
-            </a>
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="mt-0.5 flex items-center gap-1 text-[11px]"
+              >
+                <MapPin className="h-3 w-3 text-red-400 shrink-0" />
+                <span className="text-white/90">{school.district || 'Uganda'}</span>
+                <span className="text-white/60">•</span>
+                <span className="text-red-400 font-medium">{distanceLabel}</span>
+              </a>
 
-            <div className="mt-1 flex items-center gap-1">
-              <Stars size="h-3 w-3" />
-              <span className="text-[11px] text-muted-foreground ml-1">
-                {(school.average_rating || 0).toFixed(1)} ({school.ratings_count || 0})
-              </span>
+              <div className="mt-0.5 flex items-center gap-1">
+                <Stars size="h-3 w-3" />
+                <span className="text-[11px] text-white/90 ml-1">
+                  {(school.average_rating || 0).toFixed(1)} ({school.ratings_count || 0})
+                </span>
+              </div>
             </div>
           </div>
         </Card>
