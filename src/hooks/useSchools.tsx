@@ -102,7 +102,7 @@ export const useTrendingSchools = () => {
       await run(async (signal) => {
         const { data, error } = await supabase
           .from('schools')
-          .select('id, name, slug, district, category, logo_url, cover_image_url, motto, view_count, address, location_lat, location_lng')
+          .select('id, name, slug, district, category, logo_url, cover_image_url, motto, view_count, address, location_lat, location_lng, boarding_type, gender_type')
           .eq('is_active', true)
           .order('view_count', { ascending: false })
           .limit(10)
