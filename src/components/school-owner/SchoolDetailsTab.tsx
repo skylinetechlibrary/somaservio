@@ -35,19 +35,65 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     twitter: school.twitter || '',
     instagram: school.instagram || '',
     youtube: school.youtube || '',
+    location_lat: school.location_lat != null ? String(school.location_lat) : '',
+    location_lng: school.location_lng != null ? String(school.location_lng) : '',
   });
+
+  const parseLatLng = (text: string): { lat: number; lng: number } | null => {
+    // Accepts "lat,lng" or a Google Maps URL containing @lat,lng or !3dlat!4dlng or q=lat,lng
+    const trimmed = text.trim();
+    const pair = trimmed.match(/(-?\d+(?:\.\d+)?)[ ,]+(-?\d+(?:\.\d+)?)/);
+    const atMatch = trimmed.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    const qMatch = trimmed.match(/[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+    const m = atMatch || qMatch || pair;
+    if (!m) return null;
+    const lat = parseFloat(m[1]);
+    const lng = parseFloat(m[2]);
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat, lng };
+  };
+
+  const handleMapsPaste = (text: string) => {
+    const c = parseLatLng(text);
+    if (c) {
+      setFormData(prev => ({ ...prev, location_lat: String(c.lat), location_lng: String(c.lng) }));
+      toast.success('Coordinates extracted');
+    } else {
+      toast.error('Could not detect coordinates in that link');
+    }
+  };
+
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return toast.error('Geolocation not supported');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFormData(prev => ({
+          ...prev,
+          location_lat: String(pos.coords.latitude),
+          location_lng: String(pos.coords.longitude),
+        }));
+        toast.success('Location captured');
+      },
+      () => toast.error('Could not get your location')
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
 
     try {
+      const { location_lat, location_lng, ...rest } = formData;
+      const lat = location_lat ? parseFloat(location_lat) : null;
+      const lng = location_lng ? parseFloat(location_lng) : null;
       const { error } = await supabase
         .from('schools')
         .update({
-          ...formData,
-          category: formData.category as 'nursery' | 'primary' | 'secondary' | 'mixed',
-          curriculum: formData.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
+          ...rest,
+          category: rest.category as 'nursery' | 'primary' | 'secondary' | 'mixed',
+          curriculum: rest.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
+          location_lat: lat,
+          location_lng: lng,
         })
         .eq('id', school.id);
 
@@ -234,6 +280,51 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
                 />
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Map Location */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Map Location</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="maps_link">Paste Google Maps link</Label>
+              <Input
+                id="maps_link"
+                placeholder="https://www.google.com/maps/...@0.3476,32.5825,17z"
+                onBlur={(e) => e.target.value && handleMapsPaste(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                We'll auto-extract coordinates on blur. Or paste "lat,lng" directly.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="location_lat">Latitude</Label>
+                <Input
+                  id="location_lat"
+                  inputMode="decimal"
+                  value={formData.location_lat}
+                  onChange={(e) => setFormData(prev => ({ ...prev, location_lat: e.target.value }))}
+                  placeholder="0.3476"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="location_lng">Longitude</Label>
+                <Input
+                  id="location_lng"
+                  inputMode="decimal"
+                  value={formData.location_lng}
+                  onChange={(e) => setFormData(prev => ({ ...prev, location_lng: e.target.value }))}
+                  placeholder="32.5825"
+                />
+              </div>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
+              Use my current location
+            </Button>
           </CardContent>
         </Card>
 
