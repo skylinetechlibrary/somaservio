@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Star, MapPin, Eye, Share2, ExternalLink } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Star, MapPin, Eye, Share2, Users } from 'lucide-react';
 import OptimizedImage from '@/components/OptimizedImage';
 import { getOptimizedImageUrl } from '@/lib/image-utils';
 import { useUserLocation } from '@/hooks/useUserLocation';
@@ -23,28 +24,26 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
     coords
   );
 
-  const DistanceLink = ({ className = '' }: { className?: string }) => (
-    <a
-      href={mapsHref}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      className={`inline-flex items-center gap-1 hover:underline ${className}`}
-      aria-label={`Open ${school.name} in Google Maps`}
-    >
-      <MapPin className="h-3 w-3 shrink-0" />
-      <span className="truncate">{school.district || 'Uganda'}</span>
-      <span aria-hidden="true">•</span>
-      <span className="whitespace-nowrap">{formatDistance(distanceKm)}</span>
-    </a>
+  const distanceLabel = distanceKm != null ? formatDistance(distanceKm) : '— km away';
+
+  const Stars = ({ size = 'h-3.5 w-3.5' }: { size?: string }) => (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          className={`${size} ${star <= Math.round(school.average_rating || 0) ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40'}`}
+        />
+      ))}
+    </div>
   );
 
-  // Compact version for Trending Schools (hero-style card)
+  // ───────────── COMPACT (Trending Schools) — matches image 2 ─────────────
   if (compact) {
     return (
       <Link to={`/schools/${school.slug}`} className="block w-full">
-        <Card className="overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 h-full">
-          <div className="relative aspect-[4/3]">
+        <Card className="overflow-hidden bg-card hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 h-full rounded-2xl">
+          {/* Big cover */}
+          <div className="relative aspect-[4/3] bg-muted">
             {school.cover_image_url ? (
               <OptimizedImage
                 src={getOptimizedImageUrl(school.cover_image_url, { width: 480, quality: 72 })}
@@ -54,10 +53,11 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-primary/30 to-secondary/30" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+          </div>
 
-            {/* Logo at bottom-left */}
-            <div className="absolute bottom-2 left-2 w-12 h-12 rounded-lg border-2 border-white bg-white shadow-md overflow-hidden">
+          {/* Info section with overlapping logo */}
+          <div className="relative px-3 pt-6 pb-3">
+            <div className="absolute -top-6 left-3 w-12 h-12 rounded-xl border-2 border-background bg-background shadow-md overflow-hidden">
               {school.logo_url ? (
                 <OptimizedImage
                   src={getOptimizedImageUrl(school.logo_url, { width: 96, quality: 80 })}
@@ -70,20 +70,24 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
                 </div>
               )}
             </div>
-          </div>
 
-          <div className="p-3">
-            <h3 className="font-semibold text-sm line-clamp-1">{school.name}</h3>
-            <div className="mt-1 text-xs text-muted-foreground">
-              <DistanceLink />
-            </div>
-            <div className="flex items-center gap-1 mt-1">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  className={`h-3 w-3 ${star <= Math.round(school.average_rating || 0) ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40'}`}
-                />
-              ))}
+            <h3 className="font-bold text-sm uppercase line-clamp-1 tracking-tight">{school.name}</h3>
+
+            <a
+              href={mapsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="mt-1 flex items-center gap-1 text-[11px] hover:underline"
+            >
+              <MapPin className="h-3 w-3 text-destructive shrink-0" />
+              <span className="text-foreground/80">{school.district || 'Uganda'}</span>
+              <span className="text-muted-foreground">•</span>
+              <span className="text-destructive font-medium">{distanceLabel}</span>
+            </a>
+
+            <div className="mt-1 flex items-center gap-1">
+              <Stars size="h-3 w-3" />
               <span className="text-[11px] text-muted-foreground ml-1">
                 {(school.average_rating || 0).toFixed(1)} ({school.ratings_count || 0})
               </span>
@@ -94,7 +98,7 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
     );
   }
 
-  // Vertical card for All Schools listing
+  // ───────────── LIST (All Schools) — horizontal layout per image 1 ─────────────
   const handleShare = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -107,78 +111,106 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
   };
 
   return (
-    <Card className="overflow-hidden bg-card card-interactive h-full flex flex-col group">
-      <Link to={`/schools/${school.slug}`} className="flex flex-col h-full">
-        {/* Cover with logo overlay (bottom-left) */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+    <Card className="overflow-hidden bg-card card-interactive group rounded-xl">
+      <Link to={`/schools/${school.slug}`} className="flex flex-row h-full">
+        {/* Image left (~38% width on mobile, fixed ratio) */}
+        <div className="relative w-[38%] sm:w-44 shrink-0 bg-muted overflow-hidden">
           {school.cover_image_url ? (
             <OptimizedImage
-              src={getOptimizedImageUrl(school.cover_image_url, { width: 640, quality: 72 })}
+              src={getOptimizedImageUrl(school.cover_image_url, { width: 320, quality: 72 })}
               alt={school.name}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
-              <span className="text-4xl font-bold text-muted-foreground">{school.name.charAt(0)}</span>
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+              <span className="text-3xl font-bold text-muted-foreground">{school.name.charAt(0)}</span>
             </div>
           )}
-          <div className="absolute bottom-2 left-2 w-12 h-12 rounded-lg border-2 border-white bg-white shadow-md overflow-hidden">
+          {/* Logo overlay at bottom-right of image */}
+          <div className="absolute bottom-1.5 right-1.5 w-10 h-10 rounded-full border-2 border-white bg-white shadow-md overflow-hidden">
             {school.logo_url ? (
               <OptimizedImage
-                src={getOptimizedImageUrl(school.logo_url, { width: 96, quality: 80 })}
+                src={getOptimizedImageUrl(school.logo_url, { width: 80, quality: 80 })}
                 alt=""
                 className="w-full h-full object-cover"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-muted">
-                <span className="text-base font-bold text-muted-foreground">{school.name.charAt(0)}</span>
+                <span className="text-sm font-bold text-muted-foreground">{school.name.charAt(0)}</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Details */}
-        <div className="flex-1 p-3 flex flex-col bg-gray-950">
-          <h3 className="font-semibold text-sm sm:text-base line-clamp-1 text-slate-100 bg-gray-950">{school.name}</h3>
-          <div className="text-xs text-destructive mt-0.5">
-            <DistanceLink />
-          </div>
+        {/* Details right */}
+        <div className="flex-1 p-3 flex flex-col min-w-0">
+          <h3 className="font-bold text-sm sm:text-base uppercase line-clamp-1 tracking-tight">{school.name}</h3>
 
-          <div className="flex items-center gap-1 mt-1">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star
-                key={star}
-                className={`h-3 w-3 ${star <= Math.round(school.average_rating || 0) ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40'}`}
-              />
-            ))}
-            <span className="text-[11px] text-muted-foreground ml-1">
-              {(school.average_rating || 0).toFixed(1)} ({school.ratings_count || 0})
+          <a
+            href={mapsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="mt-0.5 flex items-center gap-1 text-xs hover:underline"
+          >
+            <MapPin className="h-3 w-3 text-destructive shrink-0" />
+            <span className="text-foreground/80">{school.district || 'Uganda'}</span>
+            <span className="text-muted-foreground">•</span>
+            <span className="text-destructive font-medium">{distanceLabel}</span>
+          </a>
+
+          <div className="mt-1 flex items-center gap-1">
+            <Stars size="h-3 w-3" />
+            <span className="text-[11px] text-muted-foreground ml-0.5">
+              {(school.average_rating || 0).toFixed(1)}
             </span>
           </div>
 
-          {/* Stats + actions row: [views] [ratings] [share] [view] */}
-          <div className="flex items-center gap-3 mt-auto pt-2 text-xs text-muted-foreground">
+          {/* Stats + actions row */}
+          <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Users className="h-3 w-3" />
+              {school.followers_count || 0}
+            </span>
             <span className="flex items-center gap-1">
               <Eye className="h-3 w-3" />
               {school.view_count || 0}
             </span>
-            <span className="flex items-center gap-1">
-              <Star className="h-3 w-3" />
-              {school.ratings_count || 0}
-            </span>
+            <span className="ml-auto text-primary font-medium">view</span>
             <button
               onClick={handleShare}
-              className="ml-auto inline-flex items-center gap-1 text-primary font-medium hover:underline"
+              className="inline-flex items-center gap-1 text-primary font-medium hover:underline"
               aria-label="Share school"
             >
               <Share2 className="h-3 w-3" />
-              Share
+              share
             </button>
-            <span className="inline-flex items-center gap-1 text-primary font-medium hover:underline">
-              <ExternalLink className="h-3 w-3" />
-              View
-            </span>
           </div>
+
+          {/* Type badges */}
+          {(school.boarding_type || school.gender_type) && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {school.boarding_type && (
+                <Badge variant="secondary" className="bg-sky-100 text-sky-700 hover:bg-sky-100 text-[10px] px-2 py-0 h-5 font-medium rounded-md">
+                  {school.boarding_type}
+                </Badge>
+              )}
+              {school.gender_type && (
+                <Badge
+                  variant="secondary"
+                  className={`text-[10px] px-2 py-0 h-5 font-medium rounded-md ${
+                    school.gender_type === 'Girls Only'
+                      ? 'bg-pink-100 text-pink-700 hover:bg-pink-100'
+                      : school.gender_type === 'Boys Only'
+                        ? 'bg-blue-100 text-blue-700 hover:bg-blue-100'
+                        : 'bg-violet-100 text-violet-700 hover:bg-violet-100'
+                  }`}
+                >
+                  {school.gender_type}
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
       </Link>
     </Card>
