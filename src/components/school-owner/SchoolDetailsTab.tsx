@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { School } from '@/components/schools/types';
+import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 
 interface SchoolDetailsTabProps {
   school: School;
