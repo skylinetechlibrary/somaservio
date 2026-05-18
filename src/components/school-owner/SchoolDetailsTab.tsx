@@ -95,6 +95,8 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           ...rest,
           category: rest.category as 'nursery' | 'primary' | 'secondary' | 'mixed',
           curriculum: rest.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
+          boarding_type: rest.boarding_type || null,
+          gender_type: rest.gender_type || null,
           location_lat: lat,
           location_lng: lng,
         })
