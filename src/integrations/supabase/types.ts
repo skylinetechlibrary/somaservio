@@ -3237,6 +3237,7 @@ export type Database = {
         Row: {
           about: string | null
           address: string | null
+          boarding_type: string | null
           category: Database["public"]["Enums"]["school_category"]
           cover_image_url: string | null
           created_at: string | null
@@ -3246,6 +3247,7 @@ export type Database = {
           email: string | null
           facebook: string | null
           facilities: string | null
+          gender_type: string | null
           history: string | null
           id: string
           instagram: string | null
@@ -3273,6 +3275,7 @@ export type Database = {
         Insert: {
           about?: string | null
           address?: string | null
+          boarding_type?: string | null
           category: Database["public"]["Enums"]["school_category"]
           cover_image_url?: string | null
           created_at?: string | null
@@ -3282,6 +3285,7 @@ export type Database = {
           email?: string | null
           facebook?: string | null
           facilities?: string | null
+          gender_type?: string | null
           history?: string | null
           id?: string
           instagram?: string | null
@@ -3309,6 +3313,7 @@ export type Database = {
         Update: {
           about?: string | null
           address?: string | null
+          boarding_type?: string | null
           category?: Database["public"]["Enums"]["school_category"]
           cover_image_url?: string | null
           created_at?: string | null
@@ -3318,6 +3323,7 @@ export type Database = {
           email?: string | null
           facebook?: string | null
           facilities?: string | null
+          gender_type?: string | null
           history?: string | null
           id?: string
           instagram?: string | null
