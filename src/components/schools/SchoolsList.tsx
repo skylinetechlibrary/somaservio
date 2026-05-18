@@ -27,9 +27,9 @@ const SchoolsList = ({ schools, loading, pageSize = 15 }: SchoolsListProps) => {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={`school-skel-${i}`} className="h-56 rounded-lg" />
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={`school-skel-${i}`} className="h-32 rounded-xl" />
         ))}
       </div>
     );
@@ -54,7 +54,7 @@ const SchoolsList = ({ schools, loading, pageSize = 15 }: SchoolsListProps) => {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
         {pageItems.map((school) => (
           <SchoolCard key={school.id} school={school} />
         ))}

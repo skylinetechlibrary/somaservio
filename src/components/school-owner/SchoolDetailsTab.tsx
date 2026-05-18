@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { School } from '@/components/schools/types';
+import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 
 interface SchoolDetailsTabProps {
   school: School;
@@ -37,6 +38,8 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     youtube: school.youtube || '',
     location_lat: school.location_lat != null ? String(school.location_lat) : '',
     location_lng: school.location_lng != null ? String(school.location_lng) : '',
+    boarding_type: school.boarding_type || '',
+    gender_type: school.gender_type || '',
   });
 
   const parseLatLng = (text: string): { lat: number; lng: number } | null => {
@@ -92,6 +95,8 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           ...rest,
           category: rest.category as 'nursery' | 'primary' | 'secondary' | 'mixed',
           curriculum: rest.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
+          boarding_type: rest.boarding_type || null,
+          gender_type: rest.gender_type || null,
           location_lat: lat,
           location_lng: lng,
         })
@@ -170,7 +175,45 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
                     <SelectItem value="mixed">Mixed</SelectItem>
                   </SelectContent>
                 </Select>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="boarding_type">School Type</Label>
+                <Select
+                  value={formData.boarding_type || 'none'}
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, boarding_type: value === 'none' ? '' : value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Not specified</SelectItem>
+                    {BOARDING_TYPES.map(t => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="gender_type">Gender</Label>
+                <Select
+                  value={formData.gender_type || 'none'}
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, gender_type: value === 'none' ? '' : value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Not specified</SelectItem>
+                    {GENDER_TYPES.map(t => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             </div>
 
             <div className="space-y-2">

@@ -35,7 +35,21 @@ export interface School {
   average_rating?: number;
   followers_count?: number;
   ratings_count?: number;
+  boarding_type?: string | null;
+  gender_type?: string | null;
 }
+
+export const BOARDING_TYPES = [
+  { value: 'Day', label: 'Day' },
+  { value: 'Boarding', label: 'Boarding' },
+  { value: 'Day & Boarding', label: 'Day & Boarding' },
+] as const;
+
+export const GENDER_TYPES = [
+  { value: 'Mixed', label: 'Mixed' },
+  { value: 'Boys Only', label: 'Boys Only' },
+  { value: 'Girls Only', label: 'Girls Only' },
+] as const;
 
 export interface SchoolAdministration {
   id: string;
