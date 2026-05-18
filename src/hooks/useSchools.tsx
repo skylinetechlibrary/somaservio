@@ -16,7 +16,7 @@ export const useSchools = (filters?: SchoolFilters) => {
       setLoading(true);
       let query = supabase
         .from('schools')
-        .select('id, name, slug, district, category, curriculum, logo_url, cover_image_url, motto, view_count, is_active, created_at, address, location_lat, location_lng')
+        .select('id, name, slug, district, category, curriculum, logo_url, cover_image_url, motto, view_count, is_active, created_at, address, location_lat, location_lng, boarding_type, gender_type')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
