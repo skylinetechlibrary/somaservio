@@ -44,10 +44,10 @@ const TrendingSchoolsSection = () => {
         </Button>
       </div>
 
-      {/* Mobile: horizontal rail. Tablet: 2-3 cols. Desktop: 4 per row. */}
+      {/* Mobile: horizontal landscape rail. Desktop: 4 per row. */}
       <div className="rail-to-grid lg:grid lg:grid-cols-4 flex gap-3 lg:gap-4 overflow-x-auto pb-2 -mx-4 px-4 lg:px-0 lg:mx-0 snap-x snap-mandatory scrollbar-hide">
         {items.map(school => (
-          <div key={school.id} className="snap-start shrink-0 w-[220px] lg:w-auto">
+          <div key={school.id} className="snap-start shrink-0 w-[280px] lg:w-auto">
             <SchoolCard school={school} compact />
           </div>
         ))}
