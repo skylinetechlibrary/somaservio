@@ -97,9 +97,9 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
               <span className="text-red-400 font-semibold">{distanceLabel}</span>
             </a>
 
-            {school.tagline && (
+            {school.motto && (
               <p className="mt-1 text-center text-[11px] italic text-white/80 line-clamp-1">
-                "{school.tagline}"
+                "{school.motto}"
               </p>
             )}
 
