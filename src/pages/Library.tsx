@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useIsMobile } from "@/hooks/use-mobile";
 import ResourceList from "@/components/library/ResourceList";
 import UploadForm from "@/components/library/UploadForm";
-import { CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, TERMS, SUBJECTS_BY_CLASS } from "@/lib/constants";
+import { CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, TERMS } from "@/lib/constants";
 import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
@@ -66,14 +66,16 @@ const Library = () => {
     return () => { cancelled = true; };
   }, []);
 
-  // Get available subjects based on selected class
-  const availableSubjects = selectedClass && SUBJECTS_BY_CLASS[selectedClass]
-    ? SUBJECTS_BY_CLASS[selectedClass]
-    : [];
+  // Subjects come strictly from the admin-managed syllabus for the selected class.
+  // No class selected → no subjects shown (prevents cross-class mixing).
+  const { subjects: syllabusSubjects, loading: loadingSubjects } = useSyllabusSubjects(selectedClass || undefined);
+  const availableSubjects = useMemo(
+    () => (selectedClass ? Array.from(new Set(syllabusSubjects.map(s => s.name))) : []),
+    [selectedClass, syllabusSubjects],
+  );
 
   // Syllabus-driven topic filter (for video_lessons)
   const showTopicFilter = selectedResourceType === "video_lessons";
-  const { subjects: syllabusSubjects } = useSyllabusSubjects(selectedClass || undefined);
   const matchedSubjectId = useMemo(() => {
     if (!selectedSubject) return undefined;
     return syllabusSubjects.find(s => s.name === selectedSubject)?.id;
@@ -292,10 +294,14 @@ const Library = () => {
               </SelectContent>
             </Select>
 
-            {/* Subject */}
-            <Select value={selectedSubject || "all"} onValueChange={handleSubjectChange}>
+            {/* Subject — only subjects assigned (via syllabus) to the selected class */}
+            <Select
+              value={selectedSubject || "all"}
+              onValueChange={handleSubjectChange}
+              disabled={!selectedClass || loadingSubjects}
+            >
               <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
-                <SelectValue placeholder="Subject" />
+                <SelectValue placeholder={!selectedClass ? "Pick class" : (loadingSubjects ? "Loading…" : "Subject")} />
               </SelectTrigger>
               <SelectContent className="bg-popover z-[60]">
                 <SelectItem value="all" className="text-xs">All Subjects</SelectItem>
