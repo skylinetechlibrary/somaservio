@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Upload } from 'lucide-react';
 import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
+import { deriveSchoolLevelFields } from '@/lib/school-level';
 
 interface AddSchoolFormProps {
   onSuccess?: () => void;
@@ -94,6 +95,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       }
 
       const slug = generateSlug(formData.name);
+      const levelFields = deriveSchoolLevelFields(formData.category);
 
       const { error } = await supabase
         .from('schools')
@@ -104,6 +106,8 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           category: formData.category as any,
           district: formData.district,
           curriculum: formData.curriculum as any,
+          education_level: levelFields.education_level,
+          education_levels: levelFields.education_levels,
           motto: formData.motto || null,
           description: formData.description || null,
           about: formData.about || null,

@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { School } from '@/components/schools/types';
 import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
+import { deriveSchoolLevelFields } from '@/lib/school-level';
 
 interface SchoolDetailsTabProps {
   school: School;
@@ -89,6 +90,7 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
       const { location_lat, location_lng, ...rest } = formData;
       const lat = location_lat ? parseFloat(location_lat) : null;
       const lng = location_lng ? parseFloat(location_lng) : null;
+      const levelFields = deriveSchoolLevelFields(rest.category);
       const { error } = await supabase
         .from('schools')
         .update({
@@ -97,6 +99,8 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           curriculum: rest.curriculum as 'local' | 'cambridge' | 'international' | 'mixed',
           boarding_type: rest.boarding_type || null,
           gender_type: rest.gender_type || null,
+          education_level: levelFields.education_level,
+          education_levels: levelFields.education_levels,
           location_lat: lat,
           location_lng: lng,
         })
