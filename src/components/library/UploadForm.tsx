@@ -60,19 +60,31 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
       return;
     }
     
-    // Get user's profile name
+    // Get user's profile name and registered education level
     const { data: profile } = await supabase
       .from('profiles')
-      .select('first_name, last_name')
+      .select('first_name, last_name, education_level')
       .eq('id', session.user.id)
       .single();
     
     const fullName = profile ? `${profile.first_name} ${profile.last_name}`.trim() : '';
-    
-    // Set source_name to user's full name
+    const profileLevel = (profile?.education_level as EducationLevel | null) || '';
+
+    if (!profileLevel) {
+      toast({
+        title: "Education level required",
+        description: "Please set your education level on your profile before uploading.",
+        variant: "destructive",
+      });
+      navigate("/auth");
+      return;
+    }
+
+    // Auto-attach uploader's registered education level. Cannot be changed in the form.
     setFormData(prev => ({
       ...prev,
-      source_name: fullName
+      source_name: fullName,
+      education_level: profileLevel,
     }));
     
     // Check if user is an exam board
@@ -235,24 +247,20 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Education Level */}
+            {/* Education Level — auto-set from the uploader's profile (locked) */}
             <div className="space-y-2">
-              <Label htmlFor="education_level">Education Level *</Label>
-              <Select
-                value={formData.education_level}
-                onValueChange={(value) => handleInputChange('education_level', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select education level" />
-                </SelectTrigger>
-                <SelectContent>
-                  {EDUCATION_LEVELS.map((educationLevel) => (
-                    <SelectItem key={educationLevel.id} value={educationLevel.id}>
-                      {educationLevel.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="education_level">Education Level</Label>
+              <Input
+                id="education_level"
+                value={
+                  EDUCATION_LEVELS.find(l => l.id === formData.education_level)?.name || ''
+                }
+                disabled
+                className="bg-muted cursor-not-allowed"
+              />
+              <p className="text-xs text-muted-foreground">
+                Locked to your registered level. Resources are uploaded only for your level.
+              </p>
             </div>
 
             {/* Class Level */}
