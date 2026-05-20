@@ -173,6 +173,7 @@ const Auth = () => {
         .eq("id", user.id);
       if (error) throw error;
       try { localStorage.setItem("soma_education_level", level); } catch {}
+      wipeLevelScopedCache();
       setShowLevelPicker(false);
       doRedirect(user.id);
     } catch (error: any) {
