@@ -20,7 +20,17 @@ import GoogleAuthButton from "@/components/GoogleAuthButton";
 
 const Auth = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
+
+  // Whenever the user's education level changes we must wipe every
+  // cached query so no cross-level rows can render on the next page.
+  const wipeLevelScopedCache = () => {
+    try {
+      queryClient.clear();
+      window.localStorage.removeItem("soma_rq_cache_v1");
+    } catch {}
+  };
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
