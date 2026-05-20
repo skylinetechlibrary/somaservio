@@ -1310,6 +1310,8 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          education_level: string | null
+          education_levels: string[] | null
           ends_at: string | null
           id: string
           is_active: boolean
@@ -1323,6 +1325,8 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          education_level?: string | null
+          education_levels?: string[] | null
           ends_at?: string | null
           id?: string
           is_active?: boolean
@@ -1336,6 +1340,8 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          education_level?: string | null
+          education_levels?: string[] | null
           ends_at?: string | null
           id?: string
           is_active?: boolean
@@ -1715,6 +1721,8 @@ export type Database = {
           created_at: string | null
           delivery_option: string | null
           description: string | null
+          education_level: string | null
+          education_levels: string[] | null
           id: string
           images: string[] | null
           is_active: boolean | null
@@ -1736,6 +1744,8 @@ export type Database = {
           created_at?: string | null
           delivery_option?: string | null
           description?: string | null
+          education_level?: string | null
+          education_levels?: string[] | null
           id?: string
           images?: string[] | null
           is_active?: boolean | null
@@ -1757,6 +1767,8 @@ export type Database = {
           created_at?: string | null
           delivery_option?: string | null
           description?: string | null
+          education_level?: string | null
+          education_levels?: string[] | null
           id?: string
           images?: string[] | null
           is_active?: boolean | null
@@ -3013,6 +3025,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           download_count: number | null
+          education_level: string | null
           file_path: string | null
           file_size: number | null
           id: string
@@ -3033,6 +3046,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           download_count?: number | null
+          education_level?: string | null
           file_path?: string | null
           file_size?: number | null
           id?: string
@@ -3053,6 +3067,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           download_count?: number | null
+          education_level?: string | null
           file_path?: string | null
           file_size?: number | null
           id?: string
@@ -3244,6 +3259,8 @@ export type Database = {
           curriculum: Database["public"]["Enums"]["curriculum_type"]
           description: string | null
           district: string
+          education_level: string | null
+          education_levels: string[] | null
           email: string | null
           facebook: string | null
           facilities: string | null
@@ -3282,6 +3299,8 @@ export type Database = {
           curriculum: Database["public"]["Enums"]["curriculum_type"]
           description?: string | null
           district: string
+          education_level?: string | null
+          education_levels?: string[] | null
           email?: string | null
           facebook?: string | null
           facilities?: string | null
@@ -3320,6 +3339,8 @@ export type Database = {
           curriculum?: Database["public"]["Enums"]["curriculum_type"]
           description?: string | null
           district?: string
+          education_level?: string | null
+          education_levels?: string[] | null
           email?: string | null
           facebook?: string | null
           facilities?: string | null
@@ -3384,6 +3405,8 @@ export type Database = {
           created_at: string | null
           description: string | null
           district: string
+          education_level: string | null
+          education_levels: string[] | null
           email: string | null
           followers_count: number | null
           id: string
@@ -3415,6 +3438,8 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           district: string
+          education_level?: string | null
+          education_levels?: string[] | null
           email?: string | null
           followers_count?: number | null
           id?: string
@@ -3446,6 +3471,8 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           district?: string
+          education_level?: string | null
+          education_levels?: string[] | null
           email?: string | null
           followers_count?: number | null
           id?: string
@@ -4063,6 +4090,7 @@ export type Database = {
         Returns: boolean
       }
       can_message_user: { Args: { target_user_id: string }; Returns: boolean }
+      current_user_level: { Args: never; Returns: string }
       generate_learner_uid: {
         Args: { school_code_param: string }
         Returns: string
