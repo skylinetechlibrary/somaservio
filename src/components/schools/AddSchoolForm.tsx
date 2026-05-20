@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Upload } from 'lucide-react';
 import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
+import { deriveSchoolLevelFields } from '@/lib/school-level';
 
 interface AddSchoolFormProps {
   onSuccess?: () => void;
