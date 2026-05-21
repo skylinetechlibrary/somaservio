@@ -247,11 +247,12 @@ const Library = () => {
                 {selectedClassName}
               </h1>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0 lg:hidden">
+            <div className="flex items-center gap-2 flex-shrink-0">
               <NotificationBell />
-              <Button onClick={() => setShowUpload(true)} variant="secondary" size="sm" className="h-8">
-                <Upload className="h-4 w-4 mr-1" />
-                {!isMobile && 'Upload'}
+              <Button onClick={() => setShowUpload(true)} variant="secondary" size="sm" className="h-8 lg:h-9 lg:px-4">
+                <Upload className="h-4 w-4 lg:mr-2 mr-1" />
+                <span className="hidden sm:inline">Upload Resource</span>
+                <span className="sm:hidden">Upload</span>
               </Button>
             </div>
           </div>

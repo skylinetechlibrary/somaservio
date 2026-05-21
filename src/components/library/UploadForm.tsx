@@ -3,7 +3,6 @@ import { Upload, X, File as FileIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -29,7 +28,6 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     resource_type: '' as ResourceType | '',
     source_name: '',
     title: '',
-    description: '',
   });
   const [syllabusSelection, setSyllabusSelection] = useState<{
     subject?: string;
@@ -147,8 +145,11 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title || !syllabusSelection.subjectId || !syllabusSelection.term) {
+
+    // subject/term can be a specific id OR the literal "all" sentinel.
+    const hasSubject = !!syllabusSelection.subjectId || syllabusSelection.subject === "all";
+    const hasTerm = !!syllabusSelection.term;
+    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title || !hasSubject || !hasTerm) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields (including subject and term) and select a file.",
@@ -183,7 +184,7 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
         .from('resources')
         .insert({
           title: formData.title,
-          description: formData.description || null,
+          description: null,
           education_level: formData.education_level,
           class_level: formData.class_level,
           resource_type: formData.resource_type,
@@ -341,17 +342,6 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
               />
             </div>
 
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => handleInputChange('description', e.target.value)}
-                placeholder="Provide a brief description of the resource (optional)"
-                rows={3}
-              />
-            </div>
 
             {/* File Upload */}
             <div className="space-y-2">
