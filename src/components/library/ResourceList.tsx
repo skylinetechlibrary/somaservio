@@ -115,10 +115,12 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         query = query.eq('resource_type', resourceType as any);
       }
       if (subject) {
-        query = query.eq('subject', subject);
+        // Match the specific subject OR resources tagged as "all subjects"
+        query = query.or(`subject.eq.${subject},subject.eq.all`);
       }
       if (term) {
-        query = query.eq('term', term);
+        // Match the specific term OR resources tagged as "all terms"
+        query = query.or(`term.eq.${term},term.eq.all`);
       }
       if (topic) {
         query = query.eq('topic', topic);
