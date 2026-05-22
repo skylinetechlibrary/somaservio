@@ -224,27 +224,70 @@ const MyApplications = () => {
           </TabsContent>
 
           <TabsContent value="saved" className="space-y-3">
-            {savedJobs.length === 0 ? (
-              <Card><CardContent className="p-12 text-center"><Bookmark className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">No saved jobs</p><Button onClick={() => navigate("/jobs")} className="mt-4">Browse Jobs</Button></CardContent></Card>
-            ) : savedJobs.map((saved) => (
-              <Card key={saved.id}>
-                <CardContent className="p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm line-clamp-1">{saved.jobs?.job_title}</p>
-                      <p className="text-xs text-muted-foreground line-clamp-1">{saved.jobs?.profiles?.first_name} {saved.jobs?.profiles?.last_name}{saved.jobs?.profiles?.school_or_workplace && ` • ${saved.jobs.profiles.school_or_workplace}`}</p>
-                    </div>
-                    <Button variant="ghost" size="sm" className="h-8 text-xs text-destructive" onClick={() => handleUnsaveJob(saved.id)}>Remove</Button>
-                  </div>
-                  {saved.jobs?.job_categories && <Badge variant="outline" className="text-xs">{saved.jobs.job_categories.name}</Badge>}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {saved.jobs?.location && <span>{saved.jobs.location}</span>}
-                    {saved.jobs?.salary_min && saved.jobs?.salary_max && <span>UGX {saved.jobs.salary_min.toLocaleString()} - {saved.jobs.salary_max.toLocaleString()}/=</span>}
-                  </div>
-                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => navigate("/jobs")}>View Job</Button>
-                </CardContent>
-              </Card>
-            ))}
+            {/* Filter bar */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                { v: "all", l: "All" },
+                { v: "today", l: "Today" },
+                { v: "yesterday", l: "Yesterday" },
+                { v: "week", l: "This Week" },
+                { v: "month", l: "This Month" },
+              ] as const).map(({ v, l }) => (
+                <Button
+                  key={v}
+                  size="sm"
+                  variant={savedFilter === v ? "default" : "outline"}
+                  className="h-7 px-2.5 text-xs rounded-full"
+                  onClick={() => setSavedFilter(v)}
+                >
+                  {l}
+                </Button>
+              ))}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant={savedFilter === "custom" ? "default" : "outline"}
+                    className="h-7 px-2.5 text-xs rounded-full"
+                  >
+                    <CalendarIcon className="h-3 w-3 mr-1" />
+                    {savedFilter === "custom" && customRange.from
+                      ? `${customRange.from.toLocaleDateString()}${customRange.to ? ` – ${customRange.to.toLocaleDateString()}` : ""}`
+                      : "Custom"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0 bg-popover z-50" align="start">
+                  <Calendar
+                    mode="range"
+                    selected={customRange as any}
+                    onSelect={(r: any) => {
+                      setCustomRange(r || {});
+                      if (r?.from) setSavedFilter("custom");
+                    }}
+                    numberOfMonths={1}
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {filteredSavedJobs.length === 0 ? (
+              <Card><CardContent className="p-12 text-center"><Bookmark className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">No saved jobs in this range</p><Button onClick={() => navigate("/jobs")} className="mt-4">Browse Jobs</Button></CardContent></Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {filteredSavedJobs.map((saved) => saved.jobs && (
+                  <JobCard
+                    key={saved.id}
+                    job={saved.jobs}
+                    isSaved={true}
+                    onSave={handleToggleSaveFromCard}
+                    onView={setSelectedJob}
+                    onApply={setSelectedJob}
+                    onContact={setContactJob}
+                  />
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </main>
