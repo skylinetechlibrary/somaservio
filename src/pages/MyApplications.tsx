@@ -25,6 +25,10 @@ const MyApplications = () => {
   const [loading, setLoading] = useState(true);
   const [selectedApp, setSelectedApp] = useState<any>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [savedFilter, setSavedFilter] = useState<"all" | "today" | "yesterday" | "week" | "month" | "custom">("all");
+  const [customRange, setCustomRange] = useState<{ from?: Date; to?: Date }>({});
+  const [selectedJob, setSelectedJob] = useState<any>(null);
+  const [contactJob, setContactJob] = useState<any>(null);
 
   useEffect(() => { fetchData(); }, []);
 
