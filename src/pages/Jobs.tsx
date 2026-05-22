@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { ArrowLeft, Briefcase, Search, Users, User, FileText, Building2, Sparkles } from "lucide-react";
 import AIJobMatcher from "@/components/jobs/AIJobMatcher";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
