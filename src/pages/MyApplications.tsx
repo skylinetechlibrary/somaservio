@@ -53,17 +53,31 @@ const MyApplications = () => {
 
       const { data: savedData } = await supabase
         .from("saved_jobs")
-        .select(`*, jobs (id, job_title, location, salary_min, salary_max, user_id, created_at, job_categories(name))`)
+        .select(`*, jobs (id, job_title, job_description, job_type, location, salary_min, salary_max, subject, application_deadline, user_id, created_at, category_id, job_categories(name))`)
         .eq("user_id", session.user.id)
         .order("created_at", { ascending: false });
 
       const jobUserIds = [...new Set(savedData?.map(s => s.jobs?.user_id).filter(Boolean) || [])];
-      let jobProfiles: Record<string, any> = {};
-      if (jobUserIds.length > 0) {
-        const { data: profiles } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", jobUserIds);
-        jobProfiles = (profiles || []).reduce((acc, p) => { acc[p.id] = p; return acc; }, {} as Record<string, any>);
-      }
-      setSavedJobs((savedData || []).map(saved => ({ ...saved, jobs: { ...saved.jobs, profiles: saved.jobs?.user_id ? jobProfiles[saved.jobs.user_id] : null } })));
+      const savedJobIds = (savedData || []).map(s => s.jobs?.id).filter(Boolean);
+      const [profilesRes, appsCountRes] = await Promise.all([
+        jobUserIds.length > 0
+          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", jobUserIds)
+          : Promise.resolve({ data: [] as any[] }),
+        savedJobIds.length > 0
+          ? supabase.from("job_applications").select("job_id").in("job_id", savedJobIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const jobProfiles: Record<string, any> = (profilesRes.data || []).reduce((acc, p: any) => { acc[p.id] = p; return acc; }, {} as Record<string, any>);
+      const countsByJob: Record<string, number> = {};
+      (appsCountRes.data || []).forEach((a: any) => { countsByJob[a.job_id] = (countsByJob[a.job_id] || 0) + 1; });
+      setSavedJobs((savedData || []).map(saved => ({
+        ...saved,
+        jobs: saved.jobs ? {
+          ...saved.jobs,
+          profiles: saved.jobs?.user_id ? jobProfiles[saved.jobs.user_id] : null,
+          applicants_count: countsByJob[saved.jobs.id] || 0,
+        } : null,
+      })));
     } catch (error) { console.error("Error fetching data:", error); }
     finally { setLoading(false); }
   };
