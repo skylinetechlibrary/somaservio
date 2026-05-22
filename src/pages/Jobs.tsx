@@ -328,7 +328,13 @@ const Jobs = () => {
           </div>}
       </main>
 
-      {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => setSelectedJob(null)} onApply={() => {
+      {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => {
+        setSelectedJob(null);
+        if (searchParams.get("job")) {
+          searchParams.delete("job");
+          setSearchParams(searchParams, { replace: true });
+        }
+      }} onApply={() => {
       setSelectedJob(null);
       fetchJobs();
     }} />}
