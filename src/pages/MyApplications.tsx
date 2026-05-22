@@ -93,6 +93,32 @@ const MyApplications = () => {
     if (!error) { setSavedJobs(prev => prev.filter(s => s.id !== savedJobId)); toast.success("Job removed from saved"); }
   };
 
+  const handleToggleSaveFromCard = async (jobId: string) => {
+    const saved = savedJobs.find(s => s.jobs?.id === jobId);
+    if (saved) await handleUnsaveJob(saved.id);
+  };
+
+  const filteredSavedJobs = useMemo(() => {
+    if (savedFilter === "all") return savedJobs;
+    const now = new Date();
+    let range: { start: Date; end: Date } | null = null;
+    if (savedFilter === "today") range = { start: startOfDay(now), end: endOfDay(now) };
+    else if (savedFilter === "yesterday") {
+      const y = subDays(now, 1);
+      range = { start: startOfDay(y), end: endOfDay(y) };
+    } else if (savedFilter === "week") range = { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfDay(now) };
+    else if (savedFilter === "month") range = { start: startOfMonth(now), end: endOfDay(now) };
+    else if (savedFilter === "custom" && customRange.from) {
+      range = { start: startOfDay(customRange.from), end: endOfDay(customRange.to || customRange.from) };
+    }
+    if (!range) return savedJobs;
+    return savedJobs.filter(s => {
+      const d = s.created_at ? new Date(s.created_at) : null;
+      return d && isWithinInterval(d, { start: range!.start, end: range!.end });
+    });
+  }, [savedJobs, savedFilter, customRange]);
+
+
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = { 
       applied: "bg-blue-500", 
