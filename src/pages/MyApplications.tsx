@@ -1,16 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Briefcase, Calendar, FileText, MessageSquare, Bookmark, MapPin, Clock, Download, Eye } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { ArrowLeft, Briefcase, Calendar as CalendarIcon, FileText, MessageSquare, Bookmark, MapPin, Clock, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, startOfDay, endOfDay, startOfWeek, startOfMonth, subDays, isWithinInterval } from "date-fns";
 import { toast } from "sonner";
+import JobCard from "@/components/jobs/JobCard";
+import JobDetailDialog from "@/components/jobs/JobDetailDialog";
+import ContactModal from "@/components/jobs/ContactModal";
+import { cn } from "@/lib/utils";
 
 const MyApplications = () => {
   const navigate = useNavigate();
