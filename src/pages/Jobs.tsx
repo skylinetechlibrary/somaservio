@@ -67,19 +67,30 @@ const Jobs = () => {
       if (error) throw error;
       const jobsList = dedupeById(jobsData || []);
       const userIds = Array.from(new Set(jobsList.map((j: any) => j.user_id).filter(Boolean)));
-      let profilesById: Record<string, any> = {};
-      if (userIds.length > 0) {
-        const {
-          data: profilesData
-        } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds).abortSignal(signal);
-        profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
-          acc[p.id] = p;
-          return acc;
-        }, {});
-      }
+      const jobIds = jobsList.map((j: any) => j.id);
+
+      const [profilesRes, appsRes] = await Promise.all([
+        userIds.length > 0
+          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds).abortSignal(signal)
+          : Promise.resolve({ data: [] as any[] }),
+        jobIds.length > 0
+          ? supabase.from("job_applications").select("job_id").in("job_id", jobIds).abortSignal(signal)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const profilesById: Record<string, any> = (profilesRes.data || []).reduce((acc: Record<string, any>, p: any) => {
+        acc[p.id] = p;
+        return acc;
+      }, {});
+      const countsById: Record<string, number> = {};
+      (appsRes.data || []).forEach((a: any) => {
+        countsById[a.job_id] = (countsById[a.job_id] || 0) + 1;
+      });
+
       setJobs(jobsList.map((j: any) => ({
         ...j,
-        profiles: profilesById[j.user_id] || null
+        profiles: profilesById[j.user_id] || null,
+        applicants_count: countsById[j.id] || 0,
       })));
     }, { key: "jobs:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching jobs:", error);
