@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { ArrowLeft, Briefcase, Search, Users, User, FileText, Building2, Sparkles } from "lucide-react";
 import AIJobMatcher from "@/components/jobs/AIJobMatcher";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
@@ -21,6 +21,7 @@ import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 const Jobs = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showAIMatcher, setShowAIMatcher] = useState(false);
   const [jobs, setJobs] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -66,19 +67,30 @@ const Jobs = () => {
       if (error) throw error;
       const jobsList = dedupeById(jobsData || []);
       const userIds = Array.from(new Set(jobsList.map((j: any) => j.user_id).filter(Boolean)));
-      let profilesById: Record<string, any> = {};
-      if (userIds.length > 0) {
-        const {
-          data: profilesData
-        } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds).abortSignal(signal);
-        profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
-          acc[p.id] = p;
-          return acc;
-        }, {});
-      }
+      const jobIds = jobsList.map((j: any) => j.id);
+
+      const [profilesRes, appsRes] = await Promise.all([
+        userIds.length > 0
+          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds).abortSignal(signal)
+          : Promise.resolve({ data: [] as any[] }),
+        jobIds.length > 0
+          ? supabase.from("job_applications").select("job_id").in("job_id", jobIds).abortSignal(signal)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const profilesById: Record<string, any> = (profilesRes.data || []).reduce((acc: Record<string, any>, p: any) => {
+        acc[p.id] = p;
+        return acc;
+      }, {});
+      const countsById: Record<string, number> = {};
+      (appsRes.data || []).forEach((a: any) => {
+        countsById[a.job_id] = (countsById[a.job_id] || 0) + 1;
+      });
+
       setJobs(jobsList.map((j: any) => ({
         ...j,
-        profiles: profilesById[j.user_id] || null
+        profiles: profilesById[j.user_id] || null,
+        applicants_count: countsById[j.id] || 0,
       })));
     }, { key: "jobs:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching jobs:", error);
@@ -94,6 +106,45 @@ const Jobs = () => {
   useEffect(() => {
     if (user) fetchSavedJobs();
   }, [user, fetchSavedJobs]);
+
+  // Deep-link: open job detail when ?job=<id> is in URL
+  useEffect(() => {
+    const jobId = searchParams.get("job");
+    if (!jobId || jobs.length === 0) return;
+    const found = jobs.find((j) => j.id === jobId);
+    if (found) setSelectedJob(found);
+  }, [searchParams, jobs]);
+
+  // Realtime: update applicant counts when applications change
+  useEffect(() => {
+    const channel = supabase
+      .channel("jobs-applicants-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "job_applications" },
+        (payload) => {
+          const jobId = (payload.new as any)?.job_id || (payload.old as any)?.job_id;
+          if (!jobId) return;
+          setJobs((prev) =>
+            prev.map((j) =>
+              j.id === jobId
+                ? {
+                    ...j,
+                    applicants_count: Math.max(
+                      0,
+                      (j.applicants_count || 0) + (payload.eventType === "INSERT" ? 1 : payload.eventType === "DELETE" ? -1 : 0)
+                    ),
+                  }
+                : j
+            )
+          );
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
   const toggleSaveJob = async (jobId: string) => {
     if (!user) {
       toast.error("Please login to save jobs");
@@ -277,7 +328,13 @@ const Jobs = () => {
           </div>}
       </main>
 
-      {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => setSelectedJob(null)} onApply={() => {
+      {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => {
+        setSelectedJob(null);
+        if (searchParams.get("job")) {
+          searchParams.delete("job");
+          setSearchParams(searchParams, { replace: true });
+        }
+      }} onApply={() => {
       setSelectedJob(null);
       fetchJobs();
     }} />}
