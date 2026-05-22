@@ -152,7 +152,7 @@ const MyApplications = () => {
                 <CardContent className="p-4 pt-2 space-y-2">
                   {app.jobs?.job_categories && <Badge variant="outline" className="text-xs">{app.jobs.job_categories.name}</Badge>}
                   <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1"><Calendar className="h-3 w-3" />Applied {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</div>
+                    <div className="flex items-center gap-1"><CalendarIcon className="h-3 w-3" />Applied {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</div>
                     {app.jobs?.location && <div className="flex items-center gap-1"><MapPin className="h-3 w-3" />{app.jobs.location}</div>}
                   </div>
                   
