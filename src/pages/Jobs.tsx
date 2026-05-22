@@ -106,6 +106,45 @@ const Jobs = () => {
   useEffect(() => {
     if (user) fetchSavedJobs();
   }, [user, fetchSavedJobs]);
+
+  // Deep-link: open job detail when ?job=<id> is in URL
+  useEffect(() => {
+    const jobId = searchParams.get("job");
+    if (!jobId || jobs.length === 0) return;
+    const found = jobs.find((j) => j.id === jobId);
+    if (found) setSelectedJob(found);
+  }, [searchParams, jobs]);
+
+  // Realtime: update applicant counts when applications change
+  useEffect(() => {
+    const channel = supabase
+      .channel("jobs-applicants-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "job_applications" },
+        (payload) => {
+          const jobId = (payload.new as any)?.job_id || (payload.old as any)?.job_id;
+          if (!jobId) return;
+          setJobs((prev) =>
+            prev.map((j) =>
+              j.id === jobId
+                ? {
+                    ...j,
+                    applicants_count: Math.max(
+                      0,
+                      (j.applicants_count || 0) + (payload.eventType === "INSERT" ? 1 : payload.eventType === "DELETE" ? -1 : 0)
+                    ),
+                  }
+                : j
+            )
+          );
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
   const toggleSaveJob = async (jobId: string) => {
     if (!user) {
       toast.error("Please login to save jobs");
