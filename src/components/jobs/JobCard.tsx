@@ -1,9 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bookmark, BookmarkCheck, MapPin, DollarSign, Clock, Eye, Phone, Share2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, MapPin, DollarSign, Clock, Eye, Phone, Users } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { toast } from "sonner";
+import DeadlineCountdown from "./DeadlineCountdown";
+import ShareJobMenu from "./ShareJobMenu";
 
 interface JobCardProps {
   job: any;
@@ -20,44 +21,22 @@ const JobCard = ({
   onSave,
   onView,
   onApply,
-  onContact
+  onContact,
 }: JobCardProps) => {
   const getJobTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
       full_time: "Full-time",
       part_time: "Part-time",
       remote: "Remote",
-      contract: "Contract"
+      contract: "Contract",
     };
     return labels[type] || type;
   };
 
-  const handleShare = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const shareUrl = `${window.location.origin}/jobs?job=${job.id}`;
-    const shareText = `${job.job_title} at ${job.profiles?.school_or_workplace || 'Company'}`;
-    
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: job.job_title,
-          text: shareText,
-          url: shareUrl,
-        });
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          await navigator.clipboard.writeText(shareUrl);
-          toast.success("Link copied to clipboard!");
-        }
-      }
-    } else {
-      await navigator.clipboard.writeText(shareUrl);
-      toast.success("Link copied to clipboard!");
-    }
-  };
+  const applicantCount = job.applicants_count ?? 0;
 
   return (
-    <Card className="card-interactive flex h-full flex-col overflow-hidden border-border/80 shadow-card">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-[0_2px_8px_-2px_hsl(var(--foreground)/0.08),0_1px_2px_-1px_hsl(var(--foreground)/0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_36px_-12px_hsl(var(--primary)/0.18),0_6px_12px_-4px_hsl(var(--foreground)/0.08)] hover:border-primary/30">
       <CardHeader className="p-3 sm:p-4 pb-2 lg:p-5 lg:pb-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
@@ -69,11 +48,20 @@ const JobCard = ({
               {job.profiles?.school_or_workplace && ` • ${job.profiles.school_or_workplace}`}
             </CardDescription>
           </div>
-          <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0 shrink-0" onClick={e => {
-            e.stopPropagation();
-            onSave(job.id);
-          }}>
-            {isSaved ? <BookmarkCheck className="h-4 w-4 text-primary" /> : <Bookmark className="h-4 w-4" />}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 sm:h-8 sm:w-8 p-0 shrink-0 transition-transform active:scale-90"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSave(job.id);
+            }}
+          >
+            {isSaved ? (
+              <BookmarkCheck className="h-4 w-4 text-primary animate-in zoom-in-50" />
+            ) : (
+              <Bookmark className="h-4 w-4" />
+            )}
           </Button>
         </div>
       </CardHeader>
@@ -103,54 +91,55 @@ const JobCard = ({
               <span className="truncate">UGX {job.salary_min?.toLocaleString() || "0"} - {job.salary_max?.toLocaleString() || "0"}/=</span>
             </div>
           )}
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            <span>{formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              <span>{formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Users className="h-3 w-3" />
+              <span>{applicantCount} {applicantCount === 1 ? "Applicant" : "Applicants"}</span>
+            </div>
+            {job.application_deadline && (
+              <DeadlineCountdown deadline={job.application_deadline} />
+            )}
           </div>
         </div>
 
-        {/* Action Buttons - Equal sizing */}
         <div className="grid grid-cols-[minmax(6rem,1.8fr)_repeat(3,minmax(2rem,1fr))] gap-1.5 pt-2 mt-auto border-t border-border/70">
-          <Button 
-            size="sm" 
-            onClick={e => {
+          <Button
+            size="sm"
+            onClick={(e) => {
               e.stopPropagation();
               onApply(job);
-            }} 
+            }}
             className="h-8 text-xs px-2"
           >
             Apply Now
           </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={e => {
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
               e.stopPropagation();
               onView(job);
-            }} 
+            }}
             className="h-8 text-xs px-1"
           >
             <Eye className="h-3 w-3" />
           </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="h-8 text-xs px-1" 
-            onClick={e => {
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs px-1"
+            onClick={(e) => {
               e.stopPropagation();
               onContact(job);
             }}
           >
             <Phone className="h-3 w-3" />
           </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="h-8 text-xs px-1" 
-            onClick={handleShare}
-          >
-            <Share2 className="h-3 w-3" />
-          </Button>
+          <ShareJobMenu job={job} />
         </div>
       </CardContent>
     </Card>
