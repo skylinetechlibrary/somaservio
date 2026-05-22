@@ -293,6 +293,18 @@ const MyApplications = () => {
       </main>
       <Navigation />
 
+      {selectedJob && (
+        <JobDetailDialog
+          job={selectedJob}
+          isOpen={!!selectedJob}
+          onClose={() => setSelectedJob(null)}
+          onApply={() => { setSelectedJob(null); fetchData(); }}
+        />
+      )}
+      {contactJob && (
+        <ContactModal isOpen={!!contactJob} onClose={() => setContactJob(null)} job={contactJob} />
+      )}
+
       {/* View Application Details Dialog */}
       <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
         <DialogContent className="w-[calc(100%-1rem)] max-w-lg mx-auto max-h-[90vh] overflow-y-auto p-4">
