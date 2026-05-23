@@ -76,6 +76,7 @@ const SchoolOwnerDashboard = lazyWithRetry(() => import("./pages/SchoolOwnerDash
 const TeacherSchoolDashboard = lazyWithRetry(() => import("./pages/TeacherSchoolDashboard"));
 const ProviderDashboard = lazyWithRetry(() => import("./pages/ProviderDashboard"));
 const LearnerPortal = lazyWithRetry(() => import("./pages/LearnerPortal"));
+const Anthems = lazyWithRetry(() => import("./pages/Anthems"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -162,6 +163,7 @@ const App = () => (
               <Route path="/school-access" element={<SchoolAccess />} />
               <Route path="/learner-login" element={<SchoolAccess />} />
               <Route path="/learner-portal" element={<ProtectedRoute><LearnerPortal /></ProtectedRoute>} />
+              <Route path="/anthems" element={<Anthems />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -17,6 +17,7 @@ import {
   Wrench,
   Radio,
   Upload,
+  Music,
 } from "lucide-react";
 import {
   Sidebar,
@@ -106,6 +107,7 @@ export const AppSidebar = () => {
     { to: "/schools", label: "Schools", icon: School },
     { to: "/ai-tutor", label: "AI Tutor", icon: Bot, requiresAuth: true },
     { to: "/videos", label: "Videos", icon: Video },
+    { to: "/anthems", label: "Anthems", icon: Music },
     { to: "/messages", label: "Chats", icon: MessageCircle, requiresAuth: true, badge: unreadCount },
     { to: "/exams", label: "Exams", icon: FileText },
     { to: "/services", label: "Services", icon: ShoppingBag },
