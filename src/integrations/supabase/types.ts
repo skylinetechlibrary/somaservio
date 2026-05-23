@@ -94,6 +94,168 @@ export type Database = {
         }
         Relationships: []
       }
+      anthem_comments: {
+        Row: {
+          anthem_id: string
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          anthem_id: string
+          body: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          anthem_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anthem_comments_anthem_id_fkey"
+            columns: ["anthem_id"]
+            isOneToOne: false
+            referencedRelation: "anthems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anthem_likes: {
+        Row: {
+          anthem_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          anthem_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          anthem_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anthem_likes_anthem_id_fkey"
+            columns: ["anthem_id"]
+            isOneToOne: false
+            referencedRelation: "anthems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anthem_saves: {
+        Row: {
+          anthem_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          anthem_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          anthem_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anthem_saves_anthem_id_fkey"
+            columns: ["anthem_id"]
+            isOneToOne: false
+            referencedRelation: "anthems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anthems: {
+        Row: {
+          audio_url: string
+          category: string
+          cover_url: string | null
+          created_at: string
+          downloads_count: number
+          duration_seconds: number | null
+          id: string
+          is_published: boolean
+          language: string | null
+          likes_count: number
+          lyrics: string | null
+          meaning: string | null
+          region: string | null
+          slug: string | null
+          title: string
+          translation: string | null
+          tribe_or_kingdom: string | null
+          updated_at: string
+          uploader_id: string | null
+          video_url: string | null
+          views: number
+        }
+        Insert: {
+          audio_url: string
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          downloads_count?: number
+          duration_seconds?: number | null
+          id?: string
+          is_published?: boolean
+          language?: string | null
+          likes_count?: number
+          lyrics?: string | null
+          meaning?: string | null
+          region?: string | null
+          slug?: string | null
+          title: string
+          translation?: string | null
+          tribe_or_kingdom?: string | null
+          updated_at?: string
+          uploader_id?: string | null
+          video_url?: string | null
+          views?: number
+        }
+        Update: {
+          audio_url?: string
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          downloads_count?: number
+          duration_seconds?: number | null
+          id?: string
+          is_published?: boolean
+          language?: string | null
+          likes_count?: number
+          lyrics?: string | null
+          meaning?: string | null
+          region?: string | null
+          slug?: string | null
+          title?: string
+          translation?: string | null
+          tribe_or_kingdom?: string | null
+          updated_at?: string
+          uploader_id?: string | null
+          video_url?: string | null
+          views?: number
+        }
+        Relationships: []
+      }
       blocked_users: {
         Row: {
           blocked_id: string
