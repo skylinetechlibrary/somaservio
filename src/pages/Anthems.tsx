@@ -12,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import UploadAnthemDialog from "@/components/anthems/UploadAnthemDialog";
+import Navigation from "@/components/Navigation";
 
 const fmt = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1)}K` : `${n}`;
 const fmtTime = (s: number) => {
@@ -156,11 +156,6 @@ export default function AnthemsPage() {
               className="pl-9 bg-zinc-900/70 border-zinc-800 text-zinc-100 placeholder:text-zinc-500 rounded-full"
             />
           </div>
-          {isAdmin && (
-            <Button onClick={() => setUploadOpen(true)} size="sm" className="bg-amber-500 hover:bg-amber-600 text-black font-semibold rounded-full">
-              <Plus className="h-4 w-4 md:mr-1" /><span className="hidden md:inline">Upload</span>
-            </Button>
-          )}
           <Button variant="ghost" size="icon" className="text-zinc-300 hover:bg-zinc-900 rounded-full"><Bell className="h-5 w-5" /></Button>
         </div>
         {/* Mobile search */}
