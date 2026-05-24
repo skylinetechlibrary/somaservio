@@ -408,7 +408,7 @@ export default function AnthemsPage() {
         </div>
       )}
 
-      <UploadAnthemDialog open={uploadOpen} onOpenChange={setUploadOpen} onUploaded={reload} />
+      <Navigation />
     </div>
   );
 }
