@@ -165,6 +165,7 @@ const SchoolOwnerDashboard = () => {
       case 'teachers': return <SchoolTeachersTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
       case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
       case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
+      case 'anthems': return <AnthemsManager schoolOnly schoolName={selectedSchool.name} />;
       case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
       case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} />;
       case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
