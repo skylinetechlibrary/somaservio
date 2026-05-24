@@ -698,7 +698,12 @@ const AdminDashboard = () => {
             <TabsTrigger value="jobs">Jobs</TabsTrigger>
             <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
             <TabsTrigger value="communications">Communications</TabsTrigger>
+            <TabsTrigger value="anthems">Anthems</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="anthems">
+            <AnthemsManager />
+          </TabsContent>
 
           <TabsContent value="analytics">
             <ResourceAnalytics />
