@@ -14,12 +14,15 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onUploaded?: () => void;
+  forceCategory?: string;
+  defaultTribeOrKingdom?: string;
 }
 
-export default function UploadAnthemDialog({ open, onOpenChange, onUploaded }: Props) {
+export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, forceCategory, defaultTribeOrKingdom }: Props) {
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
-    title: "", category: "national", region: "", tribe_or_kingdom: "",
+    title: "", category: forceCategory ?? "national", region: "",
+    tribe_or_kingdom: defaultTribeOrKingdom ?? "",
     language: "", lyrics: "", translation: "", meaning: "",
   });
   const [cover, setCover] = useState<File | null>(null);
