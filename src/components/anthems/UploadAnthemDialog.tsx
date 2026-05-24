@@ -14,12 +14,15 @@ interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onUploaded?: () => void;
+  forceCategory?: string;
+  defaultTribeOrKingdom?: string;
 }
 
-export default function UploadAnthemDialog({ open, onOpenChange, onUploaded }: Props) {
+export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, forceCategory, defaultTribeOrKingdom }: Props) {
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
-    title: "", category: "national", region: "", tribe_or_kingdom: "",
+    title: "", category: forceCategory ?? "national", region: "",
+    tribe_or_kingdom: defaultTribeOrKingdom ?? "",
     language: "", lyrics: "", translation: "", meaning: "",
   });
   const [cover, setCover] = useState<File | null>(null);
@@ -54,7 +57,7 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded }: P
       if (insErr) throw insErr;
       toast.success("Anthem uploaded");
       onOpenChange(false);
-      setF({ title: "", category: "national", region: "", tribe_or_kingdom: "", language: "", lyrics: "", translation: "", meaning: "" });
+      setF({ title: "", category: forceCategory ?? "national", region: "", tribe_or_kingdom: defaultTribeOrKingdom ?? "", language: "", lyrics: "", translation: "", meaning: "" });
       setCover(null); setAudio(null);
       onUploaded?.();
     } catch (e: any) {
@@ -71,7 +74,7 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded }: P
             <div><Label>Title *</Label><Input className="bg-zinc-900 border-zinc-800" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
             <div>
               <Label>Category</Label>
-              <Select value={f.category} onValueChange={v => setF({ ...f, category: v })}>
+              <Select value={f.category} onValueChange={v => setF({ ...f, category: v })} disabled={!!forceCategory}>
                 <SelectTrigger className="bg-zinc-900 border-zinc-800"><SelectValue /></SelectTrigger>
                 <SelectContent>{ANTHEM_CATEGORIES.filter(c => !["all", "trending"].includes(c.id)).map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
               </Select>
