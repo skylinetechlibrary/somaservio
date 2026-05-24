@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Music } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
