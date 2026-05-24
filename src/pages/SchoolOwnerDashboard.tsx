@@ -38,6 +38,7 @@ const DASHBOARD_TABS = [
   { id: 'teachers', label: 'Teachers', icon: UserCog },
   { id: 'updates', label: 'Updates', icon: FileText },
   { id: 'media', label: 'Media', icon: ImageIcon },
+  { id: 'anthems', label: 'Anthems', icon: Music },
   { id: 'applications', label: 'Applications', icon: ClipboardList },
   { id: 'resources', label: 'Resources', icon: FolderOpen },
   { id: 'quizzes', label: 'Exams', icon: FileQuestion },
