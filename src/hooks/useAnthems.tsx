@@ -26,8 +26,7 @@ export interface Anthem {
 export const ANTHEM_CATEGORIES = [
   { id: "all", label: "All" },
   { id: "national", label: "National" },
-  { id: "kingdom", label: "Kingdoms" },
-  { id: "tribal", label: "Tribes" },
+  { id: "kingdom_tribe", label: "Kingdoms & Tribes" },
   { id: "school", label: "Schools" },
   { id: "traditional", label: "Traditional" },
   { id: "religious", label: "Religious" },
@@ -42,7 +41,11 @@ export function useAnthems(category: string = "all", search: string = "") {
   const load = useCallback(async () => {
     setLoading(true);
     let q: any = (supabase as any).from("anthems").select("*").eq("is_published", true);
-    if (category !== "all" && category !== "trending") q = q.eq("category", category);
+    if (category === "kingdom_tribe") {
+      q = q.in("category", ["kingdom", "tribal", "kingdom_tribe"]);
+    } else if (category !== "all" && category !== "trending") {
+      q = q.eq("category", category);
+    }
     if (category === "trending") q = q.order("views", { ascending: false });
     else q = q.order("created_at", { ascending: false });
     if (search.trim()) {
