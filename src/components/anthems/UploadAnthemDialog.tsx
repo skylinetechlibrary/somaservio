@@ -57,7 +57,7 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
       if (insErr) throw insErr;
       toast.success("Anthem uploaded");
       onOpenChange(false);
-      setF({ title: "", category: "national", region: "", tribe_or_kingdom: "", language: "", lyrics: "", translation: "", meaning: "" });
+      setF({ title: "", category: forceCategory ?? "national", region: "", tribe_or_kingdom: defaultTribeOrKingdom ?? "", language: "", lyrics: "", translation: "", meaning: "" });
       setCover(null); setAudio(null);
       onUploaded?.();
     } catch (e: any) {
