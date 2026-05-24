@@ -7,6 +7,7 @@ import ResourceAnalytics from "@/components/admin/ResourceAnalytics";
 import { ExamOrdersAnalytics } from "@/components/admin/ExamOrdersAnalytics";
 import SyllabusManager from "@/components/admin/SyllabusManager";
 import PlatformCommunicationsManager from "@/components/admin/PlatformCommunicationsManager";
+import AnthemsManager from "@/components/anthems/AnthemsManager";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
