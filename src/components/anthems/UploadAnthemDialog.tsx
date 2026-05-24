@@ -74,7 +74,7 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
             <div><Label>Title *</Label><Input className="bg-zinc-900 border-zinc-800" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
             <div>
               <Label>Category</Label>
-              <Select value={f.category} onValueChange={v => setF({ ...f, category: v })}>
+              <Select value={f.category} onValueChange={v => setF({ ...f, category: v })} disabled={!!forceCategory}>
                 <SelectTrigger className="bg-zinc-900 border-zinc-800"><SelectValue /></SelectTrigger>
                 <SelectContent>{ANTHEM_CATEGORIES.filter(c => !["all", "trending"].includes(c.id)).map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
               </Select>
