@@ -23,6 +23,7 @@ import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
 import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdministratorsTab';
 import { SchoolActivityTab } from '@/components/school-owner/SchoolActivityTab';
 import { SchoolDisciplineTab } from '@/components/school-owner/SchoolDisciplineTab';
+import AnthemsManager from '@/components/anthems/AnthemsManager';
 import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
