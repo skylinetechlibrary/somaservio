@@ -1,13 +1,12 @@
 import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { usePresence } from "@/hooks/usePresence";
 import { useIsMobile } from "@/hooks/use-mobile";
-import PdfThumbnail from "@/components/library/PdfThumbnail";
 import DownloadButton from "@/components/library/DownloadButton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -103,14 +102,6 @@ const ResourceCard = ({
   const thumbnailUrl = resource.thumbnail_path ?
   supabase.storage.from('thumbnails').getPublicUrl(resource.thumbnail_path).data.publicUrl :
   null;
-
-  const isPdf = (resource.file_type || '').toLowerCase().includes('pdf');
-  const pdfUrl = useMemo(() => {
-    if (isPdf && resource.file_path) {
-      return supabase.storage.from('library-resources').getPublicUrl(resource.file_path).data.publicUrl;
-    }
-    return null;
-  }, [isPdf, resource.file_path]);
 
   useEffect(() => {
     if (currentUserId) {
@@ -218,12 +209,8 @@ const ResourceCard = ({
             src={thumbnailUrl}
             alt={resource.title}
             className="w-full h-full object-cover object-top"
-            loading="lazy" /> :
-          pdfUrl ?
-          <div className="w-full h-full overflow-hidden">
-              <PdfThumbnail url={pdfUrl} className="w-full" />
-            </div> :
-
+            loading="lazy"
+            decoding="async" /> :
           <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
               <FileIcon className={`h-14 w-14 ${iconColor}`} />
               <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
@@ -325,4 +312,4 @@ const ResourceCard = ({
 
 };
 
-export default ResourceCard;
+export default memo(ResourceCard);
