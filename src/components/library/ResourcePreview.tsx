@@ -1,13 +1,15 @@
-import { useState, useEffect, useRef } from "react";
-import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
-import PdfMobileViewer from "@/components/library/pdf/PdfMobileViewer";
+import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
+import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
+
 
 // WhatsApp brand glyph
 const WhatsAppIcon = ({ className }: { className?: string }) => (
@@ -42,8 +44,13 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
+  const [flipping, setFlipping] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const signedUrlCache = useRef<Map<string, string>>(new Map());
   const isMobile = useIsMobile();
+  const playFlipSound = usePageFlipSound();
+
 
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -102,6 +109,27 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource.file_path]);
 
+  // Play soft book-opening sound once the PDF preview URL is ready
+  useEffect(() => {
+    if (previewUrl && isPdfFile(resource.file_type) && soundEnabled) {
+      playFlipSound();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewUrl]);
+
+  // Keyboard navigation: ← →, Esc to close
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") handleNext();
+      else if (e.key === "ArrowLeft") handlePrev();
+      else if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, flipping]);
+
+
   const loadPreview = async () => {
     const cachedUrl = signedUrlCache.current.get(resource.file_path);
     if (cachedUrl) {
@@ -140,10 +168,45 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  const handlePrev = () => setCurrentPage((p) => Math.max(1, p - 1));
-  const handleNext = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
+  // Book navigation: page 1 = cover (single), then spreads (2-3, 4-5, ...)
+  const isPdf = isPdfFile(resource.file_type);
+  const twoPage = !isMobile && currentPage >= 2;
+  const isLastView = twoPage
+    ? currentPage + 1 >= totalPages
+    : currentPage >= totalPages;
 
-  const showPager = isPdfFile(resource.file_type) && totalPages > 1;
+  const startFlip = useCallback((dir: "next" | "prev") => {
+    if (flipping) return;
+    if (dir === "next" && isLastView) return;
+    if (dir === "prev" && currentPage <= 1) return;
+    if (soundEnabled) playFlipSound();
+    setFlipDirection(dir);
+    setFlipping(true);
+  }, [flipping, isLastView, currentPage, soundEnabled, playFlipSound]);
+
+  const onFlipComplete = useCallback(() => {
+    setCurrentPage((p) => {
+      if (flipDirection === "next") {
+        if (p === 1) return Math.min(2, totalPages);
+        return Math.min(totalPages, p + (twoPage ? 2 : 1));
+      }
+      if (flipDirection === "prev") {
+        if (p <= 2) return 1;
+        return Math.max(1, p - 2);
+      }
+      return p;
+    });
+    setFlipping(false);
+    setFlipDirection(null);
+  }, [flipDirection, twoPage, totalPages]);
+
+  const handlePrev = () => startFlip("prev");
+  const handleNext = () => startFlip("next");
+
+  const showPager = isPdf && totalPages > 1;
+  const pageLabel = twoPage && currentPage + 1 <= totalPages
+    ? `${currentPage}–${currentPage + 1} / ${totalPages}`
+    : `${currentPage} / ${totalPages}`;
 
   const renderContent = () => {
     if (loading && !previewUrl) {
@@ -179,15 +242,23 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
-    if (isPdfFile(resource.file_type)) {
+    if (isPdf) {
       return (
-        <PdfMobileViewer
-          url={previewUrl}
-          page={currentPage}
-          onPageCount={(n) => setTotalPages(n)}
-        />
+        <div className="w-full h-full flex items-center justify-center bg-black/85">
+          <PdfBookViewer
+            url={previewUrl}
+            page={currentPage}
+            twoPage={twoPage}
+            zoom={1}
+            onPageCount={(n) => setTotalPages(n)}
+            flipDirection={flipDirection}
+            flipping={flipping}
+            onFlipComplete={onFlipComplete}
+          />
+        </div>
       );
     }
+
 
     if (isDocFile(resource.file_type)) {
       return <DocxViewer url={previewUrl} height="100%" zoom={1} />;
@@ -316,26 +387,34 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
           <>
             <button
               onClick={handlePrev}
-              disabled={currentPage <= 1}
+              disabled={currentPage <= 1 || flipping}
               aria-label="Previous page"
-              className="absolute left-2 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-foreground/10 hover:bg-foreground/20 backdrop-blur-sm text-foreground flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed"
+              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition disabled:opacity-20 disabled:cursor-not-allowed shadow-lg z-10"
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
             <button
               onClick={handleNext}
-              disabled={currentPage >= totalPages}
+              disabled={isLastView || flipping}
               aria-label="Next page"
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-foreground/10 hover:bg-foreground/20 backdrop-blur-sm text-foreground flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed"
+              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition disabled:opacity-20 disabled:cursor-not-allowed shadow-lg z-10"
             >
               <ChevronRight className="h-6 w-6" />
             </button>
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-foreground/10 backdrop-blur-sm text-xs text-foreground">
-              {currentPage} / {totalPages}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md text-xs text-white shadow-lg z-10">
+              <button
+                onClick={() => setSoundEnabled((s) => !s)}
+                className="h-6 w-6 rounded-full flex items-center justify-center hover:bg-white/10"
+                title={soundEnabled ? "Mute page flip" : "Enable sound"}
+              >
+                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              </button>
+              <span className="font-medium tabular-nums">{pageLabel}</span>
             </div>
           </>
         )}
       </div>
+
     </div>
   );
 };
