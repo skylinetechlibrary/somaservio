@@ -366,26 +366,34 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
           <>
             <button
               onClick={handlePrev}
-              disabled={currentPage <= 1}
+              disabled={currentPage <= 1 || flipping}
               aria-label="Previous page"
-              className="absolute left-2 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-foreground/10 hover:bg-foreground/20 backdrop-blur-sm text-foreground flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed"
+              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition disabled:opacity-20 disabled:cursor-not-allowed shadow-lg z-10"
             >
               <ChevronLeft className="h-6 w-6" />
             </button>
             <button
               onClick={handleNext}
-              disabled={currentPage >= totalPages}
+              disabled={isLastView || flipping}
               aria-label="Next page"
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-foreground/10 hover:bg-foreground/20 backdrop-blur-sm text-foreground flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed"
+              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition disabled:opacity-20 disabled:cursor-not-allowed shadow-lg z-10"
             >
               <ChevronRight className="h-6 w-6" />
             </button>
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-foreground/10 backdrop-blur-sm text-xs text-foreground">
-              {currentPage} / {totalPages}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md text-xs text-white shadow-lg z-10">
+              <button
+                onClick={() => setSoundEnabled((s) => !s)}
+                className="h-6 w-6 rounded-full flex items-center justify-center hover:bg-white/10"
+                title={soundEnabled ? "Mute page flip" : "Enable sound"}
+              >
+                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              </button>
+              <span className="font-medium tabular-nums">{pageLabel}</span>
             </div>
           </>
         )}
       </div>
+
     </div>
   );
 };
