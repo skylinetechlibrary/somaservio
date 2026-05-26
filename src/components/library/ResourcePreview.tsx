@@ -127,7 +127,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, flipping, isLastView]);
+  }, [currentPage, flipping]);
 
 
   const loadPreview = async () => {
