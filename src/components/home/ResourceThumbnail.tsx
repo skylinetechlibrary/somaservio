@@ -1,6 +1,7 @@
-import React from "react";
-import { BookOpen, FileText } from "lucide-react";
+import React, { useMemo } from "react";
+import { BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import PdfThumbnail from "@/components/library/PdfThumbnail";
 import OptimizedImage from "@/components/OptimizedImage";
 import { getOptimizedImageUrl } from "@/lib/image-utils";
 
@@ -23,6 +24,13 @@ const ResourceThumbnail: React.FC<ResourceThumbnailProps> = ({
     ? supabase.storage.from("thumbnails").getPublicUrl(thumbnailPath).data.publicUrl
     : null;
 
+  const pdfUrl = useMemo(() => {
+    if (isPdf && filePath) {
+      return supabase.storage.from("library-resources").getPublicUrl(filePath).data.publicUrl;
+    }
+    return null;
+  }, [isPdf, filePath]);
+
   return (
     <div className={`${className} bg-muted flex items-center justify-center relative overflow-hidden`}>
       {thumbnailUrl ? (
@@ -31,8 +39,10 @@ const ResourceThumbnail: React.FC<ResourceThumbnailProps> = ({
           alt=""
           className="w-full h-full object-cover object-top"
         />
-      ) : isPdf ? (
-        <FileText className="h-7 w-7 text-muted-foreground/40" />
+      ) : pdfUrl ? (
+        <div className="w-full h-full overflow-hidden">
+          <PdfThumbnail url={pdfUrl} className="w-full" />
+        </div>
       ) : (
         <BookOpen className="h-7 w-7 text-muted-foreground/30" />
       )}
