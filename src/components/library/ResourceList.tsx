@@ -246,30 +246,42 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
     }
 
     try {
-      // Call the edge function for watermarked download
-      const { data, error } = await supabase.functions.invoke('download-resource', {
-        body: { resourceId: resource.id }
+      // Direct fetch to preserve binary integrity (invoke() can mis-parse binary bodies)
+      const { data: sess } = await supabase.auth.getSession();
+      const accessToken = sess?.session?.access_token;
+      const supabaseUrl = (supabase as any).supabaseUrl || (import.meta as any).env?.VITE_SUPABASE_URL;
+      const anonKey = (supabase as any).supabaseKey || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      const res = await fetch(`${supabaseUrl}/functions/v1/download-resource`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+          'Authorization': `Bearer ${accessToken || anonKey}`,
+        },
+        body: JSON.stringify({ resourceId: resource.id }),
       });
 
-      if (error) {
-        // Check for specific error messages
-        if (error.message?.includes('Download limit reached')) {
-          toast({
-            title: "Download Limit Reached",
-            description: "You have reached the maximum number of downloads for this resource.",
-            variant: "destructive"
-          });
+      if (!res.ok) {
+        let msg = `Download failed (${res.status})`;
+        try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
+        if (msg.includes('Download limit reached')) {
+          toast({ title: "Download Limit Reached", description: "You have reached the maximum number of downloads for this resource.", variant: "destructive" });
           return;
         }
-        throw error;
+        throw new Error(msg);
       }
 
-      // Create blob from response and download with proper mime and extension
+      // Filename and MIME from headers when available
       const pathName = (resource.file_path || '').split('/').pop() || '';
       const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
       const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
-      const fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
+      let fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
+      const cd = res.headers.get('Content-Disposition') || '';
+      const m = /filename="?([^"]+)"?/i.exec(cd);
+      if (m?.[1]) fileName = m[1];
 
+      const serverMime = res.headers.get('Content-Type') || '';
       const mimeMap: Record<string, string> = {
         pdf: 'application/pdf',
         doc: 'application/msword',
@@ -278,17 +290,16 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
         xls: 'application/vnd.ms-excel',
         xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        csv: 'text/csv',
-        txt: 'text/plain',
-        jpg: 'image/jpeg',
-        jpeg: 'image/jpeg',
-        png: 'image/png',
-        gif: 'image/gif',
-        zip: 'application/zip'
+        csv: 'text/csv', txt: 'text/plain',
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+        zip: 'application/zip',
       };
+      const mime = serverMime && !serverMime.includes('application/json')
+        ? serverMime
+        : (mimeMap[ext] || resource.file_type || 'application/octet-stream');
 
-      const mime = resource.file_type || mimeMap[ext] || 'application/octet-stream';
-      const blob = data instanceof Blob ? data : new Blob([data as any], { type: mime });
+      const buffer = await res.arrayBuffer();
+      const blob = new Blob([buffer], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -296,12 +307,12 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      // Update count locally without full refresh
       setResources((prev) => prev.map((r) =>
       r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
       ));
+
 
       toast({
         title: "Downloaded",
