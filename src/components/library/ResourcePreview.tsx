@@ -44,8 +44,13 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
+  const [flipping, setFlipping] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const signedUrlCache = useRef<Map<string, string>>(new Map());
   const isMobile = useIsMobile();
+  const playFlipSound = usePageFlipSound();
+
 
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
