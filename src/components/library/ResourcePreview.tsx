@@ -1,13 +1,15 @@
-import { useState, useEffect, useRef } from "react";
-import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
-import PdfMobileViewer from "@/components/library/pdf/PdfMobileViewer";
+import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
+import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
+
 
 // WhatsApp brand glyph
 const WhatsAppIcon = ({ className }: { className?: string }) => (
