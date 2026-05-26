@@ -147,10 +147,45 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  const handlePrev = () => setCurrentPage((p) => Math.max(1, p - 1));
-  const handleNext = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
+  // Book navigation: page 1 = cover (single), then spreads (2-3, 4-5, ...)
+  const isPdf = isPdfFile(resource.file_type);
+  const twoPage = !isMobile && currentPage >= 2;
+  const isLastView = twoPage
+    ? currentPage + 1 >= totalPages
+    : currentPage >= totalPages;
 
-  const showPager = isPdfFile(resource.file_type) && totalPages > 1;
+  const startFlip = useCallback((dir: "next" | "prev") => {
+    if (flipping) return;
+    if (dir === "next" && isLastView) return;
+    if (dir === "prev" && currentPage <= 1) return;
+    if (soundEnabled) playFlipSound();
+    setFlipDirection(dir);
+    setFlipping(true);
+  }, [flipping, isLastView, currentPage, soundEnabled, playFlipSound]);
+
+  const onFlipComplete = useCallback(() => {
+    setCurrentPage((p) => {
+      if (flipDirection === "next") {
+        if (p === 1) return Math.min(2, totalPages);
+        return Math.min(totalPages, p + (twoPage ? 2 : 1));
+      }
+      if (flipDirection === "prev") {
+        if (p <= 2) return 1;
+        return Math.max(1, p - 2);
+      }
+      return p;
+    });
+    setFlipping(false);
+    setFlipDirection(null);
+  }, [flipDirection, twoPage, totalPages]);
+
+  const handlePrev = () => startFlip("prev");
+  const handleNext = () => startFlip("next");
+
+  const showPager = isPdf && totalPages > 1;
+  const pageLabel = twoPage && currentPage + 1 <= totalPages
+    ? `${currentPage}–${currentPage + 1} / ${totalPages}`
+    : `${currentPage} / ${totalPages}`;
 
   const renderContent = () => {
     if (loading && !previewUrl) {
@@ -186,15 +221,23 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
-    if (isPdfFile(resource.file_type)) {
+    if (isPdf) {
       return (
-        <PdfMobileViewer
-          url={previewUrl}
-          page={currentPage}
-          onPageCount={(n) => setTotalPages(n)}
-        />
+        <div className="w-full h-full flex items-center justify-center bg-black/85">
+          <PdfBookViewer
+            url={previewUrl}
+            page={currentPage}
+            twoPage={twoPage}
+            zoom={1}
+            onPageCount={(n) => setTotalPages(n)}
+            flipDirection={flipDirection}
+            flipping={flipping}
+            onFlipComplete={onFlipComplete}
+          />
+        </div>
       );
     }
+
 
     if (isDocFile(resource.file_type)) {
       return <DocxViewer url={previewUrl} height="100%" zoom={1} />;
