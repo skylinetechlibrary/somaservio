@@ -109,6 +109,27 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource.file_path]);
 
+  // Play soft book-opening sound once the PDF preview URL is ready
+  useEffect(() => {
+    if (previewUrl && isPdfFile(resource.file_type) && soundEnabled) {
+      playFlipSound();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewUrl]);
+
+  // Keyboard navigation: ← →, Esc to close
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") handleNext();
+      else if (e.key === "ArrowLeft") handlePrev();
+      else if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, flipping, isLastView]);
+
+
   const loadPreview = async () => {
     const cachedUrl = signedUrlCache.current.get(resource.file_path);
     if (cachedUrl) {
