@@ -94,7 +94,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       if (!hasFetchedRef.current) setLoading(true);
       let query = supabase.
       from('resources').
-      select('id, title, class_level, resource_type, subject, term, source_name, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
+      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
       eq('status', 'approved');
 
       // Filter by education level - get all class levels for this education level
@@ -103,23 +103,23 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
         const levelClasses = CLASS_LEVELS_BY_EDUCATION[educationLevel as keyof typeof CLASS_LEVELS_BY_EDUCATION];
         if (levelClasses) {
           const classIds = levelClasses.map((c: any) => c.id);
-          query = query.in('class_level', classIds);
+          const overlapList = `{${classIds.join(',')}}`;
+          query = query.or(`class_level.in.(${classIds.join(',')}),class_levels.ov.${overlapList}`);
         }
       }
 
-      // Apply filters only if they are set
       if (classLevel) {
-        query = query.eq('class_level', classLevel);
+        // Match legacy single class OR multi-class array contains this class
+        query = query.or(`class_level.eq.${classLevel},class_levels.cs.{${classLevel}}`);
       }
       if (resourceType) {
         query = query.eq('resource_type', resourceType as any);
       }
       if (subject) {
-        // Match the specific subject OR resources tagged as "all subjects"
-        query = query.or(`subject.eq.${subject},subject.eq.all`);
+        // Match legacy single subject, subjects array contains it, OR resource tagged as "all subjects"
+        query = query.or(`subject.eq.${subject},subject.eq.all,subjects.cs.{"${subject}"}`);
       }
       if (term) {
-        // Match the specific term OR resources tagged as "all terms"
         query = query.or(`term.eq.${term},term.eq.all`);
       }
       if (topic) {

@@ -1,112 +1,192 @@
-import { useState, useEffect } from "react";
-import { Upload, X, File as FileIcon } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Upload, X, File as FileIcon, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { EDUCATION_LEVELS, CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES } from "@/lib/constants";
+import {
+  EDUCATION_LEVELS,
+  CLASS_LEVELS_BY_EDUCATION,
+  RESOURCE_TYPES,
+  SUBJECTS_BY_CLASS,
+  TERMS,
+} from "@/lib/constants";
 import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
-import SyllabusSelector from "@/components/library/SyllabusSelector";
 
 interface UploadFormProps {
   onClose: () => void;
+  editingResource?: any | null;
+  onSaved?: () => void;
 }
 
-const UploadForm = ({ onClose }: UploadFormProps) => {
+const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const navigate = useNavigate();
+  const isEditing = !!editingResource;
   const [user, setUser] = useState<any>(null);
   const [examBoardId, setExamBoardId] = useState<string | null>(null);
-  const [isExamBoard, setIsExamBoard] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [formData, setFormData] = useState({
-    education_level: '' as EducationLevel | '',
-    class_level: '' as ClassLevel | '',
-    resource_type: '' as ResourceType | '',
-    source_name: '',
-    title: '',
-  });
-  const [syllabusSelection, setSyllabusSelection] = useState<{
-    subject?: string;
-    subjectId?: string;
-    term?: string;
-    theme?: string;
-    themeId?: string;
-    topic?: string;
-    topicId?: string;
-  }>({});
+
+  const [educationLevel, setEducationLevel] = useState<EducationLevel | ''>('');
+  const [sourceName, setSourceName] = useState('');
+  const [title, setTitle] = useState(editingResource?.title || '');
+  const [resourceType, setResourceType] = useState<ResourceType | ''>(editingResource?.resource_type || '');
+  const [term, setTerm] = useState<string>(editingResource?.term || '');
+  const [selectedClasses, setSelectedClasses] = useState<string[]>(
+    editingResource?.class_levels?.length ? editingResource.class_levels :
+    editingResource?.class_level ? [editingResource.class_level] : []
+  );
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(
+    editingResource?.subjects?.length ? editingResource.subjects :
+    editingResource?.subject && editingResource.subject !== 'all' ? [editingResource.subject] : []
+  );
+  const [allSubjects, setAllSubjects] = useState<boolean>(editingResource?.subject === 'all');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    checkUser();
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast({ title: "Authentication Required", description: "Please login to upload resources.", variant: "destructive" });
+        navigate("/auth");
+        return;
+      }
+      const { data: profile } = await supabase
+        .from('profiles').select('first_name, last_name, education_level').eq('id', session.user.id).single();
+      const fullName = profile ? `${profile.first_name} ${profile.last_name}`.trim() : '';
+      const profileLevel = (profile?.education_level as EducationLevel | null) || '';
+      if (!profileLevel) {
+        toast({ title: "Education level required", description: "Please set your education level on your profile.", variant: "destructive" });
+        navigate("/auth");
+        return;
+      }
+      setSourceName(fullName);
+      setEducationLevel(profileLevel);
+      const { data: roles } = await supabase.from('user_roles').select('role').eq('user_id', session.user.id);
+      if (roles?.some(r => r.role === 'exam_board')) {
+        const { data: eb } = await supabase.from('exam_boards').select('id').eq('user_id', session.user.id).single();
+        setExamBoardId(eb?.id || null);
+      }
+      setUser(session.user);
+      setChecking(false);
+    })();
   }, []);
 
-  const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-      toast({
-        title: "Authentication Required",
-        description: "Please login to upload resources.",
-        variant: "destructive",
-      });
-      navigate("/auth");
+  const availableClasses = educationLevel ? (CLASS_LEVELS_BY_EDUCATION[educationLevel] || []) : [];
+
+  // Compute available subjects from union of selected classes
+  const availableSubjects = useMemo(() => {
+    const set = new Set<string>();
+    selectedClasses.forEach(cid => {
+      const subs = (SUBJECTS_BY_CLASS as any)[cid] || [];
+      subs.forEach((s: string) => set.add(s));
+    });
+    return Array.from(set).sort();
+  }, [selectedClasses]);
+
+  const toggleClass = (id: string) => {
+    setSelectedClasses(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
+  };
+  const toggleSubject = (s: string) => {
+    setAllSubjects(false);
+    setSelectedSubjects(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
+  };
+  const toggleAllClasses = () => {
+    setSelectedClasses(selectedClasses.length === availableClasses.length ? [] : availableClasses.map(c => c.id));
+  };
+  const toggleAllSubjects = () => {
+    if (allSubjects) { setAllSubjects(false); }
+    else { setAllSubjects(true); setSelectedSubjects([]); }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) {
+      toast({ title: "File too large", description: "Max 50MB.", variant: "destructive" });
       return;
     }
-    
-    // Get user's profile name and registered education level
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('first_name, last_name, education_level')
-      .eq('id', session.user.id)
-      .single();
-    
-    const fullName = profile ? `${profile.first_name} ${profile.last_name}`.trim() : '';
-    const profileLevel = (profile?.education_level as EducationLevel | null) || '';
+    setSelectedFile(file);
+  };
 
-    if (!profileLevel) {
-      toast({
-        title: "Education level required",
-        description: "Please set your education level on your profile before uploading.",
-        variant: "destructive",
-      });
-      navigate("/auth");
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title || !resourceType || !term || selectedClasses.length === 0 || (!allSubjects && selectedSubjects.length === 0)) {
+      toast({ title: "Missing information", description: "Title, type, term, at least one class and one subject (or All Subjects) are required.", variant: "destructive" });
       return;
     }
-
-    // Auto-attach uploader's registered education level. Cannot be changed in the form.
-    setFormData(prev => ({
-      ...prev,
-      source_name: fullName,
-      education_level: profileLevel,
-    }));
-    
-    // Check if user is an exam board
-    const { data: roles } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', session.user.id);
-    
-    const hasExamBoardRole = roles?.some(r => r.role === 'exam_board');
-    setIsExamBoard(hasExamBoardRole || false);
-    
-    // Get exam board ID if user is an exam board
-    if (hasExamBoardRole) {
-      const { data: examBoard } = await supabase
-        .from('exam_boards')
-        .select('id')
-        .eq('user_id', session.user.id)
-        .single();
-      
-      setExamBoardId(examBoard?.id || null);
+    if (!isEditing && !selectedFile) {
+      toast({ title: "Missing file", description: "Please select a file to upload.", variant: "destructive" });
+      return;
     }
-    
-    setUser(session.user);
-    setChecking(false);
+    setUploading(true);
+    try {
+      let filePath = editingResource?.file_path as string | undefined;
+      let fileType = editingResource?.file_type as string | undefined;
+      let fileSize = editingResource?.file_size as number | undefined;
+
+      if (selectedFile) {
+        const ext = selectedFile.name.split('.').pop();
+        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
+        const newPath = `resources/${fileName}`;
+        const { error: uploadError } = await supabase.storage.from('library-resources').upload(newPath, selectedFile, {
+          contentType: selectedFile.type, cacheControl: '3600', upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        // If replacing, delete old file
+        if (isEditing && editingResource?.file_path) {
+          await supabase.storage.from('library-resources').remove([editingResource.file_path]).catch(() => {});
+        }
+        filePath = newPath;
+        fileType = selectedFile.type;
+        fileSize = selectedFile.size;
+      }
+
+      const payload: any = {
+        title,
+        education_level: educationLevel,
+        class_level: selectedClasses[0], // legacy single value for backward compat
+        class_levels: selectedClasses,
+        resource_type: resourceType,
+        subject: allSubjects ? 'all' : selectedSubjects[0],
+        subjects: allSubjects ? [] : selectedSubjects,
+        term,
+        source_name: sourceName || null,
+        file_path: filePath,
+        file_type: fileType,
+        file_size: fileSize,
+        exam_board_id: examBoardId,
+        status: 'approved',
+      };
+
+      if (isEditing) {
+        const { error } = await supabase.from('resources').update(payload).eq('id', editingResource.id);
+        if (error) throw error;
+        toast({ title: "Resource updated", description: `${title} has been updated.` });
+      } else {
+        payload.uploader_id = user.id;
+        const { error } = await supabase.from('resources').insert(payload);
+        if (error) {
+          if (filePath) await supabase.storage.from('library-resources').remove([filePath]);
+          throw error;
+        }
+        toast({ title: "Upload successful", description: `${title} is now in the library.` });
+      }
+      onSaved?.();
+      onClose();
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast({ title: isEditing ? "Update failed" : "Upload failed", description: error?.message || "Please try again.", variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
   };
 
   if (checking) {
@@ -117,121 +197,6 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
     );
   }
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value,
-      // Reset dependent fields when parent changes
-      ...(field === 'education_level' && { class_level: '', subject: '' }),
-      ...(field === 'class_level' && { subject: '' })
-    }));
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      // Check file size (max 50MB)
-      if (file.size > 50 * 1024 * 1024) {
-        toast({
-          title: "File too large",
-          description: "Please select a file smaller than 50MB.",
-          variant: "destructive",
-        });
-        return;
-      }
-      setSelectedFile(file);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // subject/term can be a specific id OR the literal "all" sentinel.
-    const hasSubject = !!syllabusSelection.subjectId || syllabusSelection.subject === "all";
-    const hasTerm = !!syllabusSelection.term;
-    if (!selectedFile || !formData.education_level || !formData.class_level || !formData.resource_type || !formData.title || !hasSubject || !hasTerm) {
-      toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields (including subject and term) and select a file.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploading(true);
-
-    try {
-      // Create unique file path
-      const fileExt = selectedFile.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const filePath = `resources/${fileName}`;
-
-      // Upload file to storage with correct content type
-      const { error: uploadError } = await supabase.storage
-        .from('library-resources')
-        .upload(filePath, selectedFile, {
-          contentType: selectedFile.type,
-          cacheControl: '3600',
-          upsert: false
-        });
-
-      if (uploadError) {
-        throw uploadError;
-      }
-
-      // Create resource record
-      const { error: dbError } = await supabase
-        .from('resources')
-        .insert({
-          title: formData.title,
-          description: null,
-          education_level: formData.education_level,
-          class_level: formData.class_level,
-          resource_type: formData.resource_type,
-          subject: syllabusSelection.subject || null,
-          subject_id: syllabusSelection.subjectId || null,
-          term: syllabusSelection.term || null,
-          theme: syllabusSelection.theme || null,
-          theme_id: syllabusSelection.themeId || null,
-          topic: syllabusSelection.topic || null,
-          topic_id: syllabusSelection.topicId || null,
-          source_name: formData.source_name || null,
-          file_path: filePath,
-          file_type: selectedFile.type,
-          file_size: selectedFile.size,
-          uploader_id: user.id,
-          exam_board_id: examBoardId,
-          status: 'approved',
-        } as any);
-
-      if (dbError) {
-        // If database insert fails, clean up uploaded file
-        await supabase.storage
-          .from('library-resources')
-          .remove([filePath]);
-        throw dbError;
-      }
-
-      toast({
-        title: "Upload Successful",
-        description: `${formData.title} has been uploaded successfully and is now available in the library.`,
-      });
-
-      onClose();
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast({
-        title: "Upload Failed",
-        description: "Failed to upload the resource. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const availableClassLevels = formData.education_level ? CLASS_LEVELS_BY_EDUCATION[formData.education_level] || [] : [];
-
   return (
     <div className="max-w-2xl mx-auto">
       <Card>
@@ -239,169 +204,156 @@ const UploadForm = ({ onClose }: UploadFormProps) => {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Upload className="h-5 w-5" />
-              Upload Educational Resource
+              {isEditing ? 'Edit Resource' : 'Upload Educational Resource'}
             </CardTitle>
-            <Button variant="ghost" size="sm" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
+            <Button variant="ghost" size="sm" onClick={onClose}><X className="h-4 w-4" /></Button>
           </div>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Education Level — auto-set from the uploader's profile (locked) */}
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="education_level">Education Level</Label>
-              <Input
-                id="education_level"
-                value={
-                  EDUCATION_LEVELS.find(l => l.id === formData.education_level)?.name || ''
-                }
-                disabled
-                className="bg-muted cursor-not-allowed"
-              />
-              <p className="text-xs text-muted-foreground">
-                Locked to your registered level. Resources are uploaded only for your level.
-              </p>
+              <Label>Education Level</Label>
+              <Input value={EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name || ''} disabled className="bg-muted cursor-not-allowed" />
+              <p className="text-xs text-muted-foreground">Locked to your registered level.</p>
             </div>
 
-            {/* Class Level */}
-            {availableClassLevels.length > 0 && (
+            {/* Classes multi-select */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Classes *</Label>
+                <Button type="button" variant="ghost" size="sm" onClick={toggleAllClasses} className="h-7 text-xs">
+                  {selectedClasses.length === availableClasses.length ? 'Clear All' : 'Select All Classes'}
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30">
+                {availableClasses.map(cls => (
+                  <label key={cls.id} className="flex items-center gap-2 cursor-pointer text-sm">
+                    <Checkbox checked={selectedClasses.includes(cls.id)} onCheckedChange={() => toggleClass(cls.id)} />
+                    <span>{cls.name}</span>
+                  </label>
+                ))}
+              </div>
+              {selectedClasses.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {selectedClasses.map(id => {
+                    const cls = availableClasses.find(c => c.id === id);
+                    return (
+                      <Badge key={id} variant="secondary" className="gap-1">
+                        {cls?.name || id}
+                        <button type="button" onClick={() => toggleClass(id)} className="hover:text-destructive">
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Subjects multi-select */}
+            {selectedClasses.length > 0 && (
               <div className="space-y-2">
-                <Label htmlFor="class_level">Class Level *</Label>
-                <Select
-                  value={formData.class_level}
-                  onValueChange={(value) => handleInputChange('class_level', value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select class level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableClassLevels.map((classLevel) => (
-                      <SelectItem key={classLevel.id} value={classLevel.id}>
-                        {classLevel.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center justify-between">
+                  <Label>Subjects *</Label>
+                  <Button type="button" variant="ghost" size="sm" onClick={toggleAllSubjects} className="h-7 text-xs">
+                    {allSubjects ? 'Unselect All' : 'Select All Subjects'}
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
+                  {availableSubjects.map(s => (
+                    <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
+                      <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
+                      <span>{s}</span>
+                    </label>
+                  ))}
+                </div>
+                {(allSubjects || selectedSubjects.length > 0) && (
+                  <div className="flex flex-wrap gap-1">
+                    {allSubjects ? (
+                      <Badge className="gap-1"><Check className="h-3 w-3" /> All Subjects</Badge>
+                    ) : (
+                      selectedSubjects.map(s => (
+                        <Badge key={s} variant="secondary" className="gap-1">
+                          {s}
+                          <button type="button" onClick={() => toggleSubject(s)} className="hover:text-destructive">
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Resource Type */}
             <div className="space-y-2">
-              <Label htmlFor="resource_type">Resource Type *</Label>
-              <Select
-                value={formData.resource_type}
-                onValueChange={(value) => handleInputChange('resource_type', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select resource type" />
-                </SelectTrigger>
+              <Label>Resource Type *</Label>
+              <Select value={resourceType} onValueChange={(v) => setResourceType(v as ResourceType)}>
+                <SelectTrigger><SelectValue placeholder="Select resource type" /></SelectTrigger>
                 <SelectContent>
-                  {RESOURCE_TYPES.map((resourceType) => (
-                    <SelectItem key={resourceType.id} value={resourceType.id}>
-                      {resourceType.name}
-                    </SelectItem>
-                  ))}
+                  {RESOURCE_TYPES.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* Syllabus Selection (Subject → Term → Theme → Topic) */}
-            {formData.class_level && (
-              <div className="space-y-2 border rounded-lg p-3 bg-muted/30">
-                <Label className="text-sm font-medium">Academic Classification</Label>
-                <SyllabusSelector
-                  classLevel={formData.class_level}
-                  onSelectionChange={setSyllabusSelection}
-                  requireAll={true}
-                  showTopic={true}
-                />
-              </div>
-            )}
-
-            {/* Source Name */}
             <div className="space-y-2">
-              <Label htmlFor="source_name">Source/Author Name</Label>
-              <Input
-                id="source_name"
-                value={formData.source_name}
-                disabled
-                className="bg-muted cursor-not-allowed"
-              />
+              <Label>Term *</Label>
+              <Select value={term} onValueChange={setTerm}>
+                <SelectTrigger><SelectValue placeholder="Select term" /></SelectTrigger>
+                <SelectContent>
+                  {TERMS.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                  <SelectItem value="all">All Terms</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            {/* Title */}
             <div className="space-y-2">
-              <Label htmlFor="title">Resource Title *</Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => handleInputChange('title', e.target.value)}
-                placeholder="Enter a descriptive title for the resource"
-                required
-              />
+              <Label>Source/Author Name</Label>
+              <Input value={sourceName} disabled className="bg-muted cursor-not-allowed" />
             </div>
 
-
-            {/* File Upload */}
             <div className="space-y-2">
-              <Label htmlFor="file">File *</Label>
+              <Label>Resource Title *</Label>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter a descriptive title" required />
+            </div>
+
+            <div className="space-y-2">
+              <Label>{isEditing ? 'Replace File (optional)' : 'File *'}</Label>
               <div className="relative border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
                 <div className="text-center">
                   {selectedFile ? (
                     <div className="flex items-center justify-center gap-2 text-sm">
                       <FileIcon className="h-4 w-4" />
                       <span>{selectedFile.name}</span>
-                      <span className="text-muted-foreground">
-                        ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSelectedFile(null)}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
+                      <span className="text-muted-foreground">({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)</span>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedFile(null)}><X className="h-4 w-4" /></Button>
                     </div>
+                  ) : isEditing && editingResource?.file_path ? (
+                    <>
+                      <FileIcon className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">Current file kept. Click to replace.</p>
+                    </>
                   ) : (
                     <>
                       <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground mb-2">
-                        Click to select a file or drag and drop
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Supports PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, and image files (Max: 50MB)
-                      </p>
+                      <p className="text-sm text-muted-foreground mb-2">Click to select a file or drag and drop</p>
+                      <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, images (Max 50MB)</p>
                     </>
                   )}
-                  <input
-                    id="file"
-                    type="file"
-                    onChange={handleFileChange}
+                  <input type="file" onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif"
-                  />
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif" />
                 </div>
               </div>
             </div>
 
-            {/* Submit Button */}
             <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
+              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
               <Button type="submit" disabled={uploading}>
                 {uploading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
-                    Uploading...
-                  </>
+                  <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>{isEditing ? 'Saving...' : 'Uploading...'}</>
                 ) : (
-                  <>
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Resource
-                  </>
+                  <><Upload className="h-4 w-4 mr-2" />{isEditing ? 'Save Changes' : 'Upload Resource'}</>
                 )}
               </Button>
             </div>
