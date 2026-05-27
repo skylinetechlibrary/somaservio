@@ -960,7 +960,7 @@ const Profile = () => {
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditResource(upload)}>
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteResource(upload.id)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeletingResourceId(upload.id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -1064,30 +1064,43 @@ const Profile = () => {
         </Tabs>
       </main>
 
-      {/* Edit Resource Dialog */}
+      {/* Edit Resource Dialog - full upload form pre-populated */}
       {editingResource && (
-        <Dialog open={!!editingResource} onOpenChange={() => setEditingResource(null)}>
-          <DialogContent>
+        <Dialog open={!!editingResource} onOpenChange={(open) => !open && setEditingResource(null)}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Resource</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-title">Title</Label>
-                <Input
-                  id="edit-title"
-                  value={editingResource.title}
-                  onChange={(e) => setEditingResource({ ...editingResource, title: e.target.value })}
-                />
-              </div>
-              <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setEditingResource(null)}>Cancel</Button>
-                <Button onClick={handleSaveResourceEdit}>Save</Button>
-              </div>
-            </div>
+            <UploadForm
+              editingResource={editingResource}
+              onClose={() => setEditingResource(null)}
+              onSaved={() => { setEditingResource(null); fetchUploads(user.id); }}
+            />
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Delete confirmation */}
+      <AlertDialog open={!!deletingResourceId} onOpenChange={(open) => !open && setDeletingResourceId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this resource?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The resource file and database record will be permanently removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={() => deletingResourceId && handleDeleteResource(deletingResourceId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Navigation />
     </div>
