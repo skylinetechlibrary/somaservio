@@ -2101,6 +2101,7 @@ export type Database = {
       resources: {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
+          class_levels: string[]
           created_at: string
           description: string | null
           download_count: number | null
@@ -2121,6 +2122,7 @@ export type Database = {
           status: string | null
           subject: string | null
           subject_id: string | null
+          subjects: string[]
           term: string | null
           theme: string | null
           theme_id: string | null
@@ -2134,6 +2136,7 @@ export type Database = {
         }
         Insert: {
           class_level: Database["public"]["Enums"]["class_level"]
+          class_levels?: string[]
           created_at?: string
           description?: string | null
           download_count?: number | null
@@ -2154,6 +2157,7 @@ export type Database = {
           status?: string | null
           subject?: string | null
           subject_id?: string | null
+          subjects?: string[]
           term?: string | null
           theme?: string | null
           theme_id?: string | null
@@ -2167,6 +2171,7 @@ export type Database = {
         }
         Update: {
           class_level?: Database["public"]["Enums"]["class_level"]
+          class_levels?: string[]
           created_at?: string
           description?: string | null
           download_count?: number | null
@@ -2187,6 +2192,7 @@ export type Database = {
           status?: string | null
           subject?: string | null
           subject_id?: string | null
+          subjects?: string[]
           term?: string | null
           theme?: string | null
           theme_id?: string | null
