@@ -13,6 +13,8 @@ import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import UploadForm from "@/components/library/UploadForm";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "next-themes";
 import Navigation from "@/components/Navigation";
@@ -42,6 +44,8 @@ const Profile = () => {
   const [mySchools, setMySchools] = useState<any[]>([]);
   const [savedProviders, setSavedProviders] = useState<any[]>([]);
   const [editingResource, setEditingResource] = useState<any>(null);
+  const [deletingResourceId, setDeletingResourceId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -330,19 +334,25 @@ const Profile = () => {
   };
 
   const handleDeleteResource = async (resourceId: string) => {
-    if (!confirm("Are you sure you want to delete this resource?")) return;
-
+    const target = uploads.find(u => u.id === resourceId);
+    if (!target) return;
+    setDeleting(true);
+    // Optimistic UI
+    const prev = uploads;
+    setUploads(prev.filter(u => u.id !== resourceId));
     try {
-      const { error } = await supabase
-        .from("resources")
-        .delete()
-        .eq("id", resourceId);
-
+      if (target.file_path) {
+        await supabase.storage.from('library-resources').remove([target.file_path]).catch(() => {});
+      }
+      const { error } = await supabase.from("resources").delete().eq("id", resourceId);
       if (error) throw error;
-      toast.success("Resource deleted successfully!");
-      fetchUploads(user.id);
+      toast.success("Resource deleted");
     } catch (error: any) {
+      setUploads(prev); // revert
       toast.error(error.message || "Failed to delete resource");
+    } finally {
+      setDeleting(false);
+      setDeletingResourceId(null);
     }
   };
 
@@ -380,24 +390,6 @@ const Profile = () => {
 
   const handleEditResource = (resource: any) => {
     setEditingResource(resource);
-  };
-
-  const handleSaveResourceEdit = async () => {
-    if (!editingResource) return;
-
-    try {
-      const { error } = await supabase
-        .from("resources")
-        .update({ title: editingResource.title })
-        .eq("id", editingResource.id);
-
-      if (error) throw error;
-      toast.success("Resource updated successfully!");
-      setEditingResource(null);
-      fetchUploads(user.id);
-    } catch (error: any) {
-      toast.error(error.message || "Failed to update resource");
-    }
   };
 
   const handleLogout = async () => {
