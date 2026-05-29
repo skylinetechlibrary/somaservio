@@ -111,7 +111,10 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
   // Play soft book-opening sound once the PDF preview URL is ready
   useEffect(() => {
-    if (previewUrl && isPdfFile(resource.file_type) && soundEnabled) {
+    const ft = (resource.file_type || "").toLowerCase();
+    const path = (resource.file_path || "").toLowerCase();
+    const isPdfNow = ft.includes("pdf") || path.endsWith(".pdf");
+    if (previewUrl && isPdfNow && soundEnabled) {
       playFlipSound();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -154,11 +157,22 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     }
   };
 
-  const isImageFile = (ft: string) => ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ft?.toLowerCase() || "");
-  const isPdfFile = (ft: string) => ft?.toLowerCase() === "pdf";
-  const isTextFile = (ft: string) => ["txt", "md", "csv", "json", "xml"].includes(ft?.toLowerCase() || "");
-  const isDocFile = (ft: string) => ["doc", "docx"].includes(ft?.toLowerCase() || "");
-  const isPptFile = (ft: string) => ["ppt", "pptx"].includes(ft?.toLowerCase() || "");
+  // Robust file-type detection — works for both raw extensions ("pdf") and MIME types ("application/pdf"),
+  // and falls back to the file_path extension when file_type is missing or wrong.
+  const detectKind = (): "pdf" | "image" | "doc" | "ppt" | "text" | "unknown" => {
+    const ft = (resource.file_type || "").toLowerCase();
+    const path = (resource.file_path || "").toLowerCase();
+    const ext = path.includes(".") ? path.split(".").pop() || "" : "";
+    const has = (...needles: string[]) => needles.some(n => ft.includes(n) || ext === n);
+    if (has("pdf")) return "pdf";
+    if (ft.startsWith("image/") || ["jpg","jpeg","png","gif","webp","svg","bmp"].includes(ext)) return "image";
+    if (has("word", "doc", "docx", "officedocument.wordprocessingml")) return "doc";
+    if (has("powerpoint", "presentation", "ppt", "pptx", "officedocument.presentationml")) return "ppt";
+    if (ft.startsWith("text/") || ["txt","md","csv","json","xml","log"].includes(ext)) return "text";
+    return "unknown";
+  };
+  const fileKind = detectKind();
+  const isPdf = fileKind === "pdf";
 
   const formatFileSize = (bytes: number) => {
     if (!bytes) return "";
@@ -169,7 +183,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   };
 
   // Book navigation: page 1 = cover (single), then spreads (2-3, 4-5, ...)
-  const isPdf = isPdfFile(resource.file_type);
   const twoPage = !isMobile && currentPage >= 2;
   const isLastView = twoPage
     ? currentPage + 1 >= totalPages
@@ -229,7 +242,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
-    if (isImageFile(resource.file_type)) {
+    if (fileKind === "image") {
       return (
         <div className="w-full h-full flex items-center justify-center overflow-hidden bg-background">
           <img
@@ -242,7 +255,7 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
-    if (isPdf) {
+    if (fileKind === "pdf") {
       return (
         <div className="w-full h-full flex items-center justify-center bg-black/85">
           <PdfBookViewer
@@ -259,16 +272,15 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
-
-    if (isDocFile(resource.file_type)) {
+    if (fileKind === "doc") {
       return <DocxViewer url={previewUrl} height="100%" zoom={1} />;
     }
 
-    if (isTextFile(resource.file_type)) {
+    if (fileKind === "text") {
       return <TextFileViewer url={previewUrl} />;
     }
 
-    if (isPptFile(resource.file_type)) {
+    if (fileKind === "ppt") {
       return (
         <div className="w-full h-full flex flex-col items-center justify-center gap-4">
           <FileText className="h-14 w-14 text-muted-foreground" />
@@ -278,11 +290,12 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
       );
     }
 
+    const ext = (resource.file_path || "").split(".").pop()?.toUpperCase() || "FILE";
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-4">
         <FileText className="h-14 w-14 text-muted-foreground" />
         <p className="text-muted-foreground text-sm">
-          Preview is not available for .{resource.file_type?.toUpperCase()} files.
+          Preview is not available for .{ext} files.
         </p>
         <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>
       </div>

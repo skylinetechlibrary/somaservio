@@ -337,19 +337,34 @@ const Profile = () => {
     const target = uploads.find(u => u.id === resourceId);
     if (!target) return;
     setDeleting(true);
-    // Optimistic UI
     const prev = uploads;
+    // Optimistic UI
     setUploads(prev.filter(u => u.id !== resourceId));
     try {
-      if (target.file_path) {
-        await supabase.storage.from('library-resources').remove([target.file_path]).catch(() => {});
-      }
-      const { error } = await supabase.from("resources").delete().eq("id", resourceId);
+      // Delete DB row first — confirm a row was actually removed (RLS no-op returns 0 rows, NOT an error)
+      const { data: deletedRows, error } = await supabase
+        .from("resources")
+        .delete()
+        .eq("id", resourceId)
+        .select("id");
       if (error) throw error;
+      if (!deletedRows || deletedRows.length === 0) {
+        throw new Error("You don't have permission to delete this resource, or it no longer exists.");
+      }
+      // Best-effort storage cleanup (do not fail UI if file already gone)
+      if (target.file_path) {
+        const { error: storageErr } = await supabase.storage
+          .from('library-resources')
+          .remove([target.file_path]);
+        if (storageErr) console.warn('Storage file cleanup failed:', storageErr.message);
+      }
+      if (target.thumbnail_path) {
+        await supabase.storage.from('thumbnails').remove([target.thumbnail_path]).catch(() => {});
+      }
       toast.success("Resource deleted");
     } catch (error: any) {
       setUploads(prev); // revert
-      toast.error(error.message || "Failed to delete resource");
+      toast.error(error?.message || "Failed to delete resource");
     } finally {
       setDeleting(false);
       setDeletingResourceId(null);
