@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Upload, X, File as FileIcon, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,6 @@ import {
   EDUCATION_LEVELS,
   CLASS_LEVELS_BY_EDUCATION,
   RESOURCE_TYPES,
-  SUBJECTS_BY_CLASS,
   TERMS,
 } from "@/lib/constants";
 import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
@@ -81,15 +80,31 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
 
   const availableClasses = educationLevel ? (CLASS_LEVELS_BY_EDUCATION[educationLevel] || []) : [];
 
-  // Compute available subjects from union of selected classes
-  const availableSubjects = useMemo(() => {
-    const set = new Set<string>();
-    selectedClasses.forEach(cid => {
-      const subs = (SUBJECTS_BY_CLASS as any)[cid] || [];
-      subs.forEach((s: string) => set.add(s));
-    });
-    return Array.from(set).sort();
-  }, [selectedClasses]);
+  // Subjects come ONLY from the admin-managed syllabus_subjects table for the selected classes.
+  // No hardcoded fallback — if admin hasn't assigned subjects to that class, none will be shown.
+  const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (selectedClasses.length === 0) { setAvailableSubjects([]); return; }
+    setLoadingSubjects(true);
+    (async () => {
+      const { data, error } = await supabase
+        .from('syllabus_subjects' as any)
+        .select('name, class_level')
+        .in('class_level', selectedClasses);
+      if (cancelled) return;
+      if (error) {
+        console.error('Failed to load syllabus subjects:', error);
+        setAvailableSubjects([]);
+      } else {
+        const names = Array.from(new Set(((data || []) as any[]).map(r => r.name))).sort();
+        setAvailableSubjects(names);
+      }
+      setLoadingSubjects(false);
+    })();
+    return () => { cancelled = true; };
+  }, [selectedClasses.join('|')]);
 
   const toggleClass = (id: string) => {
     setSelectedClasses(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
@@ -167,8 +182,15 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       };
 
       if (isEditing) {
-        const { error } = await supabase.from('resources').update(payload).eq('id', editingResource.id);
+        const { data: updatedRows, error } = await supabase
+          .from('resources')
+          .update(payload)
+          .eq('id', editingResource.id)
+          .select('id');
         if (error) throw error;
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error("You don't have permission to edit this resource, or it no longer exists.");
+        }
         toast({ title: "Resource updated", description: `${title} has been updated.` });
       } else {
         payload.uploader_id = user.id;
