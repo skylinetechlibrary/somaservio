@@ -111,11 +111,14 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
   // Play soft book-opening sound once the PDF preview URL is ready
   useEffect(() => {
-    if (previewUrl && isPdf && soundEnabled) {
+    const ft = (resource.file_type || "").toLowerCase();
+    const path = (resource.file_path || "").toLowerCase();
+    const isPdfNow = ft.includes("pdf") || path.endsWith(".pdf");
+    if (previewUrl && isPdfNow && soundEnabled) {
       playFlipSound();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewUrl, isPdf]);
+  }, [previewUrl]);
 
   // Keyboard navigation: ← →, Esc to close
   useEffect(() => {
