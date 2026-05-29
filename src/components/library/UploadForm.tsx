@@ -282,12 +282,20 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                   </Button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
-                  {availableSubjects.map(s => (
-                    <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
-                      <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
-                      <span>{s}</span>
-                    </label>
-                  ))}
+                  {loadingSubjects ? (
+                    <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>
+                  ) : availableSubjects.length === 0 ? (
+                    <p className="text-xs text-muted-foreground col-span-full">
+                      No syllabus subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.
+                    </p>
+                  ) : (
+                    availableSubjects.map(s => (
+                      <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
+                        <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
+                        <span>{s}</span>
+                      </label>
+                    ))
+                  )}
                 </div>
                 {(allSubjects || selectedSubjects.length > 0) && (
                   <div className="flex flex-wrap gap-1">
