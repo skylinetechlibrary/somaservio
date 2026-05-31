@@ -49,7 +49,16 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [allSubjects, setAllSubjects] = useState<boolean>(editingResource?.subject === 'all');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [paperCategory, setPaperCategory] = useState<string>(editingResource?.paper_category || '');
   const { toast } = useToast();
+
+  // Past-paper sub-categories (BOT/MID/EOT for all; UNEB/MOCK for candidate classes)
+  const { options: paperCategoryOptions } = useResourceTypeFilters(
+    resourceType === 'past_papers' ? 'past_papers' : null,
+    'paper_category',
+    selectedClasses,
+  );
+
 
   useEffect(() => {
     (async () => {
