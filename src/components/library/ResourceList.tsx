@@ -235,7 +235,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       setHasFetched(true);
       hasFetchedRef.current = true;
     });
-  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel, onCountChange, run, toast]);
+  }, [classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel, onCountChange, run, toast]);
 
   useEffect(() => {
     fetchResources();
