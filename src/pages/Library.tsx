@@ -130,7 +130,9 @@ const Library = () => {
   const handleResourceTypeChange = (val: string) => {
     setSelectedResourceType(val === "all" ? null : val as ResourceType);
     setSelectedTopic(null);
+    setSelectedPaperCategory(null);
   };
+
 
   const handleSubjectChange = (val: string) => {
     setSelectedSubject(val === "all" ? null : val);
