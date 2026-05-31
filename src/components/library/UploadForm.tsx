@@ -195,7 +195,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         file_size: fileSize,
         exam_board_id: examBoardId,
         status: 'approved',
+        paper_category: resourceType === 'past_papers' ? paperCategory : null,
       };
+
 
       if (isEditing) {
         const { data: updatedRows, error } = await supabase
