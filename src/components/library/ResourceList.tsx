@@ -43,13 +43,15 @@ interface ResourceListProps {
   subject: string | null;
   term: string | null;
   topic?: string | null;
+  paperCategory?: string | null;
   searchQuery: string;
   educationLevel?: string | null;
   onCountChange?: (n: number) => void;
   hideInlineHeader?: boolean;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQuery, educationLevel, onCountChange, hideInlineHeader }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, educationLevel, onCountChange, hideInlineHeader }: ResourceListProps) => {
+
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
   const [loading, setLoading] = useState(false);
@@ -87,7 +89,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
   };
 
   const fetchResources = useCallback(async () => {
-    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel });
+    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel });
+
     activeRequestKeyRef.current = requestKey;
     await run(async (signal) => {
       // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
@@ -125,6 +128,11 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       if (topic) {
         query = query.eq('topic', topic);
       }
+      if (paperCategory) {
+        query = (query as any).eq('paper_category', paperCategory);
+      }
+
+
 
       if (searchQuery.trim()) {
         query = query.ilike('title', `%${searchQuery}%`);
@@ -228,7 +236,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, searchQu
       setHasFetched(true);
       hasFetchedRef.current = true;
     });
-  }, [classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel, onCountChange, run, toast]);
+  }, [classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel, onCountChange, run, toast]);
 
   useEffect(() => {
     fetchResources();

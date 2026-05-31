@@ -8,6 +8,8 @@ import { ExamOrdersAnalytics } from "@/components/admin/ExamOrdersAnalytics";
 import SyllabusManager from "@/components/admin/SyllabusManager";
 import PlatformCommunicationsManager from "@/components/admin/PlatformCommunicationsManager";
 import AnthemsManager from "@/components/anthems/AnthemsManager";
+import ResourceTypesManager from "@/components/admin/ResourceTypesManager";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -699,11 +701,17 @@ const AdminDashboard = () => {
             <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
             <TabsTrigger value="communications">Communications</TabsTrigger>
             <TabsTrigger value="anthems">Anthems</TabsTrigger>
+            <TabsTrigger value="resourceTypes">Resource Types</TabsTrigger>
           </TabsList>
 
           <TabsContent value="anthems">
             <AnthemsManager />
           </TabsContent>
+
+          <TabsContent value="resourceTypes">
+            <ResourceTypesManager />
+          </TabsContent>
+
 
           <TabsContent value="analytics">
             <ResourceAnalytics />

@@ -17,6 +17,8 @@ import {
 } from "@/lib/constants";
 import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
+import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
+
 
 interface UploadFormProps {
   onClose: () => void;
@@ -47,7 +49,16 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [allSubjects, setAllSubjects] = useState<boolean>(editingResource?.subject === 'all');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [paperCategory, setPaperCategory] = useState<string>(editingResource?.paper_category || '');
   const { toast } = useToast();
+
+  // Past-paper sub-categories (BOT/MID/EOT for all; UNEB/MOCK for candidate classes)
+  const { options: paperCategoryOptions } = useResourceTypeFilters(
+    resourceType === 'past_papers' ? 'past_papers' : null,
+    'paper_category',
+    selectedClasses,
+  );
+
 
   useEffect(() => {
     (async () => {
@@ -137,10 +148,15 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       toast({ title: "Missing information", description: "Title, type, term, at least one class and one subject (or All Subjects) are required.", variant: "destructive" });
       return;
     }
+    if (resourceType === 'past_papers' && !paperCategory) {
+      toast({ title: "Paper category required", description: "Select a paper category (e.g. BOT, MID, EOT, UNEB, MOCK).", variant: "destructive" });
+      return;
+    }
     if (!isEditing && !selectedFile) {
       toast({ title: "Missing file", description: "Please select a file to upload.", variant: "destructive" });
       return;
     }
+
     setUploading(true);
     try {
       let filePath = editingResource?.file_path as string | undefined;
@@ -179,7 +195,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         file_size: fileSize,
         exam_board_id: examBoardId,
         status: 'approved',
+        paper_category: resourceType === 'past_papers' ? paperCategory : null,
       };
+
 
       if (isEditing) {
         const { data: updatedRows, error } = await supabase
@@ -325,6 +343,26 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                 </SelectContent>
               </Select>
             </div>
+
+            {resourceType === 'past_papers' && (
+              <div className="space-y-2">
+                <Label>Paper Category *</Label>
+                <Select value={paperCategory} onValueChange={setPaperCategory}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={paperCategoryOptions.length === 0 ? "No categories available" : "Select paper category"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {paperCategoryOptions.map(o => (
+                      <SelectItem key={o.option_id} value={o.option_id}>{o.option_name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  UNEB and Mock past papers are only available for candidate classes (P7, S4, S6).
+                </p>
+              </div>
+            )}
+
 
             <div className="space-y-2">
               <Label>Term *</Label>

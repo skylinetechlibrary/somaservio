@@ -15,6 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
 import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
+import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
+
 
 type LibraryPhase = "door" | "shelf" | "resources";
 
@@ -30,7 +32,9 @@ const Library = () => {
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const [selectedPaperCategory, setSelectedPaperCategory] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+
   const [resourceCount, setResourceCount] = useState(0);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
@@ -126,7 +130,9 @@ const Library = () => {
   const handleResourceTypeChange = (val: string) => {
     setSelectedResourceType(val === "all" ? null : val as ResourceType);
     setSelectedTopic(null);
+    setSelectedPaperCategory(null);
   };
+
 
   const handleSubjectChange = (val: string) => {
     setSelectedSubject(val === "all" ? null : val);
@@ -226,11 +232,20 @@ const Library = () => {
     return true;
   });
 
+  // Past-paper sub-category options (filtered by candidate class via applies_to_classes)
+  const { options: paperCategoryOptions } = useResourceTypeFilters(
+    selectedResourceType === 'past_papers' ? 'past_papers' : null,
+    'paper_category',
+    selectedClass ? [selectedClass] : null,
+  );
+
   const handleClassFilterChange = (val: string) => {
     setSelectedClass(val === "all" ? null : (val as ClassLevel));
     setSelectedSubject(null);
     setSelectedTopic(null);
+    setSelectedPaperCategory(null);
   };
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -350,6 +365,26 @@ const Library = () => {
               </Select>
             )}
 
+            {/* Paper Category - shown when past_papers selected */}
+            {selectedResourceType === 'past_papers' && paperCategoryOptions.length > 0 && (
+              <Select
+                value={selectedPaperCategory || "all"}
+                onValueChange={(v) => setSelectedPaperCategory(v === "all" ? null : v)}
+              >
+                <SelectTrigger className="h-8 text-xs min-w-[110px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Paper Type" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  <SelectItem value="all" className="text-xs">All Paper Types</SelectItem>
+                  {paperCategoryOptions.map((o) => (
+                    <SelectItem key={o.option_id} value={o.option_id} className="text-xs">
+                      {o.option_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
             {/* Desktop-only resource count, right-aligned */}
             <div className="hidden lg:flex items-center ml-auto pl-2">
               <span className="text-xs text-muted-foreground whitespace-nowrap">
@@ -367,12 +402,14 @@ const Library = () => {
           subject={selectedSubject}
           term={selectedTerm}
           topic={selectedTopic}
+          paperCategory={selectedPaperCategory}
           searchQuery=""
           educationLevel={educationLevel}
           onCountChange={setResourceCount}
           hideInlineHeader
         />
       </main>
+
 
       <Navigation />
     </div>
