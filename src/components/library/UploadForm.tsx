@@ -17,6 +17,8 @@ import {
 } from "@/lib/constants";
 import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
+import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
+
 
 interface UploadFormProps {
   onClose: () => void;
