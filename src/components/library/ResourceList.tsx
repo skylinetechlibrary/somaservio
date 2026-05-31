@@ -89,7 +89,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   };
 
   const fetchResources = useCallback(async () => {
-    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, searchQuery, filters, educationLevel });
+    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel });
+
     activeRequestKeyRef.current = requestKey;
     await run(async (signal) => {
       // Only show skeleton on first fetch — subsequent filter changes keep prior list visible
