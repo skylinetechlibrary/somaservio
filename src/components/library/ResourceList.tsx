@@ -129,8 +129,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
         query = query.eq('topic', topic);
       }
       if (paperCategory) {
-        query = query.eq('paper_category', paperCategory);
+        query = (query as any).eq('paper_category', paperCategory);
       }
+
 
 
       if (searchQuery.trim()) {
