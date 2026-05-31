@@ -344,6 +344,26 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               </Select>
             </div>
 
+            {resourceType === 'past_papers' && (
+              <div className="space-y-2">
+                <Label>Paper Category *</Label>
+                <Select value={paperCategory} onValueChange={setPaperCategory}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={paperCategoryOptions.length === 0 ? "No categories available" : "Select paper category"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {paperCategoryOptions.map(o => (
+                      <SelectItem key={o.option_id} value={o.option_id}>{o.option_name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  UNEB and Mock past papers are only available for candidate classes (P7, S4, S6).
+                </p>
+              </div>
+            )}
+
+
             <div className="space-y-2">
               <Label>Term *</Label>
               <Select value={term} onValueChange={setTerm}>
