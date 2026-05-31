@@ -365,6 +365,26 @@ const Library = () => {
               </Select>
             )}
 
+            {/* Paper Category - shown when past_papers selected */}
+            {selectedResourceType === 'past_papers' && paperCategoryOptions.length > 0 && (
+              <Select
+                value={selectedPaperCategory || "all"}
+                onValueChange={(v) => setSelectedPaperCategory(v === "all" ? null : v)}
+              >
+                <SelectTrigger className="h-8 text-xs min-w-[110px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Paper Type" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  <SelectItem value="all" className="text-xs">All Paper Types</SelectItem>
+                  {paperCategoryOptions.map((o) => (
+                    <SelectItem key={o.option_id} value={o.option_id} className="text-xs">
+                      {o.option_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
             {/* Desktop-only resource count, right-aligned */}
             <div className="hidden lg:flex items-center ml-auto pl-2">
               <span className="text-xs text-muted-foreground whitespace-nowrap">
@@ -382,12 +402,14 @@ const Library = () => {
           subject={selectedSubject}
           term={selectedTerm}
           topic={selectedTopic}
+          paperCategory={selectedPaperCategory}
           searchQuery=""
           educationLevel={educationLevel}
           onCountChange={setResourceCount}
           hideInlineHeader
         />
       </main>
+
 
       <Navigation />
     </div>
