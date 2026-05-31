@@ -2098,6 +2098,72 @@ export type Database = {
           },
         ]
       }
+      resource_type_filters: {
+        Row: {
+          active: boolean
+          applies_to_classes: string[] | null
+          created_at: string
+          display_order: number
+          filter_key: string
+          id: string
+          option_id: string
+          option_name: string
+          resource_type: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          applies_to_classes?: string[] | null
+          created_at?: string
+          display_order?: number
+          filter_key: string
+          id?: string
+          option_id: string
+          option_name: string
+          resource_type: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          applies_to_classes?: string[] | null
+          created_at?: string
+          display_order?: number
+          filter_key?: string
+          id?: string
+          option_id?: string
+          option_name?: string
+          resource_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      resource_types: {
+        Row: {
+          active: boolean
+          created_at: string
+          display_order: number
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          display_order?: number
+          id: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          display_order?: number
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       resources: {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
@@ -2113,6 +2179,7 @@ export type Database = {
           file_type: string | null
           id: string
           like_count: number | null
+          paper_category: string | null
           preview_count: number | null
           rejection_reason: string | null
           resource_type: Database["public"]["Enums"]["resource_type"]
@@ -2148,6 +2215,7 @@ export type Database = {
           file_type?: string | null
           id?: string
           like_count?: number | null
+          paper_category?: string | null
           preview_count?: number | null
           rejection_reason?: string | null
           resource_type: Database["public"]["Enums"]["resource_type"]
@@ -2183,6 +2251,7 @@ export type Database = {
           file_type?: string | null
           id?: string
           like_count?: number | null
+          paper_category?: string | null
           preview_count?: number | null
           rejection_reason?: string | null
           resource_type?: Database["public"]["Enums"]["resource_type"]
