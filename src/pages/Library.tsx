@@ -232,11 +232,20 @@ const Library = () => {
     return true;
   });
 
+  // Past-paper sub-category options (filtered by candidate class via applies_to_classes)
+  const { options: paperCategoryOptions } = useResourceTypeFilters(
+    selectedResourceType === 'past_papers' ? 'past_papers' : null,
+    'paper_category',
+    selectedClass ? [selectedClass] : null,
+  );
+
   const handleClassFilterChange = (val: string) => {
     setSelectedClass(val === "all" ? null : (val as ClassLevel));
     setSelectedSubject(null);
     setSelectedTopic(null);
+    setSelectedPaperCategory(null);
   };
+
 
   return (
     <div className="min-h-screen bg-background">
