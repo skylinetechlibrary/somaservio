@@ -128,6 +128,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       if (topic) {
         query = query.eq('topic', topic);
       }
+      if (paperCategory) {
+        query = query.eq('paper_category', paperCategory);
+      }
+
 
       if (searchQuery.trim()) {
         query = query.ilike('title', `%${searchQuery}%`);
