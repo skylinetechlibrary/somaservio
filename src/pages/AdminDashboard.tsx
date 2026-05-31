@@ -701,11 +701,17 @@ const AdminDashboard = () => {
             <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
             <TabsTrigger value="communications">Communications</TabsTrigger>
             <TabsTrigger value="anthems">Anthems</TabsTrigger>
+            <TabsTrigger value="resourceTypes">Resource Types</TabsTrigger>
           </TabsList>
 
           <TabsContent value="anthems">
             <AnthemsManager />
           </TabsContent>
+
+          <TabsContent value="resourceTypes">
+            <ResourceTypesManager />
+          </TabsContent>
+
 
           <TabsContent value="analytics">
             <ResourceAnalytics />
