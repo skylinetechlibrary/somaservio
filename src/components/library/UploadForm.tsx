@@ -148,10 +148,15 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       toast({ title: "Missing information", description: "Title, type, term, at least one class and one subject (or All Subjects) are required.", variant: "destructive" });
       return;
     }
+    if (resourceType === 'past_papers' && !paperCategory) {
+      toast({ title: "Paper category required", description: "Select a paper category (e.g. BOT, MID, EOT, UNEB, MOCK).", variant: "destructive" });
+      return;
+    }
     if (!isEditing && !selectedFile) {
       toast({ title: "Missing file", description: "Please select a file to upload.", variant: "destructive" });
       return;
     }
+
     setUploading(true);
     try {
       let filePath = editingResource?.file_path as string | undefined;
