@@ -432,8 +432,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-        {resources.map((resource) => {
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
+        {pagedResources.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
 
@@ -449,6 +449,30 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
         })}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeft className="h-4 w-4 mr-1" /> Prev
+          </Button>
+          <span className="text-xs text-muted-foreground px-2">
+            Page {currentPage} of {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+          >
+            Next <ChevronRight className="h-4 w-4 ml-1" />
+          </Button>
+        </div>
+      )}
     </div>);
 
 };
