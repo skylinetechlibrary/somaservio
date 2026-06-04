@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Search } from "lucide-react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,8 @@ import ResourceCard from "./ResourceCard";
 import type { FilterOptions } from "./AdvancedFilters";
 import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Button } from "@/components/ui/button";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
