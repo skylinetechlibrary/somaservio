@@ -68,6 +68,9 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   const { run } = useStableAsync();
   const hasFetchedRef = useRef(false);
   const activeRequestKeyRef = useRef("");
+  const isMobile = useIsMobile();
+  const pageSize = isMobile ? 8 : 16;
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     checkUser();
