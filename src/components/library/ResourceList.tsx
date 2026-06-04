@@ -247,6 +247,16 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     fetchResources();
   }, [fetchResources]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel]);
+
+  const totalPages = Math.max(1, Math.ceil(resources.length / pageSize));
+  const pagedResources = useMemo(
+    () => resources.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [resources, currentPage, pageSize]
+  );
+
   const handleDownload = async (resource: Resource) => {
     if (!user) {
       toast({
