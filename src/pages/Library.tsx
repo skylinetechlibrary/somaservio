@@ -148,6 +148,13 @@ const Library = () => {
     setSelectedTopic(val === "all" ? null : val);
   };
 
+  // Past-paper sub-category options (must be before any conditional returns to keep hook order stable)
+  const { options: paperCategoryOptions } = useResourceTypeFilters(
+    selectedResourceType === 'past_papers' ? 'past_papers' : null,
+    'paper_category',
+    selectedClass ? [selectedClass] : null,
+  );
+
   // Upload view
   if (showUpload) {
     return (
