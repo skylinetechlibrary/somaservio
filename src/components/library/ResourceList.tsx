@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
@@ -9,8 +9,6 @@ import ResourceCard from "./ResourceCard";
 import type { FilterOptions } from "./AdvancedFilters";
 import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
@@ -68,9 +66,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   const { run } = useStableAsync();
   const hasFetchedRef = useRef(false);
   const activeRequestKeyRef = useRef("");
-  const isMobile = useIsMobile();
-  const pageSize = isMobile ? 8 : 16;
-  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     checkUser();
@@ -247,16 +242,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     fetchResources();
   }, [fetchResources]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel]);
-
-  const totalPages = Math.max(1, Math.ceil(resources.length / pageSize));
-  const pagedResources = useMemo(
-    () => resources.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [resources, currentPage, pageSize]
-  );
-
   const handleDownload = async (resource: Resource) => {
     if (!user) {
       toast({
@@ -432,8 +417,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
-        {pagedResources.map((resource) => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+        {resources.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
 
@@ -449,30 +434,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
         })}
       </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="h-4 w-4 mr-1" /> Prev
-          </Button>
-          <span className="text-xs text-muted-foreground px-2">
-            Page {currentPage} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            Next <ChevronRight className="h-4 w-4 ml-1" />
-          </Button>
-        </div>
-      )}
     </div>);
 
 };

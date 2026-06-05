@@ -209,9 +209,9 @@ const ResourceCard = ({
   return (
     <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
       {/* TOP: Framed document preview */}
-      <div className="p-2 pb-0 bg-slate-700">
+      <div className="p-2.5 pb-0 bg-slate-700">
         <div
-          className="relative w-full aspect-square rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
+          className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
           onClick={handlePreviewClick}>
           {thumbnailUrl ?
           <img
