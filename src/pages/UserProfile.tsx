@@ -1,15 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, UserPlus, UserMinus } from "lucide-react";
+import { ArrowLeft, MessageCircle, UserPlus, UserMinus, Search } from "lucide-react";
 import { Youtube, Music, Facebook, Linkedin, Instagram, Twitter, MessageSquare } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import ProfileResourceCard from "@/components/library/ProfileResourceCard";
+import ResourcePreview from "@/components/library/ResourcePreview";
 
 const UserProfile = () => {
   const navigate = useNavigate();
