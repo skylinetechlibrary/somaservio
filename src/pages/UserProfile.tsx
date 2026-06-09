@@ -361,27 +361,47 @@ const UserProfile = () => {
 
           <TabsContent value="resources">
             <Card>
-              <CardHeader>
+              <CardHeader className="space-y-3">
                 <CardTitle>Uploaded Resources</CardTitle>
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search resources by title, subject..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
                   <p className="text-muted-foreground">No resources uploaded yet</p>
+                ) : filteredUploads.length === 0 ? (
+                  <p className="text-muted-foreground">No resources match "{searchQuery}"</p>
                 ) : (
-                  <div className="grid md:grid-cols-2 gap-4">
-                    {uploads.map((resource) => (
-                      <div key={resource.id} className="border rounded-lg p-4">
-                        <h3 className="font-semibold mb-2">{resource.title}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(resource.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredUploads.map((resource) => (
+                      <ProfileResourceCard
+                        key={resource.id}
+                        resource={resource}
+                        currentUserId={currentUser?.id}
+                        onPreview={() => setSelectedResource(resource)}
+                        onDownload={() => handleDownload(resource)}
+                      />
                     ))}
                   </div>
                 )}
               </CardContent>
             </Card>
+            {selectedResource && (
+              <ResourcePreview
+                resource={selectedResource}
+                onClose={() => setSelectedResource(null)}
+                onDownload={() => handleDownload(selectedResource)}
+              />
+            )}
           </TabsContent>
+
 
           <TabsContent value="videos">
             <Card>
