@@ -144,6 +144,67 @@ const UserProfile = () => {
     }
   };
 
+  const filteredUploads = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return uploads;
+    return uploads.filter((r) =>
+      (r.title || "").toLowerCase().includes(q) ||
+      (r.subject || "").toLowerCase().includes(q) ||
+      (r.resource_type || "").toLowerCase().includes(q)
+    );
+  }, [uploads, searchQuery]);
+
+  const handleDownload = async (resource: any) => {
+    if (!currentUser) {
+      toast.error("Please login to download resources");
+      navigate("/auth");
+      return;
+    }
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const accessToken = sess?.session?.access_token;
+      const supabaseUrl = (supabase as any).supabaseUrl || (import.meta as any).env?.VITE_SUPABASE_URL;
+      const anonKey = (supabase as any).supabaseKey || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      const res = await fetch(`${supabaseUrl}/functions/v1/download-resource`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: anonKey,
+          Authorization: `Bearer ${accessToken || anonKey}`,
+        },
+        body: JSON.stringify({ resourceId: resource.id }),
+      });
+      if (!res.ok) {
+        let msg = `Download failed (${res.status})`;
+        try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
+        toast.error(msg);
+        return;
+      }
+      const pathName = (resource.file_path || "").split("/").pop() || "";
+      const ext = pathName.includes(".") ? (pathName.split(".").pop() || "").toLowerCase() : "";
+      const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || "");
+      let fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
+      const cd = res.headers.get("Content-Disposition") || "";
+      const m = /filename="?([^"]+)"?/i.exec(cd);
+      if (m?.[1]) fileName = m[1];
+      const buffer = await res.arrayBuffer();
+      const blob = new Blob([buffer], { type: res.headers.get("Content-Type") || resource.file_type || "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setUploads((prev) => prev.map((r) => r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r));
+      toast.success("Downloaded");
+    } catch (e) {
+      toast.error("Failed to download");
+    }
+  };
+
   if (!profile) {
     return (
       <div className="min-h-screen bg-background p-4 space-y-3">
