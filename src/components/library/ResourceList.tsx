@@ -417,7 +417,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-5 px-3 sm:px-4 lg:px-0">
         {resources.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
