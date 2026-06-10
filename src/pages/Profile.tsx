@@ -1214,6 +1214,14 @@ const Profile = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {previewResource && (
+        <ResourcePreview
+          resource={previewResource}
+          onClose={() => setPreviewResource(null)}
+          onDownload={() => handleDownloadResource(previewResource)}
+        />
+      )}
+
       <Navigation />
     </div>
   );
