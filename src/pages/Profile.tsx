@@ -992,25 +992,38 @@ const Profile = () => {
 
           <TabsContent value="downloads">
             <Card>
-              <CardHeader>
-                <CardTitle>Your Downloads</CardTitle>
-                <CardDescription>Resources you have downloaded</CardDescription>
+              <CardHeader className="space-y-3">
+                <div>
+                  <CardTitle>Your Downloads</CardTitle>
+                  <CardDescription>Resources you have downloaded</CardDescription>
+                </div>
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by title, subject, class, type..."
+                    value={downloadsSearch}
+                    onChange={(e) => setDownloadsSearch(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
               </CardHeader>
               <CardContent>
                 {downloads.length === 0 ? (
                   <p className="text-muted-foreground">No downloads yet</p>
+                ) : filteredDownloads.length === 0 ? (
+                  <p className="text-muted-foreground">No downloads match "{downloadsSearch}"</p>
                 ) : (
-                  <div className="space-y-2">
-                    {downloads.map((download) => (
-                      <div key={download.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div>
-                          <p className="font-medium text-sm">{download.resources?.title}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(download.downloaded_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <Download className="h-4 w-4 text-muted-foreground" />
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredDownloads.map((download) => download.resources && (
+                      <ProfileResourceCard
+                        key={download.id}
+                        resource={download.resources}
+                        currentUserId={user?.id}
+                        dateLabel="Downloaded"
+                        dateValue={download.downloaded_at}
+                        onPreview={() => setPreviewResource(download.resources)}
+                        onDownload={() => handleDownloadResource(download.resources)}
+                      />
                     ))}
                   </div>
                 )}
@@ -1020,43 +1033,46 @@ const Profile = () => {
 
           <TabsContent value="uploads">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>Your Uploads</CardTitle>
-                  <CardDescription>Resources you have uploaded</CardDescription>
+              <CardHeader className="space-y-3">
+                <div className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Your Uploads</CardTitle>
+                    <CardDescription>Resources you have uploaded</CardDescription>
+                  </div>
+                  <Link to="/library">
+                    <Button size="sm">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Upload
+                    </Button>
+                  </Link>
                 </div>
-                <Link to="/library">
-                  <Button size="sm">
-                    <Plus className="h-4 w-4 mr-1" />
-                    Upload
-                  </Button>
-                </Link>
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by title, subject, class, type..."
+                    value={uploadsSearch}
+                    onChange={(e) => setUploadsSearch(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
                   <p className="text-muted-foreground">No uploads yet</p>
+                ) : filteredUploads.length === 0 ? (
+                  <p className="text-muted-foreground">No uploads match "{uploadsSearch}"</p>
                 ) : (
-                  <div className="space-y-2">
-                    {uploads.map((upload) => (
-                      <div key={upload.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate">{upload.title}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(upload.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleViewResource(upload.id)}>
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditResource(upload)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeletingResourceId(upload.id)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredUploads.map((upload) => (
+                      <ProfileResourceCard
+                        key={upload.id}
+                        resource={upload}
+                        currentUserId={user?.id}
+                        onPreview={() => setPreviewResource(upload)}
+                        onDownload={() => handleDownloadResource(upload)}
+                        onEdit={() => handleEditResource(upload)}
+                        onDelete={() => setDeletingResourceId(upload.id)}
+                      />
                     ))}
                   </div>
                 )}
@@ -1066,46 +1082,50 @@ const Profile = () => {
 
           <TabsContent value="videos">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>Your Videos</CardTitle>
-                  <CardDescription>Video lessons you have uploaded</CardDescription>
+              <CardHeader className="space-y-3">
+                <div className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Your Videos</CardTitle>
+                    <CardDescription>Video lessons you have uploaded</CardDescription>
+                  </div>
+                  <Link to="/videos">
+                    <Button size="sm">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Upload
+                    </Button>
+                  </Link>
                 </div>
-                <Link to="/videos">
-                  <Button size="sm">
-                    <Plus className="h-4 w-4 mr-1" />
-                    Upload
-                  </Button>
-                </Link>
+                <div className="relative">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by title, subject, class, category..."
+                    value={videosSearch}
+                    onChange={(e) => setVideosSearch(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
                   <p className="text-muted-foreground">No videos yet</p>
+                ) : filteredVideos.length === 0 ? (
+                  <p className="text-muted-foreground">No videos match "{videosSearch}"</p>
                 ) : (
-                  <div className="space-y-2">
-                    {videos.map((video) => (
-                      <div key={video.id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate">{video.title}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Views: {video.views_count} • Downloads: {video.downloads_count}
-                          </p>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => window.open(video.video_url, '_blank')}>
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteVideo(video.id)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredVideos.map((video) => (
+                      <ProfileVideoCard
+                        key={video.id}
+                        video={video}
+                        onPlay={() => window.open(video.video_url, "_blank")}
+                        onDelete={() => handleDeleteVideo(video.id)}
+                      />
                     ))}
                   </div>
                 )}
               </CardContent>
             </Card>
           </TabsContent>
+
 
           <TabsContent value="saved">
             <Card>
