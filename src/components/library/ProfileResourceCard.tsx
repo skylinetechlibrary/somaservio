@@ -1,4 +1,4 @@
-import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Calendar } from "lucide-react";
+import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Calendar, Edit, Trash2 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -27,6 +27,10 @@ interface ProfileResourceCardProps {
   currentUserId?: string;
   onPreview: () => void;
   onDownload: () => void;
+  dateLabel?: string;
+  dateValue?: string;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 const getFileIcon = (fileType: string) => {
@@ -74,7 +78,7 @@ const formatUploadDate = (iso: string) => {
   return date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
-const ProfileResourceCard = ({ resource, currentUserId, onPreview, onDownload }: ProfileResourceCardProps) => {
+const ProfileResourceCard = ({ resource, currentUserId, onPreview, onDownload, dateLabel = "Uploaded", dateValue, onEdit, onDelete }: ProfileResourceCardProps) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
   const [likeLoading, setLikeLoading] = useState(false);
@@ -198,10 +202,26 @@ const ProfileResourceCard = ({ resource, currentUserId, onPreview, onDownload }:
           <h3 className="font-semibold text-sm leading-tight line-clamp-1 text-border">
             {resource.title}
           </h3>
-          <div className="flex items-center gap-1.5 mt-1 flex-wrap text-slate-400">
-            <Calendar className="h-3 w-3" />
-            <span className="text-xs">Uploaded {formatUploadDate(resource.created_at)}</span>
-            <span className="text-[11px]">· {formatFileSize(resource.file_size)} · {fileExt}</span>
+          <div className="flex items-center justify-between gap-2 mt-1 text-slate-400">
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+              <Calendar className="h-3 w-3 flex-shrink-0" />
+              <span className="text-xs truncate">{dateLabel} {formatUploadDate(dateValue || resource.created_at)}</span>
+              <span className="text-[11px] hidden sm:inline">· {formatFileSize(resource.file_size)} · {fileExt}</span>
+            </div>
+            {(onEdit || onDelete) && (
+              <div className="flex items-center gap-0.5 flex-shrink-0">
+                {onEdit && (
+                  <button onClick={onEdit} className="p-1 rounded hover:bg-white/10 transition-colors" title="Edit">
+                    <Edit className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {onDelete && (
+                  <button onClick={onDelete} className="p-1 rounded hover:bg-red-500/20 text-red-400 transition-colors" title="Delete">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
