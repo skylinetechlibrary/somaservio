@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
@@ -22,6 +22,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useColorTheme, ColorTheme, themes as colorThemes } from "@/hooks/useColorTheme";
 import MyProviderSection from "@/components/services/MyProviderSection";
+import ProfileResourceCard from "@/components/library/ProfileResourceCard";
+import ProfileVideoCard from "@/components/library/ProfileVideoCard";
+import ResourcePreview from "@/components/library/ResourcePreview";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -58,6 +61,10 @@ const Profile = () => {
   
   // Temp form data for editing
   const [tempProfile, setTempProfile] = useState<any>(null);
+  const [uploadsSearch, setUploadsSearch] = useState("");
+  const [downloadsSearch, setDownloadsSearch] = useState("");
+  const [videosSearch, setVideosSearch] = useState("");
+  const [previewResource, setPreviewResource] = useState<any | null>(null);
 
   useEffect(() => {
     checkUser();
