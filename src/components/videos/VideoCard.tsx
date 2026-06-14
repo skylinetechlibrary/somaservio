@@ -205,7 +205,8 @@ const VideoCard = ({
             )}
             <video
               ref={videoRef}
-              src={video.video_url}
+              src={isActive ? video.video_url : undefined}
+              preload={isActive ? "auto" : "none"}
               className={cn(
                 "w-full h-full object-contain",
                 !isActive && video.thumbnail_url && "opacity-0"
