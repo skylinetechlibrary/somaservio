@@ -134,6 +134,7 @@ export default function AnthemsPage() {
       {/* Scoped dark wrapper. Sidebar/Topbar from AppShell remain untouched */}
       <audio
         ref={audioRef}
+        preload="none"
         onTimeUpdate={e => setProgress((e.target as HTMLAudioElement).currentTime)}
         onLoadedMetadata={e => setDuration((e.target as HTMLAudioElement).duration)}
         onEnded={() => { repeat ? (audioRef.current!.currentTime = 0, audioRef.current!.play()) : onNext(); }}
