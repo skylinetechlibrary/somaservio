@@ -100,9 +100,11 @@ const ResourceCard = ({
 
   const { Icon: FileIcon, color: iconColor } = getFileIcon(resource.file_type);
   const fileExt = getFileExtension(resource.file_type, resource.file_path);
-  const thumbnailUrl = resource.thumbnail_path ?
-  supabase.storage.from('thumbnails').getPublicUrl(resource.thumbnail_path).data.publicUrl :
-  null;
+  const thumbnailUrl = useMemo(() => (
+    resource.thumbnail_path
+      ? supabase.storage.from('thumbnails').getPublicUrl(resource.thumbnail_path).data.publicUrl
+      : null
+  ), [resource.thumbnail_path]);
 
   const isPdf = (resource.file_type || '').toLowerCase().includes('pdf');
   const pdfUrl = useMemo(() => {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +38,12 @@ interface ResourcePreviewProps {
   onDownload: () => void;
 }
 
+// Module-level signed-URL cache: survives dialog open/close so reopening a
+// resource doesn't trigger a fresh egress request. Entries expire after 55min
+// (signed URLs are valid for 60min).
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const SIGNED_URL_TTL_MS = 55 * 60 * 1000;
+
 const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,7 +53,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [flipping, setFlipping] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const signedUrlCache = useRef<Map<string, string>>(new Map());
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
 
@@ -134,9 +139,9 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
 
   const loadPreview = async () => {
-    const cachedUrl = signedUrlCache.current.get(resource.file_path);
-    if (cachedUrl) {
-      setPreviewUrl(cachedUrl);
+    const cached = signedUrlCache.get(resource.file_path);
+    if (cached && cached.expiresAt > Date.now()) {
+      setPreviewUrl(cached.url);
       setLoading(false);
       return;
     }
@@ -147,7 +152,10 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         .from("library-resources")
         .createSignedUrl(resource.file_path, 3600);
       if (downloadError) throw downloadError;
-      signedUrlCache.current.set(resource.file_path, data.signedUrl);
+      signedUrlCache.set(resource.file_path, {
+        url: data.signedUrl,
+        expiresAt: Date.now() + SIGNED_URL_TTL_MS,
+      });
       setPreviewUrl(data.signedUrl);
     } catch (err) {
       console.error("Preview loading error:", err);
