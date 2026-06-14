@@ -139,9 +139,9 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
 
   const loadPreview = async () => {
-    const cachedUrl = signedUrlCache.current.get(resource.file_path);
-    if (cachedUrl) {
-      setPreviewUrl(cachedUrl);
+    const cached = signedUrlCache.get(resource.file_path);
+    if (cached && cached.expiresAt > Date.now()) {
+      setPreviewUrl(cached.url);
       setLoading(false);
       return;
     }
@@ -152,7 +152,10 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         .from("library-resources")
         .createSignedUrl(resource.file_path, 3600);
       if (downloadError) throw downloadError;
-      signedUrlCache.current.set(resource.file_path, data.signedUrl);
+      signedUrlCache.set(resource.file_path, {
+        url: data.signedUrl,
+        expiresAt: Date.now() + SIGNED_URL_TTL_MS,
+      });
       setPreviewUrl(data.signedUrl);
     } catch (err) {
       console.error("Preview loading error:", err);
