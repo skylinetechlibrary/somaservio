@@ -38,6 +38,12 @@ interface ResourcePreviewProps {
   onDownload: () => void;
 }
 
+// Module-level signed-URL cache: survives dialog open/close so reopening a
+// resource doesn't trigger a fresh egress request. Entries expire after 55min
+// (signed URLs are valid for 60min).
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const SIGNED_URL_TTL_MS = 55 * 60 * 1000;
+
 const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,7 +53,6 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [flipping, setFlipping] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const signedUrlCache = useRef<Map<string, string>>(new Map());
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
 
