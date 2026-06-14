@@ -63,12 +63,16 @@ export default function AnthemsPage() {
     (supabase as any).from("anthems").update({ views: (current.views ?? 0) + 1 }).eq("id", current.id).then(() => {});
   }, [current?.id]);
 
-  // Audio control
+  // Audio control — only assign src when user actually presses play, to
+  // avoid Supabase Storage egress for tracks the user never listens to.
   useEffect(() => {
     const a = audioRef.current; if (!a || !current) return;
-    a.src = current.audio_url; a.volume = volume;
-    if (playing) a.play().catch(() => setPlaying(false));
-  }, [current?.id]);
+    a.volume = volume;
+    if (playing) {
+      if (a.src !== current.audio_url) a.src = current.audio_url;
+      a.play().catch(() => setPlaying(false));
+    }
+  }, [current?.id, playing]);
 
   useEffect(() => {
     const a = audioRef.current; if (!a) return;
