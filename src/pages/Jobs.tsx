@@ -323,7 +323,7 @@ const Jobs = () => {
               <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
-          </Card> : <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          </Card> : <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {filteredJobs.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} />)}
           </div>}
       </main>

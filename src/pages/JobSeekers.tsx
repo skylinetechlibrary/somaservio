@@ -200,7 +200,7 @@ const JobSeekers = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="card-grid-stable grid grid-cols-1 lg:grid-cols-2 gap-3">
             {filteredJobSeekers.map((seeker) => (
               <JobSeekerCard
                 key={seeker.id}
