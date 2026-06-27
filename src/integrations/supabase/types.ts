@@ -4337,6 +4337,10 @@ export type Database = {
         Args: { school_code_param: string }
         Returns: string
       }
+      get_job_seeker_phone: {
+        Args: { target_user_id: string }
+        Returns: string
+      }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
