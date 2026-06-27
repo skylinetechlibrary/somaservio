@@ -1013,7 +1013,8 @@ const Profile = () => {
                 ) : filteredDownloads.length === 0 ? (
                   <p className="text-muted-foreground">No downloads match "{downloadsSearch}"</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+
                     {filteredDownloads.map((download) => download.resources && (
                       <ProfileResourceCard
                         key={download.id}
@@ -1062,7 +1063,8 @@ const Profile = () => {
                 ) : filteredUploads.length === 0 ? (
                   <p className="text-muted-foreground">No uploads match "{uploadsSearch}"</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+
                     {filteredUploads.map((upload) => (
                       <ProfileResourceCard
                         key={upload.id}
@@ -1111,7 +1113,7 @@ const Profile = () => {
                 ) : filteredVideos.length === 0 ? (
                   <p className="text-muted-foreground">No videos match "{videosSearch}"</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                     {filteredVideos.map((video) => (
                       <ProfileVideoCard
                         key={video.id}

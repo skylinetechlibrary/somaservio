@@ -160,7 +160,7 @@ const Exams = () => {
                 There are no verified exam boards at the moment. Check back later.
               </p>
             </CardContent>
-          </Card> : <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          </Card> : <div className="card-grid-stable grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {examBoards.map(board => <Card key={board.id} className="hover:shadow-card transition-shadow">
                 <CardHeader>
                   {board.logo_url && <div className="w-full h-32 mb-4 flex items-center justify-center bg-muted rounded-md">

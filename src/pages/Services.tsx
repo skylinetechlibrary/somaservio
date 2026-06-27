@@ -340,7 +340,8 @@ const Services = () => {
   const ProvidersList = ({ providersList }: { providersList: Provider[] }) => {
     if (loading) {
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="card-grid-stable grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+
           {[1, 2, 3, 4, 5, 6].map(i => (
             <Card key={i} className="overflow-hidden">
               <CardContent className="p-3">
@@ -384,7 +385,7 @@ const Services = () => {
     }
 
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="card-grid-stable grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {providersList.map(provider => (
           <ServiceProviderCard 
             key={provider.id} 

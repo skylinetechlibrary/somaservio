@@ -274,7 +274,7 @@ const MyApplications = () => {
             {filteredSavedJobs.length === 0 ? (
               <Card><CardContent className="p-12 text-center"><Bookmark className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">No saved jobs in this range</p><Button onClick={() => navigate("/jobs")} className="mt-4">Browse Jobs</Button></CardContent></Card>
             ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {filteredSavedJobs.map((saved) => saved.jobs && (
                   <JobCard
                     key={saved.id}
