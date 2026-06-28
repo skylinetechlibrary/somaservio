@@ -337,10 +337,8 @@ const LearnerPortal = () => {
                       </div>
                     </div>
                     {res.file_path && res.is_free && (
-                      <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" asChild>
-                        <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
-                          <Download className="h-4 w-4" />
-                        </a>
+                      <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => openFile(res.file_path)}>
+                        <Download className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
