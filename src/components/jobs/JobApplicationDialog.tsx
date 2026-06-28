@@ -133,15 +133,13 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
           setUploadProgress(prev => Math.min(prev + 10, 45));
         }, 100);
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('applications-cv')
-          .upload(fileName, cvFile);
-
-        clearInterval(progressInterval);
-        setUploadProgress(50);
-
-        if (uploadError) throw uploadError;
-        cvUrl = uploadData.path;
+        try {
+          const up = await uploadToR2('applications-cv', fileName, cvFile, cvFile.type);
+          cvUrl = up.path;
+        } finally {
+          clearInterval(progressInterval);
+          setUploadProgress(50);
+        }
       }
 
       // Upload Cover Letter if file type selected
