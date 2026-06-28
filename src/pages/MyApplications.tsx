@@ -141,15 +141,9 @@ const MyApplications = () => {
 
   const handleDownloadCV = async (cvUrl: string) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-      
-      const { data, error } = await supabase.storage
-        .from('applications-cv')
-        .createSignedUrl(cvUrl, 3600);
-
-      if (error) throw error;
-      window.open(data.signedUrl, '_blank');
+      if (/^https?:\/\//i.test(cvUrl)) { window.open(cvUrl, '_blank'); return; }
+      const url = await getR2OrSignedUrl('applications-cv', cvUrl, 3600);
+      window.open(url, '_blank');
     } catch (error) {
       toast.error("Failed to download CV");
     }
