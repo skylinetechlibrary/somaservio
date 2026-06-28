@@ -55,17 +55,8 @@ export const MessageInput = ({ conversationId, onSend }: MessageInputProps) => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}/${Date.now()}.${fileExt}`;
 
-      const { error: uploadError, data } = await supabase.storage
-        .from(bucket)
-        .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from(bucket)
-        .getPublicUrl(fileName);
-
-      return publicUrl;
+      const up = await uploadToR2(bucket as R2Bucket, fileName, file, file.type);
+      return up.publicUrl;
     } catch (error) {
       console.error('Upload error:', error);
       toast.error('Failed to upload file');
