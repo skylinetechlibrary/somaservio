@@ -390,14 +390,10 @@ const Profile = () => {
 
   const handleViewResource = async (resourceId: string) => {
     try {
-      const { data, error } = await supabase.storage
-        .from("library-resources")
-        .createSignedUrl(uploads.find(u => u.id === resourceId)?.file_path, 3600);
-      
-      if (error) throw error;
-      if (data?.signedUrl) {
-        window.open(data.signedUrl, '_blank');
-      }
+      const path = uploads.find(u => u.id === resourceId)?.file_path;
+      if (!path) return;
+      const url = await getR2OrSignedUrl("library-resources", path, 3600);
+      if (url) window.open(url, '_blank');
     } catch (error: any) {
       toast.error(error.message || "Failed to view resource");
     }
