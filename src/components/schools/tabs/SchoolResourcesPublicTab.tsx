@@ -68,10 +68,12 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
     return map[t] || '📄';
   };
 
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('school-resources').getPublicUrl(path);
-    return data.publicUrl;
+  const openFile = async (path: string) => {
+    const { getR2Url } = await import('@/lib/r2');
+    const url = await getR2Url('school-resources', path);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
   };
+
 
   if (loading) return <div className="container mx-auto px-4 py-8 text-center text-muted-foreground">Loading resources...</div>;
 
