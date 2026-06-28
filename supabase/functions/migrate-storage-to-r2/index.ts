@@ -112,8 +112,15 @@ Deno.serve(async (req) => {
           }
 
           try {
-            // Check R2 first (idempotency)
-            const head = await r2Head(cfg, r2Key);
+            // Check R2 first (idempotency). HEAD may return 403 (not 404) when the
+            // token lacks list permission — r2Head treats that as "not found" so we
+            // proceed to PUT regardless. Never fail migration on a HEAD response alone.
+            let head: { exists: boolean; size?: number; status?: number } = { exists: false };
+            try {
+              head = await r2Head(cfg, r2Key);
+            } catch (headErr) {
+              console.warn(`HEAD threw for ${r2Key} — continuing to PUT:`, headErr);
+            }
             if (head.exists && head.size === (entry.metadata?.size ?? 0)) {
               await admin.from("r2_migration_log").upsert({
                 source_bucket: b.name,
@@ -131,9 +138,13 @@ Deno.serve(async (req) => {
 
             // Download from Supabase
             const { data: file, error: dErr } = await admin.storage.from(b.name).download(fullPath);
-            if (dErr || !file) throw new Error(dErr?.message || "download failed");
+            if (dErr || !file) {
+              console.error(`Supabase download failed for ${b.name}/${fullPath}:`, dErr);
+              throw new Error(dErr?.message || "supabase download failed (object may not exist)");
+            }
             const contentType = file.type || entry.metadata?.mimetype || "application/octet-stream";
             const bytes = new Uint8Array(await file.arrayBuffer());
+            console.log(`Uploading to R2: bucket=${b.name} path="${fullPath}" key="${r2Key}" size=${bytes.byteLength} type=${contentType} headStatus=${head.status ?? "n/a"}`);
 
             await r2Put(cfg, r2Key, bytes, contentType);
 
