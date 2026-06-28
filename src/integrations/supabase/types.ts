@@ -1956,6 +1956,54 @@ export type Database = {
           },
         ]
       }
+      r2_migration_log: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          content_type: string | null
+          created_at: string
+          error: string | null
+          id: string
+          r2_key: string
+          size_bytes: number | null
+          source_bucket: string
+          source_path: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          content_type?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          r2_key: string
+          size_bytes?: number | null
+          source_bucket: string
+          source_path: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          content_type?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          r2_key?: string
+          size_bytes?: number | null
+          source_bucket?: string
+          source_path?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       resource_document_chunks: {
         Row: {
           chunk_index: number
