@@ -9,6 +9,7 @@ import SyllabusManager from "@/components/admin/SyllabusManager";
 import PlatformCommunicationsManager from "@/components/admin/PlatformCommunicationsManager";
 import AnthemsManager from "@/components/anthems/AnthemsManager";
 import ResourceTypesManager from "@/components/admin/ResourceTypesManager";
+import R2MigrationPanel from "@/components/admin/R2MigrationPanel";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -702,6 +703,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="communications">Communications</TabsTrigger>
             <TabsTrigger value="anthems">Anthems</TabsTrigger>
             <TabsTrigger value="resourceTypes">Resource Types</TabsTrigger>
+            <TabsTrigger value="r2migration">R2 Migration</TabsTrigger>
           </TabsList>
 
           <TabsContent value="anthems">
@@ -710,6 +712,10 @@ const AdminDashboard = () => {
 
           <TabsContent value="resourceTypes">
             <ResourceTypesManager />
+          </TabsContent>
+
+          <TabsContent value="r2migration">
+            <R2MigrationPanel />
           </TabsContent>
 
 
