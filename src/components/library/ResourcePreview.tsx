@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { getR2OrSignedUrl } from "@/lib/r2";
 import { useIsMobile } from "@/hooks/use-mobile";
 import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
