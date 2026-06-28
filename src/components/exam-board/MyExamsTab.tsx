@@ -124,20 +124,14 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
         if (examFile) {
           const fileExt = examFile.name.split('.').pop();
           const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage
-            .from('exam-files')
-            .upload(fileName, examFile);
-          if (uploadError) throw uploadError;
+          await uploadToR2('exam-files', fileName, examFile, examFile.type);
           filePath = fileName;
         }
 
         if (thumbnailFile) {
           const fileExt = thumbnailFile.name.split('.').pop();
           const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage
-            .from('exam-thumbnails')
-            .upload(fileName, thumbnailFile);
-          if (uploadError) throw uploadError;
+          await uploadToR2('exam-thumbnails', fileName, thumbnailFile, thumbnailFile.type);
           thumbnailPath = fileName;
         }
 
