@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePresence } from "@/hooks/usePresence";
 import { useIsMobile } from "@/hooks/use-mobile";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
+import { useR2Url } from "@/hooks/useR2Url";
 import DownloadButton from "@/components/library/DownloadButton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
