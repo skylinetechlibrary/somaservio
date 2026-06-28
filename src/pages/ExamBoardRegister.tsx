@@ -73,17 +73,8 @@ const ExamBoardRegister = () => {
         const fileExt = logoFile.name.split(".").pop();
         const fileName = `${user.id}/${Date.now()}.${fileExt}`;
         
-        const { error: uploadError } = await supabase.storage
-          .from("exam-board-logos")
-          .upload(fileName, logoFile);
-
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from("exam-board-logos")
-          .getPublicUrl(fileName);
-
-        logoUrl = publicUrl;
+        const up = await uploadToR2("exam-board-logos", fileName, logoFile, logoFile.type);
+        logoUrl = up.publicUrl;
       }
 
       // Create exam board profile
