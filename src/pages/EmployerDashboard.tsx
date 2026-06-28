@@ -119,28 +119,27 @@ const EmployerDashboard = () => {
 
   const handleDownloadCV = async (cvUrl: string) => {
     if (!cvUrl) { toast.error("No CV uploaded"); return; }
-    
     try {
-      const { data, error } = await supabase.storage.from('applications-cv').createSignedUrl(cvUrl, 3600);
-      if (error) throw error;
-      window.open(data.signedUrl, '_blank');
+      // If it's already a full URL (legacy job seeker profile CV), just open it.
+      if (/^https?:\/\//i.test(cvUrl)) { window.open(cvUrl, '_blank'); return; }
+      const url = await getR2OrSignedUrl('applications-cv', cvUrl, 3600);
+      window.open(url, '_blank');
     } catch (error) {
-      // Fallback to direct URL for old job seeker profile CVs
       window.open(cvUrl, '_blank');
     }
   };
 
   const handleDownloadCoverLetter = async (coverLetterUrl: string) => {
     if (!coverLetterUrl) { toast.error("No cover letter file uploaded"); return; }
-    
     try {
-      const { data, error } = await supabase.storage.from('applications-cover-letters').createSignedUrl(coverLetterUrl, 3600);
-      if (error) throw error;
-      window.open(data.signedUrl, '_blank');
+      if (/^https?:\/\//i.test(coverLetterUrl)) { window.open(coverLetterUrl, '_blank'); return; }
+      const url = await getR2OrSignedUrl('applications-cover-letters', coverLetterUrl, 3600);
+      window.open(url, '_blank');
     } catch (error) {
       toast.error("Could not download cover letter");
     }
   };
+
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
