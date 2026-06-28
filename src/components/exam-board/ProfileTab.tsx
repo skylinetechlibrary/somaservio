@@ -45,12 +45,8 @@ export const ProfileTab = ({ examBoard, onProfileChange }: ProfileTabProps) => {
       if (logoFile) {
         const fileExt = logoFile.name.split('.').pop();
         const fileName = `${examBoard.id}/${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from('exam-board-logos')
-          .upload(fileName, logoFile);
-
-        if (uploadError) throw uploadError;
-        logoUrl = supabase.storage.from('exam-board-logos').getPublicUrl(fileName).data.publicUrl;
+        const up = await uploadToR2('exam-board-logos', fileName, logoFile, logoFile.type);
+        logoUrl = up.publicUrl;
       }
 
       const { error } = await supabase
