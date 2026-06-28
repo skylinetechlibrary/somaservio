@@ -16,7 +16,7 @@ export type R2Bucket =
   | "provider-logos" | "provider-gallery" | "school-resources"
   | "anthem-covers" | "anthem-audio";
 
-async function presign(op: "upload" | "download", bucket: R2Bucket, path: string, expiresIn = 3600) {
+async function presign(op: "upload" | "download" | "delete", bucket: R2Bucket, path: string, expiresIn = 3600) {
   const { data, error } = await supabase.functions.invoke("r2-presign", {
     body: { op, bucket, path, expiresIn },
   });
@@ -25,19 +25,38 @@ async function presign(op: "upload" | "download", bucket: R2Bucket, path: string
 }
 
 /** Upload a File/Blob to R2. Returns the stored object path (within the bucket folder). */
-export async function uploadToR2(bucket: R2Bucket, path: string, file: File | Blob, contentType?: string): Promise<{ path: string; key: string }> {
+export async function uploadToR2(
+  bucket: R2Bucket,
+  path: string,
+  file: File | Blob,
+  contentType?: string,
+): Promise<{ path: string; key: string; publicUrl: string }> {
   const { url, key } = await presign("upload", bucket, path);
   if (!url || !key) throw new Error("Failed to obtain upload URL");
+  const ct = contentType || (file as File).type || "application/octet-stream";
   const res = await fetch(url, {
     method: "PUT",
-    headers: contentType ? { "Content-Type": contentType } : undefined,
+    headers: { "Content-Type": ct },
     body: file,
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`R2 upload failed (${res.status}): ${text}`);
   }
-  return { path, key };
+  // Return a Supabase-public-URL-shaped string so legacy code paths that store
+  // a URL field keep working. (For private buckets, prefer storing the path and
+  // resolving via getR2OrSignedUrl at render time.)
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return { path, key, publicUrl: data.publicUrl };
+}
+
+// Short-lived in-memory cache so we don't presign the same key on every render.
+type CacheEntry = { url: string; expiresAt: number };
+const urlCache = new Map<string, CacheEntry>();
+const CACHE_BUFFER_SEC = 60;
+
+function cacheKey(bucket: string, path: string) {
+  return `${bucket}/${path}`;
 }
 
 /**
@@ -46,9 +65,16 @@ export async function uploadToR2(bucket: R2Bucket, path: string, file: File | Bl
  * (so previews keep working during the migration window).
  */
 export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600): Promise<string> {
+  if (!path) return "";
+  const ck = cacheKey(bucket, path);
+  const cached = urlCache.get(ck);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
   try {
     const res = await presign("download", bucket, path, expiresIn);
-    if (res.exists && res.url) return res.url;
+    if (res.exists && res.url) {
+      urlCache.set(ck, { url: res.url, expiresAt: Date.now() + (expiresIn - CACHE_BUFFER_SEC) * 1000 });
+      return res.url;
+    }
   } catch (_) {
     // fall through
   }
@@ -59,11 +85,33 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
 
 /** Force a Supabase-signed URL fallback for private buckets during migration. */
 export async function getR2OrSignedUrl(bucket: R2Bucket, path: string, expiresIn = 3600): Promise<string> {
+  if (!path) return "";
+  const ck = cacheKey(bucket, path);
+  const cached = urlCache.get(ck);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
   try {
     const res = await presign("download", bucket, path, expiresIn);
-    if (res.exists && res.url) return res.url;
+    if (res.exists && res.url) {
+      urlCache.set(ck, { url: res.url, expiresAt: Date.now() + (expiresIn - CACHE_BUFFER_SEC) * 1000 });
+      return res.url;
+    }
   } catch (_) { /* fall through */ }
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
   if (error || !data?.signedUrl) throw error ?? new Error("No URL available");
   return data.signedUrl;
+}
+
+/**
+ * Delete an object from R2 (best-effort) AND from Supabase Storage legacy bucket.
+ * Safe to call even if the object only exists in one of the two.
+ */
+export async function deleteFromR2(bucket: R2Bucket, path: string): Promise<void> {
+  if (!path) return;
+  urlCache.delete(cacheKey(bucket, path));
+  try {
+    const { url } = await presign("delete", bucket, path, 60);
+    if (url) await fetch(url, { method: "DELETE" }).catch(() => {});
+  } catch (_) { /* ignore */ }
+  // Also remove from Supabase legacy storage so the file is gone everywhere.
+  await supabase.storage.from(bucket).remove([path]).catch(() => {});
 }
