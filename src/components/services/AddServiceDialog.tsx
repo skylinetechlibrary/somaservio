@@ -168,17 +168,8 @@ export const AddServiceDialog = ({
         const fileExt = logoFile.name.split('.').pop();
         const fileName = `${user.id}/${Date.now()}.${fileExt}`;
         
-        const { error: uploadError } = await supabase.storage
-          .from('provider-logos')
-          .upload(fileName, logoFile);
-
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('provider-logos')
-          .getPublicUrl(fileName);
-
-        logo_url = publicUrl;
+        const up = await uploadToR2('provider-logos', fileName, logoFile, logoFile.type);
+        logo_url = up.publicUrl;
       }
 
       const slug = generateSlug(formData.business_name);
