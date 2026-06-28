@@ -18,6 +18,7 @@ import {
 import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
+import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 
 
 interface UploadFormProps {
