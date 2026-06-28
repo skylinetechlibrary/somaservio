@@ -1,9 +1,9 @@
 import React, { useMemo } from "react";
 import { BookOpen } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
 import OptimizedImage from "@/components/OptimizedImage";
 import { getOptimizedImageUrl } from "@/lib/image-utils";
+import { useR2Url } from "@/hooks/useR2Url";
 
 interface ResourceThumbnailProps {
   filePath?: string;
@@ -20,22 +20,19 @@ const ResourceThumbnail: React.FC<ResourceThumbnailProps> = ({
 }) => {
   const isPdf = (fileType || filePath || "").toLowerCase().includes("pdf");
 
-  const thumbnailUrl = thumbnailPath
-    ? supabase.storage.from("thumbnails").getPublicUrl(thumbnailPath).data.publicUrl
-    : null;
+  const thumbnailUrl = useR2Url("thumbnails", thumbnailPath || null);
+  const pdfUrl = useR2Url("library-resources", isPdf ? (filePath || null) : null);
 
-  const pdfUrl = useMemo(() => {
-    if (isPdf && filePath) {
-      return supabase.storage.from("library-resources").getPublicUrl(filePath).data.publicUrl;
-    }
-    return null;
-  }, [isPdf, filePath]);
+  const optimizedThumb = useMemo(
+    () => (thumbnailUrl ? getOptimizedImageUrl(thumbnailUrl, { width: 320, quality: 70 }) : ""),
+    [thumbnailUrl],
+  );
 
   return (
     <div className={`${className} bg-muted flex items-center justify-center relative overflow-hidden`}>
       {thumbnailUrl ? (
         <OptimizedImage
-          src={getOptimizedImageUrl(thumbnailUrl, { width: 320, quality: 70 })}
+          src={optimizedThumb}
           alt=""
           className="w-full h-full object-cover object-top"
         />
