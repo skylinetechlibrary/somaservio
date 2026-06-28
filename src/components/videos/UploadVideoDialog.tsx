@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { toast } from "sonner";
 import { Upload, X, Image as ImageIcon, ChevronLeft, ChevronRight, Video, BookOpen, Lightbulb, Heart, Smile, GraduationCap, Users, FolderOpen } from "lucide-react";
 
