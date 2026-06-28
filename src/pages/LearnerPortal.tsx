@@ -175,10 +175,12 @@ const LearnerPortal = () => {
     return map[type] || "📄";
   };
 
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('school-resources').getPublicUrl(path);
-    return data.publicUrl;
+  const openFile = async (path: string) => {
+    const { getR2Url } = await import('@/lib/r2');
+    const url = await getR2Url('school-resources', path);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
   };
+
 
   const assignments = resources.filter(r => ['homework', 'holiday_package'].includes(r.resource_type));
   const notes = resources.filter(r => !['homework', 'holiday_package'].includes(r.resource_type));
