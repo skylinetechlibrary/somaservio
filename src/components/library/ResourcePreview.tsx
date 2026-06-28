@@ -149,15 +149,12 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     setLoading(true);
     setError(null);
     try {
-      const { data, error: downloadError } = await supabase.storage
-        .from("library-resources")
-        .createSignedUrl(resource.file_path, 3600);
-      if (downloadError) throw downloadError;
+      const url = await getR2OrSignedUrl("library-resources", resource.file_path, 3600);
       signedUrlCache.set(resource.file_path, {
-        url: data.signedUrl,
+        url,
         expiresAt: Date.now() + SIGNED_URL_TTL_MS,
       });
-      setPreviewUrl(data.signedUrl);
+      setPreviewUrl(url);
     } catch (err) {
       console.error("Preview loading error:", err);
       setError("Failed to load preview. Please retry.");
