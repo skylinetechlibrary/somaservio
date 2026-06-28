@@ -151,15 +151,13 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
           setUploadProgress(prev => Math.min(prev + 10, 90));
         }, 100);
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('applications-cover-letters')
-          .upload(fileName, coverLetterFile);
-
-        clearInterval(progressInterval);
-        setUploadProgress(100);
-
-        if (uploadError) throw uploadError;
-        coverLetterUrl = uploadData.path;
+        try {
+          const up = await uploadToR2('applications-cover-letters', fileName, coverLetterFile, coverLetterFile.type);
+          coverLetterUrl = up.path;
+        } finally {
+          clearInterval(progressInterval);
+          setUploadProgress(100);
+        }
       }
 
       // Insert application
