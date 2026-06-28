@@ -315,15 +315,8 @@ const Profile = () => {
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `${user.id}/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(filePath);
+      const up = await uploadToR2('avatars', filePath, file, file.type);
+      const publicUrl = up.publicUrl;
 
       const { error: updateError } = await supabase
         .from('profiles')
