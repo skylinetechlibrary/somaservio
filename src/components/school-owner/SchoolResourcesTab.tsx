@@ -254,10 +254,8 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                   </div>
                   <div className="flex gap-1 shrink-0">
                     {res.file_path && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
-                        <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
-                          <Eye className="h-3.5 w-3.5" />
-                        </a>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openFile(res.file_path!)}>
+                        <Eye className="h-3.5 w-3.5" />
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>
