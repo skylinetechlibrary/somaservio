@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, Image, Paperclip, Mic, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2, type R2Bucket } from '@/lib/r2';
 import { toast } from 'sonner';
 import { sendTypingIndicator } from '@/hooks/useTypingIndicator';
 
