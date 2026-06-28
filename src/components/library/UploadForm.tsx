@@ -168,13 +168,10 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         const ext = selectedFile.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
         const newPath = `resources/${fileName}`;
-        const { error: uploadError } = await supabase.storage.from('library-resources').upload(newPath, selectedFile, {
-          contentType: selectedFile.type, cacheControl: '3600', upsert: false,
-        });
-        if (uploadError) throw uploadError;
+        await uploadToR2('library-resources', newPath, selectedFile, selectedFile.type);
         // If replacing, delete old file
         if (isEditing && editingResource?.file_path) {
-          await supabase.storage.from('library-resources').remove([editingResource.file_path]).catch(() => {});
+          await deleteFromR2('library-resources', editingResource.file_path).catch(() => {});
         }
         filePath = newPath;
         fileType = selectedFile.type;
