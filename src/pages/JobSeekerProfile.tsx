@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -106,11 +107,9 @@ const JobSeekerProfile = () => {
     setUploadingCV(true);
     try {
       const fileExt = file.name.split(".").pop();
-      const fileName = `${session.user.id}/cv.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from("library-resources").upload(fileName, file, { upsert: true });
-      if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage.from("library-resources").getPublicUrl(fileName);
-      setFormData(prev => ({ ...prev, cv_url: publicUrl }));
+      const fileName = `${session.user.id}/cv-${Date.now()}.${fileExt}`;
+      const up = await uploadToR2("library-resources", fileName, file, file.type);
+      setFormData(prev => ({ ...prev, cv_url: up.publicUrl }));
       toast.success("CV uploaded successfully!");
     } catch (error: any) { toast.error("Failed to upload CV"); }
     finally { setUploadingCV(false); }

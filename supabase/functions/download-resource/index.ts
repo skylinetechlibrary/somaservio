@@ -89,17 +89,33 @@ serve(async (req) => {
       console.error('Error fetching profile:', profileError);
     }
 
-    // Download file from storage
-    const { data: fileData, error: downloadError } = await supabaseClient.storage
-      .from('library-resources')
-      .download(resource.file_path);
-
-    if (downloadError || !fileData) {
-      console.error('Error downloading file:', downloadError);
-      return new Response(
-        JSON.stringify({ error: 'Failed to download file' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Download file: prefer Cloudflare R2, fall back to Supabase Storage for legacy files.
+    let fileData: Blob | null = null;
+    try {
+      const { presignR2Url, r2Config } = await import('../_shared/r2.ts');
+      const key = `library-resources/${resource.file_path}`;
+      const r2Url = await presignR2Url(r2Config(), 'GET', key, 300);
+      const r2Res = await fetch(r2Url);
+      if (r2Res.ok) {
+        fileData = await r2Res.blob();
+      } else {
+        console.warn('R2 fetch failed, falling back to Supabase:', r2Res.status);
+      }
+    } catch (e) {
+      console.warn('R2 not available, falling back to Supabase:', e);
+    }
+    if (!fileData) {
+      const { data, error: downloadError } = await supabaseClient.storage
+        .from('library-resources')
+        .download(resource.file_path);
+      if (downloadError || !data) {
+        console.error('Error downloading file:', downloadError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to download file' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      fileData = data;
     }
 
     let finalFileData = fileData;

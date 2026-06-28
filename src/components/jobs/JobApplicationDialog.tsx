@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { MapPin, Clock, Upload, FileText, X, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
@@ -132,15 +133,13 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
           setUploadProgress(prev => Math.min(prev + 10, 45));
         }, 100);
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('applications-cv')
-          .upload(fileName, cvFile);
-
-        clearInterval(progressInterval);
-        setUploadProgress(50);
-
-        if (uploadError) throw uploadError;
-        cvUrl = uploadData.path;
+        try {
+          const up = await uploadToR2('applications-cv', fileName, cvFile, cvFile.type);
+          cvUrl = up.path;
+        } finally {
+          clearInterval(progressInterval);
+          setUploadProgress(50);
+        }
       }
 
       // Upload Cover Letter if file type selected
@@ -152,15 +151,13 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
           setUploadProgress(prev => Math.min(prev + 10, 90));
         }, 100);
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('applications-cover-letters')
-          .upload(fileName, coverLetterFile);
-
-        clearInterval(progressInterval);
-        setUploadProgress(100);
-
-        if (uploadError) throw uploadError;
-        coverLetterUrl = uploadData.path;
+        try {
+          const up = await uploadToR2('applications-cover-letters', fileName, coverLetterFile, coverLetterFile.type);
+          coverLetterUrl = up.path;
+        } finally {
+          clearInterval(progressInterval);
+          setUploadProgress(100);
+        }
       }
 
       // Insert application

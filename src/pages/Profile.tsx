@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { deleteFromR2, uploadToR2, getR2OrSignedUrl } from "@/lib/r2";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -314,15 +315,8 @@ const Profile = () => {
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `${user.id}/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(filePath);
+      const up = await uploadToR2('avatars', filePath, file, file.type);
+      const publicUrl = up.publicUrl;
 
       const { error: updateError } = await supabase
         .from('profiles')
@@ -360,13 +354,12 @@ const Profile = () => {
       }
       // Best-effort storage cleanup (do not fail UI if file already gone)
       if (target.file_path) {
-        const { error: storageErr } = await supabase.storage
-          .from('library-resources')
-          .remove([target.file_path]);
-        if (storageErr) console.warn('Storage file cleanup failed:', storageErr.message);
+        await deleteFromR2('library-resources', target.file_path).catch((e) =>
+          console.warn('Storage file cleanup failed:', e?.message ?? e),
+        );
       }
       if (target.thumbnail_path) {
-        await supabase.storage.from('thumbnails').remove([target.thumbnail_path]).catch(() => {});
+        await deleteFromR2('thumbnails', target.thumbnail_path).catch(() => {});
       }
       toast.success("Resource deleted");
     } catch (error: any) {
@@ -397,14 +390,10 @@ const Profile = () => {
 
   const handleViewResource = async (resourceId: string) => {
     try {
-      const { data, error } = await supabase.storage
-        .from("library-resources")
-        .createSignedUrl(uploads.find(u => u.id === resourceId)?.file_path, 3600);
-      
-      if (error) throw error;
-      if (data?.signedUrl) {
-        window.open(data.signedUrl, '_blank');
-      }
+      const path = uploads.find(u => u.id === resourceId)?.file_path;
+      if (!path) return;
+      const url = await getR2OrSignedUrl("library-resources", path, 3600);
+      if (url) window.open(url, '_blank');
     } catch (error: any) {
       toast.error(error.message || "Failed to view resource");
     }

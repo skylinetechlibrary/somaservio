@@ -37,6 +37,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
 import {
   getClassIdByName,
@@ -406,12 +407,8 @@ const TeacherSchoolDashboard = () => {
       const fileExt = uploadFile.name.split('.').pop();
       const filePath = `${context.school.id}/${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('school-resources')
-        .upload(filePath, uploadFile);
-      if (uploadError) {
-        throw uploadError;
-      }
+      await uploadToR2('school-resources', filePath, uploadFile, uploadFile.type);
+
 
       const { error: insertError } = await supabase.from('school_resources').insert({
         title: uploadTitle.trim(),

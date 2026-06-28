@@ -18,6 +18,7 @@ import {
 import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
+import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 
 
 interface UploadFormProps {
@@ -167,13 +168,10 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         const ext = selectedFile.name.split('.').pop();
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
         const newPath = `resources/${fileName}`;
-        const { error: uploadError } = await supabase.storage.from('library-resources').upload(newPath, selectedFile, {
-          contentType: selectedFile.type, cacheControl: '3600', upsert: false,
-        });
-        if (uploadError) throw uploadError;
+        await uploadToR2('library-resources', newPath, selectedFile, selectedFile.type);
         // If replacing, delete old file
         if (isEditing && editingResource?.file_path) {
-          await supabase.storage.from('library-resources').remove([editingResource.file_path]).catch(() => {});
+          await deleteFromR2('library-resources', editingResource.file_path).catch(() => {});
         }
         filePath = newPath;
         fileType = selectedFile.type;
@@ -214,7 +212,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         payload.uploader_id = user.id;
         const { error } = await supabase.from('resources').insert(payload);
         if (error) {
-          if (filePath) await supabase.storage.from('library-resources').remove([filePath]);
+          if (filePath) await deleteFromR2('library-resources', filePath);
           throw error;
         }
         toast({ title: "Upload successful", description: `${title} is now in the library.` });

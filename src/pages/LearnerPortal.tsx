@@ -175,10 +175,12 @@ const LearnerPortal = () => {
     return map[type] || "📄";
   };
 
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('school-resources').getPublicUrl(path);
-    return data.publicUrl;
+  const openFile = async (path: string) => {
+    const { getR2Url } = await import('@/lib/r2');
+    const url = await getR2Url('school-resources', path);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
   };
+
 
   const assignments = resources.filter(r => ['homework', 'holiday_package'].includes(r.resource_type));
   const notes = resources.filter(r => !['homework', 'holiday_package'].includes(r.resource_type));
@@ -305,10 +307,8 @@ const LearnerPortal = () => {
                       </div>
                     </div>
                     {res.file_path && res.is_free && (
-                      <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" asChild>
-                        <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
-                          <Download className="h-4 w-4" />
-                        </a>
+                      <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => openFile(res.file_path)}>
+                        <Download className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
@@ -337,10 +337,8 @@ const LearnerPortal = () => {
                       </div>
                     </div>
                     {res.file_path && res.is_free && (
-                      <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" asChild>
-                        <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
-                          <Download className="h-4 w-4" />
-                        </a>
+                      <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8" onClick={() => openFile(res.file_path)}>
+                        <Download className="h-4 w-4" />
                       </Button>
                     )}
                   </div>

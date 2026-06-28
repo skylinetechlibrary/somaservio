@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { toast } from "sonner";
 import { Upload, X, Image as ImageIcon, ChevronLeft, ChevronRight, Video, BookOpen, Lightbulb, Heart, Smile, GraduationCap, Users, FolderOpen } from "lucide-react";
 
@@ -186,9 +187,8 @@ export default function UploadVideoDialog({ open, onOpenChange, user, onUploaded
 
       if (thumbnailFile) {
         const fileName = `${user.id}/${Date.now()}.${thumbnailFile.name.split(".").pop()}`;
-        const { error } = await supabase.storage.from("video-thumbnails").upload(fileName, thumbnailFile);
-        if (error) throw new Error("Failed to upload thumbnail");
-        thumbnailUrl = supabase.storage.from("video-thumbnails").getPublicUrl(fileName).data.publicUrl;
+        const up = await uploadToR2("video-thumbnails", fileName, thumbnailFile, thumbnailFile.type);
+        thumbnailUrl = up.publicUrl;
       } else {
         const ytId = tryGetYouTubeId(normalizedVideoUrl);
         if (ytId) thumbnailUrl = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;

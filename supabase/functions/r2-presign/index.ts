@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 interface PresignBody {
-  op: "upload" | "download";
+  op: "upload" | "download" | "delete";
   bucket: string; // logical bucket folder, e.g. "library-resources"
   path: string;   // object path within the bucket folder
   expiresIn?: number;
@@ -40,8 +40,8 @@ Deno.serve(async (req) => {
     );
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: claims, error: claimsErr } = await supabase.auth.getClaims(token);
-    if (claimsErr || !claims?.claims?.sub) return json({ error: "Unauthorized" }, 401);
+    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+    if (userErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
 
     const body = (await req.json()) as PresignBody;
     if (!body?.op || !body?.bucket || !body?.path) return json({ error: "Missing op/bucket/path" }, 400);
@@ -57,11 +57,16 @@ Deno.serve(async (req) => {
     }
 
     if (body.op === "download") {
-      // Optional existence check for legacy fallback
+      // Optional existence check for legacy fallback. r2Head treats 403/404 as not-found.
       const head = await r2Head(cfg, key).catch(() => ({ exists: false }));
-      if (!head.exists) return json({ exists: false }, 404);
+      if (!head.exists) return json({ exists: false, key }); // 200 so client can fall back cleanly
       const url = await presignR2Url(cfg, "GET", key, expiresIn);
       return json({ url, key, exists: true, expiresIn });
+    }
+
+    if (body.op === "delete") {
+      const url = await presignR2Url(cfg, "DELETE", key, 60);
+      return json({ url, key, expiresIn: 60 });
     }
 
     return json({ error: "Invalid op" }, 400);

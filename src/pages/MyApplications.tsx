@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getR2OrSignedUrl } from "@/lib/r2";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -140,15 +141,9 @@ const MyApplications = () => {
 
   const handleDownloadCV = async (cvUrl: string) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-      
-      const { data, error } = await supabase.storage
-        .from('applications-cv')
-        .createSignedUrl(cvUrl, 3600);
-
-      if (error) throw error;
-      window.open(data.signedUrl, '_blank');
+      if (/^https?:\/\//i.test(cvUrl)) { window.open(cvUrl, '_blank'); return; }
+      const url = await getR2OrSignedUrl('applications-cv', cvUrl, 3600);
+      window.open(url, '_blank');
     } catch (error) {
       toast.error("Failed to download CV");
     }

@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Edit, Trash2, Eye, FileText, Upload } from "lucide-react";
 import { EDUCATION_LEVELS, SUBJECTS } from "@/lib/constants";
@@ -123,20 +124,14 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
         if (examFile) {
           const fileExt = examFile.name.split('.').pop();
           const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage
-            .from('exam-files')
-            .upload(fileName, examFile);
-          if (uploadError) throw uploadError;
+          await uploadToR2('exam-files', fileName, examFile, examFile.type);
           filePath = fileName;
         }
 
         if (thumbnailFile) {
           const fileExt = thumbnailFile.name.split('.').pop();
           const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-          const { error: uploadError } = await supabase.storage
-            .from('exam-thumbnails')
-            .upload(fileName, thumbnailFile);
-          if (uploadError) throw uploadError;
+          await uploadToR2('exam-thumbnails', fileName, thumbnailFile, thumbnailFile.type);
           thumbnailPath = fileName;
         }
 
@@ -199,19 +194,13 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
       // Upload files once
       const fileExt = examFile.name.split('.').pop();
       const fileName = `${examBoardId}/${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage
-        .from('exam-files')
-        .upload(fileName, examFile);
-      if (uploadError) throw uploadError;
+      await uploadToR2('exam-files', fileName, examFile, examFile.type);
 
       let thumbnailPath = null;
       if (thumbnailFile) {
         const thumbExt = thumbnailFile.name.split('.').pop();
         const thumbName = `${examBoardId}/${Date.now()}.${thumbExt}`;
-        const { error: thumbError } = await supabase.storage
-          .from('exam-thumbnails')
-          .upload(thumbName, thumbnailFile);
-        if (thumbError) throw thumbError;
+        await uploadToR2('exam-thumbnails', thumbName, thumbnailFile, thumbnailFile.type);
         thumbnailPath = thumbName;
       }
 

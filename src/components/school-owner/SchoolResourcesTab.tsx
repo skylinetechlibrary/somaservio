@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Search, FileText, Trash2, Upload, Download, Eye } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2, deleteFromR2, getR2OrSignedUrl } from '@/lib/r2';
 import { toast } from 'sonner';
 
 interface SchoolClass { id: string; name: string; }
@@ -69,13 +70,17 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     let fileSize: number | null = null;
 
     if (file) {
-      const ext = file.name.split('.').pop();
-      const path = `${schoolId}/${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage.from('school-resources').upload(path, file);
-      if (uploadErr) { toast.error('File upload failed'); setUploading(false); return; }
-      filePath = path;
-      fileSize = file.size;
+      try {
+        const ext = file.name.split('.').pop();
+        const path = `${schoolId}/${Date.now()}.${ext}`;
+        await uploadToR2('school-resources', path, file, file.type);
+        filePath = path;
+        fileSize = file.size;
+      } catch (err) {
+        toast.error('File upload failed'); setUploading(false); return;
+      }
     }
+
 
     const selectedClass = classes.find(c => c.id === form.class_id);
     const { error } = await supabase.from('school_resources').insert({
@@ -103,15 +108,19 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   };
 
   const deleteResource = async (id: string, filePath: string | null) => {
-    if (filePath) await supabase.storage.from('school-resources').remove([filePath]);
+    if (filePath) await deleteFromR2('school-resources', filePath);
     const { error } = await supabase.from('school_resources').delete().eq('id', id);
     if (error) toast.error('Failed to delete');
     else { toast.success('Resource deleted'); fetchData(); }
   };
 
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('school-resources').getPublicUrl(path);
-    return data.publicUrl;
+  const openFile = async (path: string) => {
+    try {
+      const url = await getR2OrSignedUrl('school-resources', path, 3600);
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error('Failed to open file');
+    }
   };
 
   const filtered = resources.filter(r => {
@@ -245,10 +254,8 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                   </div>
                   <div className="flex gap-1 shrink-0">
                     {res.file_path && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
-                        <a href={getFileUrl(res.file_path)} target="_blank" rel="noopener noreferrer">
-                          <Eye className="h-3.5 w-3.5" />
-                        </a>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openFile(res.file_path!)}>
+                        <Eye className="h-3.5 w-3.5" />
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>

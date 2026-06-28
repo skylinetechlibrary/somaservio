@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { toast } from "sonner";
 import { ANTHEM_CATEGORIES } from "@/hooks/useAnthems";
 import { Loader2, UploadCloud } from "lucide-react";
@@ -38,15 +39,13 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
       let cover_url: string | null = null;
       if (cover) {
         const path = `${user.id}/${Date.now()}-${cover.name}`;
-        const { error } = await supabase.storage.from("anthem-covers").upload(path, cover);
-        if (error) throw error;
-        cover_url = supabase.storage.from("anthem-covers").getPublicUrl(path).data.publicUrl;
+        const up = await uploadToR2("anthem-covers", path, cover, cover.type);
+        cover_url = up.publicUrl;
       }
 
       const audioPath = `${user.id}/${Date.now()}-${audio.name}`;
-      const { error: aErr } = await supabase.storage.from("anthem-audio").upload(audioPath, audio);
-      if (aErr) throw aErr;
-      const audio_url = supabase.storage.from("anthem-audio").getPublicUrl(audioPath).data.publicUrl;
+      const audioUp = await uploadToR2("anthem-audio", audioPath, audio, audio.type || "audio/mpeg");
+      const audio_url = audioUp.publicUrl;
 
       const { error: insErr } = await (supabase as any).from("anthems").insert({
         title: f.title, category: f.category, region: f.region || null,

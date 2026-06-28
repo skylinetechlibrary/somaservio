@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
 import {
   getClassLevelsForCategory,
@@ -211,16 +212,17 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
   const uploadPhoto = async (teacherId: string): Promise<string | null> => {
     if (!photoFile) return null;
-    const ext = photoFile.name.split('.').pop();
-    const path = `${schoolId}/${teacherId}.${ext}`;
-    const { error } = await supabase.storage.from('school-admin-photos').upload(path, photoFile, { upsert: true });
-    if (error) {
-      console.error('Photo upload error:', error);
+    try {
+      const ext = photoFile.name.split('.').pop();
+      const path = `${schoolId}/${teacherId}-${Date.now()}.${ext}`;
+      const up = await uploadToR2('school-admin-photos', path, photoFile, photoFile.type);
+      return up.publicUrl;
+    } catch (err) {
+      console.error('Photo upload error:', err);
       return null;
     }
-    const { data: urlData } = supabase.storage.from('school-admin-photos').getPublicUrl(path);
-    return urlData.publicUrl;
   };
+
 
   const addTeacher = async () => {
     if (!form.full_name.trim()) {

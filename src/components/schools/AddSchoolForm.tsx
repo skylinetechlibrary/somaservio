@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2, type R2Bucket } from '@/lib/r2';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,21 +51,17 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
   };
 
   const uploadFile = async (file: File, bucket: string): Promise<string | null> => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-    
-    const { error } = await supabase.storage
-      .from(bucket)
-      .upload(fileName, file);
-
-    if (error) {
-      console.error('Upload error:', error);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const up = await uploadToR2(bucket as R2Bucket, fileName, file, file.type);
+      return up.publicUrl;
+    } catch (err) {
+      console.error('Upload error:', err);
       return null;
     }
-
-    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(fileName);
-    return urlData.publicUrl;
   };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

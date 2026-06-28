@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,17 +73,8 @@ const ExamBoardRegister = () => {
         const fileExt = logoFile.name.split(".").pop();
         const fileName = `${user.id}/${Date.now()}.${fileExt}`;
         
-        const { error: uploadError } = await supabase.storage
-          .from("exam-board-logos")
-          .upload(fileName, logoFile);
-
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from("exam-board-logos")
-          .getPublicUrl(fileName);
-
-        logoUrl = publicUrl;
+        const up = await uploadToR2("exam-board-logos", fileName, logoFile, logoFile.type);
+        logoUrl = up.publicUrl;
       }
 
       // Create exam board profile
