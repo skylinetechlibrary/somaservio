@@ -172,15 +172,23 @@ export async function r2Fetch(
   });
 }
 
-/** Check whether an object already exists in R2 (HEAD). Returns size if found. */
-export async function r2Head(cfg: R2Config, key: string): Promise<{ exists: boolean; size?: number; etag?: string }> {
+/** Check whether an object already exists in R2 (HEAD). Returns size if found.
+ *  Note: R2 returns 403 (not 404) on HEAD for missing objects when the API token
+ *  lacks bucket-list permission — treat 403/404 alike as "not found" so the caller
+ *  can proceed to PUT (which only requires object-write permission). */
+export async function r2Head(cfg: R2Config, key: string): Promise<{ exists: boolean; size?: number; etag?: string; status?: number }> {
   const res = await r2Fetch(cfg, "HEAD", key);
-  if (res.status === 404) return { exists: false };
-  if (!res.ok) throw new Error(`R2 HEAD failed: ${res.status}`);
+  await res.body?.cancel();
+  if (res.status === 404 || res.status === 403) return { exists: false, status: res.status };
+  if (!res.ok) {
+    console.warn(`R2 HEAD ${key} -> ${res.status}; treating as not-exists and attempting PUT`);
+    return { exists: false, status: res.status };
+  }
   return {
     exists: true,
     size: Number(res.headers.get("content-length") || 0),
     etag: res.headers.get("etag") || undefined,
+    status: res.status,
   };
 }
 
