@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadToR2 } from "@/lib/r2";
 import { toast } from "sonner";
 import { ANTHEM_CATEGORIES } from "@/hooks/useAnthems";
 import { Loader2, UploadCloud } from "lucide-react";
