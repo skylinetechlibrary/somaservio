@@ -361,13 +361,12 @@ const Profile = () => {
       }
       // Best-effort storage cleanup (do not fail UI if file already gone)
       if (target.file_path) {
-        const { error: storageErr } = await supabase.storage
-          .from('library-resources')
-          .remove([target.file_path]);
-        if (storageErr) console.warn('Storage file cleanup failed:', storageErr.message);
+        await deleteFromR2('library-resources', target.file_path).catch((e) =>
+          console.warn('Storage file cleanup failed:', e?.message ?? e),
+        );
       }
       if (target.thumbnail_path) {
-        await supabase.storage.from('thumbnails').remove([target.thumbnail_path]).catch(() => {});
+        await deleteFromR2('thumbnails', target.thumbnail_path).catch(() => {});
       }
       toast.success("Resource deleted");
     } catch (error: any) {
