@@ -108,15 +108,19 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   };
 
   const deleteResource = async (id: string, filePath: string | null) => {
-    if (filePath) await supabase.storage.from('school-resources').remove([filePath]);
+    if (filePath) await deleteFromR2('school-resources', filePath);
     const { error } = await supabase.from('school_resources').delete().eq('id', id);
     if (error) toast.error('Failed to delete');
     else { toast.success('Resource deleted'); fetchData(); }
   };
 
-  const getFileUrl = (path: string) => {
-    const { data } = supabase.storage.from('school-resources').getPublicUrl(path);
-    return data.publicUrl;
+  const openFile = async (path: string) => {
+    try {
+      const url = await getR2OrSignedUrl('school-resources', path, 3600);
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error('Failed to open file');
+    }
   };
 
   const filtered = resources.filter(r => {
