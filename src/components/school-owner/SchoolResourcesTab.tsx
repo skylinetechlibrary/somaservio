@@ -70,13 +70,17 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     let fileSize: number | null = null;
 
     if (file) {
-      const ext = file.name.split('.').pop();
-      const path = `${schoolId}/${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage.from('school-resources').upload(path, file);
-      if (uploadErr) { toast.error('File upload failed'); setUploading(false); return; }
-      filePath = path;
-      fileSize = file.size;
+      try {
+        const ext = file.name.split('.').pop();
+        const path = `${schoolId}/${Date.now()}.${ext}`;
+        await uploadToR2('school-resources', path, file, file.type);
+        filePath = path;
+        fileSize = file.size;
+      } catch (err) {
+        toast.error('File upload failed'); setUploading(false); return;
+      }
     }
+
 
     const selectedClass = classes.find(c => c.id === form.class_id);
     const { error } = await supabase.from('school_resources').insert({
