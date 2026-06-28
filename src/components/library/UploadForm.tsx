@@ -212,7 +212,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         payload.uploader_id = user.id;
         const { error } = await supabase.from('resources').insert(payload);
         if (error) {
-          if (filePath) await supabase.storage.from('library-resources').remove([filePath]);
+          if (filePath) await deleteFromR2('library-resources', filePath);
           throw error;
         }
         toast({ title: "Upload successful", description: `${title} is now in the library.` });
