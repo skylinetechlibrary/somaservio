@@ -78,6 +78,21 @@ export default function R2MigrationPanel() {
           {autoLoop && <Button variant="outline" onClick={() => setAutoLoop(false)}>Stop auto-loop</Button>}
           <Button variant="ghost" onClick={() => runBatch(true)} disabled={running}>Dry run</Button>
           <Button variant="ghost" onClick={refreshCounts} disabled={running}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                const { data, error } = await supabase.functions.invoke("r2-set-cors", { body: {} });
+                if (error) throw error;
+                if ((data as any)?.error) throw new Error((data as any).error);
+                toast({ title: "R2 CORS applied", description: "Browser uploads to R2 are now allowed." });
+              } catch (e: any) {
+                toast({ title: "Failed to apply R2 CORS", description: e.message ?? String(e), variant: "destructive" });
+              }
+            }}
+          >
+            Apply R2 bucket CORS
+          </Button>
         </div>
 
         <div className="flex gap-3 flex-wrap text-sm">
