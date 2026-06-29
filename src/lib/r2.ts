@@ -91,9 +91,9 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
   } catch (_) {
     // fall through
   }
-  // Legacy fallback — Supabase Storage (works for public buckets).
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return data.publicUrl;
+  // Fall back to the public R2 proxy — files live in R2, not Supabase Storage.
+  return r2PublicUrl(bucket, path);
+
 }
 
 /** Force a Supabase-signed URL fallback for private buckets during migration. */
@@ -109,9 +109,12 @@ export async function getR2OrSignedUrl(bucket: R2Bucket, path: string, expiresIn
       return res.url;
     }
   } catch (_) { /* fall through */ }
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
-  if (error || !data?.signedUrl) throw error ?? new Error("No URL available");
-  return data.signedUrl;
+  // Try Supabase signed URL (legacy/private files); finally fall back to R2 proxy.
+  try {
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
+    if (data?.signedUrl) return data.signedUrl;
+  } catch (_) { /* ignore */ }
+  return r2PublicUrl(bucket, path);
 }
 
 /**
