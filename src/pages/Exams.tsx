@@ -11,6 +11,7 @@ import { EnhancedOrderDialog } from "@/components/exams/EnhancedOrderDialog";
 import { MyOrdersDialog } from "@/components/exams/MyOrdersDialog";
 import NotificationBell from "@/components/NotificationBell";
 import { Package } from "lucide-react";
+import { r2PublicUrl } from "@/lib/r2";
 interface ExamBoard {
   id: string;
   board_name: string;
@@ -164,7 +165,7 @@ const Exams = () => {
             {examBoards.map(board => <Card key={board.id} className="hover:shadow-card transition-shadow">
                 <CardHeader>
                   {board.logo_url && <div className="w-full h-32 mb-4 flex items-center justify-center bg-muted rounded-md">
-                      <img src={board.logo_url.startsWith('http') ? board.logo_url : `https://ektkqvtsneldsgwuoapm.supabase.co/storage/v1/object/public/exam-board-logos/${board.logo_url}`} alt={board.board_name} className="max-h-28 max-w-full object-contain" />
+                      <img src={board.logo_url.startsWith('http') ? board.logo_url : r2PublicUrl('exam-board-logos', board.logo_url)} alt={board.board_name} className="max-h-28 max-w-full object-contain" loading="lazy" />
                     </div>}
                   <CardTitle className="text-xl">{board.board_name}</CardTitle>
                   <CardDescription>

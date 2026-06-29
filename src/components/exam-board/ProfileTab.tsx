@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadToR2 } from "@/lib/r2";
+import { uploadToR2, r2PublicUrl } from "@/lib/r2";
 import { useToast } from "@/hooks/use-toast";
 import { Upload } from "lucide-react";
 
@@ -97,7 +97,7 @@ export const ProfileTab = ({ examBoard, onProfileChange }: ProfileTabProps) => {
               <div className="mb-4">
                 <Label>Current Logo</Label>
                 <img
-                  src={examBoard.logo_url.startsWith('http') ? examBoard.logo_url : `https://ektkqvtsneldsgwuoapm.supabase.co/storage/v1/object/public/exam-board-logos/${examBoard.logo_url}`}
+                  src={examBoard.logo_url.startsWith('http') ? examBoard.logo_url : r2PublicUrl('exam-board-logos', examBoard.logo_url)}
                   alt="Exam Board Logo"
                   className="w-32 h-32 object-cover rounded-md mt-2"
                 />
