@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadToR2 } from "@/lib/r2";
+import { uploadToR2, r2PublicUrl } from "@/lib/r2";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Edit, Trash2, Eye, FileText, Upload } from "lucide-react";
 import { EDUCATION_LEVELS, SUBJECTS } from "@/lib/constants";
@@ -479,9 +479,10 @@ export const MyExamsTab = ({ examBoardId, exams, onExamsChange, prices }: MyExam
               <CardHeader>
                 {exam.thumbnail_path && (
                   <img
-                    src={`https://ektkqvtsneldsgwuoapm.supabase.co/storage/v1/object/public/exam-thumbnails/${exam.thumbnail_path}`}
+                    src={exam.thumbnail_path.startsWith('http') ? exam.thumbnail_path : r2PublicUrl('exam-thumbnails', exam.thumbnail_path)}
                     alt={exam.title}
                     className="w-full h-40 object-cover rounded-md mb-2"
+                    loading="lazy"
                   />
                 )}
                 <CardTitle className="text-lg">{exam.title}</CardTitle>
