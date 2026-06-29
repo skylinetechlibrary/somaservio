@@ -1,7 +1,7 @@
 // @ts-nocheck
 // r2-presign: uses auth.getUser (getClaims is not available in this SDK version)
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
-import { presignR2Url, r2Config, r2Head } from "../_shared/r2.ts";
+import { presignR2Url, r2Config, r2Head, r2EnsureCors } from "../_shared/r2.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,6 +53,8 @@ Deno.serve(async (req) => {
     const expiresIn = Math.min(Math.max(body.expiresIn || 3600, 60), 60 * 60 * 24);
 
     if (body.op === "upload") {
+      // Ensure the bucket has CORS rules so the browser preflight succeeds.
+      await r2EnsureCors(cfg);
       const url = await presignR2Url(cfg, "PUT", key, expiresIn);
       return json({ url, key, expiresIn });
     }

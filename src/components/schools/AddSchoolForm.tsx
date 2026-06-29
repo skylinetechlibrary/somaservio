@@ -50,16 +50,11 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       .replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).substring(2, 7);
   };
 
-  const uploadFile = async (file: File, bucket: string): Promise<string | null> => {
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-      const up = await uploadToR2(bucket as R2Bucket, fileName, file, file.type);
-      return up.publicUrl;
-    } catch (err) {
-      console.error('Upload error:', err);
-      return null;
-    }
+  const uploadFile = async (file: File, bucket: string): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+    const up = await uploadToR2(bucket as R2Bucket, fileName, file, file.type);
+    return up.publicUrl;
   };
 
 
@@ -81,14 +76,19 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
     setLoading(true);
 
     try {
-      let logoUrl = null;
-      let coverUrl = null;
+      let logoUrl: string | null = null;
+      let coverUrl: string | null = null;
 
-      if (logoFile) {
-        logoUrl = await uploadFile(logoFile, 'school-logos');
-      }
-      if (coverFile) {
-        coverUrl = await uploadFile(coverFile, 'school-covers');
+      // Upload media FIRST — if either fails we abort before creating the school
+      // record, so we never end up with a school that has no logo/cover.
+      try {
+        if (logoFile) logoUrl = await uploadFile(logoFile, 'school-logos');
+        if (coverFile) coverUrl = await uploadFile(coverFile, 'school-covers');
+      } catch (uploadErr: any) {
+        console.error('School media upload failed:', uploadErr);
+        toast.error(uploadErr?.message || 'Failed to upload school media. Please try again.');
+        setLoading(false);
+        return;
       }
 
       const slug = generateSlug(formData.name);

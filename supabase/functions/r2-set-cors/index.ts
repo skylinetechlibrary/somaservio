@@ -105,14 +105,13 @@ Deno.serve(async (req) => {
     if (!isAdmin) return json({ error: "Admin only" }, 403);
 
     const cfg = r2Config();
+    // Permissive CORS: presigned URLs already carry auth, so origin is not a
+    // security boundary here. Allowing "*" guarantees uploads work from
+    // somakonnect.com, every Lovable preview subdomain, and localhost.
     const corsXml = `<?xml version="1.0" encoding="UTF-8"?>
 <CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
   <CORSRule>
-    <AllowedOrigin>https://somakonnect.com</AllowedOrigin>
-    <AllowedOrigin>https://www.somakonnect.com</AllowedOrigin>
-    <AllowedOrigin>https://somaservio.lovable.app</AllowedOrigin>
-    <AllowedOrigin>https://*.lovable.app</AllowedOrigin>
-    <AllowedOrigin>http://localhost:8080</AllowedOrigin>
+    <AllowedOrigin>*</AllowedOrigin>
     <AllowedMethod>GET</AllowedMethod>
     <AllowedMethod>PUT</AllowedMethod>
     <AllowedMethod>POST</AllowedMethod>
