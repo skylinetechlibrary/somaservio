@@ -17,6 +17,12 @@ export type R2Bucket =
   | "anthem-covers" | "anthem-audio";
 
 async function presign(op: "upload" | "download" | "delete", bucket: R2Bucket, path: string, expiresIn = 3600) {
+  // Skip the edge function entirely if the user isn't signed in — the function
+  // requires auth and would 401. Public buckets will fall back to Supabase URLs.
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session?.access_token) {
+    return { exists: false } as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
+  }
   const { data, error } = await supabase.functions.invoke("r2-presign", {
     body: { op, bucket, path, expiresIn },
   });
