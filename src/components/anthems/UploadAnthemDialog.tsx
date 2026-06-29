@@ -36,14 +36,22 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
+      // IMPORTANT: use sanitized random filenames (same pattern as Resources upload).
+      // Raw `file.name` often contains spaces, parentheses or non-ASCII chars that
+      // cause SigV4 canonical-URI / request-URL encoding mismatches → R2 returns 403.
+      const safeName = (orig: string) => {
+        const ext = (orig.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "bin";
+        return `${Date.now()}-${Math.random().toString(36).substring(2, 10)}.${ext}`;
+      };
+
       let cover_url: string | null = null;
       if (cover) {
-        const path = `${user.id}/${Date.now()}-${cover.name}`;
+        const path = `${user.id}/${safeName(cover.name)}`;
         const up = await uploadToR2("anthem-covers", path, cover, cover.type);
         cover_url = up.publicUrl;
       }
 
-      const audioPath = `${user.id}/${Date.now()}-${audio.name}`;
+      const audioPath = `${user.id}/${safeName(audio.name)}`;
       const audioUp = await uploadToR2("anthem-audio", audioPath, audio, audio.type || "audio/mpeg");
       const audio_url = audioUp.publicUrl;
 
