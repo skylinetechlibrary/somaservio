@@ -1,4 +1,5 @@
 // @ts-nocheck
+// r2-presign: uses auth.getUser (getClaims is not available in this SDK version)
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { presignR2Url, r2Config, r2Head } from "../_shared/r2.ts";
 
