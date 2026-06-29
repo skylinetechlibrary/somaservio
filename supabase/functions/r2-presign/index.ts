@@ -53,6 +53,8 @@ Deno.serve(async (req) => {
     const expiresIn = Math.min(Math.max(body.expiresIn || 3600, 60), 60 * 60 * 24);
 
     if (body.op === "upload") {
+      // Ensure the bucket has CORS rules so the browser preflight succeeds.
+      await r2EnsureCors(cfg);
       const url = await presignR2Url(cfg, "PUT", key, expiresIn);
       return json({ url, key, expiresIn });
     }
