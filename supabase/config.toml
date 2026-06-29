@@ -30,3 +30,6 @@ verify_jwt = false
 
 [functions.search-resource-document]
 verify_jwt = false
+
+[functions.r2-public]
+verify_jwt = false

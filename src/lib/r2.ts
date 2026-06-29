@@ -30,6 +30,14 @@ async function presign(op: "upload" | "download" | "delete", bucket: R2Bucket, p
   return data as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
 }
 
+/** Build the public R2 proxy URL for an object. Works in <img>/<audio>/<video>
+ *  src attributes, never expires, and is safe to persist in the database. */
+export function r2PublicUrl(bucket: R2Bucket, path: string): string {
+  const base = import.meta.env.VITE_SUPABASE_URL as string;
+  const cleanPath = String(path).replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+  return `${base}/functions/v1/r2-public/${bucket}/${cleanPath}`;
+}
+
 /** Upload a File/Blob to R2. Returns the stored object path (within the bucket folder). */
 export async function uploadToR2(
   bucket: R2Bucket,
@@ -49,11 +57,10 @@ export async function uploadToR2(
     const text = await res.text().catch(() => "");
     throw new Error(`R2 upload failed (${res.status}): ${text}`);
   }
-  // Return a Supabase-public-URL-shaped string so legacy code paths that store
-  // a URL field keep working. (For private buckets, prefer storing the path and
-  // resolving via getR2OrSignedUrl at render time.)
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return { path, key, publicUrl: data.publicUrl };
+  // Persist a stable R2 proxy URL so downstream <img>/<audio> tags resolve
+  // from the actual R2 bucket. Legacy Supabase Storage URLs would 404 here
+  // because the file no longer lives in Supabase.
+  return { path, key, publicUrl: r2PublicUrl(bucket, path) };
 }
 
 // Short-lived in-memory cache so we don't presign the same key on every render.
@@ -84,9 +91,9 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
   } catch (_) {
     // fall through
   }
-  // Legacy fallback — Supabase Storage (works for public buckets).
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  return data.publicUrl;
+  // Fall back to the public R2 proxy — files live in R2, not Supabase Storage.
+  return r2PublicUrl(bucket, path);
+
 }
 
 /** Force a Supabase-signed URL fallback for private buckets during migration. */
@@ -102,9 +109,12 @@ export async function getR2OrSignedUrl(bucket: R2Bucket, path: string, expiresIn
       return res.url;
     }
   } catch (_) { /* fall through */ }
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
-  if (error || !data?.signedUrl) throw error ?? new Error("No URL available");
-  return data.signedUrl;
+  // Try Supabase signed URL (legacy/private files); finally fall back to R2 proxy.
+  try {
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
+    if (data?.signedUrl) return data.signedUrl;
+  } catch (_) { /* ignore */ }
+  return r2PublicUrl(bucket, path);
 }
 
 /**

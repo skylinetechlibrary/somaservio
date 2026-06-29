@@ -311,12 +311,23 @@ const Profile = () => {
 
     setUploadingAvatar(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `${user.id}/${fileName}`;
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      // Deterministic filename so a new upload replaces the previous avatar
+      // rather than accumulating orphan objects in R2.
+      const filePath = `${user.id}/avatar.${ext}`;
+
+      // Best-effort cleanup of a previous avatar with a different extension.
+      try {
+        const prev = profile?.avatar_url as string | undefined;
+        if (prev && prev.includes('/r2-public/avatars/')) {
+          const prevPath = decodeURIComponent(prev.split('/r2-public/avatars/')[1]?.split('?')[0] || '');
+          if (prevPath && prevPath !== filePath) await deleteFromR2('avatars', prevPath);
+        }
+      } catch { /* ignore cleanup errors */ }
 
       const up = await uploadToR2('avatars', filePath, file, file.type);
-      const publicUrl = up.publicUrl;
+      // Cache-bust so the browser fetches the new image immediately.
+      const publicUrl = `${up.publicUrl}?v=${Date.now()}`;
 
       const { error: updateError } = await supabase
         .from('profiles')
