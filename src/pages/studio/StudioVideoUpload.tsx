@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,9 @@ import { R2UploadProgress, type UploadStatus } from "@/components/studio/R2Uploa
 import { CopyrightGate } from "@/components/studio/CopyrightGate";
 import { supabase } from "@/integrations/supabase/client";
 import { AlertTriangle, UploadCloud, Link2 } from "lucide-react";
+import { useUserLevel } from "@/hooks/useUserLevel";
+import { useSyllabusSubjects, useSyllabusThemes, useSyllabusTopics } from "@/hooks/useSyllabus";
+import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS } from "@/lib/constants";
 
 
 const EMBED_RX = {
@@ -37,9 +40,64 @@ export default function StudioVideoUpload() {
   const [embedUrl, setEmbedUrl] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [educationLevel, setEducationLevel] = useState("");
-  const [subject, setSubject] = useState("");
+  const { level: userLevel, loading: levelLoading } = useUserLevel();
+  const educationLevel = userLevel ?? "";
+  const educationLevelLabel = useMemo(
+    () => EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name ?? "",
+    [educationLevel],
+  );
+  const classOptions = useMemo(
+    () => (educationLevel ? (CLASS_LEVELS_BY_EDUCATION as any)[educationLevel] ?? [] : []) as Array<{ id: string; name: string }>,
+    [educationLevel],
+  );
   const [classLevel, setClassLevel] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [themeId, setThemeId] = useState("");
+  const [topicId, setTopicId] = useState("");
+
+  const { subjects } = useSyllabusSubjects(classLevel || undefined);
+  // Themes/topics are queried without a term filter — Studio uploads aren't term-scoped.
+  // The hooks require a term param, so we pass a sentinel and post-filter client-side.
+  const [themes, setThemes] = useState<Array<{ id: string; name: string }>>([]);
+  const [topics, setTopics] = useState<Array<{ id: string; name: string }>>([]);
+
+  useEffect(() => {
+    setSubjectId(""); setThemeId(""); setTopicId("");
+  }, [classLevel]);
+  useEffect(() => {
+    setThemeId(""); setTopicId("");
+    if (!subjectId) { setThemes([]); setTopics([]); return; }
+    (async () => {
+      const { data: th } = await (supabase as any)
+        .from("syllabus_themes")
+        .select("id, name, display_order")
+        .eq("subject_id", subjectId)
+        .order("display_order");
+      setThemes(th || []);
+    })();
+  }, [subjectId]);
+  useEffect(() => {
+    setTopicId("");
+    if (!subjectId) { setTopics([]); return; }
+    (async () => {
+      let q = (supabase as any)
+        .from("syllabus_topics")
+        .select("id, name, theme_id, display_order")
+        .eq("subject_id", subjectId);
+      if (themes.length > 0) {
+        if (!themeId) { setTopics([]); return; }
+        q = q.eq("theme_id", themeId);
+      } else {
+        q = q.is("theme_id", null);
+      }
+      const { data } = await q.order("display_order");
+      setTopics(data || []);
+    })();
+  }, [subjectId, themeId, themes.length]);
+
+  const subject = subjects.find(s => s.id === subjectId)?.name ?? "";
+  const hasThemes = themes.length > 0;
+
   const [language, setLanguage] = useState("English");
   const [tags, setTags] = useState("");
   const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">("public");
@@ -185,14 +243,22 @@ export default function StudioVideoUpload() {
       } catch (e: any) { toast.error(`Thumbnail upload failed: ${e.message}`); }
     }
 
+    if (!educationLevel) { toast.error("Set your education level on your profile before uploading"); return; }
+    if (!classLevel) { toast.error("Select a class"); return; }
+    if (!subjectId) { toast.error("Select a subject"); return; }
+    if (hasThemes && !themeId) { toast.error("Select a theme"); return; }
+
     const payload: any = {
       title,
       description,
       video_url: videoUrl,
       thumbnail_url: thumbUrl,
-      education_level: educationLevel || null,
+      education_level: educationLevel,
+      class_level: classLevel,
       subject: subject || null,
-      class_level: classLevel || null,
+      subject_id: subjectId || null,
+      theme_id: themeId || null,
+      topic_id: topicId || null,
       language,
       tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
       visibility,
@@ -278,16 +344,56 @@ export default function StudioVideoUpload() {
           </div>
           <div>
             <Label>Education level</Label>
-            <Input value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} placeholder="e.g. Secondary" />
+            <Input value={levelLoading ? "Loading…" : (educationLevelLabel || "Not set on your profile")} disabled readOnly />
           </div>
           <div>
-            <Label>Subject</Label>
-            <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <Label>Class *</Label>
+            <Select value={classLevel} onValueChange={setClassLevel} disabled={!educationLevel}>
+              <SelectTrigger><SelectValue placeholder={educationLevel ? "Select class" : "Set level on profile"} /></SelectTrigger>
+              <SelectContent>
+                {classOptions.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <Label>Class</Label>
-            <Input value={classLevel} onChange={(e) => setClassLevel(e.target.value)} />
+            <Label>Subject *</Label>
+            <Select value={subjectId} onValueChange={setSubjectId} disabled={!classLevel || subjects.length === 0}>
+              <SelectTrigger><SelectValue placeholder={!classLevel ? "Select class first" : subjects.length === 0 ? "No subjects assigned" : "Select subject"} /></SelectTrigger>
+              <SelectContent>
+                {subjects.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
+          {hasThemes && (
+            <div>
+              <Label>Theme (Optional)</Label>
+              <Select value={themeId} onValueChange={setThemeId}>
+                <SelectTrigger><SelectValue placeholder="Select theme" /></SelectTrigger>
+                <SelectContent>
+                  {themes.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {topics.length > 0 && (
+            <div>
+              <Label>Topic (Optional)</Label>
+              <Select value={topicId} onValueChange={setTopicId}>
+                <SelectTrigger><SelectValue placeholder="Select topic" /></SelectTrigger>
+                <SelectContent>
+                  {topics.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div>
             <Label>Language</Label>
             <Input value={language} onChange={(e) => setLanguage(e.target.value)} />
