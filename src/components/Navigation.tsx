@@ -43,6 +43,7 @@ const Navigation = () => {
     { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
     { path: "/profile", icon: User, label: "Profile" },
     { path: "/anthems", icon: Music, label: "Anthems" },
+    { path: "/studio", icon: Clapperboard, label: "Studio", requiresAuth: true },
     { path: "/exams", icon: FileText, label: "Exams" },
     { path: "/services", icon: ShoppingBag, label: "Services" },
     { path: "/jobs", icon: Briefcase, label: "Jobs" },
