@@ -46,6 +46,15 @@ const buildEmbed = (url: string): string => {
 };
 
 const EducVideoPlayerDialog = ({ video, onClose, liked, saved, onLike, onSave, onShare }: Props) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useWatchTracker({
+    enabled: !!video,
+    contentType: "video",
+    contentId: video?.id,
+    ownerId: video?.user_id ?? video?.uploader?.id ?? null,
+    getCurrentSeconds: () => videoRef.current?.currentTime ?? 0,
+    duration: videoRef.current?.duration || video?.duration_seconds || undefined,
+  });
   if (!video) return null;
   const platform = detectPlatform(video.video_url);
   const isDirect = platform === "direct";
