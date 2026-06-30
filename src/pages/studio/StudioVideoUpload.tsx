@@ -248,21 +248,21 @@ export default function StudioVideoUpload() {
     if (!subjectId) { toast.error("Select a subject"); return; }
     if (hasThemes && !themeId) { toast.error("Select a theme"); return; }
 
+    const themeName = themes.find(t => t.id === themeId)?.name ?? null;
+    const topicName = topics.find(t => t.id === topicId)?.name ?? null;
     const payload: any = {
       title,
       description,
       video_url: videoUrl,
       thumbnail_url: thumbUrl,
-      education_level: educationLevel,
-      class_level: classLevel,
+      level: educationLevel,
+      class: classLevel,
       subject: subject || null,
       subject_id: subjectId || null,
+      theme: themeName,
       theme_id: themeId || null,
+      topic_name: topicName,
       topic_id: topicId || null,
-      language,
-      tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
-      visibility,
-      status: "published",
       processing_status: "ready",
       copyright_acknowledged_at: new Date().toISOString(),
     };
@@ -271,9 +271,6 @@ export default function StudioVideoUpload() {
       payload.original_filename = file?.name;
       payload.file_size = file?.size;
       payload.resolution = meta?.resolution;
-      payload.duration = meta?.duration ? Math.round(meta.duration) : null;
-    } else {
-      payload.embed_provider = embedKind;
     }
 
     const { error } = await supabase.from("videos").insert(payload);
