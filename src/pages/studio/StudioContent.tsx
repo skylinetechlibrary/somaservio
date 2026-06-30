@@ -24,22 +24,42 @@ export default function StudioContent() {
   const [sort, setSort] = useState<string>("created_at");
   const [selected, setSelected] = useState<string[]>([]);
 
+  const { data: schoolOwnerId } = useQuery({
+    queryKey: ["studio-school-owner", channel?.id],
+    enabled: channel?.type === "school" && !!channel.refId,
+    queryFn: async () => {
+      const { data } = await supabase.from("schools").select("owner_id").eq("id", channel!.refId!).maybeSingle();
+      return data?.owner_id ?? null;
+    },
+  });
+
   const { data: videos = [] } = useQuery({
-    queryKey: ["studio-videos", ownerId, sort],
+    queryKey: ["studio-videos", channel?.id, sort],
     enabled: !!ownerId,
     queryFn: async () => {
-      const { data } = await supabase.from("videos").select("*").eq("user_id", ownerId!).order(sort as any, { ascending: false });
+      let qb: any = supabase.from("videos").select("*");
+      if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
+      else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
+      else qb = qb.eq("user_id", ownerId!);
+      const { data } = await qb.order(sort as any, { ascending: false });
       return data ?? [];
     },
   });
   const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources", ownerId, sort],
-    enabled: !!ownerId,
+    queryKey: ["studio-resources", channel?.id, sort, schoolOwnerId],
+    enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
     queryFn: async () => {
-      const { data } = await supabase.from("resources").select("*").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`).order(sort as any, { ascending: false });
+      const filterId = channel?.type === "school" ? schoolOwnerId : ownerId;
+      const { data } = await supabase
+        .from("resources")
+        .select("*")
+        .or(`uploader_id.eq.${filterId},uploaded_by_user_id.eq.${filterId}`)
+        .order(sort as any, { ascending: false });
       return data ?? [];
     },
   });
+
+
 
   const rows = useMemo(() => {
     const list: any[] = tab === "videos" ? videos : resources;

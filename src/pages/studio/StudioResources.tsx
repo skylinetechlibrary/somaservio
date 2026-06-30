@@ -10,14 +10,32 @@ import { FileText, Plus } from "lucide-react";
 export default function StudioResources() {
   const { channel } = useStudioChannel();
   const ownerId = channel?.refId;
-  const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources-list", ownerId],
-    enabled: !!ownerId,
+
+  const { data: schoolOwnerId } = useQuery({
+    queryKey: ["studio-school-owner", channel?.id],
+    enabled: channel?.type === "school" && !!channel.refId,
     queryFn: async () => {
-      const { data } = await supabase.from("resources").select("*").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`).order("created_at", { ascending: false });
+      const { data } = await supabase.from("schools").select("owner_id").eq("id", channel!.refId!).maybeSingle();
+      return data?.owner_id ?? null;
+    },
+  });
+
+  const { data: resources = [] } = useQuery({
+    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId],
+    enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
+    queryFn: async () => {
+      let qb: any = supabase.from("resources").select("*");
+      if (channel?.type === "school") {
+        qb = qb.or(`uploader_id.eq.${schoolOwnerId},uploaded_by_user_id.eq.${schoolOwnerId}`);
+      } else {
+        qb = qb.or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      }
+      const { data } = await qb.order("created_at", { ascending: false });
       return data ?? [];
     },
   });
+
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

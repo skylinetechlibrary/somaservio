@@ -2,12 +2,14 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, FolderOpen, Video, FileText, Radio, BarChart3,
   Users, MessageSquare, DollarSign, Shield, Settings, ArrowLeft,
+  GraduationCap, BookOpen, Megaphone, ShoppingBag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { useStudioChannel } from "@/hooks/useStudioChannel";
 
-const items = [
+const baseItems = [
   { to: "/studio", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/studio/content", icon: FolderOpen, label: "Content" },
   { to: "/studio/videos", icon: Video, label: "Videos" },
@@ -16,6 +18,9 @@ const items = [
   { to: "/studio/analytics", icon: BarChart3, label: "Analytics" },
   { to: "/studio/audience", icon: Users, label: "Audience" },
   { to: "/studio/comments", icon: MessageSquare, label: "Comments" },
+];
+
+const tailItems = [
   { to: "/studio/monetization", icon: DollarSign, label: "Monetization", locked: true },
   { to: "/studio/copyright", icon: Shield, label: "Copyright" },
   { to: "/studio/settings", icon: Settings, label: "Settings" },
@@ -23,6 +28,22 @@ const items = [
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
+  const { channel } = useStudioChannel();
+
+  const items = [...baseItems];
+  if (channel?.type === "school") {
+    items.push(
+      { to: "/studio/school/teachers", icon: GraduationCap, label: "Teachers" },
+      { to: "/studio/school/classes", icon: BookOpen, label: "Classes" },
+      { to: "/studio/announcements", icon: Megaphone, label: "Announcements" },
+    );
+  } else if (channel?.type === "exam_board") {
+    items.push({ to: "/studio/orders", icon: ShoppingBag, label: "Orders" });
+  } else if (channel?.type === "teacher") {
+    items.push({ to: "/studio/announcements", icon: Megaphone, label: "Announcements" });
+  }
+  const all = [...items, ...tailItems];
+
   return (
     <aside className="flex h-full w-60 flex-col border-r bg-card/40 backdrop-blur">
       <div className="px-4 py-4 border-b">
@@ -35,7 +56,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
       </div>
       <nav className="flex-1 overflow-y-auto py-3 space-y-0.5">
-        {items.map(({ to, icon: Icon, label, end, locked }) => {
+        {all.map(({ to, icon: Icon, label, end, locked }: any) => {
           const active = end ? pathname === to : pathname.startsWith(to);
           return (
             <NavLink key={to} to={to} end={end} onClick={onNavigate} className={cn(
