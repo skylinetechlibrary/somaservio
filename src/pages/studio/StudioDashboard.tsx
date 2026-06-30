@@ -117,7 +117,7 @@ export default function StudioDashboard() {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard label="Total Views" value={fmt(s?.totalViews)} icon={Eye} accent="primary" />
-        <StatCard label="Watch Time" value="—" icon={Clock3} accent="violet" hint="Tracking soon" />
+        <StatCard label="Watch Time" value={s?.totalWatchSeconds ? `${Math.round(s.totalWatchSeconds / 60)}m` : "0m"} icon={Clock3} accent="violet" />
         <StatCard label="Followers" value={fmt(s?.followers)} icon={Users} accent="emerald" />
         <StatCard label="Total Videos" value={fmt(s?.totalVideos)} icon={Video} />
         <StatCard label="Live Sessions" value={fmt(s?.liveSessions)} icon={Radio} accent="rose" />
