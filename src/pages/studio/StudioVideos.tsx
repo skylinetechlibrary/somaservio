@@ -11,13 +11,18 @@ import { Badge } from "@/components/ui/badge";
 export default function StudioVideos() {
   const { channel } = useStudioChannel();
   const { data: videos = [] } = useQuery({
-    queryKey: ["studio-videos-list", channel?.refId],
+    queryKey: ["studio-videos-list", channel?.id],
     enabled: !!channel?.refId,
     queryFn: async () => {
-      const { data } = await supabase.from("videos").select("id,title,thumbnail_url,status,views_count,created_at,processing_status").eq("user_id", channel!.refId!).order("created_at", { ascending: false });
+      let q: any = supabase.from("videos").select("id,title,thumbnail_url,status,views_count,created_at,processing_status,school_id,user_id");
+      if (channel?.type === "school") q = q.eq("school_id", channel.refId!);
+      else if (channel?.type === "teacher") q = q.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
+      else q = q.eq("user_id", channel!.refId!);
+      const { data } = await q.order("created_at", { ascending: false });
       return data ?? [];
     },
   });
+
 
   return (
     <div className="space-y-4">

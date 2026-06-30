@@ -11,13 +11,18 @@ export default function StudioResources() {
   const { channel } = useStudioChannel();
   const ownerId = channel?.refId;
   const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources-list", ownerId],
+    queryKey: ["studio-resources-list", channel?.id],
     enabled: !!ownerId,
     queryFn: async () => {
-      const { data } = await supabase.from("resources").select("*").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`).order("created_at", { ascending: false });
+      let qb: any = supabase.from("resources").select("*");
+      if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
+      else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      else qb = qb.or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      const { data } = await qb.order("created_at", { ascending: false });
       return data ?? [];
     },
   });
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

@@ -25,21 +25,30 @@ export default function StudioContent() {
   const [selected, setSelected] = useState<string[]>([]);
 
   const { data: videos = [] } = useQuery({
-    queryKey: ["studio-videos", ownerId, sort],
+    queryKey: ["studio-videos", channel?.id, sort],
     enabled: !!ownerId,
     queryFn: async () => {
-      const { data } = await supabase.from("videos").select("*").eq("user_id", ownerId!).order(sort as any, { ascending: false });
+      let qb: any = supabase.from("videos").select("*");
+      if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
+      else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
+      else qb = qb.eq("user_id", ownerId!);
+      const { data } = await qb.order(sort as any, { ascending: false });
       return data ?? [];
     },
   });
   const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources", ownerId, sort],
+    queryKey: ["studio-resources", channel?.id, sort],
     enabled: !!ownerId,
     queryFn: async () => {
-      const { data } = await supabase.from("resources").select("*").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`).order(sort as any, { ascending: false });
+      let qb: any = supabase.from("resources").select("*");
+      if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
+      else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      else qb = qb.or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      const { data } = await qb.order(sort as any, { ascending: false });
       return data ?? [];
     },
   });
+
 
   const rows = useMemo(() => {
     const list: any[] = tab === "videos" ? videos : resources;
