@@ -241,7 +241,15 @@ export default function StudioVideoUpload() {
             {file && status === "idle" && (
               <Button onClick={beginUpload}><UploadCloud className="h-4 w-4 mr-1" />Start upload</Button>
             )}
-            <R2UploadProgress p={progress} status={status} onCancel={() => handleRef.current?.abort()} onRetry={beginUpload} />
+            <R2UploadProgress
+              p={progress}
+              status={status}
+              resumable={resumable}
+              onPause={() => handleRef.current?.pause?.()}
+              onResume={() => handleRef.current?.resume?.()}
+              onCancel={() => { handleRef.current?.cancel?.() ?? handleRef.current?.abort?.(); }}
+              onRetry={beginUpload}
+            />
           </Card>
         </TabsContent>
 
