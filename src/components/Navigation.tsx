@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
-import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, Music } from "lucide-react";
+import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, Music, Clapperboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
