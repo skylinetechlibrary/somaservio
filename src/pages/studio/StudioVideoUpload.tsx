@@ -40,9 +40,64 @@ export default function StudioVideoUpload() {
   const [embedUrl, setEmbedUrl] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [educationLevel, setEducationLevel] = useState("");
-  const [subject, setSubject] = useState("");
+  const { level: userLevel, loading: levelLoading } = useUserLevel();
+  const educationLevel = userLevel ?? "";
+  const educationLevelLabel = useMemo(
+    () => EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name ?? "",
+    [educationLevel],
+  );
+  const classOptions = useMemo(
+    () => (educationLevel ? (CLASS_LEVELS_BY_EDUCATION as any)[educationLevel] ?? [] : []) as Array<{ id: string; name: string }>,
+    [educationLevel],
+  );
   const [classLevel, setClassLevel] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [themeId, setThemeId] = useState("");
+  const [topicId, setTopicId] = useState("");
+
+  const { subjects } = useSyllabusSubjects(classLevel || undefined);
+  // Themes/topics are queried without a term filter — Studio uploads aren't term-scoped.
+  // The hooks require a term param, so we pass a sentinel and post-filter client-side.
+  const [themes, setThemes] = useState<Array<{ id: string; name: string }>>([]);
+  const [topics, setTopics] = useState<Array<{ id: string; name: string }>>([]);
+
+  useEffect(() => {
+    setSubjectId(""); setThemeId(""); setTopicId("");
+  }, [classLevel]);
+  useEffect(() => {
+    setThemeId(""); setTopicId("");
+    if (!subjectId) { setThemes([]); setTopics([]); return; }
+    (async () => {
+      const { data: th } = await (supabase as any)
+        .from("syllabus_themes")
+        .select("id, name, display_order")
+        .eq("subject_id", subjectId)
+        .order("display_order");
+      setThemes(th || []);
+    })();
+  }, [subjectId]);
+  useEffect(() => {
+    setTopicId("");
+    if (!subjectId) { setTopics([]); return; }
+    (async () => {
+      let q = (supabase as any)
+        .from("syllabus_topics")
+        .select("id, name, theme_id, display_order")
+        .eq("subject_id", subjectId);
+      if (themes.length > 0) {
+        if (!themeId) { setTopics([]); return; }
+        q = q.eq("theme_id", themeId);
+      } else {
+        q = q.is("theme_id", null);
+      }
+      const { data } = await q.order("display_order");
+      setTopics(data || []);
+    })();
+  }, [subjectId, themeId, themes.length]);
+
+  const subject = subjects.find(s => s.id === subjectId)?.name ?? "";
+  const hasThemes = themes.length > 0;
+
   const [language, setLanguage] = useState("English");
   const [tags, setTags] = useState("");
   const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">("public");
