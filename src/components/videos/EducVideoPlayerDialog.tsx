@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { detectPlatform } from "@/components/videos/VideoDesktopLayout";
 import { Heart, Bookmark, Share2, Eye, X } from "lucide-react";
@@ -5,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { cn } from "@/lib/utils";
+import { useWatchTracker } from "@/hooks/useWatchTracker";
 
 interface Props {
   video: any | null;
@@ -44,6 +46,15 @@ const buildEmbed = (url: string): string => {
 };
 
 const EducVideoPlayerDialog = ({ video, onClose, liked, saved, onLike, onSave, onShare }: Props) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useWatchTracker({
+    enabled: !!video,
+    contentType: "video",
+    contentId: video?.id,
+    ownerId: video?.user_id ?? video?.uploader?.id ?? null,
+    getCurrentSeconds: () => videoRef.current?.currentTime ?? 0,
+    duration: videoRef.current?.duration || video?.duration_seconds || undefined,
+  });
   if (!video) return null;
   const platform = detectPlatform(video.video_url);
   const isDirect = platform === "direct";
@@ -62,6 +73,7 @@ const EducVideoPlayerDialog = ({ video, onClose, liked, saved, onLike, onSave, o
         <div className="w-full bg-black aspect-video">
           {isDirect ? (
             <video
+              ref={videoRef}
               src={video.video_url}
               controls
               autoPlay

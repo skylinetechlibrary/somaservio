@@ -28,12 +28,11 @@ export default function StudioDashboard() {
     queryKey: ["studio-dashboard", channel?.id],
     enabled: !!channel,
     queryFn: async () => {
-      const ownerId = channel?.type === "personal" ? channel.refId : null;
-      // Videos owned by the user (personal channel). School/provider/exam-board channels
-      // still count the user's videos for now — Phase 2 wires owner_type linkage.
+      const ownerId = channel?.type === "personal" ? channel.refId : channel?.refId;
       const vidsQ = supabase.from("videos").select("id, views_count, likes_count, comments_count, created_at").eq("user_id", ownerId ?? "");
       const resQ = supabase.from("resources").select("id, created_at").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
       const liveQ = supabase.from("live_sessions").select("id", { count: "exact", head: true }).eq("teacher_id", ownerId ?? "");
+      const watchQ = supabase.from("video_watch_sessions").select("watched_seconds").eq("owner_id", ownerId ?? "");
       const followersQ = (() => {
         if (channel?.type === "school") return supabase.from("school_followers").select("id", { count: "exact", head: true }).eq("school_id", channel.refId!);
         if (channel?.type === "provider") return supabase.from("provider_followers").select("id", { count: "exact", head: true }).eq("provider_id", channel.refId!);
@@ -41,7 +40,10 @@ export default function StudioDashboard() {
       })();
       const downloadsQ = supabase.from("downloads").select("id, created_at, resource_id, resources!inner(uploader_id)").eq("resources.uploader_id", ownerId ?? "");
 
-      const [vids, res, live, followers, downloads] = await Promise.all([vidsQ, resQ, liveQ, followersQ, downloadsQ]);
+      const [vids, res, live, followers, downloads, watch] = await Promise.all([vidsQ, resQ, liveQ, followersQ, downloadsQ, watchQ]);
+
+      const totalWatchSeconds = (watch.data ?? []).reduce((s: number, r: any) => s + (r.watched_seconds || 0), 0);
+
 
       const videos = vids.data ?? [];
       const resources = res.data ?? [];
@@ -96,6 +98,7 @@ export default function StudioDashboard() {
         liveSessions: live.count ?? 0,
         followers: followers.count ?? 0,
         downloads: dls.length,
+        totalWatchSeconds,
         viewsByDay, downloadsByDay,
       };
     },
@@ -114,7 +117,7 @@ export default function StudioDashboard() {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard label="Total Views" value={fmt(s?.totalViews)} icon={Eye} accent="primary" />
-        <StatCard label="Watch Time" value="—" icon={Clock3} accent="violet" hint="Tracking soon" />
+        <StatCard label="Watch Time" value={s?.totalWatchSeconds ? `${Math.round(s.totalWatchSeconds / 60)}m` : "0m"} icon={Clock3} accent="violet" />
         <StatCard label="Followers" value={fmt(s?.followers)} icon={Users} accent="emerald" />
         <StatCard label="Total Videos" value={fmt(s?.totalVideos)} icon={Video} />
         <StatCard label="Live Sessions" value={fmt(s?.liveSessions)} icon={Radio} accent="rose" />
