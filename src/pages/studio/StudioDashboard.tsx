@@ -28,13 +28,19 @@ export default function StudioDashboard() {
     queryKey: ["studio-dashboard", channel?.id],
     enabled: !!channel,
     queryFn: async () => {
-      const ownerId = channel?.type === "personal" ? channel.refId : null;
-      // Videos owned by the user (personal channel). School/provider/exam-board channels
-      // still count the user's videos for now — Phase 2 wires owner_type linkage.
+      const ownerId = channel?.type === "personal" ? channel.refId : channel?.refId;
       const vidsQ = supabase.from("videos").select("id, views_count, likes_count, comments_count, created_at").eq("user_id", ownerId ?? "");
       const resQ = supabase.from("resources").select("id, created_at").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
       const liveQ = supabase.from("live_sessions").select("id", { count: "exact", head: true }).eq("teacher_id", ownerId ?? "");
+      const watchQ = supabase.from("video_watch_sessions").select("watched_seconds").eq("owner_id", ownerId ?? "");
       const followersQ = (() => {
+        if (channel?.type === "school") return supabase.from("school_followers").select("id", { count: "exact", head: true }).eq("school_id", channel.refId!);
+        if (channel?.type === "provider") return supabase.from("provider_followers").select("id", { count: "exact", head: true }).eq("provider_id", channel.refId!);
+        return supabase.from("followers").select("id", { count: "exact", head: true }).eq("following_id", ownerId ?? "");
+      })();
+      const downloadsQ = supabase.from("downloads").select("id, created_at, resource_id, resources!inner(uploader_id)").eq("resources.uploader_id", ownerId ?? "");
+
+      const [vids, res, live, followers, downloads, watch] = await Promise.all([vidsQ, resQ, liveQ, followersQ, downloadsQ, watchQ]);
         if (channel?.type === "school") return supabase.from("school_followers").select("id", { count: "exact", head: true }).eq("school_id", channel.refId!);
         if (channel?.type === "provider") return supabase.from("provider_followers").select("id", { count: "exact", head: true }).eq("provider_id", channel.refId!);
         return supabase.from("followers").select("id", { count: "exact", head: true }).eq("following_id", ownerId ?? "");
