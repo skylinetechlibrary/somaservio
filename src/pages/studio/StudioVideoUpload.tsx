@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,9 @@ import { R2UploadProgress, type UploadStatus } from "@/components/studio/R2Uploa
 import { CopyrightGate } from "@/components/studio/CopyrightGate";
 import { supabase } from "@/integrations/supabase/client";
 import { AlertTriangle, UploadCloud, Link2 } from "lucide-react";
+import { useUserLevel } from "@/hooks/useUserLevel";
+import { useSyllabusSubjects, useSyllabusThemes, useSyllabusTopics } from "@/hooks/useSyllabus";
+import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS } from "@/lib/constants";
 
 
 const EMBED_RX = {
