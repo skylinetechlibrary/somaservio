@@ -243,14 +243,22 @@ export default function StudioVideoUpload() {
       } catch (e: any) { toast.error(`Thumbnail upload failed: ${e.message}`); }
     }
 
+    if (!educationLevel) { toast.error("Set your education level on your profile before uploading"); return; }
+    if (!classLevel) { toast.error("Select a class"); return; }
+    if (!subjectId) { toast.error("Select a subject"); return; }
+    if (hasThemes && !themeId) { toast.error("Select a theme"); return; }
+
     const payload: any = {
       title,
       description,
       video_url: videoUrl,
       thumbnail_url: thumbUrl,
-      education_level: educationLevel || null,
+      education_level: educationLevel,
+      class_level: classLevel,
       subject: subject || null,
-      class_level: classLevel || null,
+      subject_id: subjectId || null,
+      theme_id: themeId || null,
+      topic_id: topicId || null,
       language,
       tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
       visibility,
