@@ -18,6 +18,7 @@ import {
   Radio,
   Upload,
   Music,
+  Clapperboard,
 } from "lucide-react";
 import {
   Sidebar,
