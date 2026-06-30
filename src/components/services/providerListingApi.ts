@@ -68,8 +68,10 @@ export const getAuthenticatedSession = async () => {
   return session;
 };
 
+import { uploadToR2 } from "@/lib/r2";
+
 export const uploadProviderListingImage = async ({
-  accessToken,
+  accessToken: _accessToken,
   file,
   providerId,
 }: {
@@ -77,27 +79,12 @@ export const uploadProviderListingImage = async ({
   file: File;
   providerId: string;
 }) => {
-  const extension = file.name.split(".").pop() || "jpg";
+  const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const fileName = `${providerId}/${crypto.randomUUID()}.${extension}`;
-
-  const response = await fetch(
-    `${SUPABASE_URL}/storage/v1/object/provider-gallery/${encodeStoragePath(fileName)}`,
-    {
-      method: "POST",
-      headers: {
-        ...getApiHeaders(accessToken, file.type || "application/octet-stream"),
-        "x-upsert": "false",
-      },
-      body: file,
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(await parseErrorMessage(response));
-  }
-
-  return `${SUPABASE_URL}/storage/v1/object/public/provider-gallery/${fileName}`;
+  const { publicUrl } = await uploadToR2("provider-gallery", fileName, file, file.type || "application/octet-stream");
+  return publicUrl;
 };
+
 
 export const createProviderListing = async ({
   accessToken,
