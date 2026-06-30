@@ -10,10 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { startR2Upload, sha256Hex, type UploadProgress } from "@/lib/r2-upload";
-import { R2UploadProgress } from "@/components/studio/R2UploadProgress";
+import { startResumableUpload, MULTIPART_THRESHOLD, loadPersisted, fileFingerprint } from "@/lib/r2-multipart";
+import { R2UploadProgress, type UploadStatus } from "@/components/studio/R2UploadProgress";
 import { CopyrightGate } from "@/components/studio/CopyrightGate";
 import { supabase } from "@/integrations/supabase/client";
 import { AlertTriangle, UploadCloud, Link2 } from "lucide-react";
+
 
 const EMBED_RX = {
   youtube: /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i,
@@ -27,8 +29,10 @@ export default function StudioVideoUpload() {
   const [mode, setMode] = useState<"upload" | "embed">("upload");
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
-  const [status, setStatus] = useState<"idle" | "uploading" | "processing" | "ready" | "failed">("idle");
-  const handleRef = useRef<{ abort: () => void } | null>(null);
+  const [status, setStatus] = useState<UploadStatus>("idle");
+  const [resumable, setResumable] = useState(false);
+  const handleRef = useRef<{ abort?: () => void; pause?: () => void; resume?: () => void; cancel?: () => Promise<void> } | null>(null);
+  const uploadPathRef = useRef<string | null>(null);
 
   const [embedUrl, setEmbedUrl] = useState("");
   const [title, setTitle] = useState("");
@@ -81,26 +85,74 @@ export default function StudioVideoUpload() {
     if (!file) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { toast.error("Please sign in"); return; }
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
+
+    // Reuse the in-progress path so resume works across reloads.
+    let path = uploadPathRef.current;
+    if (!path) {
+      // Look for an existing resumable upload that matches this file (same user, name, size, mtime).
+      // We scan localStorage for an r2mp:* key whose fingerprint matches.
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      // Default new path
+      path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
+      // Try existing
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith("r2mp:")) continue;
+        try {
+          const s = JSON.parse(localStorage.getItem(key)!);
+          if (s.bucket === "library-resources" && s.totalSize === file.size && key.includes(`|${file.size}|${file.lastModified}|${file.name}`)) {
+            path = s.path; break;
+          }
+        } catch {}
+      }
+      uploadPathRef.current = path;
+    }
+
+    const useMultipart = file.size > MULTIPART_THRESHOLD;
+    setResumable(useMultipart);
     setStatus("uploading");
-    const h = startR2Upload({
-      bucket: "library-resources",
-      path,
-      file,
-      contentType: file.type || "video/mp4",
-      onProgress: setProgress,
-    });
-    handleRef.current = h;
-    try {
-      const { publicUrl } = await h.promise;
-      setUploadedPath(path);
-      setUploadedUrl(publicUrl);
-      setStatus("processing");
-      setTimeout(() => setStatus("ready"), 600);
-    } catch (e: any) {
-      if (e.message !== "aborted") { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
-      else setStatus("idle");
+
+    if (useMultipart) {
+      const persisted = loadPersisted(fileFingerprint(file, "library-resources", path));
+      if (persisted?.parts.length) toast.info(`Resuming upload — ${persisted.parts.length} parts already uploaded`);
+      const h = startResumableUpload({
+        bucket: "library-resources",
+        path,
+        file,
+        contentType: file.type || "video/mp4",
+        onProgress: setProgress,
+        onState: (s) => setStatus(s as UploadStatus),
+      });
+      handleRef.current = h;
+      try {
+        const { publicUrl } = await h.promise;
+        setUploadedPath(path);
+        setUploadedUrl(publicUrl);
+        setStatus("processing");
+        setTimeout(() => setStatus("ready"), 600);
+      } catch (e: any) {
+        if (e.message === "cancelled") setStatus("idle");
+        else { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
+      }
+    } else {
+      const h = startR2Upload({
+        bucket: "library-resources",
+        path,
+        file,
+        contentType: file.type || "video/mp4",
+        onProgress: setProgress,
+      });
+      handleRef.current = { abort: h.abort };
+      try {
+        const { publicUrl } = await h.promise;
+        setUploadedPath(path);
+        setUploadedUrl(publicUrl);
+        setStatus("processing");
+        setTimeout(() => setStatus("ready"), 600);
+      } catch (e: any) {
+        if (e.message !== "aborted") { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
+        else setStatus("idle");
+      }
     }
   };
 
@@ -189,7 +241,15 @@ export default function StudioVideoUpload() {
             {file && status === "idle" && (
               <Button onClick={beginUpload}><UploadCloud className="h-4 w-4 mr-1" />Start upload</Button>
             )}
-            <R2UploadProgress p={progress} status={status} onCancel={() => handleRef.current?.abort()} onRetry={beginUpload} />
+            <R2UploadProgress
+              p={progress}
+              status={status}
+              resumable={resumable}
+              onPause={() => handleRef.current?.pause?.()}
+              onResume={() => handleRef.current?.resume?.()}
+              onCancel={() => { handleRef.current?.cancel?.() ?? handleRef.current?.abort?.(); }}
+              onRetry={beginUpload}
+            />
           </Card>
         </TabsContent>
 

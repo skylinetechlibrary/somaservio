@@ -326,3 +326,175 @@ export async function r2EnsureCors(cfg: R2Config): Promise<void> {
   try { await r2ApplyCors(cfg); console.log("R2 CORS applied"); }
   catch (e) { corsApplied = false; console.warn("R2 CORS apply failed:", e); }
 }
+
+// ============================================================================
+// Multipart upload helpers (S3-compatible).
+// Used by the r2-multipart edge function for resumable uploads of large files.
+// ============================================================================
+
+/** Generic signed request that supports extra query parameters and bodies. */
+async function r2SignedRequest(
+  cfg: R2Config,
+  method: "GET" | "PUT" | "POST" | "DELETE" | "HEAD",
+  key: string,
+  query: Record<string, string> = {},
+  body?: Uint8Array,
+  contentType?: string,
+): Promise<Response> {
+  const region = "auto";
+  const service = "s3";
+  const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
+  const { amz, date } = amzDate();
+  const canonicalUri = `/${cfg.bucket}/${encodePath(key)}`;
+  const bodyBytes = body ?? new Uint8Array();
+  const payloadHash = await sha256(bodyBytes);
+
+  const headers: Record<string, string> = {
+    host,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amz,
+  };
+  if (contentType) headers["content-type"] = contentType;
+  if (body) headers["content-length"] = String(bodyBytes.byteLength);
+
+  const sortedHeaderNames = Object.keys(headers).map((h) => h.toLowerCase()).sort();
+  const canonicalHeaders = sortedHeaderNames.map((h) => `${h}:${headers[h]}\n`).join("");
+  const signedHeaders = sortedHeaderNames.join(";");
+
+  const canonicalQuery = Object.keys(query)
+    .sort()
+    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(query[k])}`)
+    .join("&");
+
+  const canonicalRequest = [method, canonicalUri, canonicalQuery, canonicalHeaders, signedHeaders, payloadHash].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amz,
+    `${date}/${region}/${service}/aws4_request`,
+    await sha256(canonicalRequest),
+  ].join("\n");
+  const kSigning = await signingKey(cfg.secretAccessKey, date, region, service);
+  const signature = hex(await hmac(kSigning, stringToSign));
+  const authorization = `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${date}/${region}/${service}/aws4_request, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  const qs = canonicalQuery ? `?${canonicalQuery}` : "";
+  return await fetch(`https://${host}${canonicalUri}${qs}`, {
+    method,
+    headers: { ...headers, Authorization: authorization },
+    body: body ? bodyBytes : undefined,
+  });
+}
+
+function xmlGet(xml: string, tag: string): string | null {
+  const m = xml.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`));
+  return m ? m[1].trim() : null;
+}
+
+/** Initiate a multipart upload. Returns the uploadId. */
+export async function r2CreateMultipart(cfg: R2Config, key: string, contentType: string): Promise<string> {
+  const res = await r2SignedRequest(cfg, "POST", key, { uploads: "" }, new Uint8Array(), contentType);
+  if (!res.ok) throw new Error(`CreateMultipartUpload failed (${res.status}): ${await res.text()}`);
+  const xml = await res.text();
+  const uploadId = xmlGet(xml, "UploadId");
+  if (!uploadId) throw new Error("No UploadId in response");
+  return uploadId;
+}
+
+/** Presign a PUT URL for a single part. */
+export async function presignR2Part(
+  cfg: R2Config,
+  key: string,
+  uploadId: string,
+  partNumber: number,
+  expiresIn = 3600,
+): Promise<string> {
+  const region = "auto";
+  const service = "s3";
+  const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
+  const { amz, date } = amzDate();
+  const canonicalUri = `/${cfg.bucket}/${encodePath(key)}`;
+  const headers = { host };
+  const signedHeaders = "host";
+  const credential = `${cfg.accessKeyId}/${date}/${region}/${service}/aws4_request`;
+  const queryParams: Record<string, string> = {
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": credential,
+    "X-Amz-Date": amz,
+    "X-Amz-Expires": String(expiresIn),
+    "X-Amz-SignedHeaders": signedHeaders,
+    partNumber: String(partNumber),
+    uploadId,
+  };
+  const canonicalQuery = Object.keys(queryParams)
+    .sort()
+    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(queryParams[k])}`)
+    .join("&");
+  const canonicalHeaders = `host:${host}\n`;
+  const canonicalRequest = ["PUT", canonicalUri, canonicalQuery, canonicalHeaders, signedHeaders, "UNSIGNED-PAYLOAD"].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amz,
+    `${date}/${region}/${service}/aws4_request`,
+    await sha256(canonicalRequest),
+  ].join("\n");
+  const kSigning = await signingKey(cfg.secretAccessKey, date, region, service);
+  const signature = hex(await hmac(kSigning, stringToSign));
+  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}
+
+/** Complete a multipart upload. `parts` must be sorted ascending by partNumber. */
+export async function r2CompleteMultipart(
+  cfg: R2Config,
+  key: string,
+  uploadId: string,
+  parts: { partNumber: number; etag: string }[],
+): Promise<void> {
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?><CompleteMultipartUpload>` +
+    parts.map((p) => `<Part><PartNumber>${p.partNumber}</PartNumber><ETag>${p.etag}</ETag></Part>`).join("") +
+    `</CompleteMultipartUpload>`;
+  const res = await r2SignedRequest(cfg, "POST", key, { uploadId }, enc.encode(xml), "application/xml");
+  if (!res.ok) throw new Error(`CompleteMultipartUpload failed (${res.status}): ${await res.text()}`);
+  await res.body?.cancel();
+}
+
+/** Abort a multipart upload (cleanup). */
+export async function r2AbortMultipart(cfg: R2Config, key: string, uploadId: string): Promise<void> {
+  const res = await r2SignedRequest(cfg, "DELETE", key, { uploadId });
+  await res.body?.cancel();
+}
+
+/** List already-uploaded parts (used to resume). */
+export async function r2ListParts(
+  cfg: R2Config,
+  key: string,
+  uploadId: string,
+): Promise<{ partNumber: number; etag: string; size: number }[]> {
+  const out: { partNumber: number; etag: string; size: number }[] = [];
+  let marker: string | undefined;
+  do {
+    const q: Record<string, string> = { uploadId };
+    if (marker) q["part-number-marker"] = marker;
+    const res = await r2SignedRequest(cfg, "GET", key, q);
+    if (!res.ok) {
+      await res.body?.cancel();
+      // 404 = nothing uploaded yet
+      if (res.status === 404) return out;
+      throw new Error(`ListParts failed (${res.status})`);
+    }
+    const xml = await res.text();
+    const partMatches = xml.matchAll(/<Part>([\s\S]*?)<\/Part>/g);
+    for (const m of partMatches) {
+      const seg = m[1];
+      const n = Number(xmlGet(seg, "PartNumber") || "0");
+      const e = (xmlGet(seg, "ETag") || "").replace(/"/g, "");
+      const s = Number(xmlGet(seg, "Size") || "0");
+      if (n > 0 && e) out.push({ partNumber: n, etag: `"${e}"`, size: s });
+    }
+    const truncated = xmlGet(xml, "IsTruncated") === "true";
+    marker = truncated ? (xmlGet(xml, "NextPartNumberMarker") || undefined) : undefined;
+  } while (marker);
+  out.sort((a, b) => a.partNumber - b.partNumber);
+  return out;
+}
+
