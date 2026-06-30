@@ -21,16 +21,31 @@ function fmt(n?: number) {
 
 export default function StudioDashboard() {
   const { channel } = useStudioChannel();
-  const userId = channel?.type === "personal" ? channel.refId : channel?.refId;
-  const scopeUserId = channel?.type === "personal" ? channel.refId : null;
 
   const { data, isLoading } = useQuery({
     queryKey: ["studio-dashboard", channel?.id],
     enabled: !!channel,
     queryFn: async () => {
-      const ownerId = channel?.type === "personal" ? channel.refId : channel?.refId;
-      const vidsQ = supabase.from("videos").select("id, views_count, likes_count, comments_count, created_at").eq("user_id", ownerId ?? "");
-      const resQ = supabase.from("resources").select("id, created_at").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      const ownerId = channel?.refId;
+      const schoolId = channel?.type === "school" ? channel.refId : channel?.type === "teacher" ? channel.schoolId : null;
+
+      // Videos: scope by school for school channel, by user_id+school for teacher, else user_id.
+      const vidsQ = (() => {
+        let q: any = supabase.from("videos").select("id, views_count, likes_count, comments_count, created_at, user_id, school_id");
+        if (channel?.type === "school") q = q.eq("school_id", schoolId!);
+        else if (channel?.type === "teacher") q = q.eq("school_id", schoolId!).eq("user_id", ownerId!);
+        else q = q.eq("user_id", ownerId!);
+        return q;
+      })();
+
+      // Resources: for school channels, scope by school owner_id; else uploader_id.
+      let resourceOwnerId = ownerId;
+      if (channel?.type === "school") {
+        const { data: sch } = await supabase.from("schools").select("owner_id").eq("id", channel.refId!).maybeSingle();
+        resourceOwnerId = sch?.owner_id ?? ownerId;
+      }
+      const resQ = supabase.from("resources").select("id, created_at").or(`uploader_id.eq.${resourceOwnerId},uploaded_by_user_id.eq.${resourceOwnerId}`);
+
       const liveQ = supabase.from("live_sessions").select("id", { count: "exact", head: true }).eq("teacher_id", ownerId ?? "");
       const watchQ = supabase.from("video_watch_sessions").select("watched_seconds").eq("owner_id", ownerId ?? "");
       const followersQ = (() => {
@@ -38,9 +53,10 @@ export default function StudioDashboard() {
         if (channel?.type === "provider") return supabase.from("provider_followers").select("id", { count: "exact", head: true }).eq("provider_id", channel.refId!);
         return supabase.from("followers").select("id", { count: "exact", head: true }).eq("following_id", ownerId ?? "");
       })();
-      const downloadsQ = supabase.from("downloads").select("id, created_at, resource_id, resources!inner(uploader_id)").eq("resources.uploader_id", ownerId ?? "");
+      const downloadsQ = supabase.from("downloads").select("id, created_at, resource_id, resources!inner(uploader_id)").eq("resources.uploader_id", resourceOwnerId ?? "");
 
       const [vids, res, live, followers, downloads, watch] = await Promise.all([vidsQ, resQ, liveQ, followersQ, downloadsQ, watchQ]);
+
 
       const totalWatchSeconds = (watch.data ?? []).reduce((s: number, r: any) => s + (r.watched_seconds || 0), 0);
 
