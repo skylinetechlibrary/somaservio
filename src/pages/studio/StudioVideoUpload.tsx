@@ -344,16 +344,56 @@ export default function StudioVideoUpload() {
           </div>
           <div>
             <Label>Education level</Label>
-            <Input value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} placeholder="e.g. Secondary" />
+            <Input value={levelLoading ? "Loading…" : (educationLevelLabel || "Not set on your profile")} disabled readOnly />
           </div>
           <div>
-            <Label>Subject</Label>
-            <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <Label>Class *</Label>
+            <Select value={classLevel} onValueChange={setClassLevel} disabled={!educationLevel}>
+              <SelectTrigger><SelectValue placeholder={educationLevel ? "Select class" : "Set level on profile"} /></SelectTrigger>
+              <SelectContent>
+                {classOptions.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <Label>Class</Label>
-            <Input value={classLevel} onChange={(e) => setClassLevel(e.target.value)} />
+            <Label>Subject *</Label>
+            <Select value={subjectId} onValueChange={setSubjectId} disabled={!classLevel || subjects.length === 0}>
+              <SelectTrigger><SelectValue placeholder={!classLevel ? "Select class first" : subjects.length === 0 ? "No subjects assigned" : "Select subject"} /></SelectTrigger>
+              <SelectContent>
+                {subjects.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
+          {hasThemes && (
+            <div>
+              <Label>Theme (Optional)</Label>
+              <Select value={themeId} onValueChange={setThemeId}>
+                <SelectTrigger><SelectValue placeholder="Select theme" /></SelectTrigger>
+                <SelectContent>
+                  {themes.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {topics.length > 0 && (
+            <div>
+              <Label>Topic (Optional)</Label>
+              <Select value={topicId} onValueChange={setTopicId}>
+                <SelectTrigger><SelectValue placeholder="Select topic" /></SelectTrigger>
+                <SelectContent>
+                  {topics.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div>
             <Label>Language</Label>
             <Input value={language} onChange={(e) => setLanguage(e.target.value)} />
