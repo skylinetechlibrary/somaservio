@@ -98,6 +98,7 @@ export default function StudioDashboard() {
         liveSessions: live.count ?? 0,
         followers: followers.count ?? 0,
         downloads: dls.length,
+        totalWatchSeconds,
         viewsByDay, downloadsByDay,
       };
     },
