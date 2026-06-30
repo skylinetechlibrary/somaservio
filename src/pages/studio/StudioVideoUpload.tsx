@@ -29,8 +29,10 @@ export default function StudioVideoUpload() {
   const [mode, setMode] = useState<"upload" | "embed">("upload");
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
-  const [status, setStatus] = useState<"idle" | "uploading" | "processing" | "ready" | "failed">("idle");
-  const handleRef = useRef<{ abort: () => void } | null>(null);
+  const [status, setStatus] = useState<UploadStatus>("idle");
+  const [resumable, setResumable] = useState(false);
+  const handleRef = useRef<{ abort?: () => void; pause?: () => void; resume?: () => void; cancel?: () => Promise<void> } | null>(null);
+  const uploadPathRef = useRef<string | null>(null);
 
   const [embedUrl, setEmbedUrl] = useState("");
   const [title, setTitle] = useState("");
