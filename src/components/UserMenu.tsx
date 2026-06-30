@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut, Settings } from "lucide-react";
+import { User, LogOut, Settings, Clapperboard } from "lucide-react";
 import VerifiedBadge from "./VerifiedBadge";
 
 export const UserMenu = () => {
@@ -121,6 +121,12 @@ export const UserMenu = () => {
           <Link to="/profile" className="flex items-center cursor-pointer">
             <User className="mr-2 h-4 w-4" />
             My Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/studio" className="flex items-center cursor-pointer">
+            <Clapperboard className="mr-2 h-4 w-4" />
+            Soma Konnect Studio
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

@@ -77,6 +77,19 @@ const TeacherSchoolDashboard = lazyWithRetry(() => import("./pages/TeacherSchool
 const ProviderDashboard = lazyWithRetry(() => import("./pages/ProviderDashboard"));
 const LearnerPortal = lazyWithRetry(() => import("./pages/LearnerPortal"));
 const Anthems = lazyWithRetry(() => import("./pages/Anthems"));
+const StudioLayout = lazyWithRetry(() => import("./pages/studio/StudioLayout"));
+const StudioDashboard = lazyWithRetry(() => import("./pages/studio/StudioDashboard"));
+const StudioContent = lazyWithRetry(() => import("./pages/studio/StudioContent"));
+const StudioVideos = lazyWithRetry(() => import("./pages/studio/StudioVideos"));
+const StudioVideoUpload = lazyWithRetry(() => import("./pages/studio/StudioVideoUpload"));
+const StudioResources = lazyWithRetry(() => import("./pages/studio/StudioResources"));
+const StudioLive = lazyWithRetry(() => import("./pages/studio/StudioLive"));
+const StudioAnalytics = lazyWithRetry(() => import("./pages/studio/StudioAnalytics"));
+const StudioAudience = lazyWithRetry(() => import("./pages/studio/StudioAudience"));
+const StudioComments = lazyWithRetry(() => import("./pages/studio/StudioComments"));
+const StudioMonetization = lazyWithRetry(() => import("./pages/studio/StudioMonetization"));
+const StudioCopyright = lazyWithRetry(() => import("./pages/studio/StudioCopyright"));
+const StudioSettings = lazyWithRetry(() => import("./pages/studio/StudioSettings"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -164,6 +177,20 @@ const App = () => (
               <Route path="/learner-login" element={<SchoolAccess />} />
               <Route path="/learner-portal" element={<ProtectedRoute><LearnerPortal /></ProtectedRoute>} />
               <Route path="/anthems" element={<Anthems />} />
+              <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
+                <Route index element={<StudioDashboard />} />
+                <Route path="content" element={<StudioContent />} />
+                <Route path="videos" element={<StudioVideos />} />
+                <Route path="videos/upload" element={<StudioVideoUpload />} />
+                <Route path="resources" element={<StudioResources />} />
+                <Route path="live" element={<StudioLive />} />
+                <Route path="analytics" element={<StudioAnalytics />} />
+                <Route path="audience" element={<StudioAudience />} />
+                <Route path="comments" element={<StudioComments />} />
+                <Route path="monetization" element={<StudioMonetization />} />
+                <Route path="copyright" element={<StudioCopyright />} />
+                <Route path="settings" element={<StudioSettings />} />
+              </Route>
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

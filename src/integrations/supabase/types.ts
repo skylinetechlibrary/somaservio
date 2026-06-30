@@ -348,6 +348,45 @@ export type Database = {
         }
         Relationships: []
       }
+      copyright_claims: {
+        Row: {
+          admin_notes: string | null
+          content_id: string
+          content_type: string
+          created_at: string
+          description: string
+          id: string
+          original_url: string | null
+          reporter_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          content_id: string
+          content_type: string
+          created_at?: string
+          description: string
+          id?: string
+          original_url?: string | null
+          reporter_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          description?: string
+          id?: string
+          original_url?: string | null
+          reporter_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       downloads: {
         Row: {
           downloaded_at: string | null
@@ -1519,6 +1558,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banner_url: string | null
           bio: string | null
           created_at: string | null
           education_level: string | null
@@ -1532,6 +1572,7 @@ export type Database = {
           linkedin: string | null
           qualification: string | null
           school_or_workplace: string | null
+          social_links: Json | null
           subject: string | null
           teaching_experience: string | null
           theme_preference: string | null
@@ -1544,6 +1585,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          banner_url?: string | null
           bio?: string | null
           created_at?: string | null
           education_level?: string | null
@@ -1557,6 +1599,7 @@ export type Database = {
           linkedin?: string | null
           qualification?: string | null
           school_or_workplace?: string | null
+          social_links?: Json | null
           subject?: string | null
           teaching_experience?: string | null
           theme_preference?: string | null
@@ -1569,6 +1612,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          banner_url?: string | null
           bio?: string | null
           created_at?: string | null
           education_level?: string | null
@@ -1582,6 +1626,7 @@ export type Database = {
           linkedin?: string | null
           qualification?: string | null
           school_or_workplace?: string | null
+          social_links?: Json | null
           subject?: string | null
           teaching_experience?: string | null
           theme_preference?: string | null
@@ -4156,14 +4201,21 @@ export type Database = {
           bookmarks_count: number
           category: string | null
           class: string | null
+          codec: string | null
           comments_count: number | null
           contact: string | null
+          content_hash: string | null
+          copyright_acknowledged_at: string | null
           created_at: string | null
           description: string | null
           downloads_count: number | null
+          file_size: number | null
           id: string
           level: string | null
           likes_count: number | null
+          original_filename: string | null
+          processing_status: string | null
+          resolution: string | null
           school_id: string | null
           shares_count: number
           subcategory: string | null
@@ -4186,14 +4238,21 @@ export type Database = {
           bookmarks_count?: number
           category?: string | null
           class?: string | null
+          codec?: string | null
           comments_count?: number | null
           contact?: string | null
+          content_hash?: string | null
+          copyright_acknowledged_at?: string | null
           created_at?: string | null
           description?: string | null
           downloads_count?: number | null
+          file_size?: number | null
           id?: string
           level?: string | null
           likes_count?: number | null
+          original_filename?: string | null
+          processing_status?: string | null
+          resolution?: string | null
           school_id?: string | null
           shares_count?: number
           subcategory?: string | null
@@ -4216,14 +4275,21 @@ export type Database = {
           bookmarks_count?: number
           category?: string | null
           class?: string | null
+          codec?: string | null
           comments_count?: number | null
           contact?: string | null
+          content_hash?: string | null
+          copyright_acknowledged_at?: string | null
           created_at?: string | null
           description?: string | null
           downloads_count?: number | null
+          file_size?: number | null
           id?: string
           level?: string | null
           likes_count?: number | null
+          original_filename?: string | null
+          processing_status?: string | null
+          resolution?: string | null
           school_id?: string | null
           shares_count?: number
           subcategory?: string | null
