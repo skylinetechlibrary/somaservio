@@ -85,26 +85,74 @@ export default function StudioVideoUpload() {
     if (!file) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { toast.error("Please sign in"); return; }
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
+
+    // Reuse the in-progress path so resume works across reloads.
+    let path = uploadPathRef.current;
+    if (!path) {
+      // Look for an existing resumable upload that matches this file (same user, name, size, mtime).
+      // We scan localStorage for an r2mp:* key whose fingerprint matches.
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      // Default new path
+      path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
+      // Try existing
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith("r2mp:")) continue;
+        try {
+          const s = JSON.parse(localStorage.getItem(key)!);
+          if (s.bucket === "library-resources" && s.totalSize === file.size && key.includes(`|${file.size}|${file.lastModified}|${file.name}`)) {
+            path = s.path; break;
+          }
+        } catch {}
+      }
+      uploadPathRef.current = path;
+    }
+
+    const useMultipart = file.size > MULTIPART_THRESHOLD;
+    setResumable(useMultipart);
     setStatus("uploading");
-    const h = startR2Upload({
-      bucket: "library-resources",
-      path,
-      file,
-      contentType: file.type || "video/mp4",
-      onProgress: setProgress,
-    });
-    handleRef.current = h;
-    try {
-      const { publicUrl } = await h.promise;
-      setUploadedPath(path);
-      setUploadedUrl(publicUrl);
-      setStatus("processing");
-      setTimeout(() => setStatus("ready"), 600);
-    } catch (e: any) {
-      if (e.message !== "aborted") { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
-      else setStatus("idle");
+
+    if (useMultipart) {
+      const persisted = loadPersisted(fileFingerprint(file, "library-resources", path));
+      if (persisted?.parts.length) toast.info(`Resuming upload — ${persisted.parts.length} parts already uploaded`);
+      const h = startResumableUpload({
+        bucket: "library-resources",
+        path,
+        file,
+        contentType: file.type || "video/mp4",
+        onProgress: setProgress,
+        onState: (s) => setStatus(s as UploadStatus),
+      });
+      handleRef.current = h;
+      try {
+        const { publicUrl } = await h.promise;
+        setUploadedPath(path);
+        setUploadedUrl(publicUrl);
+        setStatus("processing");
+        setTimeout(() => setStatus("ready"), 600);
+      } catch (e: any) {
+        if (e.message === "cancelled") setStatus("idle");
+        else { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
+      }
+    } else {
+      const h = startR2Upload({
+        bucket: "library-resources",
+        path,
+        file,
+        contentType: file.type || "video/mp4",
+        onProgress: setProgress,
+      });
+      handleRef.current = { abort: h.abort };
+      try {
+        const { publicUrl } = await h.promise;
+        setUploadedPath(path);
+        setUploadedUrl(publicUrl);
+        setStatus("processing");
+        setTimeout(() => setStatus("ready"), 600);
+      } catch (e: any) {
+        if (e.message !== "aborted") { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
+        else setStatus("idle");
+      }
     }
   };
 
