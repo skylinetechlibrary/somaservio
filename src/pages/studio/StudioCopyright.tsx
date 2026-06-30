@@ -73,8 +73,13 @@ export default function StudioCopyright() {
     // When upheld, hide the offending content.
     if (status === "upheld") {
       try {
-        if (claim.content_type === "video") await supabase.from("videos").update({ status: "hidden" }).eq("id", claim.content_id);
-        if (claim.content_type === "resource") await supabase.from("resources").update({ status: "hidden" }).eq("id", claim.content_id);
+        if (claim.content_type === "resource") {
+          await supabase.from("resources").update({ status: "hidden" }).eq("id", claim.content_id);
+        }
+        // Videos table has no status column; hide via is_published if available.
+        if (claim.content_type === "video") {
+          await (supabase.from("videos") as any).update({ is_published: false }).eq("id", claim.content_id);
+        }
       } catch (_e) { /* ignore */ }
     }
     // Notify the reporter
