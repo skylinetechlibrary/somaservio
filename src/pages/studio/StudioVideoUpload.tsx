@@ -10,10 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { startR2Upload, sha256Hex, type UploadProgress } from "@/lib/r2-upload";
-import { R2UploadProgress } from "@/components/studio/R2UploadProgress";
+import { startResumableUpload, MULTIPART_THRESHOLD, loadPersisted, fileFingerprint } from "@/lib/r2-multipart";
+import { R2UploadProgress, type UploadStatus } from "@/components/studio/R2UploadProgress";
 import { CopyrightGate } from "@/components/studio/CopyrightGate";
 import { supabase } from "@/integrations/supabase/client";
 import { AlertTriangle, UploadCloud, Link2 } from "lucide-react";
+
 
 const EMBED_RX = {
   youtube: /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i,
