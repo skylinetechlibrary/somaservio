@@ -216,6 +216,11 @@ export const AppSidebar = () => {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border p-2">
+        {isAuthenticated && (
+          <SidebarMenu>
+            {renderItem({ to: "/studio", label: "Soma Konnect Studio", icon: Clapperboard })}
+          </SidebarMenu>
+        )}
         {!isAuthenticated && (
           <Button onClick={() => navigate("/auth")} className="w-full" size="sm">
             {collapsed ? "→" : "Sign in"}
