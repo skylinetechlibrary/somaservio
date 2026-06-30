@@ -113,6 +113,8 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
     setCurrentPage(1);
     setTotalPages(1);
     loadPreview();
+    // Track a single view event per opened resource (Studio analytics).
+    try { trackView("resource", resource.id, (resource as any).uploader_id ?? null); } catch { /* noop */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource.file_path]);
 
