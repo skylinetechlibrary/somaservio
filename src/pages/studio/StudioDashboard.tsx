@@ -41,13 +41,9 @@ export default function StudioDashboard() {
       const downloadsQ = supabase.from("downloads").select("id, created_at, resource_id, resources!inner(uploader_id)").eq("resources.uploader_id", ownerId ?? "");
 
       const [vids, res, live, followers, downloads, watch] = await Promise.all([vidsQ, resQ, liveQ, followersQ, downloadsQ, watchQ]);
-        if (channel?.type === "school") return supabase.from("school_followers").select("id", { count: "exact", head: true }).eq("school_id", channel.refId!);
-        if (channel?.type === "provider") return supabase.from("provider_followers").select("id", { count: "exact", head: true }).eq("provider_id", channel.refId!);
-        return supabase.from("followers").select("id", { count: "exact", head: true }).eq("following_id", ownerId ?? "");
-      })();
-      const downloadsQ = supabase.from("downloads").select("id, created_at, resource_id, resources!inner(uploader_id)").eq("resources.uploader_id", ownerId ?? "");
 
-      const [vids, res, live, followers, downloads] = await Promise.all([vidsQ, resQ, liveQ, followersQ, downloadsQ]);
+      const totalWatchSeconds = (watch.data ?? []).reduce((s: number, r: any) => s + (r.watched_seconds || 0), 0);
+
 
       const videos = vids.data ?? [];
       const resources = res.data ?? [];
