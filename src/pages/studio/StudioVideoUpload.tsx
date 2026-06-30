@@ -1,0 +1,267 @@
+import { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toast } from "sonner";
+import { startR2Upload, sha256Hex, type UploadProgress } from "@/lib/r2-upload";
+import { R2UploadProgress } from "@/components/studio/R2UploadProgress";
+import { CopyrightGate } from "@/components/studio/CopyrightGate";
+import { supabase } from "@/integrations/supabase/client";
+import { AlertTriangle, UploadCloud, Link2 } from "lucide-react";
+
+const EMBED_RX = {
+  youtube: /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i,
+  vimeo: /vimeo\.com\/(\d+)/i,
+  facebook: /facebook\.com\/.+\/videos?\/(\d+)/i,
+  tiktok: /tiktok\.com\//i,
+};
+
+export default function StudioVideoUpload() {
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"upload" | "embed">("upload");
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const [status, setStatus] = useState<"idle" | "uploading" | "processing" | "ready" | "failed">("idle");
+  const handleRef = useRef<{ abort: () => void } | null>(null);
+
+  const [embedUrl, setEmbedUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [educationLevel, setEducationLevel] = useState("");
+  const [subject, setSubject] = useState("");
+  const [classLevel, setClassLevel] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [tags, setTags] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">("public");
+  const [thumbnail, setThumbnail] = useState<File | null>(null);
+  const [copyrightOk, setCopyrightOk] = useState(false);
+  const [uploadedPath, setUploadedPath] = useState<string | null>(null);
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
+  const [hash, setHash] = useState<string | null>(null);
+  const [meta, setMeta] = useState<{ duration?: number; resolution?: string } | null>(null);
+
+  const detectEmbedKind = (url: string) => {
+    if (EMBED_RX.tiktok.test(url)) return "tiktok";
+    if (EMBED_RX.youtube.test(url)) return "youtube";
+    if (EMBED_RX.vimeo.test(url)) return "vimeo";
+    if (EMBED_RX.facebook.test(url)) return "facebook";
+    return null;
+  };
+
+  const handleFile = async (f: File) => {
+    setFile(f);
+    setStatus("idle");
+    setProgress(null);
+    // Compute hash and lightweight metadata in parallel.
+    const [h, m] = await Promise.all([
+      sha256Hex(f),
+      new Promise<{ duration?: number; resolution?: string }>((resolve) => {
+        const v = document.createElement("video");
+        v.preload = "metadata";
+        v.onloadedmetadata = () => resolve({ duration: v.duration, resolution: `${v.videoWidth}x${v.videoHeight}` });
+        v.onerror = () => resolve({});
+        v.src = URL.createObjectURL(f);
+      }),
+    ]);
+    setHash(h);
+    setMeta(m);
+
+    // Duplicate detection
+    const { data: dup } = await supabase.from("videos").select("id,title").eq("content_hash", h).maybeSingle();
+    if (dup) toast.warning(`Possible duplicate of "${dup.title}". You can still publish if you have rights.`);
+  };
+
+  const beginUpload = async () => {
+    if (!file) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { toast.error("Please sign in"); return; }
+    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
+    setStatus("uploading");
+    const h = startR2Upload({
+      bucket: "library-resources",
+      path,
+      file,
+      contentType: file.type || "video/mp4",
+      onProgress: setProgress,
+    });
+    handleRef.current = h;
+    try {
+      const { publicUrl } = await h.promise;
+      setUploadedPath(path);
+      setUploadedUrl(publicUrl);
+      setStatus("processing");
+      setTimeout(() => setStatus("ready"), 600);
+    } catch (e: any) {
+      if (e.message !== "aborted") { setStatus("failed"); toast.error(e.message ?? "Upload failed"); }
+      else setStatus("idle");
+    }
+  };
+
+  const publish = async () => {
+    if (!copyrightOk) { toast.error("Confirm copyright acknowledgement first"); return; }
+    if (!title.trim()) { toast.error("Title is required"); return; }
+
+    let videoUrl: string | null = null;
+    let embedKind: string | null = null;
+
+    if (mode === "upload") {
+      if (!uploadedUrl) { toast.error("Upload the video first"); return; }
+      videoUrl = uploadedUrl;
+    } else {
+      const k = detectEmbedKind(embedUrl);
+      if (!k) { toast.error("Unsupported embed link"); return; }
+      if (k === "tiktok") { toast.error("TikTok embeds are not supported"); return; }
+      videoUrl = embedUrl;
+      embedKind = k;
+    }
+
+    let thumbUrl: string | null = null;
+    if (thumbnail) {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const path = `${user!.id}/thumb-${Date.now()}-${thumbnail.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const h = startR2Upload({ bucket: "video-thumbnails", path, file: thumbnail, contentType: thumbnail.type });
+        const r = await h.promise;
+        thumbUrl = r.publicUrl;
+      } catch (e: any) { toast.error(`Thumbnail upload failed: ${e.message}`); }
+    }
+
+    const payload: any = {
+      title,
+      description,
+      video_url: videoUrl,
+      thumbnail_url: thumbUrl,
+      education_level: educationLevel || null,
+      subject: subject || null,
+      class_level: classLevel || null,
+      language,
+      tags: tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : null,
+      visibility,
+      status: "published",
+      processing_status: "ready",
+      copyright_acknowledged_at: new Date().toISOString(),
+    };
+    if (mode === "upload") {
+      payload.content_hash = hash;
+      payload.original_filename = file?.name;
+      payload.file_size = file?.size;
+      payload.resolution = meta?.resolution;
+      payload.duration = meta?.duration ? Math.round(meta.duration) : null;
+    } else {
+      payload.embed_provider = embedKind;
+    }
+
+    const { error } = await supabase.from("videos").insert(payload);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Video published");
+    navigate("/studio/videos");
+  };
+
+  return (
+    <div className="max-w-4xl space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">Upload video</h1>
+        <p className="text-sm text-muted-foreground">Upload directly to Soma Konnect or embed from an approved platform.</p>
+      </div>
+
+      <Tabs value={mode} onValueChange={(v) => setMode(v as any)}>
+        <TabsList>
+          <TabsTrigger value="upload"><UploadCloud className="h-4 w-4 mr-1" />Upload file</TabsTrigger>
+          <TabsTrigger value="embed"><Link2 className="h-4 w-4 mr-1" />Embed link</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="upload" className="space-y-4">
+          <Card className="p-4 space-y-3">
+            <Label>Video file</Label>
+            <Input type="file" accept="video/*" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
+            {file && (
+              <div className="text-xs text-muted-foreground">
+                {file.name} — {(file.size / 1024 / 1024).toFixed(1)} MB {meta?.resolution ? `• ${meta.resolution}` : ""}
+              </div>
+            )}
+            {file && status === "idle" && (
+              <Button onClick={beginUpload}><UploadCloud className="h-4 w-4 mr-1" />Start upload</Button>
+            )}
+            <R2UploadProgress p={progress} status={status} onCancel={() => handleRef.current?.abort()} onRetry={beginUpload} />
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="embed" className="space-y-4">
+          <Card className="p-4 space-y-3">
+            <Label>Embed URL</Label>
+            <Input placeholder="https://youtube.com/watch?v=… or vimeo.com/… or facebook.com/…/videos/…" value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} />
+            {embedUrl && EMBED_RX.tiktok.test(embedUrl) && (
+              <Alert variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertDescription>TikTok video embeds are not supported on Soma Konnect.</AlertDescription></Alert>
+            )}
+            <div className="text-xs text-muted-foreground">Supported: YouTube, Vimeo, Facebook.</div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Card className="p-4 space-y-3">
+        <div className="font-medium">Video details</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <Label>Title *</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Description</Label>
+            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+          </div>
+          <div>
+            <Label>Education level</Label>
+            <Input value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} placeholder="e.g. Secondary" />
+          </div>
+          <div>
+            <Label>Subject</Label>
+            <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
+          </div>
+          <div>
+            <Label>Class</Label>
+            <Input value={classLevel} onChange={(e) => setClassLevel(e.target.value)} />
+          </div>
+          <div>
+            <Label>Language</Label>
+            <Input value={language} onChange={(e) => setLanguage(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Tags (comma-separated)</Label>
+            <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="algebra, equations, p7" />
+          </div>
+          <div>
+            <Label>Visibility</Label>
+            <Select value={visibility} onValueChange={(v) => setVisibility(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">Public</SelectItem>
+                <SelectItem value="unlisted">Unlisted</SelectItem>
+                <SelectItem value="private">Private</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Custom thumbnail</Label>
+            <Input type="file" accept="image/*" onChange={(e) => setThumbnail(e.target.files?.[0] ?? null)} />
+          </div>
+        </div>
+      </Card>
+
+      <CopyrightGate onChange={setCopyrightOk} />
+
+      <div className="flex items-center justify-end gap-2">
+        <Button variant="outline" onClick={() => navigate("/studio/videos")}>Cancel</Button>
+        <Button onClick={publish} disabled={!copyrightOk || (mode === "upload" && status !== "ready") || (mode === "embed" && !embedUrl)}>
+          Publish
+        </Button>
+      </div>
+    </div>
+  );
+}

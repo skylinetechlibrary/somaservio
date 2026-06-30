@@ -1,0 +1,52 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useStudioChannel } from "@/hooks/useStudioChannel";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router-dom";
+import { FileText, Plus } from "lucide-react";
+
+export default function StudioResources() {
+  const { channel } = useStudioChannel();
+  const ownerId = channel?.refId;
+  const { data: resources = [] } = useQuery({
+    queryKey: ["studio-resources-list", ownerId],
+    enabled: !!ownerId,
+    queryFn: async () => {
+      const { data } = await supabase.from("resources").select("*").or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`).order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Resources</h1>
+          <p className="text-sm text-muted-foreground">PDFs, e-books, past papers, workbooks and more.</p>
+        </div>
+        <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload resource</Link></Button>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {resources.length === 0 && (
+          <Card className="p-10 col-span-full text-center">
+            <FileText className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+            <div className="font-medium">No resources yet</div>
+            <div className="text-sm text-muted-foreground mb-4">Use the Library upload to add your first resource.</div>
+            <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
+          </Card>
+        )}
+        {resources.map((r: any) => (
+          <Card key={r.id} className="p-4">
+            <div className="font-medium truncate">{r.title}</div>
+            <div className="text-xs text-muted-foreground mt-1">{r.resource_type} · {r.subject ?? "—"}</div>
+            <div className="flex items-center justify-between mt-3 text-xs">
+              <Badge variant="secondary">{r.status ?? "published"}</Badge>
+              <span className="text-muted-foreground">{r.preview_count ?? 0} previews</span>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
