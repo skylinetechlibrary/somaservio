@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { detectPlatform } from "@/components/videos/VideoDesktopLayout";
 import { Heart, Bookmark, Share2, Eye, X } from "lucide-react";
@@ -5,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { cn } from "@/lib/utils";
+import { useWatchTracker } from "@/hooks/useWatchTracker";
 
 interface Props {
   video: any | null;
