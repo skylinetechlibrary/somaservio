@@ -73,6 +73,7 @@ const EducVideoPlayerDialog = ({ video, onClose, liked, saved, onLike, onSave, o
         <div className="w-full bg-black aspect-video">
           {isDirect ? (
             <video
+              ref={videoRef}
               src={video.video_url}
               controls
               autoPlay
