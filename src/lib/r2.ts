@@ -131,3 +131,57 @@ export async function deleteFromR2(bucket: R2Bucket, path: string): Promise<void
   // Also remove from Supabase legacy storage so the file is gone everywhere.
   await supabase.storage.from(bucket).remove([path]).catch(() => {});
 }
+
+/**
+ * Safely replace an existing R2 object with a new file.
+ *
+ * Order of operations (transactional, fail-safe):
+ *   1. Upload the NEW file first.
+ *   2. Run `commit(newRef)` — typically a DB update with the new URL/path.
+ *   3. Only after both succeed, delete the OLD object (best effort).
+ *
+ * Guarantees:
+ *   - If the upload fails: DB is untouched, old file remains.
+ *   - If `commit` fails: newly uploaded object is rolled back from R2,
+ *     old object and DB row remain unchanged.
+ *   - If old-object cleanup fails: new ref is kept, error is logged,
+ *     orphan can be retried later. "Not found" is treated as success.
+ *
+ * Use this for EVERY file replacement (avatars, logos, covers, resources,
+ * thumbnails, CVs, anthems, gallery images, etc.).
+ */
+export async function replaceR2Object<T>(opts: {
+  bucket: R2Bucket;
+  newPath: string;
+  file: File | Blob;
+  contentType?: string;
+  oldPath?: string | null;
+  /** Persist the new reference (usually a DB update). Must throw on failure. */
+  commit: (uploaded: { path: string; key: string; publicUrl: string }) => Promise<T>;
+  /** Append `?v=<ts>` to returned publicUrl so <img>/<audio> bust caches. */
+  cacheBust?: boolean;
+}): Promise<{ result: T; publicUrl: string }> {
+  const { bucket, newPath, file, contentType, oldPath, commit, cacheBust = true } = opts;
+
+  // 1. Upload new file
+  const uploaded = await uploadToR2(bucket, newPath, file, contentType);
+  const publicUrl = cacheBust ? `${uploaded.publicUrl}?v=${Date.now()}` : uploaded.publicUrl;
+
+  // 2. Commit DB change — roll back R2 on failure
+  let result: T;
+  try {
+    result = await commit({ ...uploaded, publicUrl });
+  } catch (err) {
+    await deleteFromR2(bucket, newPath).catch(() => {});
+    throw err;
+  }
+
+  // 3. Best-effort cleanup of the previous object
+  if (oldPath && oldPath !== newPath) {
+    deleteFromR2(bucket, oldPath).catch((e) =>
+      console.warn(`[r2] orphan cleanup failed for ${bucket}/${oldPath}:`, e),
+    );
+  }
+
+  return { result, publicUrl };
+}
