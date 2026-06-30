@@ -100,6 +100,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          is_hidden: boolean
           user_id: string
         }
         Insert: {
@@ -107,6 +108,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          is_hidden?: boolean
           user_id: string
         }
         Update: {
@@ -114,6 +116,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          is_hidden?: boolean
           user_id?: string
         }
         Relationships: [
@@ -274,6 +277,69 @@ export type Database = {
           blocker_id?: string
           created_at?: string | null
           id?: string
+        }
+        Relationships: []
+      }
+      content_events: {
+        Row: {
+          browser: string | null
+          city: string | null
+          content_id: string
+          content_type: string
+          country: string | null
+          created_at: string
+          device: string | null
+          event_type: string
+          id: string
+          os: string | null
+          owner_id: string | null
+          path: string | null
+          position: number | null
+          referrer: string | null
+          region: string | null
+          seconds: number | null
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          browser?: string | null
+          city?: string | null
+          content_id: string
+          content_type: string
+          country?: string | null
+          created_at?: string
+          device?: string | null
+          event_type: string
+          id?: string
+          os?: string | null
+          owner_id?: string | null
+          path?: string | null
+          position?: number | null
+          referrer?: string | null
+          region?: string | null
+          seconds?: number | null
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          browser?: string | null
+          city?: string | null
+          content_id?: string
+          content_type?: string
+          country?: string | null
+          created_at?: string
+          device?: string | null
+          event_type?: string
+          id?: string
+          os?: string | null
+          owner_id?: string | null
+          path?: string | null
+          position?: number | null
+          referrer?: string | null
+          region?: string | null
+          seconds?: number | null
+          session_id?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -4066,6 +4132,7 @@ export type Database = {
           content: string
           created_at: string | null
           id: string
+          is_hidden: boolean
           likes_count: number | null
           parent_id: string | null
           updated_at: string | null
@@ -4076,6 +4143,7 @@ export type Database = {
           content: string
           created_at?: string | null
           id?: string
+          is_hidden?: boolean
           likes_count?: number | null
           parent_id?: string | null
           updated_at?: string | null
@@ -4086,6 +4154,7 @@ export type Database = {
           content?: string
           created_at?: string | null
           id?: string
+          is_hidden?: boolean
           likes_count?: number | null
           parent_id?: string | null
           updated_at?: string | null
@@ -4195,6 +4264,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      video_watch_sessions: {
+        Row: {
+          completed: boolean
+          country: string | null
+          created_at: string
+          device: string | null
+          duration_seconds: number | null
+          id: string
+          last_heartbeat_at: string
+          owner_id: string | null
+          session_id: string
+          started_at: string
+          updated_at: string
+          user_id: string | null
+          video_id: string
+          watched_seconds: number
+        }
+        Insert: {
+          completed?: boolean
+          country?: string | null
+          created_at?: string
+          device?: string | null
+          duration_seconds?: number | null
+          id?: string
+          last_heartbeat_at?: string
+          owner_id?: string | null
+          session_id: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string | null
+          video_id: string
+          watched_seconds?: number
+        }
+        Update: {
+          completed?: boolean
+          country?: string | null
+          created_at?: string
+          device?: string | null
+          duration_seconds?: number | null
+          id?: string
+          last_heartbeat_at?: string
+          owner_id?: string | null
+          session_id?: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string | null
+          video_id?: string
+          watched_seconds?: number
+        }
+        Relationships: []
       }
       videos: {
         Row: {
