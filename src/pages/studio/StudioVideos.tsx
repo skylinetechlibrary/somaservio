@@ -13,12 +13,16 @@ export default function StudioVideos() {
   const { data: videos = [] } = useQuery({
     queryKey: ["studio-videos-list", channel?.id],
     enabled: !!channel?.refId,
+    refetchOnMount: true,
     queryFn: async () => {
-      let q: any = supabase.from("videos").select("id,title,thumbnail_url,status,views_count,created_at,processing_status,school_id,user_id");
+      let q: any = supabase
+        .from("videos")
+        .select("id,title,thumbnail_url,status,visibility,views_count,likes_count,created_at,processing_status,school_id,user_id,deleted");
       if (channel?.type === "school") q = q.eq("school_id", channel.refId!);
       else if (channel?.type === "teacher") q = q.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
       else q = q.eq("user_id", channel!.refId!);
-      const { data } = await q.order("created_at", { ascending: false });
+      const { data, error } = await q.eq("deleted", false).order("created_at", { ascending: false });
+      if (error) { console.error("[StudioVideos] query failed:", error); throw error; }
       return data ?? [];
     },
   });
