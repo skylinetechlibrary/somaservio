@@ -285,12 +285,12 @@ export default function StudioVideoUpload() {
     setDuplicateVideo(null);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      const checks: Promise<any>[] = [];
+      const checks: Array<Promise<any>> = [];
       if (hash) {
-        checks.push(supabase.from("videos").select("id,title,user_id").eq("content_hash", hash).limit(1).maybeSingle());
+        checks.push(Promise.resolve(supabase.from("videos").select("id,title,user_id").eq("content_hash", hash).limit(1).maybeSingle()));
       }
       if (file?.name) {
-        checks.push(supabase.from("videos").select("id,title,user_id").eq("original_filename", file.name).eq("user_id", user!.id).limit(1).maybeSingle());
+        checks.push(Promise.resolve(supabase.from("videos").select("id,title,user_id").eq("original_filename", file.name).eq("user_id", user!.id).limit(1).maybeSingle()));
       }
       const results = await Promise.all(checks);
       const dup = results.map((r: any) => r?.data).find(Boolean);
