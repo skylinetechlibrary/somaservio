@@ -4318,6 +4318,11 @@ export type Database = {
       }
       videos: {
         Row: {
+          allow_comments: boolean
+          allow_downloads: boolean
+          allow_embedding: boolean
+          allow_sharing: boolean
+          audience: string[]
           bookmarks_count: number
           category: string | null
           class: string | null
@@ -4327,21 +4332,34 @@ export type Database = {
           content_hash: string | null
           copyright_acknowledged_at: string | null
           created_at: string | null
+          deleted: boolean
           description: string | null
           downloads_count: number | null
+          duration_seconds: number | null
+          featured: boolean
           file_size: number | null
           id: string
+          is_draft: boolean
+          language: string | null
           level: string | null
           likes_count: number | null
+          notify_followers: boolean
           original_filename: string | null
+          pinned: boolean
           processing_status: string | null
+          published_at: string | null
+          related_video_ids: string[]
           resolution: string | null
+          scheduled_at: string | null
           school_id: string | null
           shares_count: number
+          show_likes: boolean
+          status: string
           subcategory: string | null
           subject: string | null
           subject_id: string | null
           subtopic: string | null
+          tags: string[]
           term: string | null
           theme: string | null
           theme_id: string | null
@@ -4353,8 +4371,14 @@ export type Database = {
           user_id: string | null
           video_url: string
           views_count: number | null
+          visibility: string
         }
         Insert: {
+          allow_comments?: boolean
+          allow_downloads?: boolean
+          allow_embedding?: boolean
+          allow_sharing?: boolean
+          audience?: string[]
           bookmarks_count?: number
           category?: string | null
           class?: string | null
@@ -4364,21 +4388,34 @@ export type Database = {
           content_hash?: string | null
           copyright_acknowledged_at?: string | null
           created_at?: string | null
+          deleted?: boolean
           description?: string | null
           downloads_count?: number | null
+          duration_seconds?: number | null
+          featured?: boolean
           file_size?: number | null
           id?: string
+          is_draft?: boolean
+          language?: string | null
           level?: string | null
           likes_count?: number | null
+          notify_followers?: boolean
           original_filename?: string | null
+          pinned?: boolean
           processing_status?: string | null
+          published_at?: string | null
+          related_video_ids?: string[]
           resolution?: string | null
+          scheduled_at?: string | null
           school_id?: string | null
           shares_count?: number
+          show_likes?: boolean
+          status?: string
           subcategory?: string | null
           subject?: string | null
           subject_id?: string | null
           subtopic?: string | null
+          tags?: string[]
           term?: string | null
           theme?: string | null
           theme_id?: string | null
@@ -4390,8 +4427,14 @@ export type Database = {
           user_id?: string | null
           video_url: string
           views_count?: number | null
+          visibility?: string
         }
         Update: {
+          allow_comments?: boolean
+          allow_downloads?: boolean
+          allow_embedding?: boolean
+          allow_sharing?: boolean
+          audience?: string[]
           bookmarks_count?: number
           category?: string | null
           class?: string | null
@@ -4401,21 +4444,34 @@ export type Database = {
           content_hash?: string | null
           copyright_acknowledged_at?: string | null
           created_at?: string | null
+          deleted?: boolean
           description?: string | null
           downloads_count?: number | null
+          duration_seconds?: number | null
+          featured?: boolean
           file_size?: number | null
           id?: string
+          is_draft?: boolean
+          language?: string | null
           level?: string | null
           likes_count?: number | null
+          notify_followers?: boolean
           original_filename?: string | null
+          pinned?: boolean
           processing_status?: string | null
+          published_at?: string | null
+          related_video_ids?: string[]
           resolution?: string | null
+          scheduled_at?: string | null
           school_id?: string | null
           shares_count?: number
+          show_likes?: boolean
+          status?: string
           subcategory?: string | null
           subject?: string | null
           subject_id?: string | null
           subtopic?: string | null
+          tags?: string[]
           term?: string | null
           theme?: string | null
           theme_id?: string | null
@@ -4427,6 +4483,7 @@ export type Database = {
           user_id?: string | null
           video_url?: string
           views_count?: number | null
+          visibility?: string
         }
         Relationships: [
           {
