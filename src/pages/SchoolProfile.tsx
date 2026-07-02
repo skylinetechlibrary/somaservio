@@ -140,6 +140,7 @@ const SchoolProfile = () => {
             school={school}
             administration={administration}
             reviews={reviews}
+            updates={updates}
             isFollowing={isFollowing}
             isSaved={isSaved}
             userRating={userRating}
