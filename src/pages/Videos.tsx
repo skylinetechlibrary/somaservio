@@ -6,7 +6,6 @@ import VideoFeed from "@/components/videos/VideoFeed";
 import EducVideoFeed from "@/components/videos/EducVideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
-import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
 import EducDesktopLayout from "@/components/videos/EducDesktopLayout";
 import EducFiltersBar, { EducFilters } from "@/components/videos/EducFiltersBar";
@@ -30,7 +29,6 @@ const Videos = () => {
   const [savedVideos, setSavedVideos] = useState<Set<string>>(new Set());
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
   const [educFilters, setEducFilters] = useState<EducFilters>({
     search: "",
     level: null,
@@ -50,9 +48,15 @@ const Videos = () => {
 
   const fetchVideos = useCallback(async () => {
     await run(async (signal) => {
+      const nowIso = new Date().toISOString();
       const { data, error } = await supabase
         .from("videos")
         .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
+        .eq("deleted", false)
+        .eq("is_draft", false)
+        .neq("status", "scheduled")
+        .neq("visibility", "private")
+        .or(`scheduled_at.is.null,scheduled_at.lte.${nowIso}`)
         .order("created_at", { ascending: false })
         .abortSignal(signal);
       if (error) throw error;
@@ -250,7 +254,8 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-    setUploadOpen(true);
+    // Single source of truth: all uploads go through Studio
+    navigate("/studio/videos/upload");
   };
 
   const filteredVideos = useMemo(() => {
@@ -338,12 +343,6 @@ const Videos = () => {
             onUpload={handleUpload}
             onTabChange={setActiveTab}
           />
-          <UploadVideoDialog
-            open={uploadOpen}
-            onOpenChange={setUploadOpen}
-            user={user}
-            onUploaded={fetchVideos}
-          />
           <VideoShareDialog
             isOpen={!!shareVideo}
             onClose={() => setShareVideo(null)}
@@ -407,12 +406,6 @@ const Videos = () => {
             setSavedVideos={setSavedVideos}
           />
         </div>
-        <UploadVideoDialog
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
-          user={user}
-          onUploaded={fetchVideos}
-        />
         <VideoShareDialog
           isOpen={!!shareVideo}
           onClose={() => setShareVideo(null)}
@@ -443,12 +436,6 @@ const Videos = () => {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           liveCounts={liveSessions.length}
-        />
-        <UploadVideoDialog
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
-          user={user}
-          onUploaded={fetchVideos}
         />
         <VideoShareDialog
           isOpen={!!shareVideo}
@@ -485,12 +472,6 @@ const Videos = () => {
           loading={loading}
         />
       </div>
-      <UploadVideoDialog
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        user={user}
-        onUploaded={fetchVideos}
-      />
       <VideoShareDialog
         isOpen={!!shareVideo}
         onClose={() => setShareVideo(null)}
