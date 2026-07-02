@@ -50,9 +50,15 @@ const Videos = () => {
 
   const fetchVideos = useCallback(async () => {
     await run(async (signal) => {
+      const nowIso = new Date().toISOString();
       const { data, error } = await supabase
         .from("videos")
         .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
+        .eq("deleted", false)
+        .eq("is_draft", false)
+        .neq("status", "scheduled")
+        .neq("visibility", "private")
+        .or(`scheduled_at.is.null,scheduled_at.lte.${nowIso}`)
         .order("created_at", { ascending: false })
         .abortSignal(signal);
       if (error) throw error;
@@ -250,7 +256,8 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-    setUploadOpen(true);
+    // Single source of truth: all uploads go through Studio
+    navigate("/studio/videos/upload");
   };
 
   const filteredVideos = useMemo(() => {
