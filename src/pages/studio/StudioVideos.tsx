@@ -7,8 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-
 /** Human-readable "time ago" that updates over time. */
 function timeAgo(iso: string | null | undefined, now: number): string {
   if (!iso) return "";
@@ -38,27 +36,6 @@ function formatSchedule(iso: string) {
   // Best-effort timezone abbreviation (falls back to offset)
   const tz = d.toLocaleTimeString(undefined, { timeZoneName: "short" }).split(" ").pop() || "";
   return { date, time, tz };
-}
-
-function DescriptionBlock({ text }: { text: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const isLong = text.length > 140;
-  return (
-    <div className="mt-2">
-      <p className={cn("text-xs text-muted-foreground whitespace-pre-wrap transition-all", !expanded && isLong && "line-clamp-2")}>
-        {text}
-      </p>
-      {isLong && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="mt-1 text-[11px] font-medium text-primary hover:underline"
-        >
-          {expanded ? "Show less" : "Show more"}
-        </button>
-      )}
-    </div>
-  );
 }
 
 export default function StudioVideos() {
@@ -131,8 +108,6 @@ export default function StudioVideos() {
               </div>
               <div className="p-3 flex-1 flex flex-col">
                 <div className="font-medium text-sm line-clamp-2">{v.title}</div>
-
-                {v.description ? <DescriptionBlock text={v.description} /> : null}
 
                 <div className="mt-3 pt-3 border-t text-xs text-muted-foreground space-y-1">
                   {isScheduled ? (
