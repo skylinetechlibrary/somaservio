@@ -6,7 +6,6 @@ import VideoFeed from "@/components/videos/VideoFeed";
 import EducVideoFeed from "@/components/videos/EducVideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
 import VideoShareDialog from "@/components/videos/VideoShareDialog";
-import UploadVideoDialog from "@/components/videos/UploadVideoDialog";
 import VideoDesktopLayout from "@/components/videos/VideoDesktopLayout";
 import EducDesktopLayout from "@/components/videos/EducDesktopLayout";
 import EducFiltersBar, { EducFilters } from "@/components/videos/EducFiltersBar";
@@ -30,7 +29,6 @@ const Videos = () => {
   const [savedVideos, setSavedVideos] = useState<Set<string>>(new Set());
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
   const [educFilters, setEducFilters] = useState<EducFilters>({
     search: "",
     level: null,
@@ -345,12 +343,6 @@ const Videos = () => {
             onUpload={handleUpload}
             onTabChange={setActiveTab}
           />
-          <UploadVideoDialog
-            open={uploadOpen}
-            onOpenChange={setUploadOpen}
-            user={user}
-            onUploaded={fetchVideos}
-          />
           <VideoShareDialog
             isOpen={!!shareVideo}
             onClose={() => setShareVideo(null)}
@@ -414,12 +406,6 @@ const Videos = () => {
             setSavedVideos={setSavedVideos}
           />
         </div>
-        <UploadVideoDialog
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
-          user={user}
-          onUploaded={fetchVideos}
-        />
         <VideoShareDialog
           isOpen={!!shareVideo}
           onClose={() => setShareVideo(null)}
@@ -450,12 +436,6 @@ const Videos = () => {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           liveCounts={liveSessions.length}
-        />
-        <UploadVideoDialog
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
-          user={user}
-          onUploaded={fetchVideos}
         />
         <VideoShareDialog
           isOpen={!!shareVideo}
@@ -492,12 +472,6 @@ const Videos = () => {
           loading={loading}
         />
       </div>
-      <UploadVideoDialog
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        user={user}
-        onUploaded={fetchVideos}
-      />
       <VideoShareDialog
         isOpen={!!shareVideo}
         onClose={() => setShareVideo(null)}
