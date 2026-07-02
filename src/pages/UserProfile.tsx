@@ -100,10 +100,16 @@ const UserProfile = () => {
   };
 
   const fetchVideos = async (id: string) => {
+    const nowIso = new Date().toISOString();
     const { data } = await supabase
       .from("videos")
       .select("*")
       .eq("user_id", id)
+      .eq("deleted", false)
+      .eq("is_draft", false)
+      .neq("status", "scheduled")
+      .neq("visibility", "private")
+      .or(`scheduled_at.is.null,scheduled_at.lte.${nowIso}`)
       .order("created_at", { ascending: false });
 
     setVideos(data || []);
