@@ -4609,6 +4609,7 @@ export type Database = {
       }
     }
     Functions: {
+      auto_publish_scheduled_videos: { Args: never; Returns: undefined }
       can_access_resource_index: {
         Args: { _resource_id: string }
         Returns: boolean
