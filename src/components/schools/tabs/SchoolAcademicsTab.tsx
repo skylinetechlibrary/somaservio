@@ -195,7 +195,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               {overviewCards.map((card) => (
                 <div key={card.label} className="flex items-start gap-2.5 p-2">
                   <div className={`shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center ${card.color}`}>
-                    <card.icon className="h-4.5 w-4.5" />
+                    <card.icon className="h-[18px] w-[18px]" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[11px] text-muted-foreground leading-tight">{card.label}</div>
@@ -210,7 +210,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 className="flex items-start gap-2.5 p-2 rounded-lg border-2 border-primary/60 hover:bg-primary/5 transition text-left"
               >
                 <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                  <Lightbulb className="h-4.5 w-4.5" />
+                  <Lightbulb className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Learning Approach</div>
@@ -225,7 +225,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/60 transition text-left"
               >
                 <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-rose-500">
-                  <CalendarIcon className="h-4.5 w-4.5" />
+                  <CalendarIcon className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Academic Calendar</div>
@@ -360,7 +360,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Wrench className="h-4.5 w-4.5 text-primary" />
+                <Wrench className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">School Facilities</h3>
               </div>
               <ul className="space-y-2.5">
@@ -384,7 +384,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Download className="h-4.5 w-4.5 text-primary" />
+                <Download className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">Downloads</h3>
               </div>
               <ul className="space-y-2.5">
@@ -405,7 +405,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
-                <BookMarked className="h-4.5 w-4.5 text-primary" />
+                <BookMarked className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">Memo Board</h3>
               </div>
               <ul className="space-y-3">
@@ -429,7 +429,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Phone className="h-4.5 w-4.5 text-primary" />
+                <Phone className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">Contact Information</h3>
               </div>
               <ul className="space-y-3 text-sm">
@@ -476,7 +476,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           <Card className="shadow-sm border-border/60 overflow-hidden">
             <CardContent className="p-4 pb-3">
               <div className="flex items-center gap-2 mb-3">
-                <MapPin className="h-4.5 w-4.5 text-primary" />
+                <MapPin className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">Location</h3>
               </div>
               <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
