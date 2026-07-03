@@ -48,8 +48,11 @@ import {
   Car,
   Trees,
   FlaskConical,
+  MapPin as MapPinIcon,
+  Star,
 } from 'lucide-react';
 import type { SchoolAcademics, School } from '../types';
+import { Badge } from '@/components/ui/badge';
 
 interface SchoolAcademicsTabProps {
   academics: SchoolAcademics | null;
@@ -183,7 +186,87 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
 
   return (
     <div className="bg-muted/30 min-h-screen">
+      {/* Hero Section */}
+      <div className="relative">
+        <div
+          className="w-full h-40 sm:h-52 md:h-64 bg-cover bg-center bg-muted"
+          style={{
+            backgroundImage: school.cover_image_url
+              ? `url(${school.cover_image_url})`
+              : undefined,
+          }}
+        />
+        <div className="container mx-auto px-3 md:px-4">
+          <div className="relative -mt-12 md:-mt-16 flex flex-col md:flex-row md:items-end md:gap-6">
+            {/* Logo */}
+            <div className="mx-auto md:mx-0 w-28 h-28 md:w-36 md:h-36 rounded-2xl bg-background shadow-lg border border-border/60 p-2 shrink-0 flex items-center justify-center overflow-hidden">
+              {school.logo_url ? (
+                <img
+                  src={school.logo_url}
+                  alt={`${school.name} logo`}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <GraduationCap className="w-12 h-12 text-primary" />
+              )}
+            </div>
+
+            {/* Title + meta + CTAs */}
+            <div className="flex-1 mt-3 md:mt-0 md:pb-2 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+              <div className="text-center md:text-left min-w-0">
+                <h1 className="text-xl md:text-2xl lg:text-3xl font-bold truncate">
+                  {school.name}
+                </h1>
+                <div className="mt-1 flex items-center justify-center md:justify-start gap-1.5 text-sm text-muted-foreground">
+                  <MapPinIcon className="h-4 w-4 text-rose-500" />
+                  <span className="truncate">
+                    {school.address || school.district || 'Uganda'}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <Star
+                        key={i}
+                        className={`h-4 w-4 ${
+                          i <= Math.round(school.average_rating || 0)
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-muted-foreground/40'
+                        }`}
+                      />
+                    ))}
+                    <span className="text-sm font-semibold ml-1">
+                      {(school.average_rating || 0).toFixed(1)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      ({school.ratings_count || 0} reviews)
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-2 flex justify-center md:justify-start">
+                  <Badge variant="secondary" className="bg-primary/10 text-primary border-0 font-medium">
+                    {curriculumLabel}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="flex gap-2 md:gap-3 md:shrink-0 mt-2 md:mt-0">
+                <Button className="flex-1 md:flex-none">
+                  <SchoolIcon className="h-4 w-4 mr-2" />
+                  Apply Now
+                </Button>
+                <Button variant="outline" className="flex-1 md:flex-none">
+                  <Phone className="h-4 w-4 mr-2" />
+                  Contact School
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="container mx-auto px-3 md:px-4 py-4 md:py-6 space-y-4 md:space-y-5">
+
         {/* Academic Overview */}
         <Card className="shadow-sm border-border/60">
           <CardContent className="p-4 md:p-5">
