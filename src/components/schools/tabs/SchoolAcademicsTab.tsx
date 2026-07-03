@@ -48,8 +48,11 @@ import {
   Car,
   Trees,
   FlaskConical,
+  MapPin as MapPinIcon,
+  Star,
 } from 'lucide-react';
 import type { SchoolAcademics, School } from '../types';
+import { Badge } from '@/components/ui/badge';
 
 interface SchoolAcademicsTabProps {
   academics: SchoolAcademics | null;
