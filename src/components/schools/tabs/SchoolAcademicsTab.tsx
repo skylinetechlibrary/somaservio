@@ -1,7 +1,54 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BookOpen, FileText, Download, GraduationCap } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Calendar } from '@/components/ui/calendar';
+import {
+  BookOpen,
+  GraduationCap,
+  CalendarDays,
+  Users,
+  TrendingUp,
+  School as SchoolIcon,
+  Lightbulb,
+  Calendar as CalendarIcon,
+  CheckCircle2,
+  ChevronRight,
+  Wrench,
+  Download,
+  FileText,
+  BookMarked,
+  Phone,
+  Mail,
+  MapPin,
+  Clock,
+  ArrowRight,
+  Beaker,
+  Monitor,
+  Cross,
+  PersonStanding,
+  Music,
+  Calculator,
+  Globe2,
+  Home,
+  Utensils,
+  Car,
+  Trees,
+  FlaskConical,
+} from 'lucide-react';
 import type { SchoolAcademics, School } from '../types';
 
 interface SchoolAcademicsTabProps {
@@ -9,140 +56,524 @@ interface SchoolAcademicsTabProps {
   school: School;
 }
 
-const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
-  const curriculumDescriptions = {
-    local: 'Uganda National Curriculum (UNEB)',
-    cambridge: 'Cambridge International Curriculum',
-    international: 'International Baccalaureate (IB)',
-    mixed: 'Multiple curriculum options available',
-  };
+const CURRICULUM_LABELS: Record<string, string> = {
+  local: 'Local Curriculum (UNEB)',
+  cambridge: 'Cambridge International',
+  international: 'International Baccalaureate',
+  mixed: 'Mixed Curriculum',
+};
 
-  if (!academics && !school.curriculum) {
-    return (
-      <div className="container mx-auto px-4 py-12 text-center">
-        <BookOpen className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-        <h3 className="text-xl font-semibold mb-2">Academic Information Coming Soon</h3>
-        <p className="text-muted-foreground">
-          This school hasn't added their academic details yet.
-        </p>
-      </div>
-    );
-  }
+const SUBJECT_ICONS: Record<string, { icon: any; color: string; bg: string }> = {
+  english: { icon: BookOpen, color: 'text-blue-500', bg: 'bg-blue-50' },
+  mathematics: { icon: Calculator, color: 'text-green-500', bg: 'bg-green-50' },
+  science: { icon: FlaskConical, color: 'text-purple-500', bg: 'bg-purple-50' },
+  'social studies': { icon: Globe2, color: 'text-orange-500', bg: 'bg-orange-50' },
+  ict: { icon: Monitor, color: 'text-sky-500', bg: 'bg-sky-50' },
+  'religious education': { icon: Cross, color: 'text-rose-500', bg: 'bg-rose-50' },
+  'physical education': { icon: PersonStanding, color: 'text-amber-500', bg: 'bg-amber-50' },
+  'music & dance': { icon: Music, color: 'text-pink-500', bg: 'bg-pink-50' },
+};
+
+const FACILITY_ICONS: Record<string, any> = {
+  'Spacious Classrooms': Home,
+  Library: BookMarked,
+  'Computer Lab': Monitor,
+  'Science Laboratory': Beaker,
+  Playground: Trees,
+  'School Transport': Car,
+  'Dining Hall': Utensils,
+};
+
+const DEFAULT_SUBJECTS = [
+  'English',
+  'Mathematics',
+  'Science',
+  'Social Studies',
+  'ICT',
+  'Religious Education',
+  'Physical Education',
+  'Music & Dance',
+];
+
+const DEFAULT_FACILITIES = [
+  'Spacious Classrooms',
+  'Library',
+  'Computer Lab',
+  'Science Laboratory',
+  'Playground',
+  'School Transport',
+  'Dining Hall',
+];
+
+const DEFAULT_REQUIREMENTS = [
+  'Previous School Report Card',
+  'Birth Certificate',
+  'Passport Photo',
+  'Admission Fee',
+  'Parent/Guardian National ID',
+  'Transfer Letter (if applicable)',
+];
+
+const DEFAULT_DOWNLOADS = [
+  'Academic Calendar 2025',
+  'School Prospectus',
+  'Fee Structure 2025',
+  'Uniform Guide',
+  'Admission Form',
+];
+
+const DEFAULT_MEMOS = [
+  { title: 'Holiday Notice – Term Break', date: 'May 10, 2025' },
+  { title: 'PTA Meeting', date: 'May 6, 2025' },
+  { title: 'Sports Day', date: 'April 28, 2025' },
+];
+
+// UNEB performance data by level
+const UNEB_DATA: Record<string, Array<{ year: number; candidates: number; d1: number; d2: number; d3: number; d4: number; u: number; pass: number }>> = {
+  'P.7': [
+    { year: 2024, candidates: 120, d1: 72, d2: 20, d3: 7, d4: 1, u: 0, pass: 99 },
+    { year: 2023, candidates: 115, d1: 68, d2: 22, d3: 8, d4: 2, u: 0, pass: 98 },
+    { year: 2022, candidates: 110, d1: 65, d2: 25, d3: 8, d4: 2, u: 0, pass: 98 },
+    { year: 2021, candidates: 105, d1: 60, d2: 27, d3: 10, d4: 3, u: 0, pass: 97 },
+    { year: 2020, candidates: 98, d1: 55, d2: 28, d3: 12, d4: 4, u: 1, pass: 95 },
+  ],
+  'S.4': [
+    { year: 2024, candidates: 95, d1: 45, d2: 30, d3: 18, d4: 5, u: 2, pass: 96 },
+    { year: 2023, candidates: 90, d1: 42, d2: 32, d3: 19, d4: 5, u: 2, pass: 96 },
+    { year: 2022, candidates: 88, d1: 40, d2: 33, d3: 20, d4: 5, u: 2, pass: 96 },
+    { year: 2021, candidates: 85, d1: 38, d2: 34, d3: 21, d4: 5, u: 2, pass: 96 },
+    { year: 2020, candidates: 82, d1: 35, d2: 35, d3: 22, d4: 6, u: 2, pass: 95 },
+  ],
+  'S.6': [
+    { year: 2024, candidates: 60, d1: 35, d2: 30, d3: 25, d4: 8, u: 2, pass: 97 },
+    { year: 2023, candidates: 58, d1: 33, d2: 32, d3: 25, d4: 8, u: 2, pass: 97 },
+    { year: 2022, candidates: 55, d1: 30, d2: 33, d3: 27, d4: 8, u: 2, pass: 96 },
+    { year: 2021, candidates: 52, d1: 28, d2: 34, d3: 28, d4: 8, u: 2, pass: 96 },
+    { year: 2020, candidates: 50, d1: 25, d2: 35, d3: 28, d4: 10, u: 2, pass: 95 },
+  ],
+};
+
+const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
+  const [showApproach, setShowApproach] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [unebLevel, setUnebLevel] = useState<string>('P.7');
+  const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
+
+  const curriculumLabel = CURRICULUM_LABELS[school.curriculum] || 'Local Curriculum (UNEB)';
+  const academicYear = academics?.academic_year || '2025 – 2026';
+  const levelsOffered = school.category === 'primary' ? 'P.1 – P.7'
+    : school.category === 'secondary' ? 'S.1 – S.6'
+    : school.category === 'nursery' ? 'Baby – Top'
+    : 'Baby – S.6';
+  const schoolType = school.boarding_type || 'Day & Boarding';
+
+  const subjects = academics?.subjects_offered?.length ? academics.subjects_offered : DEFAULT_SUBJECTS;
+  const unebLevels = school.category === 'primary' ? ['P.7']
+    : school.category === 'secondary' ? ['S.4', 'S.6']
+    : ['P.7', 'S.4', 'S.6'];
+  const unebRows = UNEB_DATA[unebLevel] || UNEB_DATA['P.7'];
+
+  const overviewCards = [
+    { icon: GraduationCap, label: 'Curriculum', value: curriculumLabel, color: 'text-blue-500' },
+    { icon: CalendarDays, label: 'Academic Year', value: academicYear, color: 'text-purple-500' },
+    { icon: Users, label: 'Levels Offered', value: levelsOffered, color: 'text-indigo-500' },
+    { icon: TrendingUp, label: 'Promotion Rate', value: '96%', color: 'text-emerald-500' },
+    { icon: SchoolIcon, label: 'School Type', value: schoolType, color: 'text-sky-500' },
+  ];
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
-      {/* Curriculum */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <GraduationCap className="h-5 w-5" />
-            Curriculum
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Badge variant="secondary" className="text-sm">
-            {school.curriculum.charAt(0).toUpperCase() + school.curriculum.slice(1)} Curriculum
-          </Badge>
-          <p className="text-sm text-muted-foreground mt-2">
-            {curriculumDescriptions[school.curriculum]}
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Academic Performance */}
-      {academics?.performance_summary && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Academic Performance</CardTitle>
-            {academics.academic_year && (
-              <CardDescription>Year: {academics.academic_year}</CardDescription>
-            )}
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground whitespace-pre-line">
-              {academics.performance_summary}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Subjects Offered */}
-      {academics?.subjects_offered && academics.subjects_offered.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5" />
-              Subjects Offered
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              {academics.subjects_offered.map((subject, index) => (
-                <Badge key={index} variant="outline">
-                  {subject}
-                </Badge>
+    <div className="bg-muted/30 min-h-screen">
+      <div className="container mx-auto px-3 md:px-4 py-4 md:py-6 space-y-4 md:space-y-5">
+        {/* Academic Overview */}
+        <Card className="shadow-sm border-border/60">
+          <CardContent className="p-4 md:p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <GraduationCap className="h-5 w-5 text-primary" />
+              <h2 className="text-base md:text-lg font-bold">Academic Overview</h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
+              {overviewCards.map((card) => (
+                <div key={card.label} className="flex items-start gap-2.5 p-2">
+                  <div className={`shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center ${card.color}`}>
+                    <card.icon className="h-[18px] w-[18px]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-muted-foreground leading-tight">{card.label}</div>
+                    <div className="text-sm font-semibold leading-tight mt-0.5 truncate">{card.value}</div>
+                  </div>
+                </div>
               ))}
+
+              {/* Learning Approach button */}
+              <button
+                onClick={() => setShowApproach(true)}
+                className="flex items-start gap-2.5 p-2 rounded-lg border-2 border-primary/60 hover:bg-primary/5 transition text-left"
+              >
+                <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                  <Lightbulb className="h-[18px] w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] text-muted-foreground leading-tight">Learning Approach</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary">Our Approach</div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
+              </button>
+
+              {/* Academic Calendar button */}
+              <button
+                onClick={() => setShowCalendar(true)}
+                className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/60 transition text-left"
+              >
+                <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-rose-500">
+                  <CalendarIcon className="h-[18px] w-[18px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] text-muted-foreground leading-tight">Academic Calendar</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary">View Term Dates</div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
+              </button>
             </div>
           </CardContent>
         </Card>
-      )}
 
-      {/* Admission Requirements */}
-      {academics?.admission_requirements && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Admission Requirements</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground whitespace-pre-line">
-              {academics.admission_requirements}
-            </p>
-          </CardContent>
-        </Card>
-      )}
+        {/* Row: Subjects | UNEB | Admission Requirements */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
+          {/* Subjects Offered */}
+          <Card className="lg:col-span-4 shadow-sm border-border/60">
+            <CardContent className="p-4 md:p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <BookOpen className="h-5 w-5 text-primary" />
+                <h3 className="font-bold">Subjects Offered</h3>
+              </div>
+              <div className="grid grid-cols-4 gap-2.5">
+                {subjects.slice(0, 8).map((subject) => {
+                  const key = subject.toLowerCase();
+                  const meta = SUBJECT_ICONS[key] || { icon: BookOpen, color: 'text-slate-500', bg: 'bg-slate-50' };
+                  const Icon = meta.icon;
+                  return (
+                    <div key={subject} className="flex flex-col items-center text-center">
+                      <div className={`w-12 h-12 rounded-lg ${meta.bg} flex items-center justify-center mb-1.5`}>
+                        <Icon className={`h-5 w-5 ${meta.color}`} />
+                      </div>
+                      <div className="text-[10px] leading-tight font-medium">{subject}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <button className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                View all subjects <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </CardContent>
+          </Card>
 
-      {/* Fees Structure */}
-      {academics?.fees_structure_url && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Fees Structure
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <a 
-              href={academics.fees_structure_url} 
-              target="_blank" 
-              rel="noopener noreferrer"
-            >
-              <Button variant="outline">
-                <Download className="h-4 w-4 mr-2" />
-                Download Fees Structure
-              </Button>
-            </a>
-          </CardContent>
-        </Card>
-      )}
+          {/* UNEB Performance */}
+          <Card className="lg:col-span-5 shadow-sm border-border/60">
+            <CardContent className="p-4 md:p-5">
+              <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-primary" />
+                  <h3 className="font-bold">
+                    UNEB Performance <span className="text-muted-foreground font-normal text-sm">(Previous Years)</span>
+                  </h3>
+                </div>
+                <Select value={unebLevel} onValueChange={setUnebLevel}>
+                  <SelectTrigger className="h-8 w-auto min-w-[110px] text-xs">
+                    <SelectValue placeholder="Level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {unebLevels.map((lvl) => (
+                      <SelectItem key={lvl} value={lvl}>Level: {lvl}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-      {/* Current Circulars */}
-      {academics?.circulars && academics.circulars.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Current Circulars & Notices</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {academics.circulars.map((circular, index) => (
-                <li key={index} className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{circular}</span>
+              <div className="overflow-x-auto -mx-1">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="text-left font-medium py-2 px-1">Year</th>
+                      <th className="text-left font-medium py-2 px-1">No. of Candidates</th>
+                      <th colSpan={5} className="text-center font-medium py-2 px-1 border-b">Division Performance</th>
+                      <th className="text-right font-medium py-2 px-1">Pass Rate (%)</th>
+                    </tr>
+                    <tr className="text-muted-foreground text-[10px]">
+                      <th></th>
+                      <th></th>
+                      <th className="font-medium py-1 px-1">Div I (%)</th>
+                      <th className="font-medium py-1 px-1">Div II (%)</th>
+                      <th className="font-medium py-1 px-1">Div III (%)</th>
+                      <th className="font-medium py-1 px-1">Div IV (%)</th>
+                      <th className="font-medium py-1 px-1">U (%)</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {unebRows.map((r) => (
+                      <tr key={r.year} className="border-t border-border/50">
+                        <td className="py-2 px-1 font-semibold">{r.year}</td>
+                        <td className="py-2 px-1">{r.candidates}</td>
+                        <td className="py-2 px-1 text-center">{r.d1}%</td>
+                        <td className="py-2 px-1 text-center">{r.d2}%</td>
+                        <td className="py-2 px-1 text-center">{r.d3}%</td>
+                        <td className="py-2 px-1 text-center">{r.d4}%</td>
+                        <td className="py-2 px-1 text-center">{r.u}%</td>
+                        <td className="py-2 px-1 text-right font-semibold text-emerald-600">{r.pass}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <button className="mt-3 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                View full UNEB results <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Admission Requirements */}
+          <Card className="lg:col-span-3 shadow-sm border-border/60">
+            <CardContent className="p-4 md:p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <FileText className="h-5 w-5 text-primary" />
+                <h3 className="font-bold">Admission Requirements</h3>
+              </div>
+              <ul className="space-y-2.5">
+                {DEFAULT_REQUIREMENTS.map((req) => (
+                  <li key={req} className="flex items-start gap-2 text-sm">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+              <button className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                View full requirements <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Bottom row: Facilities | Downloads | Memo Board | Contact | Location */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-5">
+          {/* School Facilities */}
+          <Card className="shadow-sm border-border/60">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Wrench className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">School Facilities</h3>
+              </div>
+              <ul className="space-y-2.5">
+                {DEFAULT_FACILITIES.map((f) => {
+                  const Icon = FACILITY_ICONS[f] || Home;
+                  return (
+                    <li key={f} className="flex items-center gap-2 text-sm">
+                      <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <span>{f}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                See all facilities <ArrowRight className="h-3 w-3" />
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Downloads */}
+          <Card className="shadow-sm border-border/60">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Download className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">Downloads</h3>
+              </div>
+              <ul className="space-y-2.5">
+                {DEFAULT_DOWNLOADS.map((d) => (
+                  <li key={d} className="flex items-center gap-2 text-sm">
+                    <FileText className="h-4 w-4 text-red-500 shrink-0" />
+                    <span className="truncate">{d}</span>
+                  </li>
+                ))}
+              </ul>
+              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                View all downloads <ArrowRight className="h-3 w-3" />
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Memo Board */}
+          <Card className="shadow-sm border-border/60">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <BookMarked className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">Memo Board</h3>
+              </div>
+              <ul className="space-y-3">
+                {DEFAULT_MEMOS.map((m) => (
+                  <li key={m.title} className="flex items-start gap-2 text-sm">
+                    <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="font-medium leading-tight">{m.title}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{m.date}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                View all memos <ArrowRight className="h-3 w-3" />
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Contact Information */}
+          <Card className="shadow-sm border-border/60">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Phone className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">Contact Information</h3>
+              </div>
+              <ul className="space-y-3 text-sm">
+                <li className="flex items-start gap-2">
+                  <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs text-muted-foreground">Address</div>
+                    <div>{school.address || `${school.district}, Uganda`}</div>
+                  </div>
                 </li>
+                {school.phone && (
+                  <li className="flex items-start gap-2">
+                    <Phone className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-xs text-muted-foreground">Phone</div>
+                      <a href={`tel:${school.phone}`} className="hover:underline">{school.phone}</a>
+                    </div>
+                  </li>
+                )}
+                {school.email && (
+                  <li className="flex items-start gap-2">
+                    <Mail className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-muted-foreground">Email</div>
+                      <a href={`mailto:${school.email}`} className="hover:underline truncate block">{school.email}</a>
+                    </div>
+                  </li>
+                )}
+                <li className="flex items-start gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs text-muted-foreground">Hours</div>
+                    <div>Mon – Fri: 8:00 AM – 5:00 PM</div>
+                  </div>
+                </li>
+              </ul>
+              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                View on map <ArrowRight className="h-3 w-3" />
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Location */}
+          <Card className="shadow-sm border-border/60 overflow-hidden">
+            <CardContent className="p-4 pb-3">
+              <div className="flex items-center gap-2 mb-3">
+                <MapPin className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">Location</h3>
+              </div>
+              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
+                {school.location_lat && school.location_lng ? (
+                  <iframe
+                    title="School location"
+                    src={`https://www.google.com/maps?q=${school.location_lat},${school.location_lng}&z=14&output=embed`}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                  />
+                ) : (
+                  <iframe
+                    title="School location"
+                    src={`https://www.google.com/maps?q=${encodeURIComponent(school.address || school.district || 'Kampala, Uganda')}&z=13&output=embed`}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                  />
+                )}
+              </div>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(school.address || school.name)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline"
+              >
+                Open in Google Maps <ArrowRight className="h-3 w-3" />
+              </a>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Learning Approach Dialog */}
+      <Dialog open={showApproach} onOpenChange={setShowApproach}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-primary" />
+              Our Learning Approach
+            </DialogTitle>
+            <DialogDescription>
+              How {school.name} nurtures each learner.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 text-sm text-muted-foreground">
+            <p>
+              At {school.name}, we combine the rigor of the {curriculumLabel} with a
+              learner-centered pedagogy that develops the whole child — academically, socially,
+              emotionally, and spiritually.
+            </p>
+            <div className="grid gap-3">
+              {[
+                { title: 'Inquiry-Based Learning', desc: 'Learners are guided to ask questions, investigate, and build understanding through discovery.' },
+                { title: 'Continuous Assessment', desc: 'Weekly assessments, projects, and remedial support ensure no learner is left behind.' },
+                { title: 'Character & Values', desc: 'Daily assemblies, mentorship, and community service instill integrity and responsibility.' },
+                { title: 'Talents & Co-Curricular', desc: 'Sports, music, drama, debate, and clubs help every child discover their unique strengths.' },
+              ].map((item) => (
+                <div key={item.title} className="p-3 rounded-lg bg-muted/50">
+                  <div className="font-semibold text-foreground text-sm mb-1">{item.title}</div>
+                  <div className="text-xs">{item.desc}</div>
+                </div>
               ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Academic Calendar Dialog */}
+      <Dialog open={showCalendar} onOpenChange={setShowCalendar}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CalendarIcon className="h-5 w-5 text-primary" />
+              Academic Calendar
+            </DialogTitle>
+            <DialogDescription>Term dates for {academicYear}</DialogDescription>
+          </DialogHeader>
+          <Calendar
+            mode="single"
+            selected={calendarDate}
+            onSelect={setCalendarDate}
+            className="rounded-md border mx-auto"
+          />
+          <div className="space-y-2 text-sm">
+            {[
+              { term: 'Term 1', dates: 'Feb 3 – May 2, 2025' },
+              { term: 'Term 2', dates: 'May 26 – Aug 22, 2025' },
+              { term: 'Term 3', dates: 'Sep 15 – Dec 5, 2025' },
+            ].map((t) => (
+              <div key={t.term} className="flex items-center justify-between p-2 rounded bg-muted/50">
+                <span className="font-semibold">{t.term}</span>
+                <span className="text-muted-foreground text-xs">{t.dates}</span>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
