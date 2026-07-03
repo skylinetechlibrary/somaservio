@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Authenticated users can upload video thumbnails" ON storage.objects;
