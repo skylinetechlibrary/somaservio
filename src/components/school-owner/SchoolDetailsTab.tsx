@@ -430,6 +430,8 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           {saving ? 'Saving...' : 'Save Changes'}
         </Button>
       </form>
+
+      <AcademicManagement schoolId={school.id} />
     </div>
   );
 };
