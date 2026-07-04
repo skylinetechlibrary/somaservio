@@ -471,20 +471,24 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold text-sm">Downloads</h3>
               </div>
               <ul className="space-y-2.5">
-                {downloads.map((d: any, i: number) => (
-                  <li key={d.id || i} className="flex items-center gap-2 text-sm">
-                    <FileText className="h-4 w-4 text-red-500 shrink-0" />
-                    {d.file_url ? (
-                      <a href={d.file_url} target="_blank" rel="noreferrer" className="truncate hover:underline">{d.title}</a>
-                    ) : (
+                {downloads.length === 0 && <li className="text-sm text-muted-foreground">No documents yet.</li>}
+                {downloads.slice(0, 5).map((d: any) => (
+                  <li key={d.id}>
+                    <button
+                      onClick={() => setPreviewDoc(d)}
+                      className="w-full flex items-center gap-2 text-sm text-left hover:underline"
+                    >
+                      <FileText className="h-4 w-4 text-red-500 shrink-0" />
                       <span className="truncate">{d.title}</span>
-                    )}
+                    </button>
                   </li>
                 ))}
               </ul>
-              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                View all downloads <ArrowRight className="h-3 w-3" />
-              </button>
+              {downloads.length > 5 && (
+                <button onClick={() => setShowAllDownloads(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                  View all downloads <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
             </CardContent>
           </Card>
 
