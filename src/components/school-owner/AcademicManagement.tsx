@@ -1,0 +1,489 @@
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Plus, Pencil, Trash2, Upload, FileText } from 'lucide-react';
+
+interface Props { schoolId: string; }
+
+// ============ Extended Academic Info ============
+const AcademicInfoSection = ({ schoolId }: Props) => {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    academic_year: '',
+    levels_offered: '',
+    promotion_rate: '',
+    academic_calendar_url: '',
+    academic_calendar_link: '',
+    learning_approach_summary: '',
+    office_hours: '',
+    office_days: '',
+    google_maps_link: '',
+  });
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await (supabase as any).from("school_academics")
+        .select('*').eq('school_id', schoolId).maybeSingle();
+      if (data) setForm(f => ({ ...f, ...Object.fromEntries(Object.entries(f).map(([k]) => [k, data[k] ?? ''])) }));
+      setLoading(false);
+    })();
+  }, [schoolId]);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const path = `academics/${schoolId}/calendar-${Date.now()}-${file.name}`;
+    const { error } = await supabase.storage.from('school-media').upload(path, file, { upsert: true });
+    if (error) { toast.error('Upload failed'); return; }
+    const { data } = supabase.storage.from('school-media').getPublicUrl(path);
+    setForm(f => ({ ...f, academic_calendar_url: data.publicUrl }));
+    toast.success('Calendar uploaded');
+  };
+
+  const save = async () => {
+    setSaving(true);
+    const payload: any = { school_id: schoolId, ...form };
+    const { data: existing } = await (supabase as any).from("school_academics")
+      .select('id').eq('school_id', schoolId).maybeSingle();
+    const { error } = existing
+      ? await (supabase as any).from("school_academics").update(payload).eq('school_id', schoolId)
+      : await (supabase as any).from("school_academics").insert(payload);
+    setSaving(false);
+    error ? toast.error('Failed to save') : toast.success('Academic info saved');
+  };
+
+  if (loading) return <div className="h-24 bg-muted animate-pulse rounded-md" />;
+
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-base">Academic Information</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Academic Year</Label>
+            <Input value={form.academic_year} onChange={e => setForm(f => ({ ...f, academic_year: e.target.value }))} placeholder="2025 – 2026" />
+          </div>
+          <div className="space-y-2">
+            <Label>Levels Offered</Label>
+            <Input value={form.levels_offered} onChange={e => setForm(f => ({ ...f, levels_offered: e.target.value }))} placeholder="P.1 – P.7" />
+          </div>
+          <div className="space-y-2">
+            <Label>Promotion Rate (optional)</Label>
+            <Input value={form.promotion_rate} onChange={e => setForm(f => ({ ...f, promotion_rate: e.target.value }))} placeholder="96%" />
+          </div>
+          <div className="space-y-2">
+            <Label>Academic Calendar Link</Label>
+            <Input value={form.academic_calendar_link} onChange={e => setForm(f => ({ ...f, academic_calendar_link: e.target.value }))} placeholder="https://..." />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label>Academic Calendar Upload</Label>
+          <div className="flex items-center gap-2">
+            <Input type="file" accept=".pdf,.doc,.docx,image/*" onChange={handleFile} />
+            {form.academic_calendar_url && <a href={form.academic_calendar_url} target="_blank" rel="noreferrer" className="text-xs text-primary underline">View</a>}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label>Learning Approach Summary</Label>
+          <Textarea rows={3} value={form.learning_approach_summary} onChange={e => setForm(f => ({ ...f, learning_approach_summary: e.target.value }))} />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Office Hours</Label>
+            <Input value={form.office_hours} onChange={e => setForm(f => ({ ...f, office_hours: e.target.value }))} placeholder="8:00 AM – 5:00 PM" />
+          </div>
+          <div className="space-y-2">
+            <Label>Office Days</Label>
+            <Input value={form.office_days} onChange={e => setForm(f => ({ ...f, office_days: e.target.value }))} placeholder="Mon – Fri" />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label>Google Maps Link</Label>
+          <Input value={form.google_maps_link} onChange={e => setForm(f => ({ ...f, google_maps_link: e.target.value }))} placeholder="https://maps.google.com/..." />
+        </div>
+        <Button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save Academic Info'}</Button>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Generic list manager helpers ============
+function useListManager<T extends { id: string }>(table: string, schoolId: string, orderBy = 'display_order') {
+  const [items, setItems] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+  const load = async () => {
+    setLoading(true);
+    const { data } = await (supabase as any).from(table).select('*').eq('school_id', schoolId).order(orderBy, { ascending: true });
+    setItems((data as T[]) || []);
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, [schoolId]);
+  const save = async (item: any) => {
+    const payload = { ...item, school_id: schoolId };
+    const { error } = item.id
+      ? await (supabase as any).from(table).update(payload).eq('id', item.id)
+      : await (supabase as any).from(table).insert(payload);
+    if (error) toast.error('Save failed'); else { toast.success('Saved'); load(); }
+    return !error;
+  };
+  const remove = async (id: string) => {
+    const { error } = await (supabase as any).from(table).delete().eq('id', id);
+    if (error) toast.error('Delete failed'); else { toast.success('Deleted'); load(); }
+  };
+  return { items, loading, save, remove, reload: load };
+}
+
+// ============ Subjects ============
+const SubjectsSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_subjects', schoolId);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  const openNew = () => { setEdit({ name: '', icon: '', display_order: items.length, is_active: true }); setOpen(true); };
+  const openEdit = (it: any) => { setEdit(it); setOpen(true); };
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">Subjects Offered</CardTitle>
+        <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" />Add Subject</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No subjects yet.</p>}
+        {items.map(s => (
+          <div key={s.id} className="flex items-center justify-between p-2 border rounded-md">
+            <div>
+              <div className="text-sm font-medium">{s.name}</div>
+              <div className="text-xs text-muted-foreground">Order: {s.display_order} · {s.is_active ? 'Active' : 'Inactive'}</div>
+            </div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => openEdit(s)}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(s.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Subject</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div><Label>Name</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} /></div>
+              <div><Label>Icon (name, optional)</Label><Input value={edit.icon || ''} onChange={e => setEdit({ ...edit, icon: e.target.value })} placeholder="e.g. book-open" /></div>
+              <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
+              <div className="flex items-center gap-2"><Switch checked={!!edit.is_active} onCheckedChange={v => setEdit({ ...edit, is_active: v })} /><Label>Active</Label></div>
+            </div>
+            <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ UNEB Results ============
+const UnebSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_uneb_results', schoolId, 'year');
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  const openNew = () => { setEdit({ level: 'P.7', year: new Date().getFullYear(), candidates: 0, div1: 0, div2: 0, div3: 0, div4: 0, div_u: 0, pass_rate: 0, remarks: '' }); setOpen(true); };
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">UNEB Results</CardTitle>
+        <Button size="sm" onClick={openNew}><Plus className="h-4 w-4 mr-1" />Add Record</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No UNEB records yet.</p>}
+        {items.map(r => (
+          <div key={r.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+            <div>
+              <div className="font-medium">{r.level} · {r.year} · {r.candidates} candidates</div>
+              <div className="text-xs text-muted-foreground">D1:{r.div1} D2:{r.div2} D3:{r.div3} D4:{r.div4} U:{r.div_u} · Pass {r.pass_rate}%</div>
+            </div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => { setEdit(r); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} UNEB Record</DialogTitle></DialogHeader>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label>Level</Label>
+                <Select value={edit.level} onValueChange={v => setEdit({ ...edit, level: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="P.7">P.7</SelectItem>
+                    <SelectItem value="S.4">S.4</SelectItem>
+                    <SelectItem value="S.6">S.6</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Year</Label><Input type="number" value={edit.year ?? ''} onChange={e => setEdit({ ...edit, year: parseInt(e.target.value) || 0 })} /></div>
+              <div><Label>Candidates</Label><Input type="number" value={edit.candidates ?? 0} onChange={e => setEdit({ ...edit, candidates: parseInt(e.target.value) || 0 })} /></div>
+              <div><Label>Pass Rate (%)</Label><Input type="number" step="0.01" value={edit.pass_rate ?? 0} onChange={e => setEdit({ ...edit, pass_rate: parseFloat(e.target.value) || 0 })} /></div>
+              {(['div1','div2','div3','div4','div_u'] as const).map(k => (
+                <div key={k}><Label>{k.toUpperCase().replace('_',' ')}</Label>
+                  <Input type="number" value={edit[k] ?? 0} onChange={e => setEdit({ ...edit, [k]: parseInt(e.target.value) || 0 })} />
+                </div>
+              ))}
+              <div className="col-span-2"><Label>Remarks</Label><Textarea rows={2} value={edit.remarks || ''} onChange={e => setEdit({ ...edit, remarks: e.target.value })} /></div>
+            </div>
+            <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Admission Requirements ============
+const RequirementsSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_admission_requirements', schoolId);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">Admission Requirements</CardTitle>
+        <Button size="sm" onClick={() => { setEdit({ name: '', is_required: true, display_order: items.length }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No requirements yet.</p>}
+        {items.map(r => (
+          <div key={r.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+            <div><div className="font-medium">{r.name}</div><div className="text-xs text-muted-foreground">{r.is_required ? 'Required' : 'Optional'} · Order {r.display_order}</div></div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => { setEdit(r); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Requirement</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div><Label>Name</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} /></div>
+              <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
+              <div className="flex items-center gap-2"><Switch checked={!!edit.is_required} onCheckedChange={v => setEdit({ ...edit, is_required: v })} /><Label>Required</Label></div>
+            </div>
+            <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Facilities ============
+const FacilitiesSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_facilities', schoolId);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">School Facilities</CardTitle>
+        <Button size="sm" onClick={() => { setEdit({ name: '', icon: '', description: '', display_order: items.length }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No facilities yet.</p>}
+        {items.map(f => (
+          <div key={f.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+            <div><div className="font-medium">{f.name}</div><div className="text-xs text-muted-foreground line-clamp-1">{f.description || '—'}</div></div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => { setEdit(f); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(f.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Facility</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div><Label>Name</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} /></div>
+              <div><Label>Icon (optional)</Label><Input value={edit.icon || ''} onChange={e => setEdit({ ...edit, icon: e.target.value })} placeholder="e.g. library" /></div>
+              <div><Label>Description</Label><Textarea rows={2} value={edit.description || ''} onChange={e => setEdit({ ...edit, description: e.target.value })} /></div>
+              <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
+            </div>
+            <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Downloads ============
+const DownloadsSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_downloads', schoolId);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    setUploading(true);
+    const path = `downloads/${schoolId}/${Date.now()}-${file.name}`;
+    const { error } = await supabase.storage.from('school-media').upload(path, file, { upsert: true });
+    if (error) { toast.error('Upload failed'); setUploading(false); return; }
+    const { data } = supabase.storage.from('school-media').getPublicUrl(path);
+    setEdit((cur: any) => ({ ...cur, file_url: data.publicUrl, file_name: file.name, file_size: file.size, title: cur.title || file.name }));
+    setUploading(false);
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">Downloads</CardTitle>
+        <Button size="sm" onClick={() => { setEdit({ title: '', category: '', file_url: '', display_order: items.length }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No downloads yet.</p>}
+        {items.map(d => (
+          <div key={d.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="h-4 w-4 text-primary shrink-0" />
+              <div className="min-w-0"><div className="font-medium truncate">{d.title}</div><div className="text-xs text-muted-foreground">{d.category || '—'}</div></div>
+            </div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => { setEdit(d); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(d.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Download</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div><Label>Title</Label><Input value={edit.title || ''} onChange={e => setEdit({ ...edit, title: e.target.value })} /></div>
+              <div><Label>Category</Label>
+                <Select value={edit.category || ''} onValueChange={v => setEdit({ ...edit, category: v })}>
+                  <SelectTrigger><SelectValue placeholder="Choose" /></SelectTrigger>
+                  <SelectContent>
+                    {['Academic Calendar','Prospectus','School Rules','Fee Structure','Admission Form','Uniform Guide','Other'].map(c =>
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>File</Label>
+                <Input type="file" onChange={handleFile} disabled={uploading} />
+                {edit.file_url && <p className="text-xs text-muted-foreground mt-1 truncate">Uploaded: {edit.file_name}</p>}
+              </div>
+              <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
+            </div>
+            <DialogFooter><Button disabled={!edit.file_url || !edit.title} onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Academic Calendar ============
+const CalendarSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_academic_calendar', schoolId, 'start_date');
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">Academic Calendar (Terms)</CardTitle>
+        <Button size="sm" onClick={() => { setEdit({ academic_year: '', term_name: '', start_date: '', end_date: '', is_current: false, description: '' }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add Term</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No terms yet.</p>}
+        {items.map(t => (
+          <div key={t.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+            <div><div className="font-medium">{t.academic_year} · {t.term_name} {t.is_current && <span className="text-xs text-emerald-600">(Current)</span>}</div><div className="text-xs text-muted-foreground">{t.start_date} → {t.end_date}</div></div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => { setEdit(t); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(t.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Term</DialogTitle></DialogHeader>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label>Academic Year</Label><Input value={edit.academic_year || ''} onChange={e => setEdit({ ...edit, academic_year: e.target.value })} placeholder="2025 – 2026" /></div>
+              <div><Label>Term Name</Label><Input value={edit.term_name || ''} onChange={e => setEdit({ ...edit, term_name: e.target.value })} placeholder="Term 1" /></div>
+              <div><Label>Start Date</Label><Input type="date" value={edit.start_date || ''} onChange={e => setEdit({ ...edit, start_date: e.target.value })} /></div>
+              <div><Label>End Date</Label><Input type="date" value={edit.end_date || ''} onChange={e => setEdit({ ...edit, end_date: e.target.value })} /></div>
+              <div className="col-span-2 flex items-center gap-2"><Switch checked={!!edit.is_current} onCheckedChange={v => setEdit({ ...edit, is_current: v })} /><Label>Current term</Label></div>
+              <div className="col-span-2"><Label>Description</Label><Textarea rows={2} value={edit.description || ''} onChange={e => setEdit({ ...edit, description: e.target.value })} /></div>
+            </div>
+            <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Learning Approaches ============
+const LearningApproachSection = ({ schoolId }: Props) => {
+  const { items, save, remove } = useListManager<any>('school_learning_approaches', schoolId);
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-base">Learning Approach</CardTitle>
+        <Button size="sm" onClick={() => { setEdit({ icon: '', title: '', description: '', display_order: items.length, is_active: true }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add</Button>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No approach items yet.</p>}
+        {items.map(a => (
+          <div key={a.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+            <div><div className="font-medium">{a.title}</div><div className="text-xs text-muted-foreground line-clamp-1">{a.description || '—'}</div></div>
+            <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => { setEdit(a); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => remove(a.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Approach</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <div><Label>Icon (optional)</Label><Input value={edit.icon || ''} onChange={e => setEdit({ ...edit, icon: e.target.value })} placeholder="e.g. lightbulb" /></div>
+              <div><Label>Title</Label><Input value={edit.title || ''} onChange={e => setEdit({ ...edit, title: e.target.value })} /></div>
+              <div><Label>Description</Label><Textarea rows={3} value={edit.description || ''} onChange={e => setEdit({ ...edit, description: e.target.value })} /></div>
+              <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
+              <div className="flex items-center gap-2"><Switch checked={!!edit.is_active} onCheckedChange={v => setEdit({ ...edit, is_active: v })} /><Label>Active</Label></div>
+            </div>
+            <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ============ Public Component ============
+export const AcademicManagement = ({ schoolId }: Props) => {
+  return (
+    <div className="space-y-6">
+      <div className="pt-4 border-t">
+        <h2 className="text-lg font-bold mb-1">Academic Page Management</h2>
+        <p className="text-sm text-muted-foreground mb-4">Manage everything shown on your school's public Academics page.</p>
+      </div>
+      <AcademicInfoSection schoolId={schoolId} />
+      <LearningApproachSection schoolId={schoolId} />
+      <SubjectsSection schoolId={schoolId} />
+      <UnebSection schoolId={schoolId} />
+      <RequirementsSection schoolId={schoolId} />
+      <FacilitiesSection schoolId={schoolId} />
+      <DownloadsSection schoolId={schoolId} />
+      <CalendarSection schoolId={schoolId} />
+    </div>
+  );
+};

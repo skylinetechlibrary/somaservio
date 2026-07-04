@@ -2668,39 +2668,110 @@ export type Database = {
           },
         ]
       }
+      school_academic_calendar: {
+        Row: {
+          academic_year: string
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          is_current: boolean
+          school_id: string
+          start_date: string | null
+          term_name: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year: string
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          school_id: string
+          start_date?: string | null
+          term_name: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year?: string
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          school_id?: string
+          start_date?: string | null
+          term_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_academic_calendar_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_academics: {
         Row: {
+          academic_calendar_link: string | null
+          academic_calendar_url: string | null
           academic_year: string | null
           admission_requirements: string | null
           circulars: string[] | null
           created_at: string | null
           fees_structure_url: string | null
+          google_maps_link: string | null
           id: string
+          learning_approach_summary: string | null
+          levels_offered: string | null
+          office_days: string | null
+          office_hours: string | null
           performance_summary: string | null
+          promotion_rate: string | null
           school_id: string
           subjects_offered: string[] | null
           updated_at: string | null
         }
         Insert: {
+          academic_calendar_link?: string | null
+          academic_calendar_url?: string | null
           academic_year?: string | null
           admission_requirements?: string | null
           circulars?: string[] | null
           created_at?: string | null
           fees_structure_url?: string | null
+          google_maps_link?: string | null
           id?: string
+          learning_approach_summary?: string | null
+          levels_offered?: string | null
+          office_days?: string | null
+          office_hours?: string | null
           performance_summary?: string | null
+          promotion_rate?: string | null
           school_id: string
           subjects_offered?: string[] | null
           updated_at?: string | null
         }
         Update: {
+          academic_calendar_link?: string | null
+          academic_calendar_url?: string | null
           academic_year?: string | null
           admission_requirements?: string | null
           circulars?: string[] | null
           created_at?: string | null
           fees_structure_url?: string | null
+          google_maps_link?: string | null
           id?: string
+          learning_approach_summary?: string | null
+          levels_offered?: string | null
+          office_days?: string | null
+          office_hours?: string | null
           performance_summary?: string | null
+          promotion_rate?: string | null
           school_id?: string
           subjects_offered?: string[] | null
           updated_at?: string | null
@@ -2906,6 +2977,44 @@ export type Database = {
           },
         ]
       }
+      school_admission_requirements: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_required: boolean
+          name: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_required?: boolean
+          name: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_required?: boolean
+          name?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_admission_requirements_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_applications: {
         Row: {
           admin_notes: string | null
@@ -3009,6 +3118,94 @@ export type Database = {
           },
         ]
       }
+      school_downloads: {
+        Row: {
+          category: string | null
+          created_at: string
+          display_order: number
+          file_name: string | null
+          file_size: number | null
+          file_url: string
+          id: string
+          school_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          display_order?: number
+          file_name?: string | null
+          file_size?: number | null
+          file_url: string
+          id?: string
+          school_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          display_order?: number
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string
+          id?: string
+          school_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_downloads_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_facilities: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          icon: string | null
+          id: string
+          name: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          name: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          name?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_facilities_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_followers: {
         Row: {
           created_at: string | null
@@ -3103,6 +3300,50 @@ export type Database = {
           },
           {
             foreignKeyName: "school_learners_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_learning_approaches: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          icon: string | null
+          id: string
+          is_active: boolean
+          school_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          school_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          school_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_learning_approaches_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -3532,6 +3773,47 @@ export type Database = {
           },
         ]
       }
+      school_subjects: {
+        Row: {
+          created_at: string
+          display_order: number
+          icon: string | null
+          id: string
+          is_active: boolean
+          name: string
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_subjects_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_teachers: {
         Row: {
           class_ids: string[] | null
@@ -3590,6 +3872,65 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_teachers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_uneb_results: {
+        Row: {
+          candidates: number
+          created_at: string
+          div_u: number
+          div1: number
+          div2: number
+          div3: number
+          div4: number
+          id: string
+          level: string
+          pass_rate: number | null
+          remarks: string | null
+          school_id: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          candidates?: number
+          created_at?: string
+          div_u?: number
+          div1?: number
+          div2?: number
+          div3?: number
+          div4?: number
+          id?: string
+          level: string
+          pass_rate?: number | null
+          remarks?: string | null
+          school_id: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          candidates?: number
+          created_at?: string
+          div_u?: number
+          div1?: number
+          div2?: number
+          div3?: number
+          div4?: number
+          id?: string
+          level?: string
+          pass_rate?: number | null
+          remarks?: string | null
+          school_id?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_uneb_results_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -4670,6 +5011,10 @@ export type Database = {
       }
       is_following_provider: {
         Args: { provider_uuid: string; user_uuid: string }
+        Returns: boolean
+      }
+      is_school_owner: {
+        Args: { _school_id: string; _user_id: string }
         Returns: boolean
       }
       is_user_blocked_in_session: {

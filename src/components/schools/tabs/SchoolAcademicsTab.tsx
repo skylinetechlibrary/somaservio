@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -162,25 +163,69 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [unebLevel, setUnebLevel] = useState<string>('P.7');
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
 
+  // Live data from management tables
+  const [dbSubjects, setDbSubjects] = useState<any[]>([]);
+  const [dbUneb, setDbUneb] = useState<any[]>([]);
+  const [dbRequirements, setDbRequirements] = useState<any[]>([]);
+  const [dbFacilities, setDbFacilities] = useState<any[]>([]);
+  const [dbDownloads, setDbDownloads] = useState<any[]>([]);
+  const [dbTerms, setDbTerms] = useState<any[]>([]);
+  const [dbApproaches, setDbApproaches] = useState<any[]>([]);
+  const [dbAcademics, setDbAcademics] = useState<any>(academics || null);
+
+  useEffect(() => {
+    if (!school?.id) return;
+    const sb: any = supabase;
+    Promise.all([
+      sb.from('school_subjects').select('*').eq('school_id', school.id).eq('is_active', true).order('display_order'),
+      sb.from('school_uneb_results').select('*').eq('school_id', school.id).order('year', { ascending: false }),
+      sb.from('school_admission_requirements').select('*').eq('school_id', school.id).order('display_order'),
+      sb.from('school_facilities').select('*').eq('school_id', school.id).order('display_order'),
+      sb.from('school_downloads').select('*').eq('school_id', school.id).order('display_order'),
+      sb.from('school_academic_calendar').select('*').eq('school_id', school.id).order('start_date'),
+      sb.from('school_learning_approaches').select('*').eq('school_id', school.id).eq('is_active', true).order('display_order'),
+      sb.from('school_academics').select('*').eq('school_id', school.id).maybeSingle(),
+    ]).then(([subs, uneb, reqs, facs, dls, terms, appr, acad]) => {
+      setDbSubjects(subs.data || []);
+      setDbUneb(uneb.data || []);
+      setDbRequirements(reqs.data || []);
+      setDbFacilities(facs.data || []);
+      setDbDownloads(dls.data || []);
+      setDbTerms(terms.data || []);
+      setDbApproaches(appr.data || []);
+      if (acad.data) setDbAcademics(acad.data);
+    });
+  }, [school?.id]);
+
   const curriculumLabel = CURRICULUM_LABELS[school.curriculum] || 'Local Curriculum (UNEB)';
-  const academicYear = academics?.academic_year || '2025 – 2026';
-  const levelsOffered = school.category === 'primary' ? 'P.1 – P.7'
+  const academicYear = dbAcademics?.academic_year || '2025 – 2026';
+  const levelsOffered = dbAcademics?.levels_offered
+    || (school.category === 'primary' ? 'P.1 – P.7'
     : school.category === 'secondary' ? 'S.1 – S.6'
     : school.category === 'nursery' ? 'Baby – Top'
-    : 'Baby – S.6';
+    : 'Baby – S.6');
   const schoolType = school.boarding_type || 'Day & Boarding';
+  const promotionRate = dbAcademics?.promotion_rate || '96%';
 
-  const subjects = academics?.subjects_offered?.length ? academics.subjects_offered : DEFAULT_SUBJECTS;
+  const subjects = dbSubjects.length
+    ? dbSubjects.map((s: any) => s.name)
+    : (academics?.subjects_offered?.length ? academics.subjects_offered : DEFAULT_SUBJECTS);
   const unebLevels = school.category === 'primary' ? ['P.7']
     : school.category === 'secondary' ? ['S.4', 'S.6']
     : ['P.7', 'S.4', 'S.6'];
-  const unebRows = UNEB_DATA[unebLevel] || UNEB_DATA['P.7'];
+  const unebRowsDb = dbUneb.filter((r: any) => r.level === unebLevel).map((r: any) => ({
+    year: r.year, candidates: r.candidates, d1: r.div1, d2: r.div2, d3: r.div3, d4: r.div4, u: r.div_u, pass: Number(r.pass_rate) || 0,
+  }));
+  const unebRows = unebRowsDb.length ? unebRowsDb : (UNEB_DATA[unebLevel] || UNEB_DATA['P.7']);
+  const requirements = dbRequirements.length ? dbRequirements.map((r: any) => r.name) : DEFAULT_REQUIREMENTS;
+  const facilities = dbFacilities.length ? dbFacilities.map((f: any) => f.name) : DEFAULT_FACILITIES;
+  const downloads = dbDownloads.length ? dbDownloads : DEFAULT_DOWNLOADS.map((t) => ({ title: t, file_url: '' }));
 
   const overviewCards = [
     { icon: GraduationCap, label: 'Curriculum', value: curriculumLabel, color: 'text-blue-500' },
     { icon: CalendarDays, label: 'Academic Year', value: academicYear, color: 'text-purple-500' },
     { icon: Users, label: 'Levels Offered', value: levelsOffered, color: 'text-indigo-500' },
-    { icon: TrendingUp, label: 'Promotion Rate', value: '96%', color: 'text-emerald-500' },
+    { icon: TrendingUp, label: 'Promotion Rate', value: promotionRate, color: 'text-emerald-500' },
     { icon: SchoolIcon, label: 'School Type', value: schoolType, color: 'text-sky-500' },
   ];
 
@@ -423,7 +468,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold">Admission Requirements</h3>
               </div>
               <ul className="space-y-2.5">
-                {DEFAULT_REQUIREMENTS.map((req) => (
+                {requirements.map((req) => (
                   <li key={req} className="flex items-start gap-2 text-sm">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>{req}</span>
@@ -447,7 +492,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold text-sm">School Facilities</h3>
               </div>
               <ul className="space-y-2.5">
-                {DEFAULT_FACILITIES.map((f) => {
+                {facilities.map((f) => {
                   const Icon = FACILITY_ICONS[f] || Home;
                   return (
                     <li key={f} className="flex items-center gap-2 text-sm">
@@ -471,10 +516,14 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold text-sm">Downloads</h3>
               </div>
               <ul className="space-y-2.5">
-                {DEFAULT_DOWNLOADS.map((d) => (
-                  <li key={d} className="flex items-center gap-2 text-sm">
+                {downloads.map((d: any, i: number) => (
+                  <li key={d.id || i} className="flex items-center gap-2 text-sm">
                     <FileText className="h-4 w-4 text-red-500 shrink-0" />
-                    <span className="truncate">{d}</span>
+                    {d.file_url ? (
+                      <a href={d.file_url} target="_blank" rel="noreferrer" className="truncate hover:underline">{d.title}</a>
+                    ) : (
+                      <span className="truncate">{d.title}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -545,7 +594,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   <Clock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs text-muted-foreground">Hours</div>
-                    <div>Mon – Fri: 8:00 AM – 5:00 PM</div>
+                    <div>{dbAcademics?.office_days && dbAcademics?.office_hours ? `${dbAcademics.office_days}: ${dbAcademics.office_hours}` : (dbAcademics?.office_hours || dbAcademics?.office_days || 'Mon – Fri: 8:00 AM – 5:00 PM')}</div>
                   </div>
                 </li>
               </ul>
@@ -605,21 +654,25 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
-            <p>
-              At {school.name}, we combine the rigor of the {curriculumLabel} with a
-              learner-centered pedagogy that develops the whole child — academically, socially,
-              emotionally, and spiritually.
-            </p>
+            {dbAcademics?.learning_approach_summary ? (
+              <p>{dbAcademics.learning_approach_summary}</p>
+            ) : (
+              <p>
+                At {school.name}, we combine the rigor of the {curriculumLabel} with a
+                learner-centered pedagogy that develops the whole child — academically, socially,
+                emotionally, and spiritually.
+              </p>
+            )}
             <div className="grid gap-3">
-              {[
-                { title: 'Inquiry-Based Learning', desc: 'Learners are guided to ask questions, investigate, and build understanding through discovery.' },
-                { title: 'Continuous Assessment', desc: 'Weekly assessments, projects, and remedial support ensure no learner is left behind.' },
-                { title: 'Character & Values', desc: 'Daily assemblies, mentorship, and community service instill integrity and responsibility.' },
-                { title: 'Talents & Co-Curricular', desc: 'Sports, music, drama, debate, and clubs help every child discover their unique strengths.' },
-              ].map((item) => (
-                <div key={item.title} className="p-3 rounded-lg bg-muted/50">
+              {(dbApproaches.length ? dbApproaches : [
+                { id: '1', title: 'Inquiry-Based Learning', description: 'Learners are guided to ask questions, investigate, and build understanding through discovery.' },
+                { id: '2', title: 'Continuous Assessment', description: 'Weekly assessments, projects, and remedial support ensure no learner is left behind.' },
+                { id: '3', title: 'Character & Values', description: 'Daily assemblies, mentorship, and community service instill integrity and responsibility.' },
+                { id: '4', title: 'Talents & Co-Curricular', description: 'Sports, music, drama, debate, and clubs help every child discover their unique strengths.' },
+              ]).map((item: any) => (
+                <div key={item.id || item.title} className="p-3 rounded-lg bg-muted/50">
                   <div className="font-semibold text-foreground text-sm mb-1">{item.title}</div>
-                  <div className="text-xs">{item.desc}</div>
+                  <div className="text-xs">{item.description || item.desc}</div>
                 </div>
               ))}
             </div>
@@ -644,12 +697,16 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             className="rounded-md border mx-auto"
           />
           <div className="space-y-2 text-sm">
-            {[
-              { term: 'Term 1', dates: 'Feb 3 – May 2, 2025' },
-              { term: 'Term 2', dates: 'May 26 – Aug 22, 2025' },
-              { term: 'Term 3', dates: 'Sep 15 – Dec 5, 2025' },
-            ].map((t) => (
-              <div key={t.term} className="flex items-center justify-between p-2 rounded bg-muted/50">
+            {(dbTerms.length ? dbTerms.map((t: any) => ({
+              term: `${t.term_name}${t.is_current ? ' (Current)' : ''}`,
+              dates: t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : (t.description || '—'),
+              id: t.id,
+            })) : [
+              { id: '1', term: 'Term 1', dates: 'Feb 3 – May 2, 2025' },
+              { id: '2', term: 'Term 2', dates: 'May 26 – Aug 22, 2025' },
+              { id: '3', term: 'Term 3', dates: 'Sep 15 – Dec 5, 2025' },
+            ]).map((t: any) => (
+              <div key={t.id} className="flex items-center justify-between p-2 rounded bg-muted/50">
                 <span className="font-semibold">{t.term}</span>
                 <span className="text-muted-foreground text-xs">{t.dates}</span>
               </div>
