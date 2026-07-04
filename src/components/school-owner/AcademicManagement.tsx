@@ -31,7 +31,7 @@ const AcademicInfoSection = ({ schoolId }: Props) => {
 
   useEffect(() => {
     (async () => {
-      const { data } = await (supabase.from('school_academics') as any)
+      const { data } = await (supabase as any).from("school_academics")
         .select('*').eq('school_id', schoolId).maybeSingle();
       if (data) setForm(f => ({ ...f, ...Object.fromEntries(Object.entries(f).map(([k]) => [k, data[k] ?? ''])) }));
       setLoading(false);
@@ -51,11 +51,11 @@ const AcademicInfoSection = ({ schoolId }: Props) => {
   const save = async () => {
     setSaving(true);
     const payload: any = { school_id: schoolId, ...form };
-    const { data: existing } = await (supabase.from('school_academics') as any)
+    const { data: existing } = await (supabase as any).from("school_academics")
       .select('id').eq('school_id', schoolId).maybeSingle();
     const { error } = existing
-      ? await (supabase.from('school_academics') as any).update(payload).eq('school_id', schoolId)
-      : await (supabase.from('school_academics') as any).insert(payload);
+      ? await (supabase as any).from("school_academics").update(payload).eq('school_id', schoolId)
+      : await (supabase as any).from("school_academics").insert(payload);
     setSaving(false);
     error ? toast.error('Failed to save') : toast.success('Academic info saved');
   };
@@ -121,7 +121,7 @@ function useListManager<T extends { id: string }>(table: string, schoolId: strin
   const [loading, setLoading] = useState(true);
   const load = async () => {
     setLoading(true);
-    const { data } = await (supabase.from(table) as any).select('*').eq('school_id', schoolId).order(orderBy, { ascending: true });
+    const { data } = await (supabase as any).from(table).select('*').eq('school_id', schoolId).order(orderBy, { ascending: true });
     setItems((data as T[]) || []);
     setLoading(false);
   };
@@ -129,13 +129,13 @@ function useListManager<T extends { id: string }>(table: string, schoolId: strin
   const save = async (item: any) => {
     const payload = { ...item, school_id: schoolId };
     const { error } = item.id
-      ? await (supabase.from(table) as any).update(payload).eq('id', item.id)
-      : await (supabase.from(table) as any).insert(payload);
+      ? await (supabase as any).from(table).update(payload).eq('id', item.id)
+      : await (supabase as any).from(table).insert(payload);
     if (error) toast.error('Save failed'); else { toast.success('Saved'); load(); }
     return !error;
   };
   const remove = async (id: string) => {
-    const { error } = await (supabase.from(table) as any).delete().eq('id', id);
+    const { error } = await (supabase as any).from(table).delete().eq('id', id);
     if (error) toast.error('Delete failed'); else { toast.success('Deleted'); load(); }
   };
   return { items, loading, save, remove, reload: load };
