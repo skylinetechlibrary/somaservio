@@ -382,7 +382,10 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {unebRows.map((r) => (
+                    {unebRows.length === 0 && (
+                      <tr><td colSpan={8} className="py-4 text-center text-muted-foreground">No records for this level yet.</td></tr>
+                    )}
+                    {unebRows.slice(0, 5).map((r) => (
                       <tr key={r.year} className="border-t border-border/50">
                         <td className="py-2 px-1 font-semibold">{r.year}</td>
                         <td className="py-2 px-1">{r.candidates}</td>
@@ -398,9 +401,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 </table>
               </div>
 
-              <button className="mt-3 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                View full UNEB results <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              {dbUneb.length > 0 && (
+                <button onClick={() => setShowAllUneb(true)} className="mt-3 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                  View full UNEB results <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
             </CardContent>
           </Card>
 
