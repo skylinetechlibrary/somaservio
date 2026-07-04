@@ -654,21 +654,25 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 text-sm text-muted-foreground">
-            <p>
-              At {school.name}, we combine the rigor of the {curriculumLabel} with a
-              learner-centered pedagogy that develops the whole child — academically, socially,
-              emotionally, and spiritually.
-            </p>
+            {dbAcademics?.learning_approach_summary ? (
+              <p>{dbAcademics.learning_approach_summary}</p>
+            ) : (
+              <p>
+                At {school.name}, we combine the rigor of the {curriculumLabel} with a
+                learner-centered pedagogy that develops the whole child — academically, socially,
+                emotionally, and spiritually.
+              </p>
+            )}
             <div className="grid gap-3">
-              {[
-                { title: 'Inquiry-Based Learning', desc: 'Learners are guided to ask questions, investigate, and build understanding through discovery.' },
-                { title: 'Continuous Assessment', desc: 'Weekly assessments, projects, and remedial support ensure no learner is left behind.' },
-                { title: 'Character & Values', desc: 'Daily assemblies, mentorship, and community service instill integrity and responsibility.' },
-                { title: 'Talents & Co-Curricular', desc: 'Sports, music, drama, debate, and clubs help every child discover their unique strengths.' },
-              ].map((item) => (
-                <div key={item.title} className="p-3 rounded-lg bg-muted/50">
+              {(dbApproaches.length ? dbApproaches : [
+                { id: '1', title: 'Inquiry-Based Learning', description: 'Learners are guided to ask questions, investigate, and build understanding through discovery.' },
+                { id: '2', title: 'Continuous Assessment', description: 'Weekly assessments, projects, and remedial support ensure no learner is left behind.' },
+                { id: '3', title: 'Character & Values', description: 'Daily assemblies, mentorship, and community service instill integrity and responsibility.' },
+                { id: '4', title: 'Talents & Co-Curricular', description: 'Sports, music, drama, debate, and clubs help every child discover their unique strengths.' },
+              ]).map((item: any) => (
+                <div key={item.id || item.title} className="p-3 rounded-lg bg-muted/50">
                   <div className="font-semibold text-foreground text-sm mb-1">{item.title}</div>
-                  <div className="text-xs">{item.desc}</div>
+                  <div className="text-xs">{item.description || item.desc}</div>
                 </div>
               ))}
             </div>
