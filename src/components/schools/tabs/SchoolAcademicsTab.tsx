@@ -483,12 +483,13 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold text-sm">Memo Board</h3>
               </div>
               <ul className="space-y-3">
-                {DEFAULT_MEMOS.map((m) => (
-                  <li key={m.title} className="flex items-start gap-2 text-sm">
+                {dbMemos.length === 0 && <li className="text-xs text-muted-foreground">No memos yet.</li>}
+                {dbMemos.slice(0, 3).map((m: any) => (
+                  <li key={m.id} className="flex items-start gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
-                      <div className="font-medium leading-tight">{m.title}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{m.date}</div>
+                      <div className="font-medium leading-tight line-clamp-2">{m.title}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{new Date(m.event_date || m.created_at).toLocaleDateString()}</div>
                     </div>
                   </li>
                 ))}
