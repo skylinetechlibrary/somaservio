@@ -112,6 +112,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [dbTerms, setDbTerms] = useState<any[]>([]);
   const [dbApproaches, setDbApproaches] = useState<any[]>([]);
   const [dbAcademics, setDbAcademics] = useState<any>(academics || null);
+  const [dbMemos, setDbMemos] = useState<any[]>([]);
 
   useEffect(() => {
     if (!school?.id) return;
@@ -121,11 +122,12 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
       sb.from('school_uneb_results').select('*').eq('school_id', school.id).order('year', { ascending: false }),
       sb.from('school_admission_requirements').select('*').eq('school_id', school.id).order('display_order'),
       sb.from('school_facilities').select('*').eq('school_id', school.id).order('display_order'),
-      sb.from('school_downloads').select('*').eq('school_id', school.id).order('display_order'),
-      sb.from('school_academic_calendar').select('*').eq('school_id', school.id).order('start_date'),
+      sb.from('school_downloads').select('*').eq('school_id', school.id).eq('status', 'active').order('display_order'),
+      sb.from('school_academic_calendar').select('*').eq('school_id', school.id),
       sb.from('school_learning_approaches').select('*').eq('school_id', school.id).eq('is_active', true).order('display_order'),
       sb.from('school_academics').select('*').eq('school_id', school.id).maybeSingle(),
-    ]).then(([subs, uneb, reqs, facs, dls, terms, appr, acad]) => {
+      sb.from('school_updates').select('*').eq('school_id', school.id).eq('is_published', true).order('created_at', { ascending: false }).limit(20),
+    ]).then(([subs, uneb, reqs, facs, dls, terms, appr, acad, memos]) => {
       setDbSubjects(subs.data || []);
       setDbUneb(uneb.data || []);
       setDbRequirements(reqs.data || []);
@@ -134,6 +136,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
       setDbTerms(terms.data || []);
       setDbApproaches(appr.data || []);
       if (acad.data) setDbAcademics(acad.data);
+      setDbMemos(memos.data || []);
     });
   }, [school?.id]);
 
