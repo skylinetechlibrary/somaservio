@@ -337,12 +337,26 @@ const DownloadsSection = ({ schoolId }: Props) => {
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading(true);
-    const path = `downloads/${schoolId}/${Date.now()}-${file.name}`;
-    const { error } = await supabase.storage.from('school-media').upload(path, file, { upsert: true });
-    if (error) { toast.error('Upload failed'); setUploading(false); return; }
-    const { data } = supabase.storage.from('school-media').getPublicUrl(path);
-    setEdit((cur: any) => ({ ...cur, file_url: data.publicUrl, file_name: file.name, file_size: file.size, title: cur.title || file.name }));
-    setUploading(false);
+    try {
+      const path = `downloads/${schoolId}/${Date.now()}-${safeName(file.name)}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      setEdit((cur: any) => ({
+        ...cur,
+        file_url: publicUrl,
+        file_path: path,
+        file_name: file.name,
+        file_size: file.size,
+        mime_type: file.type || 'application/octet-stream',
+        status: cur.status || 'active',
+        title: cur.title || file.name.replace(/\.[^.]+$/, ''),
+      }));
+      toast.success('File uploaded');
+    } catch (err: any) {
+      console.error('[download upload]', err);
+      toast.error(err?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
