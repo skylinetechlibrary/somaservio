@@ -225,7 +225,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
     { icon: GraduationCap, label: 'Curriculum', value: curriculumLabel, color: 'text-blue-500' },
     { icon: CalendarDays, label: 'Academic Year', value: academicYear, color: 'text-purple-500' },
     { icon: Users, label: 'Levels Offered', value: levelsOffered, color: 'text-indigo-500' },
-    { icon: TrendingUp, label: 'Promotion Rate', value: '96%', color: 'text-emerald-500' },
+    { icon: TrendingUp, label: 'Promotion Rate', value: promotionRate, color: 'text-emerald-500' },
     { icon: SchoolIcon, label: 'School Type', value: schoolType, color: 'text-sky-500' },
   ];
 
