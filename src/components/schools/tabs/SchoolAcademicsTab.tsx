@@ -642,35 +642,271 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
 
       {/* Academic Calendar Dialog */}
       <Dialog open={showCalendar} onOpenChange={setShowCalendar}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CalendarIcon className="h-5 w-5 text-primary" />
               Academic Calendar
             </DialogTitle>
-            <DialogDescription>Term dates for {academicYear}</DialogDescription>
+            <DialogDescription>Academic Year {academicYear}</DialogDescription>
           </DialogHeader>
-          <Calendar
-            mode="single"
-            selected={calendarDate}
-            onSelect={setCalendarDate}
-            className="rounded-md border mx-auto"
-          />
-          <div className="space-y-2 text-sm">
-            {(dbTerms.length ? dbTerms.map((t: any) => ({
-              term: `${t.term_name}${t.is_current ? ' (Current)' : ''}`,
-              dates: t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : (t.description || '—'),
-              id: t.id,
-            })) : [
-              { id: '1', term: 'Term 1', dates: 'Feb 3 – May 2, 2025' },
-              { id: '2', term: 'Term 2', dates: 'May 26 – Aug 22, 2025' },
-              { id: '3', term: 'Term 3', dates: 'Sep 15 – Dec 5, 2025' },
-            ]).map((t: any) => (
-              <div key={t.id} className="flex items-center justify-between p-2 rounded bg-muted/50">
-                <span className="font-semibold">{t.term}</span>
-                <span className="text-muted-foreground text-xs">{t.dates}</span>
+
+          {(() => {
+            const terms = dbTerms.filter((t: any) => (t.entry_type || 'term') === 'term')
+              .sort((a: any, b: any) => (a.start_date || '').localeCompare(b.start_date || ''));
+            const events = dbTerms.filter((t: any) => t.entry_type === 'event')
+              .sort((a: any, b: any) => (a.event_date || '').localeCompare(b.event_date || ''));
+            const todayISO = new Date().toISOString().slice(0, 10);
+            const upcoming = events.filter((e: any) => (e.event_date || '') >= todayISO);
+            const previous = events.filter((e: any) => (e.event_date || '') < todayISO);
+            const groupBy = (arr: any[], key: string) => arr.reduce((m: any, x: any) => { (m[x[key] || 'Other'] ||= []).push(x); return m; }, {});
+            const byType = groupBy(events, 'event_type');
+
+            return (
+              <div className="space-y-5 text-sm">
+                {/* Terms */}
+                <section>
+                  <h4 className="font-semibold mb-2">Terms</h4>
+                  {terms.length === 0 && <p className="text-xs text-muted-foreground">No terms set.</p>}
+                  <div className="space-y-2">
+                    {terms.map((t: any) => (
+                      <div key={t.id} className="flex items-center justify-between p-2 rounded bg-muted/50">
+                        <span className="font-semibold">
+                          {t.term_name}
+                          {t.is_current && <span className="ml-2 text-xs text-emerald-600">(Current)</span>}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : (t.description || '—')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Upcoming events */}
+                <section>
+                  <h4 className="font-semibold mb-2">Upcoming Events</h4>
+                  {upcoming.length === 0 && <p className="text-xs text-muted-foreground">No upcoming events.</p>}
+                  <div className="space-y-2">
+                    {upcoming.map((e: any) => (
+                      <div key={e.id} className="flex items-start justify-between p-2 rounded border">
+                        <div>
+                          <div className="font-medium">{e.event_title} <span className="text-xs text-muted-foreground">· {e.event_type}</span></div>
+                          {e.event_description && <div className="text-xs text-muted-foreground">{e.event_description}</div>}
+                        </div>
+                        <div className="text-xs text-muted-foreground shrink-0 ml-2">{e.event_date}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Grouped by type */}
+                {['Holiday', 'Examination', 'School Event', 'Meeting'].map(type => byType[type]?.length ? (
+                  <section key={type}>
+                    <h4 className="font-semibold mb-2">{type}s</h4>
+                    <div className="space-y-2">
+                      {byType[type].map((e: any) => (
+                        <div key={e.id} className="flex items-start justify-between p-2 rounded border">
+                          <div>
+                            <div className="font-medium">{e.event_title}</div>
+                            {e.event_description && <div className="text-xs text-muted-foreground">{e.event_description}</div>}
+                          </div>
+                          <div className="text-xs text-muted-foreground shrink-0 ml-2">{e.event_date}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ) : null)}
+
+                {/* Previous events */}
+                {previous.length > 0 && (
+                  <section>
+                    <h4 className="font-semibold mb-2">Previous Events</h4>
+                    <div className="space-y-2">
+                      {previous.map((e: any) => (
+                        <div key={e.id} className="flex items-start justify-between p-2 rounded bg-muted/30">
+                          <div>
+                            <div className="font-medium">{e.event_title} <span className="text-xs text-muted-foreground">· {e.event_type}</span></div>
+                            {e.event_description && <div className="text-xs text-muted-foreground">{e.event_description}</div>}
+                          </div>
+                          <div className="text-xs text-muted-foreground shrink-0 ml-2">{e.event_date}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Download */}
+                {(dbAcademics?.academic_calendar_url || dbAcademics?.academic_calendar_link) && (
+                  <div className="pt-2 border-t">
+                    <a
+                      href={dbAcademics.academic_calendar_url || dbAcademics.academic_calendar_link}
+                      target="_blank"
+                      rel="noreferrer"
+                      download
+                    >
+                      <Button className="w-full">
+                        <Download className="h-4 w-4 mr-2" />
+                        Download Calendar
+                      </Button>
+                    </a>
+                  </div>
+                )}
               </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* View All Subjects */}
+      <Dialog open={showAllSubjects} onOpenChange={setShowAllSubjects}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>All Subjects</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {subjects.map((s) => {
+              const meta = SUBJECT_ICONS[s.toLowerCase()] || { icon: BookOpen, color: 'text-slate-500', bg: 'bg-slate-50' };
+              const Icon = meta.icon;
+              return (
+                <div key={s} className="flex flex-col items-center text-center p-2 rounded-lg border">
+                  <div className={`w-10 h-10 rounded-lg ${meta.bg} flex items-center justify-center mb-1.5`}>
+                    <Icon className={`h-5 w-5 ${meta.color}`} />
+                  </div>
+                  <div className="text-xs font-medium">{s}</div>
+                </div>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View All Facilities */}
+      <Dialog open={showAllFacilities} onOpenChange={setShowAllFacilities}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>All Facilities</DialogTitle></DialogHeader>
+          <ul className="space-y-2">
+            {dbFacilities.map((f: any) => {
+              const Icon = FACILITY_ICONS[f.name] || Home;
+              return (
+                <li key={f.id} className="flex items-start gap-2 p-2 rounded border">
+                  <Icon className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-medium text-sm">{f.name}</div>
+                    {f.description && <div className="text-xs text-muted-foreground">{f.description}</div>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      {/* View All Requirements */}
+      <Dialog open={showAllRequirements} onOpenChange={setShowAllRequirements}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>Full Admission Requirements</DialogTitle></DialogHeader>
+          <ul className="space-y-2">
+            {dbRequirements.map((r: any) => (
+              <li key={r.id} className="flex items-start gap-2 text-sm">
+                <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${r.is_required ? 'text-emerald-500' : 'text-muted-foreground'}`} />
+                <span>{r.name} {!r.is_required && <span className="text-xs text-muted-foreground">(optional)</span>}</span>
+              </li>
             ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      {/* View All UNEB */}
+      <Dialog open={showAllUneb} onOpenChange={setShowAllUneb}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Full UNEB Results</DialogTitle></DialogHeader>
+          {unebLevels.map(lvl => {
+            const rows = dbUneb.filter((r: any) => r.level === lvl);
+            if (!rows.length) return null;
+            return (
+              <div key={lvl} className="mb-4">
+                <h4 className="font-semibold text-sm mb-2">Level: {lvl}</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="text-muted-foreground border-b">
+                        <th className="text-left py-1 px-1">Year</th>
+                        <th className="text-left py-1 px-1">Candidates</th>
+                        <th className="py-1 px-1">D1</th><th className="py-1 px-1">D2</th><th className="py-1 px-1">D3</th><th className="py-1 px-1">D4</th><th className="py-1 px-1">U</th>
+                        <th className="text-right py-1 px-1">Pass %</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r: any) => (
+                        <tr key={r.id} className="border-t border-border/50">
+                          <td className="py-1 px-1 font-semibold">{r.year}</td>
+                          <td className="py-1 px-1">{r.candidates}</td>
+                          <td className="py-1 px-1 text-center">{r.div1}%</td>
+                          <td className="py-1 px-1 text-center">{r.div2}%</td>
+                          <td className="py-1 px-1 text-center">{r.div3}%</td>
+                          <td className="py-1 px-1 text-center">{r.div4}%</td>
+                          <td className="py-1 px-1 text-center">{r.div_u}%</td>
+                          <td className="py-1 px-1 text-right font-semibold text-emerald-600">{Number(r.pass_rate).toFixed(0)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })}
+        </DialogContent>
+      </Dialog>
+
+      {/* View All Downloads */}
+      <Dialog open={showAllDownloads} onOpenChange={setShowAllDownloads}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>All Downloads</DialogTitle></DialogHeader>
+          <ul className="space-y-2">
+            {downloads.map((d: any) => (
+              <li key={d.id}>
+                <button
+                  onClick={() => { setPreviewDoc(d); setShowAllDownloads(false); }}
+                  className="w-full flex items-center gap-3 p-2 rounded-md border hover:bg-muted/50 text-left"
+                >
+                  <FileText className="h-5 w-5 text-red-500 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-sm truncate">{d.title}</div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {[d.category, d.mime_type, d.file_size ? `${(d.file_size / 1024).toFixed(0)} KB` : null].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      {/* Download Preview */}
+      <Dialog open={!!previewDoc} onOpenChange={(o) => !o && setPreviewDoc(null)}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-red-500" />
+              {previewDoc?.title}
+            </DialogTitle>
+            <DialogDescription>
+              {[previewDoc?.category, previewDoc?.mime_type, previewDoc?.file_size ? `${(previewDoc.file_size / 1024).toFixed(0)} KB` : null].filter(Boolean).join(' · ')}
+            </DialogDescription>
+          </DialogHeader>
+          {previewDoc?.file_url && (
+            <div className="flex-1 min-h-[60vh] bg-muted rounded overflow-hidden">
+              {previewDoc.mime_type?.startsWith('image/') ? (
+                <img src={previewDoc.file_url} alt={previewDoc.title} className="w-full h-full object-contain" />
+              ) : (
+                <iframe src={previewDoc.file_url} title={previewDoc.title} className="w-full h-full border-0" />
+              )}
+            </div>
+          )}
+          <div className="pt-3 flex justify-end">
+            <a href={previewDoc?.file_url} target="_blank" rel="noreferrer" download>
+              <Button><Download className="h-4 w-4 mr-2" />Download</Button>
+            </a>
           </div>
         </DialogContent>
       </Dialog>
