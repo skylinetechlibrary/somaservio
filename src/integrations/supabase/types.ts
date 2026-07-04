@@ -2670,39 +2670,57 @@ export type Database = {
       }
       school_academic_calendar: {
         Row: {
-          academic_year: string
+          academic_year: string | null
           created_at: string
           description: string | null
+          display_order: number
           end_date: string | null
+          entry_type: string
+          event_date: string | null
+          event_description: string | null
+          event_title: string | null
+          event_type: string | null
           id: string
           is_current: boolean
           school_id: string
           start_date: string | null
-          term_name: string
+          term_name: string | null
           updated_at: string
         }
         Insert: {
-          academic_year: string
+          academic_year?: string | null
           created_at?: string
           description?: string | null
+          display_order?: number
           end_date?: string | null
+          entry_type?: string
+          event_date?: string | null
+          event_description?: string | null
+          event_title?: string | null
+          event_type?: string | null
           id?: string
           is_current?: boolean
           school_id: string
           start_date?: string | null
-          term_name: string
+          term_name?: string | null
           updated_at?: string
         }
         Update: {
-          academic_year?: string
+          academic_year?: string | null
           created_at?: string
           description?: string | null
+          display_order?: number
           end_date?: string | null
+          entry_type?: string
+          event_date?: string | null
+          event_description?: string | null
+          event_title?: string | null
+          event_type?: string | null
           id?: string
           is_current?: boolean
           school_id?: string
           start_date?: string | null
-          term_name?: string
+          term_name?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -3124,10 +3142,13 @@ export type Database = {
           created_at: string
           display_order: number
           file_name: string | null
+          file_path: string | null
           file_size: number | null
           file_url: string
           id: string
+          mime_type: string | null
           school_id: string
+          status: string
           title: string
           updated_at: string
         }
@@ -3136,10 +3157,13 @@ export type Database = {
           created_at?: string
           display_order?: number
           file_name?: string | null
+          file_path?: string | null
           file_size?: number | null
           file_url: string
           id?: string
+          mime_type?: string | null
           school_id: string
+          status?: string
           title: string
           updated_at?: string
         }
@@ -3148,10 +3172,13 @@ export type Database = {
           created_at?: string
           display_order?: number
           file_name?: string | null
+          file_path?: string | null
           file_size?: number | null
           file_url?: string
           id?: string
+          mime_type?: string | null
           school_id?: string
+          status?: string
           title?: string
           updated_at?: string
         }

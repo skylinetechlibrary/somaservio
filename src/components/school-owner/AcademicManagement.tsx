@@ -8,10 +8,14 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Upload, FileText } from 'lucide-react';
 
 interface Props { schoolId: string; }
+
+/** Sanitize filename → safe R2 object key segment */
+const safeName = (n: string) => n.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 120);
 
 // ============ Extended Academic Info ============
 const AcademicInfoSection = ({ schoolId }: Props) => {
