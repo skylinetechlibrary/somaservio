@@ -594,7 +594,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   <Clock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs text-muted-foreground">Hours</div>
-                    <div>Mon – Fri: 8:00 AM – 5:00 PM</div>
+                    <div>{dbAcademics?.office_days && dbAcademics?.office_hours ? `${dbAcademics.office_days}: ${dbAcademics.office_hours}` : (dbAcademics?.office_hours || dbAcademics?.office_days || 'Mon – Fri: 8:00 AM – 5:00 PM')}</div>
                   </div>
                 </li>
               </ul>
