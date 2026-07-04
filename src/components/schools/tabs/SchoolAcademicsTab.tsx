@@ -417,16 +417,19 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold">Admission Requirements</h3>
               </div>
               <ul className="space-y-2.5">
-                {requirements.map((req) => (
+                {requirements.length === 0 && <li className="text-sm text-muted-foreground">No requirements listed yet.</li>}
+                {requirements.slice(0, 6).map((req) => (
                   <li key={req} className="flex items-start gap-2 text-sm">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>{req}</span>
                   </li>
                 ))}
               </ul>
-              <button className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                View full requirements <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              {requirements.length > 6 && (
+                <button onClick={() => setShowAllRequirements(true)} className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                  View full requirements <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
             </CardContent>
           </Card>
         </div>
