@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import type { School } from '@/components/schools/types';
 import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 import { deriveSchoolLevelFields } from '@/lib/school-level';
+import { AcademicManagement } from './AcademicManagement';
 
 interface SchoolDetailsTabProps {
   school: School;
