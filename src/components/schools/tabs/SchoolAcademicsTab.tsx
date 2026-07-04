@@ -516,10 +516,14 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold text-sm">Downloads</h3>
               </div>
               <ul className="space-y-2.5">
-                {DEFAULT_DOWNLOADS.map((d) => (
-                  <li key={d} className="flex items-center gap-2 text-sm">
+                {downloads.map((d: any, i: number) => (
+                  <li key={d.id || i} className="flex items-center gap-2 text-sm">
                     <FileText className="h-4 w-4 text-red-500 shrink-0" />
-                    <span className="truncate">{d}</span>
+                    {d.file_url ? (
+                      <a href={d.file_url} target="_blank" rel="noreferrer" className="truncate hover:underline">{d.title}</a>
+                    ) : (
+                      <span className="truncate">{d.title}</span>
+                    )}
                   </li>
                 ))}
               </ul>
