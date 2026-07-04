@@ -88,80 +88,20 @@ const FACILITY_ICONS: Record<string, any> = {
   'Dining Hall': Utensils,
 };
 
-const DEFAULT_SUBJECTS = [
-  'English',
-  'Mathematics',
-  'Science',
-  'Social Studies',
-  'ICT',
-  'Religious Education',
-  'Physical Education',
-  'Music & Dance',
-];
-
-const DEFAULT_FACILITIES = [
-  'Spacious Classrooms',
-  'Library',
-  'Computer Lab',
-  'Science Laboratory',
-  'Playground',
-  'School Transport',
-  'Dining Hall',
-];
-
-const DEFAULT_REQUIREMENTS = [
-  'Previous School Report Card',
-  'Birth Certificate',
-  'Passport Photo',
-  'Admission Fee',
-  'Parent/Guardian National ID',
-  'Transfer Letter (if applicable)',
-];
-
-const DEFAULT_DOWNLOADS = [
-  'Academic Calendar 2025',
-  'School Prospectus',
-  'Fee Structure 2025',
-  'Uniform Guide',
-  'Admission Form',
-];
-
-const DEFAULT_MEMOS = [
-  { title: 'Holiday Notice – Term Break', date: 'May 10, 2025' },
-  { title: 'PTA Meeting', date: 'May 6, 2025' },
-  { title: 'Sports Day', date: 'April 28, 2025' },
-];
-
-// UNEB performance data by level
-const UNEB_DATA: Record<string, Array<{ year: number; candidates: number; d1: number; d2: number; d3: number; d4: number; u: number; pass: number }>> = {
-  'P.7': [
-    { year: 2024, candidates: 120, d1: 72, d2: 20, d3: 7, d4: 1, u: 0, pass: 99 },
-    { year: 2023, candidates: 115, d1: 68, d2: 22, d3: 8, d4: 2, u: 0, pass: 98 },
-    { year: 2022, candidates: 110, d1: 65, d2: 25, d3: 8, d4: 2, u: 0, pass: 98 },
-    { year: 2021, candidates: 105, d1: 60, d2: 27, d3: 10, d4: 3, u: 0, pass: 97 },
-    { year: 2020, candidates: 98, d1: 55, d2: 28, d3: 12, d4: 4, u: 1, pass: 95 },
-  ],
-  'S.4': [
-    { year: 2024, candidates: 95, d1: 45, d2: 30, d3: 18, d4: 5, u: 2, pass: 96 },
-    { year: 2023, candidates: 90, d1: 42, d2: 32, d3: 19, d4: 5, u: 2, pass: 96 },
-    { year: 2022, candidates: 88, d1: 40, d2: 33, d3: 20, d4: 5, u: 2, pass: 96 },
-    { year: 2021, candidates: 85, d1: 38, d2: 34, d3: 21, d4: 5, u: 2, pass: 96 },
-    { year: 2020, candidates: 82, d1: 35, d2: 35, d3: 22, d4: 6, u: 2, pass: 95 },
-  ],
-  'S.6': [
-    { year: 2024, candidates: 60, d1: 35, d2: 30, d3: 25, d4: 8, u: 2, pass: 97 },
-    { year: 2023, candidates: 58, d1: 33, d2: 32, d3: 25, d4: 8, u: 2, pass: 97 },
-    { year: 2022, candidates: 55, d1: 30, d2: 33, d3: 27, d4: 8, u: 2, pass: 96 },
-    { year: 2021, candidates: 52, d1: 28, d2: 34, d3: 28, d4: 8, u: 2, pass: 96 },
-    { year: 2020, candidates: 50, d1: 25, d2: 35, d3: 28, d4: 10, u: 2, pass: 95 },
-  ],
-};
-
 const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showApproach, setShowApproach] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [unebLevel, setUnebLevel] = useState<string>('P.7');
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
+
+  // View-all dialog toggles
+  const [showAllSubjects, setShowAllSubjects] = useState(false);
+  const [showAllFacilities, setShowAllFacilities] = useState(false);
+  const [showAllRequirements, setShowAllRequirements] = useState(false);
+  const [showAllDownloads, setShowAllDownloads] = useState(false);
+  const [showAllUneb, setShowAllUneb] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<any>(null);
+
 
   // Live data from management tables
   const [dbSubjects, setDbSubjects] = useState<any[]>([]);
