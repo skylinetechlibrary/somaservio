@@ -444,7 +444,8 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold text-sm">School Facilities</h3>
               </div>
               <ul className="space-y-2.5">
-                {facilities.map((f) => {
+                {facilities.length === 0 && <li className="text-sm text-muted-foreground">No facilities yet.</li>}
+                {facilities.slice(0, 7).map((f) => {
                   const Icon = FACILITY_ICONS[f] || Home;
                   return (
                     <li key={f} className="flex items-center gap-2 text-sm">
@@ -454,9 +455,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </ul>
-              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                See all facilities <ArrowRight className="h-3 w-3" />
-              </button>
+              {facilities.length > 7 && (
+                <button onClick={() => setShowAllFacilities(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                  See all facilities <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
             </CardContent>
           </Card>
 
