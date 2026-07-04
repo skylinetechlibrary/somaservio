@@ -8,10 +8,14 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Upload, FileText } from 'lucide-react';
 
 interface Props { schoolId: string; }
+
+/** Sanitize filename → safe R2 object key segment */
+const safeName = (n: string) => n.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 120);
 
 // ============ Extended Academic Info ============
 const AcademicInfoSection = ({ schoolId }: Props) => {
@@ -40,12 +44,15 @@ const AcademicInfoSection = ({ schoolId }: Props) => {
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
-    const path = `academics/${schoolId}/calendar-${Date.now()}-${file.name}`;
-    const { error } = await supabase.storage.from('school-media').upload(path, file, { upsert: true });
-    if (error) { toast.error('Upload failed'); return; }
-    const { data } = supabase.storage.from('school-media').getPublicUrl(path);
-    setForm(f => ({ ...f, academic_calendar_url: data.publicUrl }));
-    toast.success('Calendar uploaded');
+    try {
+      const path = `academics/${schoolId}/calendar-${Date.now()}-${safeName(file.name)}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      setForm(f => ({ ...f, academic_calendar_url: publicUrl }));
+      toast.success('Calendar uploaded');
+    } catch (err: any) {
+      console.error('[calendar upload]', err);
+      toast.error(err?.message || 'Upload failed');
+    }
   };
 
   const save = async () => {
@@ -330,12 +337,26 @@ const DownloadsSection = ({ schoolId }: Props) => {
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
     setUploading(true);
-    const path = `downloads/${schoolId}/${Date.now()}-${file.name}`;
-    const { error } = await supabase.storage.from('school-media').upload(path, file, { upsert: true });
-    if (error) { toast.error('Upload failed'); setUploading(false); return; }
-    const { data } = supabase.storage.from('school-media').getPublicUrl(path);
-    setEdit((cur: any) => ({ ...cur, file_url: data.publicUrl, file_name: file.name, file_size: file.size, title: cur.title || file.name }));
-    setUploading(false);
+    try {
+      const path = `downloads/${schoolId}/${Date.now()}-${safeName(file.name)}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      setEdit((cur: any) => ({
+        ...cur,
+        file_url: publicUrl,
+        file_path: path,
+        file_name: file.name,
+        file_size: file.size,
+        mime_type: file.type || 'application/octet-stream',
+        status: cur.status || 'active',
+        title: cur.title || file.name.replace(/\.[^.]+$/, ''),
+      }));
+      toast.success('File uploaded');
+    } catch (err: any) {
+      console.error('[download upload]', err);
+      toast.error(err?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -387,41 +408,91 @@ const DownloadsSection = ({ schoolId }: Props) => {
   );
 };
 
-// ============ Academic Calendar ============
+// ============ Academic Calendar (Terms + Events) ============
+const EVENT_TYPES = ['Upcoming', 'Previous', 'Holiday', 'Examination', 'School Event', 'Meeting', 'Other'];
 const CalendarSection = ({ schoolId }: Props) => {
-  const { items, save, remove } = useListManager<any>('school_academic_calendar', schoolId, 'start_date');
+  const { items, save, remove } = useListManager<any>('school_academic_calendar', schoolId, 'created_at');
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<any>({});
+  const terms = items.filter((i: any) => (i.entry_type || 'term') === 'term');
+  const events = items.filter((i: any) => i.entry_type === 'event')
+    .sort((a: any, b: any) => (a.event_date || '').localeCompare(b.event_date || ''));
+
+  const openNewTerm = () => { setEdit({ entry_type: 'term', academic_year: '', term_name: '', start_date: '', end_date: '', is_current: false, description: '' }); setOpen(true); };
+  const openNewEvent = () => { setEdit({ entry_type: 'event', event_date: '', event_title: '', event_description: '', event_type: 'Upcoming', display_order: events.length }); setOpen(true); };
+
+  const isEvent = (edit.entry_type || 'term') === 'event';
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Academic Calendar (Terms)</CardTitle>
-        <Button size="sm" onClick={() => { setEdit({ academic_year: '', term_name: '', start_date: '', end_date: '', is_current: false, description: '' }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add Term</Button>
+        <CardTitle className="text-base">Academic Calendar</CardTitle>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={openNewEvent}><Plus className="h-4 w-4 mr-1" />Add Event</Button>
+          <Button size="sm" onClick={openNewTerm}><Plus className="h-4 w-4 mr-1" />Add Term</Button>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-2">
-        {items.length === 0 && <p className="text-sm text-muted-foreground">No terms yet.</p>}
-        {items.map(t => (
-          <div key={t.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
-            <div><div className="font-medium">{t.academic_year} · {t.term_name} {t.is_current && <span className="text-xs text-emerald-600">(Current)</span>}</div><div className="text-xs text-muted-foreground">{t.start_date} → {t.end_date}</div></div>
-            <div className="flex gap-1">
-              <Button size="icon" variant="ghost" onClick={() => { setEdit(t); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
-              <Button size="icon" variant="ghost" onClick={() => remove(t.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-            </div>
+      <CardContent className="space-y-3">
+        <div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Terms</div>
+          {terms.length === 0 && <p className="text-sm text-muted-foreground">No terms yet.</p>}
+          <div className="space-y-2">
+            {terms.map(t => (
+              <div key={t.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+                <div><div className="font-medium">{t.academic_year} · {t.term_name} {t.is_current && <span className="text-xs text-emerald-600">(Current)</span>}</div><div className="text-xs text-muted-foreground">{t.start_date} → {t.end_date}</div></div>
+                <div className="flex gap-1">
+                  <Button size="icon" variant="ghost" onClick={() => { setEdit({ entry_type: 'term', ...t }); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" onClick={() => remove(t.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
+        <div>
+          <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Events</div>
+          {events.length === 0 && <p className="text-sm text-muted-foreground">No events yet.</p>}
+          <div className="space-y-2">
+            {events.map(ev => (
+              <div key={ev.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+                <div><div className="font-medium">{ev.event_title} <span className="text-xs text-muted-foreground">· {ev.event_type}</span></div><div className="text-xs text-muted-foreground">{ev.event_date}{ev.event_description ? ` · ${ev.event_description}` : ''}</div></div>
+                <div className="flex gap-1">
+                  <Button size="icon" variant="ghost" onClick={() => { setEdit({ entry_type: 'event', ...ev }); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" onClick={() => remove(ev.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent>
-            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Term</DialogTitle></DialogHeader>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Academic Year</Label><Input value={edit.academic_year || ''} onChange={e => setEdit({ ...edit, academic_year: e.target.value })} placeholder="2025 – 2026" /></div>
-              <div><Label>Term Name</Label><Input value={edit.term_name || ''} onChange={e => setEdit({ ...edit, term_name: e.target.value })} placeholder="Term 1" /></div>
-              <div><Label>Start Date</Label><Input type="date" value={edit.start_date || ''} onChange={e => setEdit({ ...edit, start_date: e.target.value })} /></div>
-              <div><Label>End Date</Label><Input type="date" value={edit.end_date || ''} onChange={e => setEdit({ ...edit, end_date: e.target.value })} /></div>
-              <div className="col-span-2 flex items-center gap-2"><Switch checked={!!edit.is_current} onCheckedChange={v => setEdit({ ...edit, is_current: v })} /><Label>Current term</Label></div>
-              <div className="col-span-2"><Label>Description</Label><Textarea rows={2} value={edit.description || ''} onChange={e => setEdit({ ...edit, description: e.target.value })} /></div>
-            </div>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} {isEvent ? 'Event' : 'Term'}</DialogTitle></DialogHeader>
+            {isEvent ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Event Date</Label><Input type="date" value={edit.event_date || ''} onChange={e => setEdit({ ...edit, event_date: e.target.value })} /></div>
+                <div>
+                  <Label>Event Type</Label>
+                  <Select value={edit.event_type || 'Upcoming'} onValueChange={v => setEdit({ ...edit, event_type: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{EVENT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="col-span-2"><Label>Event Title</Label><Input value={edit.event_title || ''} onChange={e => setEdit({ ...edit, event_title: e.target.value })} placeholder="Sports Day" /></div>
+                <div className="col-span-2"><Label>Description (optional)</Label><Textarea rows={2} value={edit.event_description || ''} onChange={e => setEdit({ ...edit, event_description: e.target.value })} /></div>
+                <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Academic Year</Label><Input value={edit.academic_year || ''} onChange={e => setEdit({ ...edit, academic_year: e.target.value })} placeholder="2025 – 2026" /></div>
+                <div><Label>Term Name</Label><Input value={edit.term_name || ''} onChange={e => setEdit({ ...edit, term_name: e.target.value })} placeholder="Term 1" /></div>
+                <div><Label>Start Date</Label><Input type="date" value={edit.start_date || ''} onChange={e => setEdit({ ...edit, start_date: e.target.value })} /></div>
+                <div><Label>End Date</Label><Input type="date" value={edit.end_date || ''} onChange={e => setEdit({ ...edit, end_date: e.target.value })} /></div>
+                <div className="col-span-2 flex items-center gap-2"><Switch checked={!!edit.is_current} onCheckedChange={v => setEdit({ ...edit, is_current: v })} /><Label>Current term</Label></div>
+                <div className="col-span-2"><Label>Description</Label><Textarea rows={2} value={edit.description || ''} onChange={e => setEdit({ ...edit, description: e.target.value })} /></div>
+              </div>
+            )}
             <DialogFooter><Button onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>
           </DialogContent>
+
         </Dialog>
       </CardContent>
     </Card>
