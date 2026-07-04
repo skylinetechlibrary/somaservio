@@ -468,7 +468,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <h3 className="font-bold">Admission Requirements</h3>
               </div>
               <ul className="space-y-2.5">
-                {DEFAULT_REQUIREMENTS.map((req) => (
+                {requirements.map((req) => (
                   <li key={req} className="flex items-start gap-2 text-sm">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>{req}</span>
