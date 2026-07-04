@@ -163,19 +163,63 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [unebLevel, setUnebLevel] = useState<string>('P.7');
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
 
+  // Live data from management tables
+  const [dbSubjects, setDbSubjects] = useState<any[]>([]);
+  const [dbUneb, setDbUneb] = useState<any[]>([]);
+  const [dbRequirements, setDbRequirements] = useState<any[]>([]);
+  const [dbFacilities, setDbFacilities] = useState<any[]>([]);
+  const [dbDownloads, setDbDownloads] = useState<any[]>([]);
+  const [dbTerms, setDbTerms] = useState<any[]>([]);
+  const [dbApproaches, setDbApproaches] = useState<any[]>([]);
+  const [dbAcademics, setDbAcademics] = useState<any>(academics || null);
+
+  useEffect(() => {
+    if (!school?.id) return;
+    const sb: any = supabase;
+    Promise.all([
+      sb.from('school_subjects').select('*').eq('school_id', school.id).eq('is_active', true).order('display_order'),
+      sb.from('school_uneb_results').select('*').eq('school_id', school.id).order('year', { ascending: false }),
+      sb.from('school_admission_requirements').select('*').eq('school_id', school.id).order('display_order'),
+      sb.from('school_facilities').select('*').eq('school_id', school.id).order('display_order'),
+      sb.from('school_downloads').select('*').eq('school_id', school.id).order('display_order'),
+      sb.from('school_academic_calendar').select('*').eq('school_id', school.id).order('start_date'),
+      sb.from('school_learning_approaches').select('*').eq('school_id', school.id).eq('is_active', true).order('display_order'),
+      sb.from('school_academics').select('*').eq('school_id', school.id).maybeSingle(),
+    ]).then(([subs, uneb, reqs, facs, dls, terms, appr, acad]) => {
+      setDbSubjects(subs.data || []);
+      setDbUneb(uneb.data || []);
+      setDbRequirements(reqs.data || []);
+      setDbFacilities(facs.data || []);
+      setDbDownloads(dls.data || []);
+      setDbTerms(terms.data || []);
+      setDbApproaches(appr.data || []);
+      if (acad.data) setDbAcademics(acad.data);
+    });
+  }, [school?.id]);
+
   const curriculumLabel = CURRICULUM_LABELS[school.curriculum] || 'Local Curriculum (UNEB)';
-  const academicYear = academics?.academic_year || '2025 – 2026';
-  const levelsOffered = school.category === 'primary' ? 'P.1 – P.7'
+  const academicYear = dbAcademics?.academic_year || '2025 – 2026';
+  const levelsOffered = dbAcademics?.levels_offered
+    || (school.category === 'primary' ? 'P.1 – P.7'
     : school.category === 'secondary' ? 'S.1 – S.6'
     : school.category === 'nursery' ? 'Baby – Top'
-    : 'Baby – S.6';
+    : 'Baby – S.6');
   const schoolType = school.boarding_type || 'Day & Boarding';
+  const promotionRate = dbAcademics?.promotion_rate || '96%';
 
-  const subjects = academics?.subjects_offered?.length ? academics.subjects_offered : DEFAULT_SUBJECTS;
+  const subjects = dbSubjects.length
+    ? dbSubjects.map((s: any) => s.name)
+    : (academics?.subjects_offered?.length ? academics.subjects_offered : DEFAULT_SUBJECTS);
   const unebLevels = school.category === 'primary' ? ['P.7']
     : school.category === 'secondary' ? ['S.4', 'S.6']
     : ['P.7', 'S.4', 'S.6'];
-  const unebRows = UNEB_DATA[unebLevel] || UNEB_DATA['P.7'];
+  const unebRowsDb = dbUneb.filter((r: any) => r.level === unebLevel).map((r: any) => ({
+    year: r.year, candidates: r.candidates, d1: r.div1, d2: r.div2, d3: r.div3, d4: r.div4, u: r.div_u, pass: Number(r.pass_rate) || 0,
+  }));
+  const unebRows = unebRowsDb.length ? unebRowsDb : (UNEB_DATA[unebLevel] || UNEB_DATA['P.7']);
+  const requirements = dbRequirements.length ? dbRequirements.map((r: any) => r.name) : DEFAULT_REQUIREMENTS;
+  const facilities = dbFacilities.length ? dbFacilities.map((f: any) => f.name) : DEFAULT_FACILITIES;
+  const downloads = dbDownloads.length ? dbDownloads : DEFAULT_DOWNLOADS.map((t) => ({ title: t, file_url: '' }));
 
   const overviewCards = [
     { icon: GraduationCap, label: 'Curriculum', value: curriculumLabel, color: 'text-blue-500' },
