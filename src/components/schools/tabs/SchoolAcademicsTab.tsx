@@ -331,9 +331,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </div>
-              <button className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                View all subjects <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              {subjects.length > 8 && (
+                <button onClick={() => setShowAllSubjects(true)} className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
+                  View all subjects <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
             </CardContent>
           </Card>
 
