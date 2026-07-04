@@ -147,19 +147,18 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const schoolType = school.boarding_type || 'Day & Boarding';
   const promotionRate = dbAcademics?.promotion_rate || '96%';
 
-  const subjects = dbSubjects.length
+  const subjects: string[] = dbSubjects.length
     ? dbSubjects.map((s: any) => s.name)
-    : (academics?.subjects_offered?.length ? academics.subjects_offered : DEFAULT_SUBJECTS);
+    : (academics?.subjects_offered?.length ? academics.subjects_offered : []);
   const unebLevels = school.category === 'primary' ? ['P.7']
     : school.category === 'secondary' ? ['S.4', 'S.6']
     : ['P.7', 'S.4', 'S.6'];
-  const unebRowsDb = dbUneb.filter((r: any) => r.level === unebLevel).map((r: any) => ({
+  const unebRows = dbUneb.filter((r: any) => r.level === unebLevel).map((r: any) => ({
     year: r.year, candidates: r.candidates, d1: r.div1, d2: r.div2, d3: r.div3, d4: r.div4, u: r.div_u, pass: Number(r.pass_rate) || 0,
   }));
-  const unebRows = unebRowsDb.length ? unebRowsDb : (UNEB_DATA[unebLevel] || UNEB_DATA['P.7']);
-  const requirements = dbRequirements.length ? dbRequirements.map((r: any) => r.name) : DEFAULT_REQUIREMENTS;
-  const facilities = dbFacilities.length ? dbFacilities.map((f: any) => f.name) : DEFAULT_FACILITIES;
-  const downloads = dbDownloads.length ? dbDownloads : DEFAULT_DOWNLOADS.map((t) => ({ title: t, file_url: '' }));
+  const requirements: string[] = dbRequirements.map((r: any) => r.name);
+  const facilities: string[] = dbFacilities.map((f: any) => f.name);
+  const downloads = dbDownloads;
 
   const overviewCards = [
     { icon: GraduationCap, label: 'Curriculum', value: curriculumLabel, color: 'text-blue-500' },
