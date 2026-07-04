@@ -697,12 +697,16 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             className="rounded-md border mx-auto"
           />
           <div className="space-y-2 text-sm">
-            {[
-              { term: 'Term 1', dates: 'Feb 3 – May 2, 2025' },
-              { term: 'Term 2', dates: 'May 26 – Aug 22, 2025' },
-              { term: 'Term 3', dates: 'Sep 15 – Dec 5, 2025' },
-            ].map((t) => (
-              <div key={t.term} className="flex items-center justify-between p-2 rounded bg-muted/50">
+            {(dbTerms.length ? dbTerms.map((t: any) => ({
+              term: `${t.term_name}${t.is_current ? ' (Current)' : ''}`,
+              dates: t.start_date && t.end_date ? `${t.start_date} → ${t.end_date}` : (t.description || '—'),
+              id: t.id,
+            })) : [
+              { id: '1', term: 'Term 1', dates: 'Feb 3 – May 2, 2025' },
+              { id: '2', term: 'Term 2', dates: 'May 26 – Aug 22, 2025' },
+              { id: '3', term: 'Term 3', dates: 'Sep 15 – Dec 5, 2025' },
+            ]).map((t: any) => (
+              <div key={t.id} className="flex items-center justify-between p-2 rounded bg-muted/50">
                 <span className="font-semibold">{t.term}</span>
                 <span className="text-muted-foreground text-xs">{t.dates}</span>
               </div>
