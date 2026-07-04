@@ -44,12 +44,15 @@ const AcademicInfoSection = ({ schoolId }: Props) => {
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
-    const path = `academics/${schoolId}/calendar-${Date.now()}-${file.name}`;
-    const { error } = await supabase.storage.from('school-media').upload(path, file, { upsert: true });
-    if (error) { toast.error('Upload failed'); return; }
-    const { data } = supabase.storage.from('school-media').getPublicUrl(path);
-    setForm(f => ({ ...f, academic_calendar_url: data.publicUrl }));
-    toast.success('Calendar uploaded');
+    try {
+      const path = `academics/${schoolId}/calendar-${Date.now()}-${safeName(file.name)}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      setForm(f => ({ ...f, academic_calendar_url: publicUrl }));
+      toast.success('Calendar uploaded');
+    } catch (err: any) {
+      console.error('[calendar upload]', err);
+      toast.error(err?.message || 'Upload failed');
+    }
   };
 
   const save = async () => {
