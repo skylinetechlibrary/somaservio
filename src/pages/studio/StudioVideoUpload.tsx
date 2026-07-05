@@ -67,6 +67,9 @@ function fmtDur(s?: number) {
 
 export default function StudioVideoUpload() {
   const navigate = useNavigate();
+  const [sp] = useSearchParams();
+  const returnTo = sp.get("returnTo") || "/studio/videos";
+  const goBack = () => navigate(returnTo);
   const qc = useQueryClient();
   const { channel, scopeSchoolId } = useStudioChannel();
 
