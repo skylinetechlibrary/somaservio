@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, FolderOpen, Video, FileText, Radio, BarChart3,
+  LayoutDashboard, Video, FileText, Radio, BarChart3,
   Users, MessageSquare, DollarSign, Shield, Settings, ArrowLeft,
   GraduationCap, BookOpen, Megaphone, ShoppingBag,
 } from "lucide-react";
@@ -11,7 +11,6 @@ import { useStudioChannel } from "@/hooks/useStudioChannel";
 
 const baseItems = [
   { to: "/studio", icon: LayoutDashboard, label: "Dashboard", end: true },
-  { to: "/studio/content", icon: FolderOpen, label: "Content" },
   { to: "/studio/videos", icon: Video, label: "Videos" },
   { to: "/studio/resources", icon: FileText, label: "Resources" },
   { to: "/studio/live", icon: Radio, label: "Live" },
