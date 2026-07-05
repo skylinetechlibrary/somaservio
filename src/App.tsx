@@ -5,7 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
@@ -79,7 +79,7 @@ const LearnerPortal = lazyWithRetry(() => import("./pages/LearnerPortal"));
 const Anthems = lazyWithRetry(() => import("./pages/Anthems"));
 const StudioLayout = lazyWithRetry(() => import("./pages/studio/StudioLayout"));
 const StudioDashboard = lazyWithRetry(() => import("./pages/studio/StudioDashboard"));
-const StudioContent = lazyWithRetry(() => import("./pages/studio/StudioContent"));
+
 const StudioVideos = lazyWithRetry(() => import("./pages/studio/StudioVideos"));
 const StudioVideoUpload = lazyWithRetry(() => import("./pages/studio/StudioVideoUpload"));
 const StudioResources = lazyWithRetry(() => import("./pages/studio/StudioResources"));
@@ -184,7 +184,7 @@ const App = () => (
               <Route path="/anthems" element={<Anthems />} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
                 <Route index element={<StudioDashboard />} />
-                <Route path="content" element={<StudioContent />} />
+                <Route path="content" element={<Navigate to="/studio/videos" replace />} />
                 <Route path="videos" element={<StudioVideos />} />
                 <Route path="videos/upload" element={<StudioVideoUpload />} />
                 <Route path="resources" element={<StudioResources />} />

@@ -200,6 +200,10 @@ const SchoolOwnerDashboard = () => {
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent('/school-dashboard')}`)}>
+              <Plus className="h-4 w-4 mr-1" />
+              Upload Video
+            </Button>
             <Button size="sm" onClick={() => setShowAddSchool(true)}>
               <Plus className="h-4 w-4 mr-1" />
               Add School

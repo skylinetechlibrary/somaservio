@@ -189,7 +189,14 @@ const ExamBoardDashboard = () => {
                 {examBoardInfo.board_name}
               </p>
             </div>
-            <div className="w-8 shrink-0" />
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent('/exam-board-dashboard')}`)}
+              className="shrink-0"
+            >
+              Upload Video
+            </Button>
           </div>
         </div>
       </header>

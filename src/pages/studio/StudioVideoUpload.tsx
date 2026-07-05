@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,9 @@ function fmtDur(s?: number) {
 
 export default function StudioVideoUpload() {
   const navigate = useNavigate();
+  const [sp] = useSearchParams();
+  const returnTo = sp.get("returnTo") || "/studio/videos";
+  const goBack = () => navigate(returnTo);
   const qc = useQueryClient();
   const { channel, scopeSchoolId } = useStudioChannel();
 
@@ -440,7 +443,7 @@ export default function StudioVideoUpload() {
     ]);
 
     toast.success(isDraft ? "Saved as draft" : scheduleMode === "scheduled" ? "Video scheduled" : "Video published");
-    navigate("/studio/videos");
+    goBack();
   };
 
   /* -------- Preview panel (sticky, right side) -------- */
@@ -513,11 +516,18 @@ export default function StudioVideoUpload() {
 
   return (
     <div className="max-w-7xl">
-      <div className="mb-4">
-        <h1 className="text-2xl font-bold">Upload video</h1>
-        <p className="text-sm text-muted-foreground">
-          Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
-        </p>
+      <div className="mb-4 flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">Upload video</h1>
+          <p className="text-sm text-muted-foreground">
+            Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
+          </p>
+        </div>
+        {returnTo !== "/studio/videos" && (
+          <Button asChild variant="outline" size="sm">
+            <Link to={returnTo}><ChevronLeft className="h-4 w-4 mr-1" />Back to Dashboard</Link>
+          </Button>
+        )}
       </div>
       <div className="mb-5"><Stepper /></div>
 
@@ -664,7 +674,7 @@ export default function StudioVideoUpload() {
                   <AlertDescription>
                     {copyrightMsg} Publishing is blocked.
                     <div className="mt-2 flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => navigate("/studio/videos")}>Cancel upload</Button>
+                      <Button size="sm" variant="outline" onClick={() => goBack()}>Cancel upload</Button>
                       <Button size="sm" variant="outline" onClick={() => { setStep(1); setFile(null); setUploadedUrl(null); setHash(null); setCopyrightStatus("idle"); }}>Replace video</Button>
                     </div>
                   </AlertDescription>
@@ -678,7 +688,7 @@ export default function StudioVideoUpload() {
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={() => { publish(false); }}>Keep both</Button>
                       <Button size="sm" variant="outline" onClick={() => publish(true)}>Save as Draft</Button>
-                      <Button size="sm" variant="ghost" onClick={() => navigate("/studio/videos")}>Cancel</Button>
+                      <Button size="sm" variant="ghost" onClick={() => goBack()}>Cancel</Button>
                     </div>
                   </AlertDescription>
                 </Alert>
@@ -793,7 +803,7 @@ export default function StudioVideoUpload() {
 
           {/* Navigation buttons */}
           <div className="flex items-center justify-between pt-2">
-            <Button variant="outline" onClick={() => step === 1 ? navigate("/studio/videos") : setStep((step - 1) as WizardStep)}>
+            <Button variant="outline" onClick={() => step === 1 ? goBack() : setStep((step - 1) as WizardStep)}>
               <ChevronLeft className="h-4 w-4 mr-1" />{step === 1 ? "Cancel" : "Back"}
             </Button>
             <div className="flex gap-2">

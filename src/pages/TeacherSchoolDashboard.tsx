@@ -581,7 +581,13 @@ const TeacherSchoolDashboard = () => {
               <p className="truncate text-xs text-muted-foreground">{school.name}</p>
             </div>
           </div>
-          <UserMenu />
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent('/teacher-dashboard')}`)}>
+              <Plus className="h-4 w-4 mr-1" />
+              Upload Video
+            </Button>
+            <UserMenu />
+          </div>
         </div>
       </header>
 
