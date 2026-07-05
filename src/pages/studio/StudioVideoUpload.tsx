@@ -516,11 +516,18 @@ export default function StudioVideoUpload() {
 
   return (
     <div className="max-w-7xl">
-      <div className="mb-4">
-        <h1 className="text-2xl font-bold">Upload video</h1>
-        <p className="text-sm text-muted-foreground">
-          Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
-        </p>
+      <div className="mb-4 flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">Upload video</h1>
+          <p className="text-sm text-muted-foreground">
+            Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
+          </p>
+        </div>
+        {returnTo !== "/studio/videos" && (
+          <Button asChild variant="outline" size="sm">
+            <Link to={returnTo}><ChevronLeft className="h-4 w-4 mr-1" />Back to Dashboard</Link>
+          </Button>
+        )}
       </div>
       <div className="mb-5"><Stepper /></div>
 
