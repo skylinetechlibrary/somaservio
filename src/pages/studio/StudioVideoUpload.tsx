@@ -443,7 +443,7 @@ export default function StudioVideoUpload() {
     ]);
 
     toast.success(isDraft ? "Saved as draft" : scheduleMode === "scheduled" ? "Video scheduled" : "Video published");
-    navigate("/studio/videos");
+    goBack();
   };
 
   /* -------- Preview panel (sticky, right side) -------- */
@@ -667,7 +667,7 @@ export default function StudioVideoUpload() {
                   <AlertDescription>
                     {copyrightMsg} Publishing is blocked.
                     <div className="mt-2 flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => navigate("/studio/videos")}>Cancel upload</Button>
+                      <Button size="sm" variant="outline" onClick={() => goBack()}>Cancel upload</Button>
                       <Button size="sm" variant="outline" onClick={() => { setStep(1); setFile(null); setUploadedUrl(null); setHash(null); setCopyrightStatus("idle"); }}>Replace video</Button>
                     </div>
                   </AlertDescription>
@@ -681,7 +681,7 @@ export default function StudioVideoUpload() {
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={() => { publish(false); }}>Keep both</Button>
                       <Button size="sm" variant="outline" onClick={() => publish(true)}>Save as Draft</Button>
-                      <Button size="sm" variant="ghost" onClick={() => navigate("/studio/videos")}>Cancel</Button>
+                      <Button size="sm" variant="ghost" onClick={() => goBack()}>Cancel</Button>
                     </div>
                   </AlertDescription>
                 </Alert>
@@ -796,7 +796,7 @@ export default function StudioVideoUpload() {
 
           {/* Navigation buttons */}
           <div className="flex items-center justify-between pt-2">
-            <Button variant="outline" onClick={() => step === 1 ? navigate("/studio/videos") : setStep((step - 1) as WizardStep)}>
+            <Button variant="outline" onClick={() => step === 1 ? goBack() : setStep((step - 1) as WizardStep)}>
               <ChevronLeft className="h-4 w-4 mr-1" />{step === 1 ? "Cancel" : "Back"}
             </Button>
             <div className="flex gap-2">
