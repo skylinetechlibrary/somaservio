@@ -184,7 +184,7 @@ const App = () => (
               <Route path="/anthems" element={<Anthems />} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
                 <Route index element={<StudioDashboard />} />
-                <Route path="content" element={<StudioContent />} />
+                <Route path="content" element={<Navigate to="/studio/videos" replace />} />
                 <Route path="videos" element={<StudioVideos />} />
                 <Route path="videos/upload" element={<StudioVideoUpload />} />
                 <Route path="resources" element={<StudioResources />} />
