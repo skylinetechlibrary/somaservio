@@ -1,148 +1,469 @@
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Link } from "react-router-dom";
-import { Plus, Video as VideoIcon, Clock, CheckCircle2 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-/** Human-readable "time ago" that updates over time. */
-function timeAgo(iso: string | null | undefined, now: number): string {
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Plus, Search, Filter, ArrowUpDown, Pencil, BarChart3, MessageSquare,
+  ExternalLink, MoreVertical, Eye, EyeOff, Archive, Trash2, Copy,
+  Clock, Globe, Lock, Users2, ChevronLeft, ChevronRight, Video as VideoIcon,
+  CheckCircle2, AlertTriangle,
+} from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+/* ------------------------- helpers ------------------------- */
+function fmtDur(s?: number | null) {
+  if (!s || !isFinite(s)) return null;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = Math.floor(s % 60);
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+function fmtDate(iso?: string | null) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "short", day: "numeric", year: "numeric",
+  });
+}
+function timeAgo(iso?: string | null) {
   if (!iso) return "";
-  const then = new Date(iso).getTime();
-  const diff = Math.max(0, now - then);
-  const s = Math.floor(diff / 1000);
-  if (s < 45) return "Just now";
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m} minute${m === 1 ? "" : "s"} ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
-  const d = Math.floor(h / 24);
-  if (d === 1) return "Yesterday";
-  if (d < 7) return `${d} days ago`;
-  const w = Math.floor(d / 7);
-  if (w < 5) return `${w} week${w === 1 ? "" : "s"} ago`;
-  const mo = Math.floor(d / 30);
-  if (mo < 12) return `${mo} month${mo === 1 ? "" : "s"} ago`;
-  const y = Math.floor(d / 365);
-  return `${y} year${y === 1 ? "" : "s"} ago`;
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "just now";
+  const m = Math.floor(s / 60); if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60); if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24); if (d < 7) return `${d}d ago`;
+  const w = Math.floor(d / 7); if (w < 5) return `${w}w ago`;
+  const mo = Math.floor(d / 30); if (mo < 12) return `${mo}mo ago`;
+  return `${Math.floor(d / 365)}y ago`;
+}
+function fmtNum(n?: number | null) {
+  const v = n ?? 0;
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
+  return `${v}`;
 }
 
-function formatSchedule(iso: string) {
-  const d = new Date(iso);
-  const date = d.toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" });
-  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  // Best-effort timezone abbreviation (falls back to offset)
-  const tz = d.toLocaleTimeString(undefined, { timeZoneName: "short" }).split(" ").pop() || "";
-  return { date, time, tz };
-}
+type StatusKey = "all" | "published" | "scheduled" | "draft" | "hidden" | "archived";
+type VisibilityKey = "all" | "public" | "unlisted" | "private";
 
+const PAGE_SIZE = 10;
+
+/* ------------------------- component ------------------------- */
 export default function StudioVideos() {
   const { channel } = useStudioChannel();
-  const [now, setNow] = useState(() => Date.now());
+  const navigate = useNavigate();
+  const qc = useQueryClient();
 
-  // Real-time "ago" ticker
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<StatusKey>("all");
+  const [visibility, setVisibility] = useState<VisibilityKey>("all");
+  const [sort, setSort] = useState<"created_desc" | "created_asc" | "views_desc" | "likes_desc">("created_desc");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [now, setNow] = useState(Date.now());
+
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000);
+    const id = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
 
-  const { data: videos = [] } = useQuery({
+  const { data: videos = [], isLoading } = useQuery({
     queryKey: ["studio-videos-list", channel?.id],
     enabled: !!channel?.refId,
-    refetchOnMount: true,
-    refetchInterval: 60_000,
     queryFn: async () => {
-      let q: any = supabase
+      let qb: any = supabase
         .from("videos")
-        .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,created_at,processing_status,school_id,user_id,deleted");
-      if (channel?.type === "school") q = q.eq("school_id", channel.refId!);
-      else if (channel?.type === "teacher") q = q.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
-      else q = q.eq("user_id", channel!.refId!);
-      const { data, error } = await q.eq("deleted", false).order("created_at", { ascending: false });
-      if (error) { console.error("[StudioVideos] query failed:", error); throw error; }
+        .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,comments_count,created_at,processing_status,school_id,user_id,deleted,duration_seconds,copyright_acknowledged_at,is_draft,allow_comments,category");
+      if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
+      else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
+      else qb = qb.eq("user_id", channel!.refId!);
+      const { data, error } = await qb.eq("deleted", false).order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });
 
+  const deriveState = (v: any): { key: "published" | "scheduled" | "draft" | "hidden" | "archived"; label: string } => {
+    const s = (v.status || "").toLowerCase();
+    if (s === "archived") return { key: "archived", label: "Archived" };
+    if (s === "hidden") return { key: "hidden", label: "Hidden" };
+    if (v.is_draft || s === "draft") return { key: "draft", label: "Draft" };
+    if (s === "scheduled" && v.scheduled_at && new Date(v.scheduled_at).getTime() > now) {
+      return { key: "scheduled", label: "Scheduled" };
+    }
+    return { key: "published", label: "Published" };
+  };
+
+  const filtered = useMemo(() => {
+    let list = videos.filter((v: any) => {
+      if (q && !`${v.title ?? ""}`.toLowerCase().includes(q.toLowerCase())) return false;
+      const st = deriveState(v).key;
+      if (status !== "all" && st !== status) return false;
+      const vis = (v.visibility ?? "public").toLowerCase();
+      if (visibility !== "all" && vis !== visibility) return false;
+      return true;
+    });
+    list = [...list].sort((a, b) => {
+      switch (sort) {
+        case "created_asc": return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        case "views_desc": return (b.views_count ?? 0) - (a.views_count ?? 0);
+        case "likes_desc": return (b.likes_count ?? 0) - (a.likes_count ?? 0);
+        default: return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+    });
+    return list;
+  }, [videos, q, status, visibility, sort, now]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const clampedPage = Math.min(page, pageCount);
+  const rows = filtered.slice((clampedPage - 1) * PAGE_SIZE, clampedPage * PAGE_SIZE);
+  useEffect(() => { setPage(1); }, [q, status, visibility, sort]);
+
+  const allSelected = rows.length > 0 && rows.every((r: any) => selected.includes(r.id));
+  const toggleAll = () => {
+    if (allSelected) setSelected((s) => s.filter((id) => !rows.some((r: any) => r.id === id)));
+    else setSelected((s) => Array.from(new Set([...s, ...rows.map((r: any) => r.id)])));
+  };
+  const toggleOne = (id: string) =>
+    setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+
+  const bulk = async (action: "publish" | "hide" | "archive" | "delete") => {
+    if (!selected.length) return;
+    try {
+      if (action === "delete") {
+        const { error } = await supabase.from("videos").update({ deleted: true }).in("id", selected);
+        if (error) throw error;
+      } else {
+        const newStatus = action === "publish" ? "published" : action === "hide" ? "hidden" : "archived";
+        const { error } = await supabase.from("videos").update({ status: newStatus }).in("id", selected);
+        if (error) throw error;
+      }
+      toast.success(`${selected.length} video(s) updated`);
+      setSelected([]);
+      qc.invalidateQueries({ queryKey: ["studio-videos-list"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "Bulk action failed");
+    }
+  };
+
+  const changeVisibility = async (id: string, vis: string) => {
+    const { error } = await supabase.from("videos").update({ visibility: vis }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Visibility updated");
+    qc.invalidateQueries({ queryKey: ["studio-videos-list"] });
+  };
+
+  const deleteOne = async (id: string) => {
+    const { error } = await supabase.from("videos").update({ deleted: true }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Video deleted");
+    qc.invalidateQueries({ queryKey: ["studio-videos-list"] });
+  };
+
+  const VisIcon = ({ v }: { v: string }) => {
+    const key = (v || "public").toLowerCase();
+    if (key === "private") return <Lock className="h-3.5 w-3.5" />;
+    if (key === "unlisted") return <Users2 className="h-3.5 w-3.5" />;
+    return <Globe className="h-3.5 w-3.5" />;
+  };
+
+  /* ------------------------- render ------------------------- */
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold">Videos</h1>
-          <p className="text-sm text-muted-foreground">Upload and manage your video content.</p>
+          <h1 className="text-2xl font-bold">Channel content</h1>
+          <p className="text-sm text-muted-foreground">Manage every video on your channel.</p>
         </div>
-        <Button asChild><Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link></Button>
+        <Button asChild>
+          <Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link>
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
-        {videos.length === 0 && (
-          <Card className="p-10 col-span-full text-center">
-            <VideoIcon className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
-            <div className="font-medium mb-1">No videos yet</div>
-            <div className="text-sm text-muted-foreground mb-4">Upload your first video to start growing your channel.</div>
-            <Button asChild><Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link></Button>
-          </Card>
-        )}
-        {videos.map((v: any) => {
-          const isScheduled =
-            v.status === "scheduled" &&
-            v.scheduled_at &&
-            new Date(v.scheduled_at).getTime() > now;
-          const publishedAt = v.published_at || (!isScheduled ? v.created_at : null);
-          return (
-            <Card key={v.id} className="overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-              <div className="aspect-video bg-muted relative">
-                {v.thumbnail_url && (
-                  <img src={v.thumbnail_url} alt={v.title} className="w-full h-full object-cover" loading="lazy" />
-                )}
-                {v.processing_status && v.processing_status !== "ready" && (
-                  <Badge className="absolute top-2 left-2 bg-black/70 text-white">{v.processing_status}</Badge>
-                )}
-                {isScheduled && (
-                  <Badge className="absolute top-2 right-2 bg-amber-500/90 text-white gap-1">
-                    <Clock className="h-3 w-3" /> Scheduled
-                  </Badge>
-                )}
-              </div>
-              <div className="p-3 flex-1 flex flex-col">
-                <div className="font-medium text-sm line-clamp-2">{v.title}</div>
+      {/* Toolbar */}
+      <Card className="p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Filter by title…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 h-9" />
+          </div>
+          <Select value={status} onValueChange={(v) => setStatus(v as StatusKey)}>
+            <SelectTrigger className="w-[150px] h-9"><Filter className="h-3.5 w-3.5 mr-1" /><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="published">Published</SelectItem>
+              <SelectItem value="scheduled">Scheduled</SelectItem>
+              <SelectItem value="draft">Draft</SelectItem>
+              <SelectItem value="hidden">Hidden</SelectItem>
+              <SelectItem value="archived">Archived</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={visibility} onValueChange={(v) => setVisibility(v as VisibilityKey)}>
+            <SelectTrigger className="w-[140px] h-9"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All visibility</SelectItem>
+              <SelectItem value="public">Public</SelectItem>
+              <SelectItem value="unlisted">Unlisted</SelectItem>
+              <SelectItem value="private">Private</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={(v) => setSort(v as any)}>
+            <SelectTrigger className="w-[170px] h-9"><ArrowUpDown className="h-3.5 w-3.5 mr-1" /><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="created_desc">Newest first</SelectItem>
+              <SelectItem value="created_asc">Oldest first</SelectItem>
+              <SelectItem value="views_desc">Most views</SelectItem>
+              <SelectItem value="likes_desc">Most likes</SelectItem>
+            </SelectContent>
+          </Select>
 
-                <div className="mt-3 pt-3 border-t text-xs text-muted-foreground space-y-1">
-                  {isScheduled ? (
-                    (() => {
-                      const s = formatSchedule(v.scheduled_at);
-                      return (
-                        <div className="flex items-start gap-1.5 text-amber-600">
-                          <Clock className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                          <div>
-                            <div className="font-medium">Scheduled for</div>
-                            <div>{s.date}</div>
-                            <div>{s.time} {s.tz && `(${s.tz})`}</div>
+          {selected.length > 0 && (
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-xs text-muted-foreground">{selected.length} selected</span>
+              <Button size="sm" variant="outline" onClick={() => bulk("publish")}><Eye className="h-4 w-4 mr-1" />Publish</Button>
+              <Button size="sm" variant="outline" onClick={() => bulk("hide")}><EyeOff className="h-4 w-4 mr-1" />Hide</Button>
+              <Button size="sm" variant="outline" onClick={() => bulk("archive")}><Archive className="h-4 w-4 mr-1" />Archive</Button>
+              <Button size="sm" variant="destructive" onClick={() => bulk("delete")}><Trash2 className="h-4 w-4 mr-1" />Delete</Button>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* Table (desktop / tablet) */}
+      <Card className="overflow-hidden hidden md:block">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[900px]">
+            <thead className="bg-muted/40 text-muted-foreground text-[11px] uppercase tracking-wider">
+              <tr>
+                <th className="p-3 text-left w-10">
+                  <Checkbox checked={allSelected} onCheckedChange={toggleAll} />
+                </th>
+                <th className="p-3 text-left">Video</th>
+                <th className="p-3 text-left w-[130px]">Restrictions</th>
+                <th className="p-3 text-left w-[140px]">Visibility</th>
+                <th className="p-3 text-left w-[150px]">Date</th>
+                <th className="p-3 text-right w-[90px]">Views</th>
+                <th className="p-3 text-right w-[110px]">Comments</th>
+                <th className="p-3 text-right w-[90px]">Likes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading && (
+                <tr><td colSpan={8} className="p-10 text-center text-muted-foreground text-sm">Loading videos…</td></tr>
+              )}
+              {!isLoading && rows.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="p-12 text-center">
+                    <VideoIcon className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                    <div className="font-medium mb-1">No videos match your filters</div>
+                    <div className="text-sm text-muted-foreground mb-4">Try adjusting the filters, or upload your first video.</div>
+                    <Button asChild size="sm"><Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link></Button>
+                  </td>
+                </tr>
+              )}
+              {rows.map((v: any) => {
+                const state = deriveState(v);
+                const dur = fmtDur(v.duration_seconds);
+                const publishedAt = v.published_at || v.created_at;
+                const dateLine = state.key === "scheduled"
+                  ? { top: "Scheduled", bottom: fmtDate(v.scheduled_at) }
+                  : state.key === "draft"
+                    ? { top: "Draft", bottom: fmtDate(v.created_at) }
+                    : { top: fmtDate(publishedAt), bottom: state.label };
+                const vis = (v.visibility ?? "public").toLowerCase();
+                const restrictionOk = !!v.copyright_acknowledged_at;
+                return (
+                  <tr key={v.id} className="border-t hover:bg-muted/30 align-top">
+                    <td className="p-3 pt-4">
+                      <Checkbox checked={selected.includes(v.id)} onCheckedChange={() => toggleOne(v.id)} />
+                    </td>
+                    <td className="p-3">
+                      <div className="flex gap-3 min-w-0">
+                        <div className="relative w-[120px] h-[68px] shrink-0 rounded overflow-hidden bg-muted">
+                          {v.thumbnail_url ? (
+                            <img src={v.thumbnail_url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                              <VideoIcon className="h-5 w-5" />
+                            </div>
+                          )}
+                          {dur && (
+                            <span className="absolute bottom-1 right-1 px-1 py-0.5 text-[10px] rounded bg-black/80 text-white font-medium">
+                              {dur}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-foreground line-clamp-2">{v.title || "Untitled"}</div>
+                          {v.description && (
+                            <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{v.description}</div>
+                          )}
+                          <div className="mt-1.5 flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
+                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={() => navigate(`/studio/videos/upload?edit=${v.id}`)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Analytics" onClick={() => navigate(`/studio/analytics?video=${v.id}`)}>
+                              <BarChart3 className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Comments" onClick={() => navigate(`/studio/comments?video=${v.id}`)}>
+                              <MessageSquare className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button asChild size="icon" variant="ghost" className="h-7 w-7" title="View on Soma Konnect">
+                              <Link to={`/videos?id=${v.id}`} target="_blank"><ExternalLink className="h-3.5 w-3.5" /></Link>
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button size="icon" variant="ghost" className="h-7 w-7" title="More"><MoreVertical className="h-3.5 w-3.5" /></Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="start">
+                                <DropdownMenuItem onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/videos?id=${v.id}`); toast.success("Link copied"); }}>
+                                  <Copy className="h-4 w-4 mr-2" />Copy link
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => changeVisibility(v.id, vis === "public" ? "private" : "public")}>
+                                  {vis === "public" ? <Lock className="h-4 w-4 mr-2" /> : <Globe className="h-4 w-4 mr-2" />}
+                                  {vis === "public" ? "Make private" : "Make public"}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => supabase.from("videos").update({ status: "archived" }).eq("id", v.id).then(() => { qc.invalidateQueries({ queryKey: ["studio-videos-list"] }); toast.success("Archived"); })}>
+                                  <Archive className="h-4 w-4 mr-2" />Archive
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}>
+                                  <Trash2 className="h-4 w-4 mr-2" />Delete forever
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </div>
-                      );
-                    })()
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-emerald-600">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span className="font-medium">Published</span>
-                      <span>· {timeAgo(publishedAt, now)}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between pt-1">
-                    <span>{v.views_count ?? 0} views</span>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {isScheduled ? "scheduled" : (v.visibility ?? "public")}
-                    </Badge>
+                      </div>
+                    </td>
+                    <td className="p-3">
+                      {restrictionOk ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />None
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs text-amber-600">
+                          <AlertTriangle className="h-3.5 w-3.5" />Copyright check
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <Select value={vis} onValueChange={(val) => changeVisibility(v.id, val)}>
+                        <SelectTrigger className="h-8 w-[130px] text-xs">
+                          <div className="flex items-center gap-1.5"><VisIcon v={vis} /><SelectValue /></div>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="public">Public</SelectItem>
+                          <SelectItem value="unlisted">Unlisted</SelectItem>
+                          <SelectItem value="private">Private</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </td>
+                    <td className="p-3 text-xs">
+                      <div className={cn(
+                        "font-medium",
+                        state.key === "scheduled" && "text-amber-600",
+                        state.key === "draft" && "text-muted-foreground",
+                      )}>{dateLine.top}</div>
+                      <div className="text-muted-foreground flex items-center gap-1">
+                        {state.key === "scheduled" && <Clock className="h-3 w-3" />}
+                        {dateLine.bottom}
+                      </div>
+                    </td>
+                    <td className="p-3 text-right tabular-nums">{fmtNum(v.views_count)}</td>
+                    <td className="p-3 text-right tabular-nums">{fmtNum(v.comments_count)}</td>
+                    <td className="p-3 text-right tabular-nums">{fmtNum(v.likes_count)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Mobile list */}
+      <div className="md:hidden space-y-2">
+        {isLoading && <Card className="p-6 text-center text-sm text-muted-foreground">Loading…</Card>}
+        {!isLoading && rows.length === 0 && (
+          <Card className="p-8 text-center">
+            <VideoIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+            <div className="text-sm font-medium">No videos</div>
+            <Button asChild size="sm" className="mt-3"><Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
+          </Card>
+        )}
+        {rows.map((v: any) => {
+          const state = deriveState(v);
+          const dur = fmtDur(v.duration_seconds);
+          const vis = (v.visibility ?? "public").toLowerCase();
+          return (
+            <Card key={v.id} className="p-3">
+              <div className="flex gap-3">
+                <div className="relative w-[112px] h-[64px] shrink-0 rounded overflow-hidden bg-muted">
+                  {v.thumbnail_url && <img src={v.thumbnail_url} className="w-full h-full object-cover" alt="" loading="lazy" />}
+                  {dur && <span className="absolute bottom-1 right-1 px-1 py-0.5 text-[10px] rounded bg-black/80 text-white">{dur}</span>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium line-clamp-2">{v.title}</div>
+                  <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+                    <Badge variant="secondary" className="text-[10px] capitalize">{state.label}</Badge>
+                    <span className="inline-flex items-center gap-1"><VisIcon v={vis} />{vis}</span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground tabular-nums">
+                    <span>{fmtNum(v.views_count)} views</span>
+                    <span>{fmtNum(v.comments_count)} cmts</span>
+                    <span>{fmtNum(v.likes_count)} likes</span>
                   </div>
                 </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0"><MoreVertical className="h-4 w-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => navigate(`/studio/videos/upload?edit=${v.id}`)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate(`/studio/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </Card>
           );
         })}
       </div>
+
+      {/* Pagination */}
+      {filtered.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between text-sm">
+          <div className="text-muted-foreground">
+            Page {clampedPage} of {pageCount} · {filtered.length} videos
+          </div>
+          <div className="flex gap-1">
+            <Button size="sm" variant="outline" disabled={clampedPage <= 1} onClick={() => setPage((p) => p - 1)}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button size="sm" variant="outline" disabled={clampedPage >= pageCount} onClick={() => setPage((p) => p + 1)}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
