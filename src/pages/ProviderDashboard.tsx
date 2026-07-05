@@ -268,6 +268,9 @@ const ProviderDashboard = () => {
               <p className="text-[10px] text-muted-foreground">Provider Dashboard</p>
             </div>
           </div>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent('/provider-dashboard')}`)}>
+            <Plus className="h-4 w-4 mr-1" />Upload Video
+          </Button>
           <Button size="sm" onClick={openCreateDialog}>
             <Plus className="h-4 w-4 mr-1" />Post
           </Button>
