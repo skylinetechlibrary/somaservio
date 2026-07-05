@@ -79,7 +79,7 @@ const LearnerPortal = lazyWithRetry(() => import("./pages/LearnerPortal"));
 const Anthems = lazyWithRetry(() => import("./pages/Anthems"));
 const StudioLayout = lazyWithRetry(() => import("./pages/studio/StudioLayout"));
 const StudioDashboard = lazyWithRetry(() => import("./pages/studio/StudioDashboard"));
-const StudioContent = lazyWithRetry(() => import("./pages/studio/StudioContent"));
+
 const StudioVideos = lazyWithRetry(() => import("./pages/studio/StudioVideos"));
 const StudioVideoUpload = lazyWithRetry(() => import("./pages/studio/StudioVideoUpload"));
 const StudioResources = lazyWithRetry(() => import("./pages/studio/StudioResources"));
