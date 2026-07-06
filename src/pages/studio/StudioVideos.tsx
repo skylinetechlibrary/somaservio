@@ -466,6 +466,12 @@ export default function StudioVideos() {
           </div>
         </div>
       )}
+
+      <EditVideoDialog
+        videoId={editVideoId}
+        onClose={() => setEditVideoId(null)}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["studio-videos-list"] })}
+      />
     </div>
   );
 }
