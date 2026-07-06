@@ -436,7 +436,7 @@ export default function StudioVideos() {
                     <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0"><MoreVertical className="h-4 w-4" /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => navigate(`/studio/videos/upload?edit=${v.id}`)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setEditVideoId(v.id)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
