@@ -353,13 +353,15 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                       Posted {format(new Date(update.created_at), 'MMM d, yyyy')}
                     </p>
                   </div>
-                  <div className="flex flex-col gap-1">
+                  <div className="flex shrink-0 items-center gap-2">
                     <Button
-                      variant="ghost"
-                      size="icon"
+                      variant="outline"
+                      size="sm"
                       onClick={() => openEdit(update)}
+                      className="gap-1"
                     >
                       <Pencil className="h-4 w-4" />
+                      Edit
                     </Button>
                     <Button
                       variant="ghost"
