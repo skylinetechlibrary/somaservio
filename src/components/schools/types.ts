@@ -37,6 +37,8 @@ export interface School {
   ratings_count?: number;
   boarding_type?: string | null;
   gender_type?: string | null;
+  intro_video_url?: string | null;
+  intro_video_path?: string | null;
 }
 
 export const BOARDING_TYPES = [
