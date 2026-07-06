@@ -55,6 +55,22 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     }
   };
 
+  const resetForm = () => {
+    setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview(null);
+  };
+
+  const onPickImage = (file: File | null) => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    if (!file) { setImageFile(null); setImagePreview(null); return; }
+    if (!file.type.startsWith('image/')) { toast.error('Please choose an image'); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error('Image must be under 8MB'); return; }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title || !formData.content) {
@@ -64,6 +80,17 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
 
     setSaving(true);
     try {
+      let image_url: string | null = null;
+      let image_path: string | null = null;
+      if (imageFile) {
+        setUploadingImage(true);
+        const safe = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${schoolId}/updates/${Date.now()}-${safe}`;
+        const { publicUrl } = await uploadToR2('school-media', path, imageFile, imageFile.type);
+        image_url = publicUrl;
+        image_path = path;
+        setUploadingImage(false);
+      }
       const { error } = await supabase
         .from('school_updates')
         .insert({
@@ -73,17 +100,20 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
           update_type: formData.update_type,
           event_date: formData.event_date || null,
           is_published: formData.is_published,
-        });
+          image_url,
+          image_path,
+        } as any);
 
       if (error) throw error;
       toast.success('Update posted');
       setShowAddDialog(false);
-      setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+      resetForm();
       fetchUpdates();
-    } catch (err) {
-      toast.error('Failed to post update');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to post update');
     } finally {
       setSaving(false);
+      setUploadingImage(false);
     }
   };
 
@@ -91,12 +121,14 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     if (!confirm('Delete this update?')) return;
 
     try {
+      const target = updates.find(u => u.id === updateId) as any;
       const { error } = await supabase
         .from('school_updates')
         .delete()
         .eq('id', updateId);
 
       if (error) throw error;
+      if (target?.image_path) deleteFromR2('school-media', target.image_path).catch(() => {});
       toast.success('Update deleted');
       fetchUpdates();
     } catch (err) {
