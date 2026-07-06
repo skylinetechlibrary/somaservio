@@ -106,37 +106,57 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
 
     setSaving(true);
     try {
-      let image_url: string | null = null;
-      let image_path: string | null = null;
+      let image_url: string | null = editingId ? existingImageUrl : null;
+      let image_path: string | null = editingId ? existingImagePath : null;
+      let oldPathToDelete: string | null = null;
+
       if (imageFile) {
         setUploadingImage(true);
         const safe = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const path = `${schoolId}/updates/${Date.now()}-${safe}`;
         const { publicUrl } = await uploadToR2('school-media', path, imageFile, imageFile.type);
+        if (editingId && existingImagePath) oldPathToDelete = existingImagePath;
         image_url = publicUrl;
         image_path = path;
         setUploadingImage(false);
+      } else if (editingId && removeExistingImage) {
+        if (existingImagePath) oldPathToDelete = existingImagePath;
+        image_url = null;
+        image_path = null;
       }
-      const { error } = await supabase
-        .from('school_updates')
-        .insert({
-          school_id: schoolId,
-          title: formData.title,
-          content: formData.content,
-          update_type: formData.update_type,
-          event_date: formData.event_date || null,
-          is_published: formData.is_published,
-          image_url,
-          image_path,
-        } as any);
 
-      if (error) throw error;
-      toast.success('Update posted');
+      const payload = {
+        title: formData.title,
+        content: formData.content,
+        update_type: formData.update_type,
+        event_date: formData.event_date || null,
+        is_published: formData.is_published,
+        image_url,
+        image_path,
+      };
+
+      if (editingId) {
+        const { error } = await supabase
+          .from('school_updates')
+          .update(payload as any)
+          .eq('id', editingId);
+        if (error) throw error;
+        toast.success('Update saved');
+      } else {
+        const { error } = await supabase
+          .from('school_updates')
+          .insert({ school_id: schoolId, ...payload } as any);
+        if (error) throw error;
+        toast.success('Update posted');
+      }
+
+      if (oldPathToDelete) deleteFromR2('school-media', oldPathToDelete).catch(() => {});
+
       setShowAddDialog(false);
       resetForm();
       fetchUpdates();
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to post update');
+      toast.error(err?.message || 'Failed to save update');
     } finally {
       setSaving(false);
       setUploadingImage(false);
