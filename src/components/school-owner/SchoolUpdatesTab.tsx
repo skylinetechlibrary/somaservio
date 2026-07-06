@@ -270,6 +270,27 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
+                ) : editingId && existingImageUrl && !removeExistingImage ? (
+                  <div className="relative rounded-lg overflow-hidden border">
+                    <img src={existingImageUrl} alt="" className="w-full max-h-52 object-cover" />
+                    <div className="absolute top-2 right-2 flex gap-2">
+                      <Label
+                        htmlFor="update-image"
+                        className="h-7 px-2 inline-flex items-center rounded-md bg-secondary text-secondary-foreground text-xs cursor-pointer hover:opacity-90"
+                      >
+                        Replace
+                      </Label>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7"
+                        onClick={() => setRemoveExistingImage(true)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
                   <Label
                     htmlFor="update-image"
@@ -284,11 +305,11 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); e.target.value = ''; }}
+                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); setRemoveExistingImage(false); e.target.value = ''; }}
                 />
               </div>
               <Button type="submit" disabled={saving || uploadingImage} className="w-full">
-                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Posting...' : 'Post Update'}
+                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Saving...' : editingId ? 'Save Changes' : 'Post Update'}
               </Button>
 
             </form>
