@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Upload, X, Video as VideoIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadToR2, deleteFromR2, r2PublicUrl } from "@/lib/r2";
+import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 import { toast } from "sonner";
 
 interface EditVideoDialogProps {
