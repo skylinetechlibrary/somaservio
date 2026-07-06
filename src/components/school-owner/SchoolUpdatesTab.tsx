@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Trash2, Calendar, Upload, Loader2, X } from 'lucide-react';
+import { Plus, Trash2, Calendar, Upload, Loader2, X, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -22,6 +22,10 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
   const [updates, setUpdates] = useState<SchoolUpdate[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
+  const [existingImagePath, setExistingImagePath] = useState<string | null>(null);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -60,6 +64,28 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImageFile(null);
     setImagePreview(null);
+    setEditingId(null);
+    setExistingImageUrl(null);
+    setExistingImagePath(null);
+    setRemoveExistingImage(false);
+  };
+
+  const openEdit = (u: SchoolUpdate) => {
+    setEditingId(u.id);
+    setFormData({
+      title: u.title,
+      content: u.content,
+      update_type: u.update_type,
+      event_date: u.event_date ? u.event_date.slice(0, 10) : '',
+      is_published: u.is_published,
+    });
+    setExistingImageUrl(u.image_url || null);
+    setExistingImagePath((u as any).image_path || null);
+    setRemoveExistingImage(false);
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview(null);
+    setShowAddDialog(true);
   };
 
   const onPickImage = (file: File | null) => {
@@ -80,37 +106,57 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
 
     setSaving(true);
     try {
-      let image_url: string | null = null;
-      let image_path: string | null = null;
+      let image_url: string | null = editingId ? existingImageUrl : null;
+      let image_path: string | null = editingId ? existingImagePath : null;
+      let oldPathToDelete: string | null = null;
+
       if (imageFile) {
         setUploadingImage(true);
         const safe = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const path = `${schoolId}/updates/${Date.now()}-${safe}`;
         const { publicUrl } = await uploadToR2('school-media', path, imageFile, imageFile.type);
+        if (editingId && existingImagePath) oldPathToDelete = existingImagePath;
         image_url = publicUrl;
         image_path = path;
         setUploadingImage(false);
+      } else if (editingId && removeExistingImage) {
+        if (existingImagePath) oldPathToDelete = existingImagePath;
+        image_url = null;
+        image_path = null;
       }
-      const { error } = await supabase
-        .from('school_updates')
-        .insert({
-          school_id: schoolId,
-          title: formData.title,
-          content: formData.content,
-          update_type: formData.update_type,
-          event_date: formData.event_date || null,
-          is_published: formData.is_published,
-          image_url,
-          image_path,
-        } as any);
 
-      if (error) throw error;
-      toast.success('Update posted');
+      const payload = {
+        title: formData.title,
+        content: formData.content,
+        update_type: formData.update_type,
+        event_date: formData.event_date || null,
+        is_published: formData.is_published,
+        image_url,
+        image_path,
+      };
+
+      if (editingId) {
+        const { error } = await supabase
+          .from('school_updates')
+          .update(payload as any)
+          .eq('id', editingId);
+        if (error) throw error;
+        toast.success('Update saved');
+      } else {
+        const { error } = await supabase
+          .from('school_updates')
+          .insert({ school_id: schoolId, ...payload } as any);
+        if (error) throw error;
+        toast.success('Update posted');
+      }
+
+      if (oldPathToDelete) deleteFromR2('school-media', oldPathToDelete).catch(() => {});
+
       setShowAddDialog(false);
       resetForm();
       fetchUpdates();
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to post update');
+      toast.error(err?.message || 'Failed to save update');
     } finally {
       setSaving(false);
       setUploadingImage(false);
@@ -159,7 +205,7 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Post Update</DialogTitle>
+              <DialogTitle>{editingId ? 'Edit Update' : 'Post Update'}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleAdd} className="space-y-4">
               <div className="space-y-2">
@@ -224,6 +270,27 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
+                ) : editingId && existingImageUrl && !removeExistingImage ? (
+                  <div className="relative rounded-lg overflow-hidden border">
+                    <img src={existingImageUrl} alt="" className="w-full max-h-52 object-cover" />
+                    <div className="absolute top-2 right-2 flex gap-2">
+                      <Label
+                        htmlFor="update-image"
+                        className="h-7 px-2 inline-flex items-center rounded-md bg-secondary text-secondary-foreground text-xs cursor-pointer hover:opacity-90"
+                      >
+                        Replace
+                      </Label>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-7 w-7"
+                        onClick={() => setRemoveExistingImage(true)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
                   <Label
                     htmlFor="update-image"
@@ -238,11 +305,11 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); e.target.value = ''; }}
+                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); setRemoveExistingImage(false); e.target.value = ''; }}
                 />
               </div>
               <Button type="submit" disabled={saving || uploadingImage} className="w-full">
-                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Posting...' : 'Post Update'}
+                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Saving...' : editingId ? 'Save Changes' : 'Post Update'}
               </Button>
 
             </form>
@@ -286,14 +353,23 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                       Posted {format(new Date(update.created_at), 'MMM d, yyyy')}
                     </p>
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="icon"
-                    onClick={() => handleDelete(update.id)}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex flex-col gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEdit(update)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDelete(update.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
