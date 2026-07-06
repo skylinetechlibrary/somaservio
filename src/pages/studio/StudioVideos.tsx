@@ -76,6 +76,7 @@ export default function StudioVideos() {
   const [selected, setSelected] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [now, setNow] = useState(Date.now());
+  const [editVideoId, setEditVideoId] = useState<string | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
