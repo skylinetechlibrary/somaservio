@@ -11,6 +11,8 @@ import type { School } from '@/components/schools/types';
 import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 import { deriveSchoolLevelFields } from '@/lib/school-level';
 import { AcademicManagement } from './AcademicManagement';
+import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+import { Upload, Trash2, Video as VideoIcon, Loader2 } from 'lucide-react';
 
 interface SchoolDetailsTabProps {
   school: School;
