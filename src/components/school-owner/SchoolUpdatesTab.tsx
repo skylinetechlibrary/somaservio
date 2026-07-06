@@ -264,7 +264,11 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
             <Card key={update.id}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-4">
+                  {update.image_url && (
+                    <img src={update.image_url} alt="" className="w-20 h-20 rounded-md object-cover shrink-0" loading="lazy" />
+                  )}
                   <div className="flex-1">
+
                     <div className="flex items-center gap-2 mb-2">
                       <Badge className={`${getTypeColor(update.update_type)} text-white text-xs`}>
                         {update.update_type}
