@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,11 +7,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Trash2, Calendar } from 'lucide-react';
+import { Plus, Trash2, Calendar, Upload, Loader2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import type { SchoolUpdate } from '@/components/schools/types';
+import { uploadToR2, deleteFromR2 } from '@/lib/r2';
 
 interface SchoolUpdatesTabProps {
   schoolId: string;
@@ -22,6 +23,9 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     content: '',
@@ -51,6 +55,22 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     }
   };
 
+  const resetForm = () => {
+    setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview(null);
+  };
+
+  const onPickImage = (file: File | null) => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    if (!file) { setImageFile(null); setImagePreview(null); return; }
+    if (!file.type.startsWith('image/')) { toast.error('Please choose an image'); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error('Image must be under 8MB'); return; }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title || !formData.content) {
@@ -60,6 +80,17 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
 
     setSaving(true);
     try {
+      let image_url: string | null = null;
+      let image_path: string | null = null;
+      if (imageFile) {
+        setUploadingImage(true);
+        const safe = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${schoolId}/updates/${Date.now()}-${safe}`;
+        const { publicUrl } = await uploadToR2('school-media', path, imageFile, imageFile.type);
+        image_url = publicUrl;
+        image_path = path;
+        setUploadingImage(false);
+      }
       const { error } = await supabase
         .from('school_updates')
         .insert({
@@ -69,17 +100,20 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
           update_type: formData.update_type,
           event_date: formData.event_date || null,
           is_published: formData.is_published,
-        });
+          image_url,
+          image_path,
+        } as any);
 
       if (error) throw error;
       toast.success('Update posted');
       setShowAddDialog(false);
-      setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+      resetForm();
       fetchUpdates();
-    } catch (err) {
-      toast.error('Failed to post update');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to post update');
     } finally {
       setSaving(false);
+      setUploadingImage(false);
     }
   };
 
@@ -87,12 +121,14 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     if (!confirm('Delete this update?')) return;
 
     try {
+      const target = updates.find(u => u.id === updateId) as any;
       const { error } = await supabase
         .from('school_updates')
         .delete()
         .eq('id', updateId);
 
       if (error) throw error;
+      if (target?.image_path) deleteFromR2('school-media', target.image_path).catch(() => {});
       toast.success('Update deleted');
       fetchUpdates();
     } catch (err) {
@@ -114,7 +150,7 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     <div className="container mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">School Updates</h2>
-        <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <Dialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) resetForm(); }}>
           <DialogTrigger asChild>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-1" />
@@ -173,9 +209,42 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                   required
                 />
               </div>
-              <Button type="submit" disabled={saving} className="w-full">
-                {saving ? 'Posting...' : 'Post Update'}
+              <div className="space-y-2">
+                <Label>Thumbnail / Image (optional)</Label>
+                {imagePreview ? (
+                  <div className="relative rounded-lg overflow-hidden border">
+                    <img src={imagePreview} alt="" className="w-full max-h-52 object-cover" />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="secondary"
+                      className="absolute top-2 right-2 h-7 w-7"
+                      onClick={() => onPickImage(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <Label
+                    htmlFor="update-image"
+                    className="flex flex-col items-center justify-center gap-1 h-28 rounded-lg border-2 border-dashed cursor-pointer hover:bg-muted/40"
+                  >
+                    <Upload className="h-5 w-5 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Upload update thumbnail</span>
+                  </Label>
+                )}
+                <input
+                  id="update-image"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); e.target.value = ''; }}
+                />
+              </div>
+              <Button type="submit" disabled={saving || uploadingImage} className="w-full">
+                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Posting...' : 'Post Update'}
               </Button>
+
             </form>
           </DialogContent>
         </Dialog>
@@ -195,7 +264,11 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
             <Card key={update.id}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-4">
+                  {update.image_url && (
+                    <img src={update.image_url} alt="" className="w-20 h-20 rounded-md object-cover shrink-0" loading="lazy" />
+                  )}
                   <div className="flex-1">
+
                     <div className="flex items-center gap-2 mb-2">
                       <Badge className={`${getTypeColor(update.update_type)} text-white text-xs`}>
                         {update.update_type}

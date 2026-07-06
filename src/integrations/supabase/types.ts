@@ -3971,6 +3971,7 @@ export type Database = {
           created_at: string | null
           event_date: string | null
           id: string
+          image_path: string | null
           image_url: string | null
           is_published: boolean | null
           school_id: string
@@ -3983,6 +3984,7 @@ export type Database = {
           created_at?: string | null
           event_date?: string | null
           id?: string
+          image_path?: string | null
           image_url?: string | null
           is_published?: boolean | null
           school_id: string
@@ -3995,6 +3997,7 @@ export type Database = {
           created_at?: string | null
           event_date?: string | null
           id?: string
+          image_path?: string | null
           image_url?: string | null
           is_published?: boolean | null
           school_id?: string
@@ -4032,6 +4035,8 @@ export type Database = {
           history: string | null
           id: string
           instagram: string | null
+          intro_video_path: string | null
+          intro_video_url: string | null
           is_active: boolean | null
           is_verified: boolean | null
           location_lat: number | null
@@ -4072,6 +4077,8 @@ export type Database = {
           history?: string | null
           id?: string
           instagram?: string | null
+          intro_video_path?: string | null
+          intro_video_url?: string | null
           is_active?: boolean | null
           is_verified?: boolean | null
           location_lat?: number | null
@@ -4112,6 +4119,8 @@ export type Database = {
           history?: string | null
           id?: string
           instagram?: string | null
+          intro_video_path?: string | null
+          intro_video_url?: string | null
           is_active?: boolean | null
           is_verified?: boolean | null
           location_lat?: number | null

@@ -11,6 +11,8 @@ import type { School } from '@/components/schools/types';
 import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 import { deriveSchoolLevelFields } from '@/lib/school-level';
 import { AcademicManagement } from './AcademicManagement';
+import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+import { Upload, Trash2, Video as VideoIcon, Loader2 } from 'lucide-react';
 
 interface SchoolDetailsTabProps {
   school: School;
@@ -19,6 +21,9 @@ interface SchoolDetailsTabProps {
 
 export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) => {
   const [saving, setSaving] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [introVideoUrl, setIntroVideoUrl] = useState<string | null>(school.intro_video_url ?? null);
+  const [introVideoPath, setIntroVideoPath] = useState<string | null>(school.intro_video_path ?? null);
   const [formData, setFormData] = useState({
     name: school.name || '',
     motto: school.motto || '',
@@ -82,6 +87,62 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
       () => toast.error('Could not get your location')
     );
   };
+
+  const handleIntroVideoUpload = async (file: File) => {
+    if (!file.type.startsWith('video/')) {
+      toast.error('Please choose a video file');
+      return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      toast.error('Video must be under 500MB');
+      return;
+    }
+    setUploadingVideo(true);
+    const oldPath = introVideoPath;
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${school.id}/intro-${Date.now()}-${safe}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_url: publicUrl, intro_video_path: path } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroVideoUrl(publicUrl);
+      setIntroVideoPath(path);
+      if (oldPath && oldPath !== path) {
+        deleteFromR2('school-media', oldPath).catch(() => {});
+      }
+      toast.success('Introduction video updated');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to upload video');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleRemoveIntroVideo = async () => {
+    if (!introVideoUrl) return;
+    if (!confirm('Remove the introduction video?')) return;
+    const oldPath = introVideoPath;
+    try {
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_url: null, intro_video_path: null } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroVideoUrl(null);
+      setIntroVideoPath(null);
+      if (oldPath) deleteFromR2('school-media', oldPath).catch(() => {});
+      toast.success('Introduction video removed');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to remove video');
+    }
+  };
+
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -376,7 +437,72 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           </CardContent>
         </Card>
 
+        {/* School Introduction Video */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <VideoIcon className="h-4 w-4" /> School Introduction Video
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Upload one short introduction video for your school. Uploading a new video replaces the previous one. Shown on the public school home page.
+            </p>
+            {introVideoUrl ? (
+              <div className="space-y-3">
+                <video
+                  src={introVideoUrl}
+                  controls
+                  playsInline
+                  controlsList="nodownload"
+                  className="w-full max-h-[360px] rounded-lg bg-black"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Label
+                    htmlFor="intro-video-replace"
+                    className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border cursor-pointer text-sm hover:bg-muted ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    {uploadingVideo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {uploadingVideo ? 'Uploading…' : 'Replace video'}
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRemoveIntroVideo}
+                    disabled={uploadingVideo}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" /> Remove
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Label
+                htmlFor="intro-video-replace"
+                className={`flex flex-col items-center justify-center gap-2 h-40 rounded-lg border-2 border-dashed cursor-pointer hover:bg-muted/40 ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}
+              >
+                {uploadingVideo ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6 text-muted-foreground" />}
+                <span className="text-sm font-medium">{uploadingVideo ? 'Uploading…' : 'Click to upload introduction video'}</span>
+                <span className="text-xs text-muted-foreground">MP4, WebM, MOV · up to 500MB</span>
+              </Label>
+            )}
+            <input
+              id="intro-video-replace"
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleIntroVideoUpload(f);
+                e.target.value = '';
+              }}
+            />
+          </CardContent>
+        </Card>
+
         {/* Social Media */}
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Social Media</CardTitle>

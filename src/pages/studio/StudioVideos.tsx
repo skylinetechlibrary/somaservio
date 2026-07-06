@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
@@ -75,6 +76,7 @@ export default function StudioVideos() {
   const [selected, setSelected] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [now, setNow] = useState(Date.now());
+  const [editVideoId, setEditVideoId] = useState<string | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -314,7 +316,7 @@ export default function StudioVideos() {
                             <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{v.description}</div>
                           )}
                           <div className="mt-1.5 flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
-                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={() => navigate(`/studio/videos/upload?edit=${v.id}`)}>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={() => setEditVideoId(v.id)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
                             <Button size="icon" variant="ghost" className="h-7 w-7" title="Analytics" onClick={() => navigate(`/studio/analytics?video=${v.id}`)}>
@@ -434,7 +436,7 @@ export default function StudioVideos() {
                     <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0"><MoreVertical className="h-4 w-4" /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => navigate(`/studio/videos/upload?edit=${v.id}`)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setEditVideoId(v.id)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
@@ -464,6 +466,12 @@ export default function StudioVideos() {
           </div>
         </div>
       )}
+
+      <EditVideoDialog
+        videoId={editVideoId}
+        onClose={() => setEditVideoId(null)}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["studio-videos-list"] })}
+      />
     </div>
   );
 }

@@ -230,22 +230,38 @@ const SchoolHomeTab = ({
               </Card>
             )}
             <Card className="overflow-hidden">
-              <div className="relative aspect-video bg-muted">
-                {school.cover_image_url ? (
-                  <img src={school.cover_image_url} alt="" className="w-full h-full object-cover" />
+              <div className="relative aspect-video bg-black">
+                {school.intro_video_url ? (
+                  <video
+                    src={school.intro_video_url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    controlsList="nodownload"
+                    poster={school.cover_image_url || undefined}
+                    className="w-full h-full object-contain bg-black"
+                  />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-primary/30 to-secondary/30" />
+                  <>
+                    {school.cover_image_url ? (
+                      <img src={school.cover_image_url} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-primary/30 to-secondary/30" />
+                    )}
+                    <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center text-white">
+                      <Play className="h-10 w-10 opacity-70 mb-2" />
+                      <div className="text-xs opacity-90">No introduction video yet</div>
+                    </div>
+                  </>
                 )}
-                <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                  <button className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg hover:scale-105 transition">
-                    <Play className="h-6 w-6 text-primary fill-primary ml-0.5" />
-                  </button>
-                </div>
-                <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
-                  <div className="text-white text-sm font-semibold">Welcome to {school.name}</div>
-                </div>
+                {!school.intro_video_url && (
+                  <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+                    <div className="text-white text-sm font-semibold">Welcome to {school.name}</div>
+                  </div>
+                )}
               </div>
             </Card>
+
           </div>
 
           {/* Mission + Vision + Quick Info */}
