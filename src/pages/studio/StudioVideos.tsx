@@ -316,7 +316,7 @@ export default function StudioVideos() {
                             <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{v.description}</div>
                           )}
                           <div className="mt-1.5 flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
-                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={() => navigate(`/studio/videos/upload?edit=${v.id}`)}>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={() => setEditVideoId(v.id)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
                             <Button size="icon" variant="ghost" className="h-7 w-7" title="Analytics" onClick={() => navigate(`/studio/analytics?video=${v.id}`)}>
