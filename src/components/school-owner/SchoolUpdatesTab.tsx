@@ -209,9 +209,42 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                   required
                 />
               </div>
-              <Button type="submit" disabled={saving} className="w-full">
-                {saving ? 'Posting...' : 'Post Update'}
+              <div className="space-y-2">
+                <Label>Thumbnail / Image (optional)</Label>
+                {imagePreview ? (
+                  <div className="relative rounded-lg overflow-hidden border">
+                    <img src={imagePreview} alt="" className="w-full max-h-52 object-cover" />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="secondary"
+                      className="absolute top-2 right-2 h-7 w-7"
+                      onClick={() => onPickImage(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <Label
+                    htmlFor="update-image"
+                    className="flex flex-col items-center justify-center gap-1 h-28 rounded-lg border-2 border-dashed cursor-pointer hover:bg-muted/40"
+                  >
+                    <Upload className="h-5 w-5 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Upload update thumbnail</span>
+                  </Label>
+                )}
+                <input
+                  id="update-image"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); e.target.value = ''; }}
+                />
+              </div>
+              <Button type="submit" disabled={saving || uploadingImage} className="w-full">
+                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Posting...' : 'Post Update'}
               </Button>
+
             </form>
           </DialogContent>
         </Dialog>
