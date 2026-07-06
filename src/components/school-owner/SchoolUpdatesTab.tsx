@@ -64,6 +64,28 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImageFile(null);
     setImagePreview(null);
+    setEditingId(null);
+    setExistingImageUrl(null);
+    setExistingImagePath(null);
+    setRemoveExistingImage(false);
+  };
+
+  const openEdit = (u: SchoolUpdate) => {
+    setEditingId(u.id);
+    setFormData({
+      title: u.title,
+      content: u.content,
+      update_type: u.update_type,
+      event_date: u.event_date ? u.event_date.slice(0, 10) : '',
+      is_published: u.is_published,
+    });
+    setExistingImageUrl(u.image_url || null);
+    setExistingImagePath((u as any).image_path || null);
+    setRemoveExistingImage(false);
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview(null);
+    setShowAddDialog(true);
   };
 
   const onPickImage = (file: File | null) => {
