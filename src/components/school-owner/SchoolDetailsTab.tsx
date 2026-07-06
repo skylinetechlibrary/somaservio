@@ -88,6 +88,62 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     );
   };
 
+  const handleIntroVideoUpload = async (file: File) => {
+    if (!file.type.startsWith('video/')) {
+      toast.error('Please choose a video file');
+      return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      toast.error('Video must be under 500MB');
+      return;
+    }
+    setUploadingVideo(true);
+    const oldPath = introVideoPath;
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${school.id}/intro-${Date.now()}-${safe}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_url: publicUrl, intro_video_path: path } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroVideoUrl(publicUrl);
+      setIntroVideoPath(path);
+      if (oldPath && oldPath !== path) {
+        deleteFromR2('school-media', oldPath).catch(() => {});
+      }
+      toast.success('Introduction video updated');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to upload video');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleRemoveIntroVideo = async () => {
+    if (!introVideoUrl) return;
+    if (!confirm('Remove the introduction video?')) return;
+    const oldPath = introVideoPath;
+    try {
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_url: null, intro_video_path: null } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroVideoUrl(null);
+      setIntroVideoPath(null);
+      if (oldPath) deleteFromR2('school-media', oldPath).catch(() => {});
+      toast.success('Introduction video removed');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to remove video');
+    }
+  };
+
+
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
