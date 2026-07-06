@@ -21,6 +21,9 @@ interface SchoolDetailsTabProps {
 
 export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) => {
   const [saving, setSaving] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [introVideoUrl, setIntroVideoUrl] = useState<string | null>(school.intro_video_url ?? null);
+  const [introVideoPath, setIntroVideoPath] = useState<string | null>(school.intro_video_path ?? null);
   const [formData, setFormData] = useState({
     name: school.name || '',
     motto: school.motto || '',
