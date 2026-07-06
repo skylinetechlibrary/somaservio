@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
