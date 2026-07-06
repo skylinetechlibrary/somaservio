@@ -437,7 +437,72 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
           </CardContent>
         </Card>
 
+        {/* School Introduction Video */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <VideoIcon className="h-4 w-4" /> School Introduction Video
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Upload one short introduction video for your school. Uploading a new video replaces the previous one. Shown on the public school home page.
+            </p>
+            {introVideoUrl ? (
+              <div className="space-y-3">
+                <video
+                  src={introVideoUrl}
+                  controls
+                  playsInline
+                  controlsList="nodownload"
+                  className="w-full max-h-[360px] rounded-lg bg-black"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Label
+                    htmlFor="intro-video-replace"
+                    className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border cursor-pointer text-sm hover:bg-muted ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    {uploadingVideo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {uploadingVideo ? 'Uploading…' : 'Replace video'}
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRemoveIntroVideo}
+                    disabled={uploadingVideo}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" /> Remove
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Label
+                htmlFor="intro-video-replace"
+                className={`flex flex-col items-center justify-center gap-2 h-40 rounded-lg border-2 border-dashed cursor-pointer hover:bg-muted/40 ${uploadingVideo ? 'opacity-60 pointer-events-none' : ''}`}
+              >
+                {uploadingVideo ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6 text-muted-foreground" />}
+                <span className="text-sm font-medium">{uploadingVideo ? 'Uploading…' : 'Click to upload introduction video'}</span>
+                <span className="text-xs text-muted-foreground">MP4, WebM, MOV · up to 500MB</span>
+              </Label>
+            )}
+            <input
+              id="intro-video-replace"
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleIntroVideoUpload(f);
+                e.target.value = '';
+              }}
+            />
+          </CardContent>
+        </Card>
+
         {/* Social Media */}
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Social Media</CardTitle>
