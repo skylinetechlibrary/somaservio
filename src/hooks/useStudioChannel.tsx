@@ -1,20 +1,12 @@
-import { createContext, useContext, useMemo, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import type { StudioChannel } from "./useStudioAccess";
 
 interface Ctx {
   channel: StudioChannel | null;
   setChannel: (c: StudioChannel) => void;
   channels: StudioChannel[];
-  /** Owner user_id for personal/teacher/exam_board/provider channels; school owner_id for school channels. */
   scopeOwnerId: string | null;
-  /** When the active channel is bound to a school (school or teacher), the school id. */
   scopeSchoolId: string | null;
-  /**
-   * Apply standard ownership filters to a Supabase query builder.
-   * - school channel  → eq('school_id', schoolId)
-   * - teacher channel → eq('school_id', schoolId).eq('user_id', userId)
-   * - personal/etc    → eq(userCol, refId)
-   */
   scopeFilter: <T>(q: T, opts?: { userCol?: string; schoolCol?: string }) => T;
 }
 
@@ -27,10 +19,37 @@ const StudioChannelCtx = createContext<Ctx>({
   scopeFilter: (q) => q,
 });
 
+const STORAGE_KEY = "soma_studio_active_channel_id";
+
+function readStoredId(): string | null {
+  if (typeof window === "undefined") return null;
+  try { return window.localStorage.getItem(STORAGE_KEY); } catch { return null; }
+}
+
 export function StudioChannelProvider({ channels, children }: { channels: StudioChannel[]; children: ReactNode }) {
-  const [channel, setChannel] = useState<StudioChannel | null>(channels[0] ?? null);
+  const [channelId, setChannelId] = useState<string | null>(() => readStoredId());
+
+  // When channels load/change, ensure we have a valid selection.
+  useEffect(() => {
+    if (!channels.length) return;
+    const stored = readStoredId();
+    const exists = stored && channels.some((c) => c.id === stored);
+    if (!exists) {
+      const fallback = channels[0].id;
+      setChannelId(fallback);
+      try { window.localStorage.setItem(STORAGE_KEY, fallback); } catch {}
+    } else if (channelId !== stored) {
+      setChannelId(stored);
+    }
+  }, [channels]);
+
+  const setChannel = (c: StudioChannel) => {
+    setChannelId(c.id);
+    try { window.localStorage.setItem(STORAGE_KEY, c.id); } catch {}
+  };
+
   const value = useMemo<Ctx>(() => {
-    const active = channel ?? channels[0] ?? null;
+    const active = channels.find((c) => c.id === channelId) ?? channels[0] ?? null;
     const schoolId = active?.type === "school" ? active.refId ?? null : active?.type === "teacher" ? active.schoolId ?? null : null;
     return {
       channel: active,
@@ -48,7 +67,8 @@ export function StudioChannelProvider({ channels, children }: { channels: Studio
         return builder.eq(userCol, active.refId);
       },
     };
-  }, [channel, channels]);
+  }, [channelId, channels]);
+
   return <StudioChannelCtx.Provider value={value}>{children}</StudioChannelCtx.Provider>;
 }
 
