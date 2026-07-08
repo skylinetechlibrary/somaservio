@@ -402,7 +402,27 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
 
 
       {/* Single non-scrollable page area */}
-      <div className="relative flex-1 min-h-0 overflow-hidden">
+      <div
+        className="relative flex-1 min-h-0 overflow-hidden touch-pan-y"
+        onTouchStart={(e) => {
+          if (!isMobile || !showPager) return;
+          const t = e.touches[0];
+          (e.currentTarget as any).__swipe = { x: t.clientX, y: t.clientY, t: Date.now() };
+        }}
+        onTouchEnd={(e) => {
+          if (!isMobile || !showPager) return;
+          const start = (e.currentTarget as any).__swipe;
+          if (!start) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - start.x;
+          const dy = t.clientY - start.y;
+          const dt = Date.now() - start.t;
+          (e.currentTarget as any).__swipe = null;
+          if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) || dt > 800) return;
+          if (dx < 0) handleNext();
+          else handlePrev();
+        }}
+      >
         {renderContent()}
 
         {showPager && (
