@@ -148,11 +148,17 @@ const MembersManager = ({ title, category, roles, schoolId, members, onChanged, 
     setSaving(true);
     const payload = { ...form, category, school_id: schoolId };
     Object.keys(payload).forEach(k => { if (payload[k] === '') payload[k] = null; });
+    const oldPhotoUrl = editing?.photo_url || null;
     const { error } = editing
       ? await supabase.from('school_administration').update(payload).eq('id', editing.id)
       : await supabase.from('school_administration').insert({ ...payload, display_order: members.length });
     setSaving(false);
     if (error) return toast.error('Save failed');
+    // Clean up old R2 photo if replaced
+    if (oldPhotoUrl && oldPhotoUrl !== form.photo_url) {
+      const oldPath = extractR2Path(oldPhotoUrl);
+      if (oldPath) deleteFromR2('school-admin-photos', oldPath).catch(() => {});
+    }
     toast.success('Saved');
     setOpen(false); onChanged();
   };
