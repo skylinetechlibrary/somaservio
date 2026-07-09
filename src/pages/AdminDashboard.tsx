@@ -879,7 +879,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {schoolItems.map((school) => (
+                    {schoolsPg.pageItems.map((school) => (
                       <TableRow key={school.id}>
                         <TableCell className="font-medium">{school.name}</TableCell>
                         <TableCell>{school.owner_name || "Unknown"}</TableCell>
