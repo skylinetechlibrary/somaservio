@@ -12,6 +12,8 @@ import { MyOrdersDialog } from "@/components/exams/MyOrdersDialog";
 import NotificationBell from "@/components/NotificationBell";
 import { Package } from "lucide-react";
 import { r2PublicUrl } from "@/lib/r2";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 interface ExamBoard {
   id: string;
   board_name: string;
