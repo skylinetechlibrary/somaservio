@@ -259,6 +259,13 @@ const ResourceCard = ({
                 {formatFileSize(resource.file_size)} · {fileExt}
               </span>
             </div>
+            {resource.source_name && (
+              <div className="mt-1">
+                <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 truncate max-w-full">
+                  Source: {resource.source_name}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
