@@ -86,6 +86,9 @@ const ResourceCard = ({
   resource,
   uploaderProfile,
   currentUserId,
+  relatedResources = [],
+  attachmentCount = 0,
+  onOpenRelated,
   onPreview,
   onDownload
 }: ResourceCardProps) => {
