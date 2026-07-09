@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { FileText, Plus } from "lucide-react";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
 
 export default function StudioResources() {
   const { channel } = useStudioChannel();
@@ -35,6 +37,10 @@ export default function StudioResources() {
     },
   });
 
+  const { page, setPage, totalPages, pageItems, total } = usePagination(resources, {
+    pageSize: MANAGEMENT_PAGE_SIZE,
+    resetKey: `${channel?.id}:${resources.length}`,
+  });
 
   return (
     <div className="space-y-4">
@@ -54,7 +60,7 @@ export default function StudioResources() {
             <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
           </Card>
         )}
-        {resources.map((r: any) => (
+        {pageItems.map((r: any) => (
           <Card key={r.id} className="p-4">
             <div className="font-medium truncate">{r.title}</div>
             <div className="text-xs text-muted-foreground mt-1">{r.resource_type} · {r.subject ?? "—"}</div>
@@ -65,6 +71,8 @@ export default function StudioResources() {
           </Card>
         ))}
       </div>
+      <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={MANAGEMENT_PAGE_SIZE} />
     </div>
   );
 }
+
