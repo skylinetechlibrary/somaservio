@@ -214,7 +214,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         subject: allSubjects ? 'all' : selectedSubjects[0],
         subjects: allSubjects ? [] : selectedSubjects,
         term,
-        source_name: sourceName || null,
+        source_name: source.source_name || sourceName || null,
+        source_type: source.source_type,
+        source_ref_id: source.source_ref_id,
         file_path: filePath,
         file_type: fileType,
         file_size: fileSize,
@@ -224,6 +226,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       };
 
 
+      let savedId: string | undefined = editingResource?.id;
       if (isEditing) {
         const { data: updatedRows, error } = await supabase
           .from('resources')
@@ -237,12 +240,19 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         toast({ title: "Resource updated", description: `${title} has been updated.` });
       } else {
         payload.uploader_id = user.id;
-        const { error } = await supabase.from('resources').insert(payload);
+        const { data: inserted, error } = await supabase.from('resources').insert(payload).select('id').single();
         if (error) {
           if (filePath) await deleteFromR2('library-resources', filePath);
           throw error;
         }
+        savedId = (inserted as any)?.id;
         toast({ title: "Upload successful", description: `${title} is now in the library.` });
+      }
+
+      // Persist attachments & related resources (best-effort; failures don't block save)
+      if (savedId) {
+        try { await persistAttachments(savedId, user.id, attachments); } catch (e) { console.warn('attachments persist failed', e); }
+        try { await persistRelations(savedId, related); } catch (e) { console.warn('relations persist failed', e); }
       }
       onSaved?.();
       onClose();
