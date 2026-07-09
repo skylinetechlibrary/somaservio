@@ -34,6 +34,7 @@ const Exams = () => {
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
   const [myOrdersOpen, setMyOrdersOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const { page, setPage, totalPages, pageItems, total } = usePagination(examBoards, { pageSize: PUBLIC_PAGE_SIZE, resetKey: examBoards.length });
   useEffect(() => {
     loadExamBoards();
     checkUser();
@@ -163,8 +164,9 @@ const Exams = () => {
                 There are no verified exam boards at the moment. Check back later.
               </p>
             </CardContent>
-          </Card> : <div className="card-grid-stable grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {examBoards.map(board => <Card key={board.id} className="hover:shadow-card transition-shadow">
+          </Card> : <>
+          <div className="card-grid-stable grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {pageItems.map(board => <Card key={board.id} className="hover:shadow-card transition-shadow">
                 <CardHeader>
                   {board.logo_url && <div className="w-full h-32 mb-4 flex items-center justify-center bg-muted rounded-md">
                       <img src={board.logo_url.startsWith('http') ? board.logo_url : r2PublicUrl('exam-board-logos', board.logo_url)} alt={board.board_name} className="max-h-28 max-w-full object-contain" loading="lazy" />
@@ -197,7 +199,9 @@ const Exams = () => {
                   </div>
                 </CardContent>
               </Card>)}
-          </div>}
+          </div>
+          <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={PUBLIC_PAGE_SIZE} />
+          </>}
       </main>
 
       {selectedBoard && <EnhancedOrderDialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen} examBoardId={selectedBoard.id} examBoardName={selectedBoard.board_name} onSuccess={() => loadExamBoards()} />}
