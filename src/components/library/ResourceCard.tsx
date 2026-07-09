@@ -30,6 +30,8 @@ interface ResourceCardProps {
     created_at: string;
     uploader_id?: string;
     uploaded_by_user_id?: string;
+    source_type?: string | null;
+    source_name?: string | null;
   };
   uploaderProfile?: {
     id: string;
