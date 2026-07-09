@@ -58,6 +58,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
+  const [relatedByResource, setRelatedByResource] = useState<Record<string, { id: string; title: string }[]>>({});
+  const [attachmentsByResource, setAttachmentsByResource] = useState<Record<string, DownloadChoiceAttachment[]>>({});
   const [loading, setLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
@@ -65,6 +67,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   const [user, setUser] = useState<any>(null);
   const [filters, setFilters] = useState<FilterOptions>({});
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
+  const [downloadDialogFor, setDownloadDialogFor] = useState<Resource | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { run } = useStableAsync();
