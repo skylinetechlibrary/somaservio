@@ -104,7 +104,12 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
           <ValuesManager schoolId={schoolId} values={values} onChanged={fetchAll} loading={loading} />
         </TabsContent>
         <TabsContent value="message" className="mt-4">
-          <HeadTeacherMessageEditor schoolId={schoolId} initial={school} onSaved={fetchAll} />
+          <HeadTeacherMessageEditor
+            schoolId={schoolId}
+            initial={school}
+            headTeacher={members.find(m => (m.category || 'leadership') === 'leadership' && /head\s*teacher|principal/i.test(m.role || m.title || ''))}
+            onSaved={fetchAll}
+          />
         </TabsContent>
       </Tabs>
     </div>
