@@ -344,4 +344,30 @@ const Jobs = () => {
       <Navigation />
     </div>;
 };
+
+interface JobsPagedProps {
+  jobs: any[];
+  savedJobIds: Set<string>;
+  onSave: (id: string) => void;
+  onView: (j: any) => void;
+  onApply: (j: any) => void;
+  onContact: (j: any) => void;
+  resetKey: string;
+}
+
+const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, resetKey }: JobsPagedProps) => {
+  const { page, setPage, totalPages, pageItems, total } = usePagination(jobs, {
+    pageSize: PUBLIC_PAGE_SIZE,
+    resetKey,
+  });
+  return (
+    <>
+      <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} />)}
+      </div>
+      <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={PUBLIC_PAGE_SIZE} />
+    </>
+  );
+};
+
 export default Jobs;
