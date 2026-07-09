@@ -578,47 +578,5 @@ const PaginatedResources = ({ resources, uploaderProfiles, relatedByResource, at
     </div>
   );
 };
-  const { page, setPage, totalPages, pageItems, total } = usePagination(resources, {
-    pageSize: PUBLIC_PAGE_SIZE,
-    resetKey,
-  });
-  return (
-    <div className="space-y-4">
-      <div className={`flex items-center justify-between gap-2 flex-wrap ${hideInlineHeader ? 'lg:hidden' : ''}`}>
-        <div className="flex items-center gap-2">
-          <h3 className="text-base font-medium text-foreground">
-            {resources.length} resource{resources.length !== 1 ? 's' : ''} found
-          </h3>
-        </div>
-      </div>
-
-      <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-5 px-3 sm:px-4 lg:px-0">
-        {pageItems.map((resource) => {
-          const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
-          const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
-          return (
-            <div key={resource.id}>
-              <ResourceCard
-                resource={resource}
-                uploaderProfile={uploaderProfile}
-                currentUserId={userId}
-                onPreview={() => onPreview(resource)}
-                onDownload={() => onDownload(resource)}
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      <PaginationControls
-        page={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        totalItems={total}
-        pageSize={PUBLIC_PAGE_SIZE}
-      />
-    </div>
-  );
-};
 
 export default ResourceList;
