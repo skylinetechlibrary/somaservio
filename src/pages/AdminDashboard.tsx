@@ -651,6 +651,15 @@ const AdminDashboard = () => {
     ));
   };
 
+  const usersPg = usePagination(users, { pageSize: ADMIN_PAGE_SIZE, resetKey: users.length });
+  const resourcesPg = usePagination(resources, { pageSize: ADMIN_PAGE_SIZE, resetKey: resources.length });
+  const videosPg = usePagination(videos, { pageSize: ADMIN_PAGE_SIZE, resetKey: videos.length });
+  const jobsPg = usePagination(jobs, { pageSize: ADMIN_PAGE_SIZE, resetKey: jobs.length });
+  const examBoardsPg = usePagination(examBoards, { pageSize: ADMIN_PAGE_SIZE, resetKey: examBoards.length });
+  const examsPg = usePagination(exams, { pageSize: ADMIN_PAGE_SIZE, resetKey: exams.length });
+  const providersPg = usePagination(serviceProviders, { pageSize: ADMIN_PAGE_SIZE, resetKey: serviceProviders.length });
+  const schoolsPg = usePagination(schoolItems, { pageSize: ADMIN_PAGE_SIZE, resetKey: schoolItems.length });
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
