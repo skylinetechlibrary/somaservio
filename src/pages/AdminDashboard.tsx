@@ -1180,7 +1180,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {resources.map((resource) => (
+                    {resourcesPg.pageItems.map((resource) => (
                       <TableRow key={resource.id}>
                         <TableCell>{resource.title}</TableCell>
                         <TableCell>
