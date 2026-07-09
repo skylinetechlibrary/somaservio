@@ -103,7 +103,10 @@ const ResourceMetaSections = ({ resourceId, sourceType, sourceName, onSelectRela
                 key={r.id}
                 type="button"
                 className="px-2 py-0.5 text-[11px] rounded-full border bg-background hover:bg-accent transition"
-                onClick={() => navigate(`/library?resource=${r.id}`)}
+                onClick={() => {
+                  if (onSelectRelated) onSelectRelated(r.id);
+                  else navigate(`/library?resource=${r.id}`);
+                }}
               >
                 {r.title}
               </button>
