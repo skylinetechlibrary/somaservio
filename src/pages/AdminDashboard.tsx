@@ -756,7 +756,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {serviceProviders.map((provider) => (
+                    {providersPg.pageItems.map((provider) => (
                       <TableRow key={provider.id}>
                         <TableCell className="font-medium">{provider.business_name}</TableCell>
                         <TableCell>{provider.category?.name || "N/A"}</TableCell>
