@@ -38,6 +38,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [sourceName, setSourceName] = useState('');
   const [title, setTitle] = useState(editingResource?.title || '');
   const [resourceType, setResourceType] = useState<ResourceType | ''>(editingResource?.resource_type || '');
+  const [resourceTypeOptions, setResourceTypeOptions] = useState<{ id: string; name: string }[]>(
+    RESOURCE_TYPES.map(rt => ({ id: rt.id, name: rt.name }))
+  );
   const [term, setTerm] = useState<string>(editingResource?.term || '');
   const [selectedClasses, setSelectedClasses] = useState<string[]>(
     editingResource?.class_levels?.length ? editingResource.class_levels :
@@ -52,6 +55,20 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [uploading, setUploading] = useState(false);
   const [paperCategory, setPaperCategory] = useState<string>(editingResource?.paper_category || '');
   const { toast } = useToast();
+
+  // Load admin-managed resource types (falls back to constants if fetch fails)
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await (supabase as any)
+        .from('resource_types')
+        .select('id, name, active, display_order')
+        .eq('active', true)
+        .order('display_order');
+      if (!error && data && data.length > 0) {
+        setResourceTypeOptions(data.map((r: any) => ({ id: r.id, name: r.name })));
+      }
+    })();
+  }, []);
 
   // Past-paper sub-categories (BOT/MID/EOT for all; UNEB/MOCK for candidate classes)
   const { options: paperCategoryOptions } = useResourceTypeFilters(
@@ -337,7 +354,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               <Select value={resourceType} onValueChange={(v) => setResourceType(v as ResourceType)}>
                 <SelectTrigger><SelectValue placeholder="Select resource type" /></SelectTrigger>
                 <SelectContent>
-                  {RESOURCE_TYPES.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
+                  {resourceTypeOptions.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
