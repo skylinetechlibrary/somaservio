@@ -1129,7 +1129,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {exams.map((exam) => (
+                    {examsPg.pageItems.map((exam) => (
                       <TableRow key={exam.id}>
                         <TableCell className="font-medium">{exam.title}</TableCell>
                         <TableCell>{exam.exam_boards?.board_name || "Unknown"}</TableCell>
