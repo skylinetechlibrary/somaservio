@@ -1001,7 +1001,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map((user) => {
+                    {usersPg.pageItems.map((user) => {
                       const hasExamBoard = user.user_roles.some((r) => r.role === "exam_board");
                       return (
                         <TableRow key={user.id}>
@@ -1022,13 +1022,14 @@ const AdminDashboard = () => {
                           <TableCell>
                             <Button
                               size="sm"
-                              variant={hasExamBoard ? "destructive" : "default"}
+                              variant={hasExamBoard ? "outline" : "default"}
                               onClick={() => toggleExamBoardRole(user.id, user.user_roles)}
+                              className={hasExamBoard ? "bg-green-600 hover:bg-green-700 text-white border-green-600" : ""}
                             >
                               {hasExamBoard ? (
                                 <>
-                                  <UserMinus className="mr-2 h-4 w-4" />
-                                  Revoke Exam Board
+                                  <BadgeCheck className="mr-2 h-4 w-4" />
+                                  Assigned Exam Board
                                 </>
                               ) : (
                                 <>
@@ -1043,6 +1044,7 @@ const AdminDashboard = () => {
                     })}
                   </TableBody>
                 </Table>
+                <PaginationControls page={usersPg.page} totalPages={usersPg.totalPages} onPageChange={usersPg.setPage} totalItems={usersPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
