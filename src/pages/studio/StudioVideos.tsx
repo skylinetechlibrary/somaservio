@@ -24,6 +24,8 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
@@ -61,7 +63,7 @@ function fmtNum(n?: number | null) {
 type StatusKey = "all" | "published" | "scheduled" | "draft" | "hidden" | "archived";
 type VisibilityKey = "all" | "public" | "unlisted" | "private";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = MANAGEMENT_PAGE_SIZE;
 
 /* ------------------------- component ------------------------- */
 export default function StudioVideos() {
@@ -451,21 +453,13 @@ export default function StudioVideos() {
       </div>
 
       {/* Pagination */}
-      {filtered.length > PAGE_SIZE && (
-        <div className="flex items-center justify-between text-sm">
-          <div className="text-muted-foreground">
-            Page {clampedPage} of {pageCount} · {filtered.length} videos
-          </div>
-          <div className="flex gap-1">
-            <Button size="sm" variant="outline" disabled={clampedPage <= 1} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button size="sm" variant="outline" disabled={clampedPage >= pageCount} onClick={() => setPage((p) => p + 1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <PaginationControls
+        page={clampedPage}
+        totalPages={pageCount}
+        onPageChange={setPage}
+        totalItems={filtered.length}
+        pageSize={PAGE_SIZE}
+      />
 
       <EditVideoDialog
         videoId={editVideoId}
