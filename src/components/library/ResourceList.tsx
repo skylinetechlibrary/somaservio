@@ -285,72 +285,77 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     fetchResources();
   }, [fetchResources]);
 
-  const handleDownload = async (resource: Resource) => {
-    if (!user) {
-      toast({
-        title: "Login Required",
-        description: "Please login to download resources.",
-        variant: "destructive"
-      });
-      navigate("/auth");
-      return;
+  const downloadMainResource = async (resource: Resource) => {
+    // Direct fetch to preserve binary integrity (invoke() can mis-parse binary bodies)
+    const { data: sess } = await supabase.auth.getSession();
+    const accessToken = sess?.session?.access_token;
+    const supabaseUrl = (supabase as any).supabaseUrl || (import.meta as any).env?.VITE_SUPABASE_URL;
+    const anonKey = (supabase as any).supabaseKey || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/download-resource`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': anonKey,
+        'Authorization': `Bearer ${accessToken || anonKey}`,
+      },
+      body: JSON.stringify({ resourceId: resource.id }),
+    });
+
+    if (!res.ok) {
+      let msg = `Download failed (${res.status})`;
+      try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
+      throw new Error(msg);
     }
 
+    const pathName = (resource.file_path || '').split('/').pop() || '';
+    const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
+    const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
+    let fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = /filename="?([^"]+)"?/i.exec(cd);
+    if (m?.[1]) fileName = m[1];
+
+    const serverMime = res.headers.get('Content-Type') || '';
+    const mimeMap: Record<string, string> = {
+      pdf: 'application/pdf', doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ppt: 'application/vnd.ms-powerpoint',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      csv: 'text/csv', txt: 'text/plain',
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+      zip: 'application/zip',
+    };
+    const mime = serverMime && !serverMime.includes('application/json')
+      ? serverMime : (mimeMap[ext] || resource.file_type || 'application/octet-stream');
+
+    const buffer = await res.arrayBuffer();
+    const blob = new Blob([buffer], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    setResources((prev) => prev.map((r) =>
+      r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
+    ));
+  };
+
+  const downloadAttachment = async (att: DownloadChoiceAttachment) => {
     try {
-      // Direct fetch to preserve binary integrity (invoke() can mis-parse binary bodies)
-      const { data: sess } = await supabase.auth.getSession();
-      const accessToken = sess?.session?.access_token;
-      const supabaseUrl = (supabase as any).supabaseUrl || (import.meta as any).env?.VITE_SUPABASE_URL;
-      const anonKey = (supabase as any).supabaseKey || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-      const res = await fetch(`${supabaseUrl}/functions/v1/download-resource`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': anonKey,
-          'Authorization': `Bearer ${accessToken || anonKey}`,
-        },
-        body: JSON.stringify({ resourceId: resource.id }),
-      });
-
-      if (!res.ok) {
-        let msg = `Download failed (${res.status})`;
-        try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
-        if (msg.includes('Download limit reached')) {
-          toast({ title: "Download Limit Reached", description: "You have reached the maximum number of downloads for this resource.", variant: "destructive" });
-          return;
-        }
-        throw new Error(msg);
-      }
-
-      // Filename and MIME from headers when available
-      const pathName = (resource.file_path || '').split('/').pop() || '';
-      const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
-      const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
-      let fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
-      const cd = res.headers.get('Content-Disposition') || '';
-      const m = /filename="?([^"]+)"?/i.exec(cd);
-      if (m?.[1]) fileName = m[1];
-
-      const serverMime = res.headers.get('Content-Type') || '';
-      const mimeMap: Record<string, string> = {
-        pdf: 'application/pdf',
-        doc: 'application/msword',
-        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        ppt: 'application/vnd.ms-powerpoint',
-        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        xls: 'application/vnd.ms-excel',
-        xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        csv: 'text/csv', txt: 'text/plain',
-        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
-        zip: 'application/zip',
-      };
-      const mime = serverMime && !serverMime.includes('application/json')
-        ? serverMime
-        : (mimeMap[ext] || resource.file_type || 'application/octet-stream');
-
-      const buffer = await res.arrayBuffer();
-      const blob = new Blob([buffer], { type: mime });
+      const signed = await getR2OrSignedUrl("library-resources", att.file_path, 3600);
+      if (!signed) throw new Error("No URL");
+      const r = await fetch(signed);
+      const blob = await r.blob();
+      const ext = (att.file_path.split('.').pop() || '').toLowerCase();
+      const titleHasExt = /\.[A-Za-z0-9]+$/.test(att.title || '');
+      const fileName = titleHasExt ? att.title : ext ? `${att.title}.${ext}` : att.title;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -359,26 +364,46 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      setResources((prev) => prev.map((r) =>
-      r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
-      ));
-
-
-      toast({
-        title: "Downloaded",
-        description: resource.file_type === 'application/pdf' ?
-        `${resource.title} has been downloaded with your license information.` :
-        `${resource.title} has been downloaded.`
-      });
-    } catch (error) {
-      console.error('Error downloading resource:', error);
-      toast({
-        title: "Download Error",
-        description: "Failed to download the resource. Please try again.",
-        variant: "destructive"
-      });
+    } catch (e) {
+      console.error("Attachment download failed", e);
+      throw e;
     }
+  };
+
+  const runDownload = async (resource: Resource, choice: DownloadChoice) => {
+    const atts = attachmentsByResource[resource.id] || [];
+    try {
+      if (choice === "main" || choice === "both") {
+        await downloadMainResource(resource);
+      }
+      if (choice === "attachments" || choice === "both") {
+        for (const att of atts) {
+          await downloadAttachment(att);
+        }
+      }
+      toast({ title: "Downloaded", description: `${resource.title} downloaded.` });
+    } catch (error: any) {
+      if ((error?.message || '').includes('Download limit reached')) {
+        toast({ title: "Download Limit Reached", description: "You have reached the maximum number of downloads for this resource.", variant: "destructive" });
+        return;
+      }
+      console.error('Error downloading resource:', error);
+      toast({ title: "Download Error", description: "Failed to download. Please try again.", variant: "destructive" });
+    }
+  };
+
+  const handleDownload = async (resource: Resource) => {
+    if (!user) {
+      toast({ title: "Login Required", description: "Please login to download resources.", variant: "destructive" });
+      navigate("/auth");
+      return;
+    }
+    const atts = attachmentsByResource[resource.id] || [];
+    if (atts.length > 0) {
+      setDownloadDialogFor(resource);
+      return;
+    }
+    await runDownload(resource, "main");
   };
 
   const handlePreview = (resource: Resource) => {
