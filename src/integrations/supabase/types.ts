@@ -2996,36 +2996,60 @@ export type Database = {
       school_administration: {
         Row: {
           bio: string | null
+          category: string
           created_at: string | null
+          department: string | null
           display_order: number | null
+          email: string | null
           id: string
           name: string
+          office_hours: string | null
+          office_location: string | null
+          phone: string | null
           photo_url: string | null
+          qualifications: string | null
           role: string
           school_id: string
           title: string | null
+          years_experience: string | null
         }
         Insert: {
           bio?: string | null
+          category?: string
           created_at?: string | null
+          department?: string | null
           display_order?: number | null
+          email?: string | null
           id?: string
           name: string
+          office_hours?: string | null
+          office_location?: string | null
+          phone?: string | null
           photo_url?: string | null
+          qualifications?: string | null
           role: string
           school_id: string
           title?: string | null
+          years_experience?: string | null
         }
         Update: {
           bio?: string | null
+          category?: string
           created_at?: string | null
+          department?: string | null
           display_order?: number | null
+          email?: string | null
           id?: string
           name?: string
+          office_hours?: string | null
+          office_location?: string | null
+          phone?: string | null
           photo_url?: string | null
+          qualifications?: string | null
           role?: string
           school_id?: string
           title?: string | null
+          years_experience?: string | null
         }
         Relationships: [
           {
@@ -3227,6 +3251,88 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_classes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_core_values: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          icon: string | null
+          id: string
+          school_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          school_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          icon?: string | null
+          id?: string
+          school_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_core_values_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_departments: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          email: string | null
+          head_name: string | null
+          id: string
+          name: string
+          phone: string | null
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          email?: string | null
+          head_name?: string | null
+          id?: string
+          name: string
+          phone?: string | null
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          email?: string | null
+          head_name?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_departments_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -4117,6 +4223,7 @@ export type Database = {
         Row: {
           about: string | null
           address: string | null
+          admin_intro: string | null
           boarding_type: string | null
           category: Database["public"]["Enums"]["school_category"]
           cover_image_url: string | null
@@ -4130,6 +4237,8 @@ export type Database = {
           facebook: string | null
           facilities: string | null
           gender_type: string | null
+          head_teacher_message: string | null
+          head_teacher_photo_url: string | null
           history: string | null
           id: string
           instagram: string | null
@@ -4143,8 +4252,10 @@ export type Database = {
           mission: string | null
           motto: string | null
           name: string
+          office_hours: string | null
           owner_id: string
           phone: string | null
+          postal_address: string | null
           school_code: string | null
           slug: string
           status: string
@@ -4159,6 +4270,7 @@ export type Database = {
         Insert: {
           about?: string | null
           address?: string | null
+          admin_intro?: string | null
           boarding_type?: string | null
           category: Database["public"]["Enums"]["school_category"]
           cover_image_url?: string | null
@@ -4172,6 +4284,8 @@ export type Database = {
           facebook?: string | null
           facilities?: string | null
           gender_type?: string | null
+          head_teacher_message?: string | null
+          head_teacher_photo_url?: string | null
           history?: string | null
           id?: string
           instagram?: string | null
@@ -4185,8 +4299,10 @@ export type Database = {
           mission?: string | null
           motto?: string | null
           name: string
+          office_hours?: string | null
           owner_id: string
           phone?: string | null
+          postal_address?: string | null
           school_code?: string | null
           slug: string
           status?: string
@@ -4201,6 +4317,7 @@ export type Database = {
         Update: {
           about?: string | null
           address?: string | null
+          admin_intro?: string | null
           boarding_type?: string | null
           category?: Database["public"]["Enums"]["school_category"]
           cover_image_url?: string | null
@@ -4214,6 +4331,8 @@ export type Database = {
           facebook?: string | null
           facilities?: string | null
           gender_type?: string | null
+          head_teacher_message?: string | null
+          head_teacher_photo_url?: string | null
           history?: string | null
           id?: string
           instagram?: string | null
@@ -4227,8 +4346,10 @@ export type Database = {
           mission?: string | null
           motto?: string | null
           name?: string
+          office_hours?: string | null
           owner_id?: string
           phone?: string | null
+          postal_address?: string | null
           school_code?: string | null
           slug?: string
           status?: string
