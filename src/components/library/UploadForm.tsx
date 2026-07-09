@@ -450,6 +450,12 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               </div>
             </div>
 
+            <ResourceSourcePicker value={source} onChange={setSource} />
+            <ResourceAttachmentsEditor parentResourceId={editingResource?.id} value={attachments} onChange={setAttachments} />
+            <RelatedResourcesPicker currentResourceId={editingResource?.id} value={related} onChange={setRelated} />
+
+
+
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
               <Button type="submit" disabled={uploading}>
