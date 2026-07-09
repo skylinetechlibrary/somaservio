@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 
 export const PUBLIC_PAGE_SIZE = 20;
 export const ADMIN_PAGE_SIZE = 25;
+export const MANAGEMENT_PAGE_SIZE = 25;
 
 interface UsePaginationOptions {
   pageSize?: number;
