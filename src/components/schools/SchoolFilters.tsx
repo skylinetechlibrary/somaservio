@@ -6,12 +6,73 @@ import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS, type SchoolFilte
 interface SchoolFiltersProps {
   filters: SchoolFilters;
   onFiltersChange: (filters: SchoolFilters) => void;
+  inline?: boolean;
 }
 
-const SchoolFiltersComponent = ({ filters, onFiltersChange }: SchoolFiltersProps) => {
+const SchoolFiltersComponent = ({ filters, onFiltersChange, inline = false }: SchoolFiltersProps) => {
   const handleChange = (key: keyof SchoolFilters, value: string) => {
     onFiltersChange({ ...filters, [key]: value });
   };
+
+  if (inline) {
+    return (
+      <div className="flex items-center gap-2 w-full max-w-3xl">
+        <div className="relative flex-1 min-w-[140px] max-w-[220px]">
+          <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search schools..."
+            value={filters.search}
+            onChange={(e) => handleChange('search', e.target.value)}
+            className="pl-8 h-9 text-sm"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Select value={filters.category} onValueChange={(v) => handleChange('category', v)}>
+            <SelectTrigger className="w-[100px] xl:w-[130px] h-9 text-xs">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent className="bg-popover z-50">
+              <SelectItem value="all">All Categories</SelectItem>
+              {SCHOOL_CATEGORIES.map((cat) => (
+                <SelectItem key={cat.value} value={cat.value}>
+                  {cat.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={filters.district} onValueChange={(v) => handleChange('district', v)}>
+            <SelectTrigger className="w-[100px] xl:w-[130px] h-9 text-xs">
+              <SelectValue placeholder="District" />
+            </SelectTrigger>
+            <SelectContent className="bg-popover z-50">
+              <SelectItem value="all">All Districts</SelectItem>
+              {UGANDA_DISTRICTS.map((district) => (
+                <SelectItem key={district} value={district}>
+                  {district}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={filters.curriculum} onValueChange={(v) => handleChange('curriculum', v)}>
+            <SelectTrigger className="w-[100px] xl:w-[130px] h-9 text-xs">
+              <SelectValue placeholder="Curriculum" />
+            </SelectTrigger>
+            <SelectContent className="bg-popover z-50">
+              <SelectItem value="all">All Curricula</SelectItem>
+              {CURRICULUM_TYPES.map((curr) => (
+                <SelectItem key={curr.value} value={curr.value}>
+                  {curr.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-background py-4">
