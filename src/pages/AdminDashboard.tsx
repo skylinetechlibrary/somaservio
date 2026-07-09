@@ -1066,7 +1066,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {examBoards.map((board) => (
+                    {examBoardsPg.pageItems.map((board) => (
                       <TableRow key={board.id}>
                         <TableCell className="font-medium">{board.board_name}</TableCell>
                         <TableCell>{board.contact_email}</TableCell>
