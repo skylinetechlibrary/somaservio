@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
 import ResourceCard from "./ResourceCard";
+import DownloadChoiceDialog, { type DownloadChoice, type DownloadChoiceAttachment } from "./DownloadChoiceDialog";
+import { getR2OrSignedUrl } from "@/lib/r2";
 import type { FilterOptions } from "./AdvancedFilters";
 import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
