@@ -230,6 +230,42 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       } else {
         setUploaderProfiles({});
       }
+
+      // Fetch attachments + related resources in parallel (best effort)
+      if (deduped.length > 0) {
+        const ids = deduped.map((r) => r.id);
+        try {
+          const [attRes, relRes] = await Promise.all([
+            (supabase.from("resource_attachments" as any) as any)
+              .select("id, parent_resource_id, title, attachment_type, file_path, file_type")
+              .in("parent_resource_id", ids),
+            (supabase.from("resource_relations" as any) as any)
+              .select("source_resource_id, target_resource_id, resources:target_resource_id(id, title)")
+              .in("source_resource_id", ids),
+          ]);
+          const attMap: Record<string, DownloadChoiceAttachment[]> = {};
+          ((attRes?.data as any) || []).forEach((a: any) => {
+            const key = a.parent_resource_id;
+            (attMap[key] ||= []).push({
+              id: a.id, title: a.title, attachment_type: a.attachment_type,
+              file_path: a.file_path, file_type: a.file_type,
+            });
+          });
+          const relMap: Record<string, { id: string; title: string }[]> = {};
+          ((relRes?.data as any) || []).forEach((r: any) => {
+            if (!r.resources) return;
+            const key = r.source_resource_id;
+            (relMap[key] ||= []).push({ id: r.resources.id, title: r.resources.title });
+          });
+          setAttachmentsByResource(attMap);
+          setRelatedByResource(relMap);
+        } catch (e) {
+          console.warn("Failed to load attachments/relations", e);
+        }
+      } else {
+        setAttachmentsByResource({});
+        setRelatedByResource({});
+      }
     }, { key: `resources:${requestKey}`, cancelPrevious: true }).catch((error) => {
       console.error('Error fetching resources:', error);
       toast({
