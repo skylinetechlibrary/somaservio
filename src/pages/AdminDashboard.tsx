@@ -1281,7 +1281,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {jobs.map((job) => (
+                    {jobsPg.pageItems.map((job) => (
                       <TableRow key={job.id}>
                         <TableCell>{job.job_title}</TableCell>
                         <TableCell>
