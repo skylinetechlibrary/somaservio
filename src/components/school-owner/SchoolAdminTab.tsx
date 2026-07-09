@@ -12,6 +12,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Trash2, Upload, Loader2, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+
+const R2_PROXY_PREFIX = '/functions/v1/r2-public/school-admin-photos/';
+const extractR2Path = (url?: string | null): string | null => {
+  if (!url) return null;
+  const idx = url.indexOf(R2_PROXY_PREFIX);
+  if (idx === -1) return null;
+  const rest = url.slice(idx + R2_PROXY_PREFIX.length).split('?')[0];
+  try { return decodeURIComponent(rest); } catch { return rest; }
+};
 
 interface Props { schoolId: string; }
 
@@ -94,21 +104,24 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
           <ValuesManager schoolId={schoolId} values={values} onChanged={fetchAll} loading={loading} />
         </TabsContent>
         <TabsContent value="message" className="mt-4">
-          <HeadTeacherMessageEditor schoolId={schoolId} initial={school} onSaved={fetchAll} />
+          <HeadTeacherMessageEditor
+            schoolId={schoolId}
+            initial={school}
+            headTeacher={members.find(m => (m.category || 'leadership') === 'leadership' && /head\s*teacher|principal/i.test(m.role || m.title || ''))}
+            onSaved={fetchAll}
+          />
         </TabsContent>
       </Tabs>
     </div>
   );
 };
 
-// ---------- Photo upload helper ----------
-const uploadPhoto = async (file: File, schoolId: string, folder: string) => {
-  const ext = file.name.split('.').pop();
-  const path = `${schoolId}/${folder}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from('school-admin-photos').upload(path, file, { upsert: true });
-  if (error) throw error;
-  const { data } = supabase.storage.from('school-admin-photos').getPublicUrl(path);
-  return data.publicUrl;
+// ---------- Photo upload helper (Cloudflare R2) ----------
+const uploadPhoto = async (file: File, schoolId: string, folder: string): Promise<string> => {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+  const path = `${schoolId}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { publicUrl } = await uploadToR2('school-admin-photos', path, file, file.type || 'image/jpeg');
+  return publicUrl;
 };
 
 // ---------- Members Manager ----------
@@ -140,11 +153,17 @@ const MembersManager = ({ title, category, roles, schoolId, members, onChanged, 
     setSaving(true);
     const payload = { ...form, category, school_id: schoolId };
     Object.keys(payload).forEach(k => { if (payload[k] === '') payload[k] = null; });
+    const oldPhotoUrl = editing?.photo_url || null;
     const { error } = editing
       ? await supabase.from('school_administration').update(payload).eq('id', editing.id)
       : await supabase.from('school_administration').insert({ ...payload, display_order: members.length });
     setSaving(false);
     if (error) return toast.error('Save failed');
+    // Clean up old R2 photo if replaced
+    if (oldPhotoUrl && oldPhotoUrl !== form.photo_url) {
+      const oldPath = extractR2Path(oldPhotoUrl);
+      if (oldPath) deleteFromR2('school-admin-photos', oldPath).catch(() => {});
+    }
     toast.success('Saved');
     setOpen(false); onChanged();
   };
@@ -371,32 +390,25 @@ const ValuesManager = ({ schoolId, values, onChanged, loading }: any) => {
   );
 };
 
-const HeadTeacherMessageEditor = ({ schoolId, initial, onSaved }: any) => {
+const HeadTeacherMessageEditor = ({ schoolId, initial, headTeacher, onSaved }: any) => {
   const [message, setMessage] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('');
   const [postal, setPostal] = useState('');
   const [hours, setHours] = useState('');
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!initial) return;
     setMessage(initial.head_teacher_message || '');
-    setPhotoUrl(initial.head_teacher_photo_url || '');
     setPostal(initial.postal_address || '');
     setHours(initial.office_hours || '');
   }, [initial]);
 
-  const handleFile = async (f: File) => {
-    setUploading(true);
-    try { const url = await uploadPhoto(f, schoolId, 'head-teacher'); setPhotoUrl(url); }
-    catch { toast.error('Upload failed'); } finally { setUploading(false); }
-  };
   const save = async () => {
     setSaving(true);
     const { error } = await supabase.from('schools').update({
       head_teacher_message: message || null,
-      head_teacher_photo_url: photoUrl || null,
+      // Mirror the auto-detected head teacher's photo for backward compatibility
+      head_teacher_photo_url: headTeacher?.photo_url || null,
       postal_address: postal || null,
       office_hours: hours || null,
     } as any).eq('id', schoolId);
@@ -409,18 +421,27 @@ const HeadTeacherMessageEditor = ({ schoolId, initial, onSaved }: any) => {
     <Card><CardContent className="p-5 space-y-4">
       <div>
         <h3 className="font-semibold">Head Teacher Message & School Info</h3>
-        <p className="text-xs text-muted-foreground">Shown at the top of your public Administration page.</p>
+        <p className="text-xs text-muted-foreground">Shown at the top of your public Administration page. The Head Teacher is auto-detected from your Leadership list.</p>
       </div>
-      <div className="flex items-center gap-3">
-        <Avatar className="h-16 w-16"><AvatarImage src={photoUrl || undefined} /><AvatarFallback>HT</AvatarFallback></Avatar>
-        <label className="cursor-pointer">
-          <input type="file" accept="image/*" hidden onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} />
-          <span className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 border rounded-md hover:bg-muted">
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            {photoUrl ? 'Change photo' : 'Upload photo'}
-          </span>
-        </label>
-      </div>
+
+      {headTeacher ? (
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/40 border">
+          <Avatar className="h-14 w-14">
+            <AvatarImage src={headTeacher.photo_url || undefined} />
+            <AvatarFallback>{headTeacher.name?.split(' ').map((n:string)=>n[0]).join('').slice(0,2).toUpperCase() || 'HT'}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm">{headTeacher.name}</p>
+            <p className="text-xs text-primary">{headTeacher.role || headTeacher.title}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Auto-detected from Leadership</p>
+          </div>
+        </div>
+      ) : (
+        <div className="p-3 rounded-lg border border-dashed text-xs text-muted-foreground">
+          No Head Teacher / Principal found in the Leadership list. Add one in the <b>Leadership</b> tab to auto-populate this section.
+        </div>
+      )}
+
       <Field label="Welcome / Leadership Message"><Textarea rows={6} value={message} onChange={e => setMessage(e.target.value)} placeholder="At [School], we are committed to..." /></Field>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Field label="P.O Box / Postal Address"><Input value={postal} onChange={e => setPostal(e.target.value)} /></Field>
