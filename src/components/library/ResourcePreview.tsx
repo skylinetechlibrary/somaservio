@@ -27,6 +27,7 @@ interface Resource {
   resource_type: string;
   subject: string;
   source_name: string;
+  source_type?: string | null;
   file_path: string;
   file_type: string;
   file_size: number;
