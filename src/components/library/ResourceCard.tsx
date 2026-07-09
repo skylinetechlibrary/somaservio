@@ -41,6 +41,9 @@ interface ResourceCardProps {
     is_verified?: boolean;
   };
   currentUserId?: string;
+  relatedResources?: { id: string; title: string }[];
+  attachmentCount?: number;
+  onOpenRelated?: (id: string) => void;
   onPreview: () => void;
   onDownload: () => void;
 }
