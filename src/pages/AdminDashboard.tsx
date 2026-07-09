@@ -34,6 +34,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, ADMIN_PAGE_SIZE } from "@/hooks/usePagination";
 
 interface User {
   id: string;
