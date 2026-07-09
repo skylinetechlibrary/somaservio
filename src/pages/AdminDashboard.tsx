@@ -34,6 +34,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, ADMIN_PAGE_SIZE } from "@/hooks/usePagination";
 
 interface User {
   id: string;
@@ -649,6 +651,15 @@ const AdminDashboard = () => {
     ));
   };
 
+  const usersPg = usePagination(users, { pageSize: ADMIN_PAGE_SIZE, resetKey: users.length });
+  const resourcesPg = usePagination(resources, { pageSize: ADMIN_PAGE_SIZE, resetKey: resources.length });
+  const videosPg = usePagination(videos, { pageSize: ADMIN_PAGE_SIZE, resetKey: videos.length });
+  const jobsPg = usePagination(jobs, { pageSize: ADMIN_PAGE_SIZE, resetKey: jobs.length });
+  const examBoardsPg = usePagination(examBoards, { pageSize: ADMIN_PAGE_SIZE, resetKey: examBoards.length });
+  const examsPg = usePagination(exams, { pageSize: ADMIN_PAGE_SIZE, resetKey: exams.length });
+  const providersPg = usePagination(serviceProviders, { pageSize: ADMIN_PAGE_SIZE, resetKey: serviceProviders.length });
+  const schoolsPg = usePagination(schoolItems, { pageSize: ADMIN_PAGE_SIZE, resetKey: schoolItems.length });
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -745,7 +756,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {serviceProviders.map((provider) => (
+                    {providersPg.pageItems.map((provider) => (
                       <TableRow key={provider.id}>
                         <TableCell className="font-medium">{provider.business_name}</TableCell>
                         <TableCell>{provider.category?.name || "N/A"}</TableCell>
@@ -845,6 +856,7 @@ const AdminDashboard = () => {
                     )}
                   </TableBody>
                 </Table>
+                <PaginationControls page={providersPg.page} totalPages={providersPg.totalPages} onPageChange={providersPg.setPage} totalItems={providersPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -867,7 +879,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {schoolItems.map((school) => (
+                    {schoolsPg.pageItems.map((school) => (
                       <TableRow key={school.id}>
                         <TableCell className="font-medium">{school.name}</TableCell>
                         <TableCell>{school.owner_name || "Unknown"}</TableCell>
@@ -967,6 +979,7 @@ const AdminDashboard = () => {
                     )}
                   </TableBody>
                 </Table>
+                <PaginationControls page={schoolsPg.page} totalPages={schoolsPg.totalPages} onPageChange={schoolsPg.setPage} totalItems={schoolsPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -988,7 +1001,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map((user) => {
+                    {usersPg.pageItems.map((user) => {
                       const hasExamBoard = user.user_roles.some((r) => r.role === "exam_board");
                       return (
                         <TableRow key={user.id}>
@@ -1009,13 +1022,14 @@ const AdminDashboard = () => {
                           <TableCell>
                             <Button
                               size="sm"
-                              variant={hasExamBoard ? "destructive" : "default"}
+                              variant={hasExamBoard ? "outline" : "default"}
                               onClick={() => toggleExamBoardRole(user.id, user.user_roles)}
+                              className={hasExamBoard ? "bg-green-600 hover:bg-green-700 text-white border-green-600" : ""}
                             >
                               {hasExamBoard ? (
                                 <>
-                                  <UserMinus className="mr-2 h-4 w-4" />
-                                  Revoke Exam Board
+                                  <BadgeCheck className="mr-2 h-4 w-4" />
+                                  Assigned Exam Board
                                 </>
                               ) : (
                                 <>
@@ -1030,6 +1044,7 @@ const AdminDashboard = () => {
                     })}
                   </TableBody>
                 </Table>
+                <PaginationControls page={usersPg.page} totalPages={usersPg.totalPages} onPageChange={usersPg.setPage} totalItems={usersPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -1051,7 +1066,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {examBoards.map((board) => (
+                    {examBoardsPg.pageItems.map((board) => (
                       <TableRow key={board.id}>
                         <TableCell className="font-medium">{board.board_name}</TableCell>
                         <TableCell>{board.contact_email}</TableCell>
@@ -1091,6 +1106,7 @@ const AdminDashboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+                <PaginationControls page={examBoardsPg.page} totalPages={examBoardsPg.totalPages} onPageChange={examBoardsPg.setPage} totalItems={examBoardsPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -1113,7 +1129,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {exams.map((exam) => (
+                    {examsPg.pageItems.map((exam) => (
                       <TableRow key={exam.id}>
                         <TableCell className="font-medium">{exam.title}</TableCell>
                         <TableCell>{exam.exam_boards?.board_name || "Unknown"}</TableCell>
@@ -1143,6 +1159,7 @@ const AdminDashboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+                <PaginationControls page={examsPg.page} totalPages={examsPg.totalPages} onPageChange={examsPg.setPage} totalItems={examsPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -1163,7 +1180,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {resources.map((resource) => (
+                    {resourcesPg.pageItems.map((resource) => (
                       <TableRow key={resource.id}>
                         <TableCell>{resource.title}</TableCell>
                         <TableCell>
@@ -1194,6 +1211,7 @@ const AdminDashboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+                <PaginationControls page={resourcesPg.page} totalPages={resourcesPg.totalPages} onPageChange={resourcesPg.setPage} totalItems={resourcesPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -1214,7 +1232,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {videos.map((video) => (
+                    {videosPg.pageItems.map((video) => (
                       <TableRow key={video.id}>
                         <TableCell>{video.title}</TableCell>
                         <TableCell>
@@ -1242,6 +1260,7 @@ const AdminDashboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+                <PaginationControls page={videosPg.page} totalPages={videosPg.totalPages} onPageChange={videosPg.setPage} totalItems={videosPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
@@ -1262,7 +1281,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {jobs.map((job) => (
+                    {jobsPg.pageItems.map((job) => (
                       <TableRow key={job.id}>
                         <TableCell>{job.job_title}</TableCell>
                         <TableCell>
@@ -1290,6 +1309,7 @@ const AdminDashboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+                <PaginationControls page={jobsPg.page} totalPages={jobsPg.totalPages} onPageChange={jobsPg.setPage} totalItems={jobsPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
