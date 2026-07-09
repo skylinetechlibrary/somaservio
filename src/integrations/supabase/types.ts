@@ -2341,7 +2341,7 @@ export type Database = {
           paper_category: string | null
           preview_count: number | null
           rejection_reason: string | null
-          resource_type: Database["public"]["Enums"]["resource_type"]
+          resource_type: string
           reviewed_at: string | null
           reviewed_by: string | null
           source_name: string | null
@@ -2377,7 +2377,7 @@ export type Database = {
           paper_category?: string | null
           preview_count?: number | null
           rejection_reason?: string | null
-          resource_type: Database["public"]["Enums"]["resource_type"]
+          resource_type: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           source_name?: string | null
@@ -2413,7 +2413,7 @@ export type Database = {
           paper_category?: string | null
           preview_count?: number | null
           rejection_reason?: string | null
-          resource_type?: Database["public"]["Enums"]["resource_type"]
+          resource_type?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           source_name?: string | null
