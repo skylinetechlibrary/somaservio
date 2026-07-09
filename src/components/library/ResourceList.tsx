@@ -419,14 +419,34 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     setSelectedResource(resource);
   };
 
+  const openRelatedById = (id: string) => {
+    const found = resources.find((r) => r.id === id);
+    if (found) { setSelectedResource(found); return; }
+    // Fallback: fetch it directly
+    (async () => {
+      const { data } = await (supabase.from("resources") as any).select("*").eq("id", id).maybeSingle();
+      if (data) setSelectedResource(data as any);
+    })();
+  };
+
   if (selectedResource) {
     return (
-      <ResourcePreview
-        resource={selectedResource}
-        onClose={() => setSelectedResource(null)}
-        onDownload={() => handleDownload(selectedResource)} />);
-
-
+      <>
+        <ResourcePreview
+          resource={selectedResource}
+          onClose={() => setSelectedResource(null)}
+          onDownload={() => handleDownload(selectedResource)}
+          onSelectRelated={openRelatedById}
+        />
+        <DownloadChoiceDialog
+          open={!!downloadDialogFor}
+          onOpenChange={(o) => !o && setDownloadDialogFor(null)}
+          resourceTitle={downloadDialogFor?.title || ''}
+          attachments={downloadDialogFor ? (attachmentsByResource[downloadDialogFor.id] || []) : []}
+          onConfirm={(choice) => { if (downloadDialogFor) runDownload(downloadDialogFor, choice); }}
+        />
+      </>
+    );
   }
 
   if (shareResource) {
@@ -439,7 +459,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   }
 
   if (loading) {
-    // Skeleton list — instant structure, no "loading" text
     return (
       <div className="space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -475,15 +494,29 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
   }
 
-  return <PaginatedResources
-    resources={resources}
-    uploaderProfiles={uploaderProfiles}
-    userId={user?.id}
-    hideInlineHeader={hideInlineHeader}
-    onPreview={handlePreview}
-    onDownload={handleDownload}
-    resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel })}
-  />;
+  return (
+    <>
+      <PaginatedResources
+        resources={resources}
+        uploaderProfiles={uploaderProfiles}
+        relatedByResource={relatedByResource}
+        attachmentsByResource={attachmentsByResource}
+        userId={user?.id}
+        hideInlineHeader={hideInlineHeader}
+        onPreview={handlePreview}
+        onDownload={handleDownload}
+        onOpenRelated={openRelatedById}
+        resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel })}
+      />
+      <DownloadChoiceDialog
+        open={!!downloadDialogFor}
+        onOpenChange={(o) => !o && setDownloadDialogFor(null)}
+        resourceTitle={downloadDialogFor?.title || ''}
+        attachments={downloadDialogFor ? (attachmentsByResource[downloadDialogFor.id] || []) : []}
+        onConfirm={(choice) => { if (downloadDialogFor) runDownload(downloadDialogFor, choice); }}
+      />
+    </>
+  );
 };
 
 interface PaginatedResourcesProps {
