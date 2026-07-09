@@ -354,7 +354,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               <Select value={resourceType} onValueChange={(v) => setResourceType(v as ResourceType)}>
                 <SelectTrigger><SelectValue placeholder="Select resource type" /></SelectTrigger>
                 <SelectContent>
-                  {RESOURCE_TYPES.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
+                  {resourceTypeOptions.map(rt => <SelectItem key={rt.id} value={rt.id}>{rt.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
