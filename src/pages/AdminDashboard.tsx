@@ -856,6 +856,7 @@ const AdminDashboard = () => {
                     )}
                   </TableBody>
                 </Table>
+                <PaginationControls page={providersPg.page} totalPages={providersPg.totalPages} onPageChange={providersPg.setPage} totalItems={providersPg.total} pageSize={ADMIN_PAGE_SIZE} />
               </CardContent>
             </Card>
           </TabsContent>
