@@ -15,6 +15,8 @@ import JobSeekerContactModal from "@/components/jobs/JobSeekerContactModal";
 import JobSeekerCard from "@/components/jobs/JobSeekerCard";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 
 const LOCATIONS = ["Kampala", "Wakiso", "Mukono", "Jinja", "Entebbe", "Mbarara", "Gulu", "Lira", "Mbale", "Other"];
 const EXPERIENCE_LEVELS = [
@@ -200,16 +202,12 @@ const JobSeekers = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="card-grid-stable grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {filteredJobSeekers.map((seeker) => (
-              <JobSeekerCard
-                key={seeker.id}
-                seeker={seeker}
-                onViewProfile={(userId) => navigate(`/job-seeker/${userId}`)}
-                onContact={(s) => setSelectedJobSeeker(s)}
-              />
-            ))}
-          </div>
+          <JobSeekersPaged
+            items={filteredJobSeekers}
+            onNavigate={(uid) => navigate(`/job-seeker/${uid}`)}
+            onContact={(s) => setSelectedJobSeeker(s)}
+            resetKey={JSON.stringify({ searchQuery, selectedLocation, selectedExperience, selectedSkill })}
+          />
         )}
       </main>
 
@@ -223,6 +221,41 @@ const JobSeekers = () => {
 
       <Navigation />
     </div>
+  );
+};
+
+interface JobSeekersPagedProps {
+  items: any[];
+  onNavigate: (userId: string) => void;
+  onContact: (s: any) => void;
+  resetKey: string;
+}
+
+const JobSeekersPaged = ({ items, onNavigate, onContact, resetKey }: JobSeekersPagedProps) => {
+  const { page, setPage, totalPages, pageItems, total } = usePagination(items, {
+    pageSize: PUBLIC_PAGE_SIZE,
+    resetKey,
+  });
+  return (
+    <>
+      <div className="card-grid-stable grid grid-cols-1 lg:grid-cols-2 gap-3">
+        {pageItems.map((seeker) => (
+          <JobSeekerCard
+            key={seeker.id}
+            seeker={seeker}
+            onViewProfile={onNavigate}
+            onContact={onContact}
+          />
+        ))}
+      </div>
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        totalItems={total}
+        pageSize={PUBLIC_PAGE_SIZE}
+      />
+    </>
   );
 };
 
