@@ -1,4 +1,4 @@
-import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
+import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Link2, Paperclip } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useEffect, useMemo } from "react";
@@ -41,6 +41,9 @@ interface ResourceCardProps {
     is_verified?: boolean;
   };
   currentUserId?: string;
+  relatedResources?: { id: string; title: string }[];
+  attachmentCount?: number;
+  onOpenRelated?: (id: string) => void;
   onPreview: () => void;
   onDownload: () => void;
 }
@@ -83,6 +86,9 @@ const ResourceCard = ({
   resource,
   uploaderProfile,
   currentUserId,
+  relatedResources = [],
+  attachmentCount = 0,
+  onOpenRelated,
   onPreview,
   onDownload
 }: ResourceCardProps) => {
@@ -259,11 +265,46 @@ const ResourceCard = ({
                 {formatFileSize(resource.file_size)} · {fileExt}
               </span>
             </div>
-            {resource.source_name && (
-              <div className="mt-1">
-                <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 truncate max-w-full">
-                  Source: {resource.source_name}
-                </span>
+            {(resource.source_name || attachmentCount > 0 || relatedResources.length > 0) && (
+              <div className="mt-1 flex flex-wrap items-center gap-1">
+                {resource.source_name && (
+                  <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 truncate max-w-[160px]">
+                    Source: {resource.source_name}
+                  </span>
+                )}
+                {attachmentCount > 0 && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <Paperclip className="h-2.5 w-2.5" /> {attachmentCount}
+                  </span>
+                )}
+                {relatedResources.length > 0 && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30"
+                      >
+                        <Link2 className="h-2.5 w-2.5" /> Linked · {relatedResources.length}
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-64 p-2" onClick={(e) => e.stopPropagation()}>
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground px-1 pb-1">Related resources</p>
+                      <div className="flex flex-col">
+                        {relatedResources.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => onOpenRelated?.(r.id)}
+                            className="text-left px-2 py-1.5 text-xs rounded hover:bg-accent truncate"
+                          >
+                            {r.title}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
               </div>
             )}
           </div>

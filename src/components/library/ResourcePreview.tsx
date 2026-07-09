@@ -40,6 +40,7 @@ interface ResourcePreviewProps {
   resource: Resource;
   onClose: () => void;
   onDownload: () => void;
+  onSelectRelated?: (id: string) => void;
 }
 
 // Module-level signed-URL cache: survives dialog open/close so reopening a
@@ -48,7 +49,7 @@ interface ResourcePreviewProps {
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 const SIGNED_URL_TTL_MS = 55 * 60 * 1000;
 
-const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps) => {
+const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: ResourcePreviewProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -463,7 +464,9 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         resourceId={resource.id}
         sourceType={resource.source_type}
         sourceName={resource.source_name}
+        onSelectRelated={onSelectRelated}
       />
+
     </div>
   );
 };

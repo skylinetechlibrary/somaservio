@@ -11,6 +11,7 @@ interface Props {
   resourceId: string;
   sourceType?: string | null;
   sourceName?: string | null;
+  onSelectRelated?: (id: string) => void;
 }
 
 type Attachment = { id: string; title: string; attachment_type: string; file_path: string; file_type: string | null; file_size: number | null };
@@ -25,7 +26,7 @@ const SOURCE_LABELS: Record<string, string> = {
   other: "Source",
 };
 
-const ResourceMetaSections = ({ resourceId, sourceType, sourceName }: Props) => {
+const ResourceMetaSections = ({ resourceId, sourceType, sourceName, onSelectRelated }: Props) => {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [related, setRelated] = useState<Related[]>([]);
   const navigate = useNavigate();
@@ -102,7 +103,10 @@ const ResourceMetaSections = ({ resourceId, sourceType, sourceName }: Props) => 
                 key={r.id}
                 type="button"
                 className="px-2 py-0.5 text-[11px] rounded-full border bg-background hover:bg-accent transition"
-                onClick={() => navigate(`/library?resource=${r.id}`)}
+                onClick={() => {
+                  if (onSelectRelated) onSelectRelated(r.id);
+                  else navigate(`/library?resource=${r.id}`);
+                }}
               >
                 {r.title}
               </button>

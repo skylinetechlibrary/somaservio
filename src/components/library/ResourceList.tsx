@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import ResourcePreview from "./ResourcePreview";
 import ResourceShare from "./ResourceShare";
 import ResourceCard from "./ResourceCard";
+import DownloadChoiceDialog, { type DownloadChoice, type DownloadChoiceAttachment } from "./DownloadChoiceDialog";
+import { getR2OrSignedUrl } from "@/lib/r2";
 import type { FilterOptions } from "./AdvancedFilters";
 import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
@@ -56,6 +58,8 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
+  const [relatedByResource, setRelatedByResource] = useState<Record<string, { id: string; title: string }[]>>({});
+  const [attachmentsByResource, setAttachmentsByResource] = useState<Record<string, DownloadChoiceAttachment[]>>({});
   const [loading, setLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
@@ -63,6 +67,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   const [user, setUser] = useState<any>(null);
   const [filters, setFilters] = useState<FilterOptions>({});
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
+  const [downloadDialogFor, setDownloadDialogFor] = useState<Resource | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { run } = useStableAsync();
@@ -225,6 +230,42 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       } else {
         setUploaderProfiles({});
       }
+
+      // Fetch attachments + related resources in parallel (best effort)
+      if (deduped.length > 0) {
+        const ids = deduped.map((r) => r.id);
+        try {
+          const [attRes, relRes] = await Promise.all([
+            (supabase.from("resource_attachments" as any) as any)
+              .select("id, parent_resource_id, title, attachment_type, file_path, file_type")
+              .in("parent_resource_id", ids),
+            (supabase.from("resource_relations" as any) as any)
+              .select("source_resource_id, target_resource_id, resources:target_resource_id(id, title)")
+              .in("source_resource_id", ids),
+          ]);
+          const attMap: Record<string, DownloadChoiceAttachment[]> = {};
+          ((attRes?.data as any) || []).forEach((a: any) => {
+            const key = a.parent_resource_id;
+            (attMap[key] ||= []).push({
+              id: a.id, title: a.title, attachment_type: a.attachment_type,
+              file_path: a.file_path, file_type: a.file_type,
+            });
+          });
+          const relMap: Record<string, { id: string; title: string }[]> = {};
+          ((relRes?.data as any) || []).forEach((r: any) => {
+            if (!r.resources) return;
+            const key = r.source_resource_id;
+            (relMap[key] ||= []).push({ id: r.resources.id, title: r.resources.title });
+          });
+          setAttachmentsByResource(attMap);
+          setRelatedByResource(relMap);
+        } catch (e) {
+          console.warn("Failed to load attachments/relations", e);
+        }
+      } else {
+        setAttachmentsByResource({});
+        setRelatedByResource({});
+      }
     }, { key: `resources:${requestKey}`, cancelPrevious: true }).catch((error) => {
       console.error('Error fetching resources:', error);
       toast({
@@ -244,72 +285,77 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     fetchResources();
   }, [fetchResources]);
 
-  const handleDownload = async (resource: Resource) => {
-    if (!user) {
-      toast({
-        title: "Login Required",
-        description: "Please login to download resources.",
-        variant: "destructive"
-      });
-      navigate("/auth");
-      return;
+  const downloadMainResource = async (resource: Resource) => {
+    // Direct fetch to preserve binary integrity (invoke() can mis-parse binary bodies)
+    const { data: sess } = await supabase.auth.getSession();
+    const accessToken = sess?.session?.access_token;
+    const supabaseUrl = (supabase as any).supabaseUrl || (import.meta as any).env?.VITE_SUPABASE_URL;
+    const anonKey = (supabase as any).supabaseKey || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/download-resource`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': anonKey,
+        'Authorization': `Bearer ${accessToken || anonKey}`,
+      },
+      body: JSON.stringify({ resourceId: resource.id }),
+    });
+
+    if (!res.ok) {
+      let msg = `Download failed (${res.status})`;
+      try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
+      throw new Error(msg);
     }
 
+    const pathName = (resource.file_path || '').split('/').pop() || '';
+    const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
+    const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
+    let fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = /filename="?([^"]+)"?/i.exec(cd);
+    if (m?.[1]) fileName = m[1];
+
+    const serverMime = res.headers.get('Content-Type') || '';
+    const mimeMap: Record<string, string> = {
+      pdf: 'application/pdf', doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ppt: 'application/vnd.ms-powerpoint',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      csv: 'text/csv', txt: 'text/plain',
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+      zip: 'application/zip',
+    };
+    const mime = serverMime && !serverMime.includes('application/json')
+      ? serverMime : (mimeMap[ext] || resource.file_type || 'application/octet-stream');
+
+    const buffer = await res.arrayBuffer();
+    const blob = new Blob([buffer], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    setResources((prev) => prev.map((r) =>
+      r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
+    ));
+  };
+
+  const downloadAttachment = async (att: DownloadChoiceAttachment) => {
     try {
-      // Direct fetch to preserve binary integrity (invoke() can mis-parse binary bodies)
-      const { data: sess } = await supabase.auth.getSession();
-      const accessToken = sess?.session?.access_token;
-      const supabaseUrl = (supabase as any).supabaseUrl || (import.meta as any).env?.VITE_SUPABASE_URL;
-      const anonKey = (supabase as any).supabaseKey || (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-      const res = await fetch(`${supabaseUrl}/functions/v1/download-resource`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': anonKey,
-          'Authorization': `Bearer ${accessToken || anonKey}`,
-        },
-        body: JSON.stringify({ resourceId: resource.id }),
-      });
-
-      if (!res.ok) {
-        let msg = `Download failed (${res.status})`;
-        try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
-        if (msg.includes('Download limit reached')) {
-          toast({ title: "Download Limit Reached", description: "You have reached the maximum number of downloads for this resource.", variant: "destructive" });
-          return;
-        }
-        throw new Error(msg);
-      }
-
-      // Filename and MIME from headers when available
-      const pathName = (resource.file_path || '').split('/').pop() || '';
-      const ext = pathName.includes('.') ? (pathName.split('.').pop() || '').toLowerCase() : '';
-      const titleHasExt = /\.[A-Za-z0-9]+$/.test(resource.title || '');
-      let fileName = titleHasExt ? resource.title : ext ? `${resource.title}.${ext}` : resource.title;
-      const cd = res.headers.get('Content-Disposition') || '';
-      const m = /filename="?([^"]+)"?/i.exec(cd);
-      if (m?.[1]) fileName = m[1];
-
-      const serverMime = res.headers.get('Content-Type') || '';
-      const mimeMap: Record<string, string> = {
-        pdf: 'application/pdf',
-        doc: 'application/msword',
-        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        ppt: 'application/vnd.ms-powerpoint',
-        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        xls: 'application/vnd.ms-excel',
-        xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        csv: 'text/csv', txt: 'text/plain',
-        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
-        zip: 'application/zip',
-      };
-      const mime = serverMime && !serverMime.includes('application/json')
-        ? serverMime
-        : (mimeMap[ext] || resource.file_type || 'application/octet-stream');
-
-      const buffer = await res.arrayBuffer();
-      const blob = new Blob([buffer], { type: mime });
+      const signed = await getR2OrSignedUrl("library-resources", att.file_path, 3600);
+      if (!signed) throw new Error("No URL");
+      const r = await fetch(signed);
+      const blob = await r.blob();
+      const ext = (att.file_path.split('.').pop() || '').toLowerCase();
+      const titleHasExt = /\.[A-Za-z0-9]+$/.test(att.title || '');
+      const fileName = titleHasExt ? att.title : ext ? `${att.title}.${ext}` : att.title;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -318,26 +364,46 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      setResources((prev) => prev.map((r) =>
-      r.id === resource.id ? { ...r, download_count: (r.download_count || 0) + 1 } : r
-      ));
-
-
-      toast({
-        title: "Downloaded",
-        description: resource.file_type === 'application/pdf' ?
-        `${resource.title} has been downloaded with your license information.` :
-        `${resource.title} has been downloaded.`
-      });
-    } catch (error) {
-      console.error('Error downloading resource:', error);
-      toast({
-        title: "Download Error",
-        description: "Failed to download the resource. Please try again.",
-        variant: "destructive"
-      });
+    } catch (e) {
+      console.error("Attachment download failed", e);
+      throw e;
     }
+  };
+
+  const runDownload = async (resource: Resource, choice: DownloadChoice) => {
+    const atts = attachmentsByResource[resource.id] || [];
+    try {
+      if (choice === "main" || choice === "both") {
+        await downloadMainResource(resource);
+      }
+      if (choice === "attachments" || choice === "both") {
+        for (const att of atts) {
+          await downloadAttachment(att);
+        }
+      }
+      toast({ title: "Downloaded", description: `${resource.title} downloaded.` });
+    } catch (error: any) {
+      if ((error?.message || '').includes('Download limit reached')) {
+        toast({ title: "Download Limit Reached", description: "You have reached the maximum number of downloads for this resource.", variant: "destructive" });
+        return;
+      }
+      console.error('Error downloading resource:', error);
+      toast({ title: "Download Error", description: "Failed to download. Please try again.", variant: "destructive" });
+    }
+  };
+
+  const handleDownload = async (resource: Resource) => {
+    if (!user) {
+      toast({ title: "Login Required", description: "Please login to download resources.", variant: "destructive" });
+      navigate("/auth");
+      return;
+    }
+    const atts = attachmentsByResource[resource.id] || [];
+    if (atts.length > 0) {
+      setDownloadDialogFor(resource);
+      return;
+    }
+    await runDownload(resource, "main");
   };
 
   const handlePreview = (resource: Resource) => {
@@ -353,14 +419,34 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     setSelectedResource(resource);
   };
 
+  const openRelatedById = (id: string) => {
+    const found = resources.find((r) => r.id === id);
+    if (found) { setSelectedResource(found); return; }
+    // Fallback: fetch it directly
+    (async () => {
+      const { data } = await (supabase.from("resources") as any).select("*").eq("id", id).maybeSingle();
+      if (data) setSelectedResource(data as any);
+    })();
+  };
+
   if (selectedResource) {
     return (
-      <ResourcePreview
-        resource={selectedResource}
-        onClose={() => setSelectedResource(null)}
-        onDownload={() => handleDownload(selectedResource)} />);
-
-
+      <>
+        <ResourcePreview
+          resource={selectedResource}
+          onClose={() => setSelectedResource(null)}
+          onDownload={() => handleDownload(selectedResource)}
+          onSelectRelated={openRelatedById}
+        />
+        <DownloadChoiceDialog
+          open={!!downloadDialogFor}
+          onOpenChange={(o) => !o && setDownloadDialogFor(null)}
+          resourceTitle={downloadDialogFor?.title || ''}
+          attachments={downloadDialogFor ? (attachmentsByResource[downloadDialogFor.id] || []) : []}
+          onConfirm={(choice) => { if (downloadDialogFor) runDownload(downloadDialogFor, choice); }}
+        />
+      </>
+    );
   }
 
   if (shareResource) {
@@ -373,7 +459,6 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   }
 
   if (loading) {
-    // Skeleton list — instant structure, no "loading" text
     return (
       <div className="space-y-3">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -409,28 +494,45 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
   }
 
-  return <PaginatedResources
-    resources={resources}
-    uploaderProfiles={uploaderProfiles}
-    userId={user?.id}
-    hideInlineHeader={hideInlineHeader}
-    onPreview={handlePreview}
-    onDownload={handleDownload}
-    resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel })}
-  />;
+  return (
+    <>
+      <PaginatedResources
+        resources={resources}
+        uploaderProfiles={uploaderProfiles}
+        relatedByResource={relatedByResource}
+        attachmentsByResource={attachmentsByResource}
+        userId={user?.id}
+        hideInlineHeader={hideInlineHeader}
+        onPreview={handlePreview}
+        onDownload={handleDownload}
+        onOpenRelated={openRelatedById}
+        resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel })}
+      />
+      <DownloadChoiceDialog
+        open={!!downloadDialogFor}
+        onOpenChange={(o) => !o && setDownloadDialogFor(null)}
+        resourceTitle={downloadDialogFor?.title || ''}
+        attachments={downloadDialogFor ? (attachmentsByResource[downloadDialogFor.id] || []) : []}
+        onConfirm={(choice) => { if (downloadDialogFor) runDownload(downloadDialogFor, choice); }}
+      />
+    </>
+  );
 };
 
 interface PaginatedResourcesProps {
   resources: Resource[];
   uploaderProfiles: Record<string, UploaderProfile>;
+  relatedByResource: Record<string, { id: string; title: string }[]>;
+  attachmentsByResource: Record<string, DownloadChoiceAttachment[]>;
   userId?: string;
   hideInlineHeader?: boolean;
   onPreview: (r: Resource) => void;
   onDownload: (r: Resource) => void;
+  onOpenRelated: (id: string) => void;
   resetKey: string;
 }
 
-const PaginatedResources = ({ resources, uploaderProfiles, userId, hideInlineHeader, onPreview, onDownload, resetKey }: PaginatedResourcesProps) => {
+const PaginatedResources = ({ resources, uploaderProfiles, relatedByResource, attachmentsByResource, userId, hideInlineHeader, onPreview, onDownload, onOpenRelated, resetKey }: PaginatedResourcesProps) => {
   const { page, setPage, totalPages, pageItems, total } = usePagination(resources, {
     pageSize: PUBLIC_PAGE_SIZE,
     resetKey,
@@ -455,6 +557,9 @@ const PaginatedResources = ({ resources, uploaderProfiles, userId, hideInlineHea
                 resource={resource}
                 uploaderProfile={uploaderProfile}
                 currentUserId={userId}
+                relatedResources={relatedByResource[resource.id] || []}
+                attachmentCount={(attachmentsByResource[resource.id] || []).length}
+                onOpenRelated={onOpenRelated}
                 onPreview={() => onPreview(resource)}
                 onDownload={() => onDownload(resource)}
               />
