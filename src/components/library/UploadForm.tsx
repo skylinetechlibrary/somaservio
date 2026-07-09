@@ -19,6 +19,9 @@ import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
 import { uploadToR2, deleteFromR2 } from "@/lib/r2";
+import ResourceSourcePicker, { type ResourceSource } from "@/components/library/ResourceSourcePicker";
+import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from "@/components/library/ResourceAttachmentsEditor";
+import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/components/library/RelatedResourcesPicker";
 
 
 interface UploadFormProps {
