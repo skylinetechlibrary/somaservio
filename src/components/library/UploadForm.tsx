@@ -57,6 +57,13 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [paperCategory, setPaperCategory] = useState<string>(editingResource?.paper_category || '');
+  const [source, setSource] = useState<ResourceSource>({
+    source_type: editingResource?.source_type || null,
+    source_name: editingResource?.source_name || null,
+    source_ref_id: editingResource?.source_ref_id || null,
+  });
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [related, setRelated] = useState<RelatedRef[]>([]);
   const { toast } = useToast();
 
   // Load admin-managed resource types (falls back to constants if fetch fails)
