@@ -353,6 +353,12 @@ const Profile = () => {
     // Optimistic UI
     setUploads(prev.filter(u => u.id !== resourceId));
     try {
+      // Collect attachment file paths first so we can clean R2 after the DB cascade
+      const { data: atts } = await (supabase.from("resource_attachments" as any) as any)
+        .select("file_path")
+        .eq("parent_resource_id", resourceId);
+      const attachmentPaths: string[] = ((atts as any) || []).map((a: any) => a.file_path).filter(Boolean);
+
       // Delete DB row first — confirm a row was actually removed (RLS no-op returns 0 rows, NOT an error)
       const { data: deletedRows, error } = await supabase
         .from("resources")
@@ -368,6 +374,9 @@ const Profile = () => {
         await deleteFromR2('library-resources', target.file_path).catch((e) =>
           console.warn('Storage file cleanup failed:', e?.message ?? e),
         );
+      }
+      for (const p of attachmentPaths) {
+        await deleteFromR2('library-resources', p).catch(() => {});
       }
       if (target.thumbnail_path) {
         await deleteFromR2('thumbnails', target.thumbnail_path).catch(() => {});
