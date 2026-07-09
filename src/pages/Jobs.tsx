@@ -19,6 +19,8 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 const Jobs = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -323,9 +325,7 @@ const Jobs = () => {
               <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
-          </Card> : <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {filteredJobs.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} />)}
-          </div>}
+          </Card> : <JobsPaged jobs={filteredJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType })} />}
       </main>
 
       {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => {
