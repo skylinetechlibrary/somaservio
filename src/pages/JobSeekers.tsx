@@ -15,6 +15,8 @@ import JobSeekerContactModal from "@/components/jobs/JobSeekerContactModal";
 import JobSeekerCard from "@/components/jobs/JobSeekerCard";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 
 const LOCATIONS = ["Kampala", "Wakiso", "Mukono", "Jinja", "Entebbe", "Mbarara", "Gulu", "Lira", "Mbale", "Other"];
 const EXPERIENCE_LEVELS = [

@@ -9,6 +9,8 @@ import ResourceCard from "./ResourceCard";
 import type { FilterOptions } from "./AdvancedFilters";
 import { dedupeById, stablePrimitiveKey } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 
 interface Resource {
@@ -407,6 +409,32 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
 
   }
 
+  return <PaginatedResources
+    resources={resources}
+    uploaderProfiles={uploaderProfiles}
+    userId={user?.id}
+    hideInlineHeader={hideInlineHeader}
+    onPreview={handlePreview}
+    onDownload={handleDownload}
+    resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel })}
+  />;
+};
+
+interface PaginatedResourcesProps {
+  resources: Resource[];
+  uploaderProfiles: Record<string, UploaderProfile>;
+  userId?: string;
+  hideInlineHeader?: boolean;
+  onPreview: (r: Resource) => void;
+  onDownload: (r: Resource) => void;
+  resetKey: string;
+}
+
+const PaginatedResources = ({ resources, uploaderProfiles, userId, hideInlineHeader, onPreview, onDownload, resetKey }: PaginatedResourcesProps) => {
+  const { page, setPage, totalPages, pageItems, total } = usePagination(resources, {
+    pageSize: PUBLIC_PAGE_SIZE,
+    resetKey,
+  });
   return (
     <div className="space-y-4">
       <div className={`flex items-center justify-between gap-2 flex-wrap ${hideInlineHeader ? 'lg:hidden' : ''}`}>
@@ -418,25 +446,32 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       </div>
 
       <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-5 px-3 sm:px-4 lg:px-0">
-        {resources.map((resource) => {
+        {pageItems.map((resource) => {
           const uploaderId = resource.uploader_id || resource.uploaded_by_user_id;
           const uploaderProfile = uploaderId ? uploaderProfiles[uploaderId] : undefined;
-
           return (
             <div key={resource.id}>
               <ResourceCard
                 resource={resource}
                 uploaderProfile={uploaderProfile}
-                currentUserId={user?.id}
-                onPreview={() => handlePreview(resource)}
-                onDownload={() => handleDownload(resource)}
+                currentUserId={userId}
+                onPreview={() => onPreview(resource)}
+                onDownload={() => onDownload(resource)}
               />
             </div>
           );
         })}
       </div>
-    </div>);
 
+      <PaginationControls
+        page={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        totalItems={total}
+        pageSize={PUBLIC_PAGE_SIZE}
+      />
+    </div>
+  );
 };
 
 export default ResourceList;
