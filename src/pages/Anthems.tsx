@@ -240,44 +240,15 @@ export default function AnthemsPage() {
                 {isAdmin && <Button onClick={() => setUploadOpen(true)} className="mt-4 bg-amber-500 text-black hover:bg-amber-600">Upload first anthem</Button>}
               </div>
             ) : (
-              <div className="space-y-2">
-                {anthems.map((a, i) => (
-                  <div key={a.id}
-                    className={cn("group flex items-center gap-3 p-2 md:p-3 rounded-xl border transition-all cursor-pointer",
-                      current?.id === a.id
-                        ? "bg-amber-500/10 border-amber-500/30"
-                        : "bg-zinc-900/40 border-zinc-800 hover:bg-zinc-900 hover:border-zinc-700")}
-                    onClick={() => playAt(i)}>
-                    <div className="relative h-14 w-14 md:h-16 md:w-16 shrink-0 rounded-lg overflow-hidden bg-zinc-800">
-                      {a.cover_url
-                        ? <img src={a.cover_url} alt={a.title} className="w-full h-full object-cover" loading="lazy" />
-                        : <div className="w-full h-full flex items-center justify-center"><Music className="h-6 w-6 text-zinc-600" /></div>}
-                      <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        {current?.id === a.id && playing
-                          ? <Pause className="h-6 w-6 text-white" />
-                          : <Play className="h-6 w-6 text-white fill-white" />}
-                      </div>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm md:text-base truncate">{a.title}</div>
-                      <div className="text-xs text-zinc-400 truncate">
-                        <span className="text-amber-400/90 capitalize">{a.category}</span>
-                        {a.region && <> • <span>{a.region}</span></>}
-                        {a.language && <span className="hidden md:inline"> • {a.language}</span>}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1 text-[11px] text-zinc-500">
-                        <span className="flex items-center gap-1"><Play className="h-3 w-3" />{fmt(a.views)}</span>
-                        <span className="flex items-center gap-1"><Heart className="h-3 w-3" />{fmt(a.likes_count)}</span>
-                        {a.duration_seconds ? <span>{fmtTime(a.duration_seconds)}</span> : null}
-                      </div>
-                    </div>
-                    <button onClick={(e) => { e.stopPropagation(); handleSave(a); }}
-                      className="p-2 rounded-full hover:bg-zinc-800 text-zinc-400 hover:text-amber-400">
-                      <Bookmark className={cn("h-4 w-4", saved.has(a.id) && "fill-amber-400 text-amber-400")} />
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <AnthemsPaged
+                anthems={anthems}
+                current={current}
+                playing={playing}
+                saved={saved}
+                onPlay={playAt}
+                onSave={handleSave}
+                resetKey={JSON.stringify({ category, search })}
+              />
             )}
           </section>
         </div>
