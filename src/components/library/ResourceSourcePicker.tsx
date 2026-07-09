@@ -30,12 +30,12 @@ const ResourceSourcePicker = ({ value, onChange }: Props) => {
 
   useEffect(() => {
     if (value.source_type === "exam_board" && boards.length === 0) {
-      supabase.from("exam_boards").select("id, board_name").eq("status", "approved").order("board_name")
-        .then(({ data }) => setBoards((data as any) || []));
+      (supabase.from("exam_boards") as any).select("id, board_name").eq("status", "approved").order("board_name")
+        .then((res: any) => setBoards(res.data || []));
     }
     if (value.source_type === "school" && schools.length === 0) {
-      supabase.from("schools").select("id, name").eq("status", "approved").order("name")
-        .then(({ data }) => setSchools((data as any) || []));
+      (supabase.from("schools") as any).select("id, name").eq("status", "approved").order("name")
+        .then((res: any) => setSchools(res.data || []));
     }
   }, [value.source_type]);
 
