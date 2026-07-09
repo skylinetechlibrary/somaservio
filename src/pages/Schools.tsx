@@ -51,8 +51,8 @@ const Schools = () => {
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       {/* Header */}
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             <Link to="/">
               <Button variant="ghost" size="icon">
                 <ArrowLeft className="h-5 w-5" />
@@ -85,6 +85,12 @@ const Schools = () => {
               </Button>
             )}
           </div>
+
+          {/* Desktop inline filters */}
+          <div className="hidden lg:flex flex-1 items-center justify-end min-w-0">
+            <SchoolFiltersComponent filters={filters} onFiltersChange={setFilters} inline />
+          </div>
+
           <div className="lg:hidden">
             <UserMenu />
           </div>
@@ -100,8 +106,10 @@ const Schools = () => {
         </section>
       )}
 
-      {/* Filters */}
-      <SchoolFiltersComponent filters={filters} onFiltersChange={setFilters} />
+      {/* Filters - mobile/tablet only */}
+      <div className="lg:hidden">
+        <SchoolFiltersComponent filters={filters} onFiltersChange={setFilters} />
+      </div>
 
       {/* Trending Schools */}
       <TrendingSchools />
