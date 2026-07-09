@@ -1232,7 +1232,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {videos.map((video) => (
+                    {videosPg.pageItems.map((video) => (
                       <TableRow key={video.id}>
                         <TableCell>{video.title}</TableCell>
                         <TableCell>
