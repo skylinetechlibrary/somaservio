@@ -1,4 +1,4 @@
-import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation } from "lucide-react";
+import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Link2, Paperclip } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useEffect, useMemo } from "react";
