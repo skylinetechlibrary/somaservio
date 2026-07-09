@@ -11,6 +11,7 @@ interface Props {
   resourceId: string;
   sourceType?: string | null;
   sourceName?: string | null;
+  onSelectRelated?: (id: string) => void;
 }
 
 type Attachment = { id: string; title: string; attachment_type: string; file_path: string; file_type: string | null; file_size: number | null };
