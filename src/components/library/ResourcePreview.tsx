@@ -11,6 +11,7 @@ import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
 import { trackView } from "@/lib/tracker";
+import ResourceMetaSections from "@/components/library/ResourceMetaSections";
 
 
 // WhatsApp brand glyph
