@@ -459,6 +459,11 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         )}
       </div>
 
+      <ResourceMetaSections
+        resourceId={resource.id}
+        sourceType={resource.source_type}
+        sourceName={resource.source_name}
+      />
     </div>
   );
 };
