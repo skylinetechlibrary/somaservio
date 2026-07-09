@@ -464,7 +464,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
         resourceId={resource.id}
         sourceType={resource.source_type}
         sourceName={resource.source_name}
+        onSelectRelated={onSelectRelated}
       />
+
     </div>
   );
 };
