@@ -42,7 +42,7 @@ const SchoolsList = ({ schools, loading, pageSize = PUBLIC_PAGE_SIZE }: SchoolsL
 
   return (
     <div className="space-y-4">
-      <div className="card-grid-stable grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
+      <div className="card-grid-stable grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {pageItems.map((school) => (
           <SchoolCard key={school.id} school={school} />
         ))}
