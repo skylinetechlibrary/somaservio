@@ -26,7 +26,7 @@ const SOURCE_LABELS: Record<string, string> = {
   other: "Source",
 };
 
-const ResourceMetaSections = ({ resourceId, sourceType, sourceName }: Props) => {
+const ResourceMetaSections = ({ resourceId, sourceType, sourceName, onSelectRelated }: Props) => {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [related, setRelated] = useState<Related[]>([]);
   const navigate = useNavigate();
