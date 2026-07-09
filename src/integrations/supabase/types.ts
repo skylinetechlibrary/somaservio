@@ -2115,6 +2115,56 @@ export type Database = {
         }
         Relationships: []
       }
+      resource_attachments: {
+        Row: {
+          attachment_type: string
+          created_at: string
+          file_path: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          parent_resource_id: string
+          sort_order: number
+          title: string
+          updated_at: string
+          uploader_id: string
+        }
+        Insert: {
+          attachment_type?: string
+          created_at?: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          parent_resource_id: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+          uploader_id: string
+        }
+        Update: {
+          attachment_type?: string
+          created_at?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          parent_resource_id?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_attachments_parent_resource_id_fkey"
+            columns: ["parent_resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resource_document_chunks: {
         Row: {
           chunk_index: number
@@ -2257,6 +2307,48 @@ export type Database = {
           },
         ]
       }
+      resource_relations: {
+        Row: {
+          created_at: string
+          created_by: string
+          from_resource_id: string
+          id: string
+          relation_type: string
+          to_resource_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          from_resource_id: string
+          id?: string
+          relation_type?: string
+          to_resource_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          from_resource_id?: string
+          id?: string
+          relation_type?: string
+          to_resource_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resource_relations_from_resource_id_fkey"
+            columns: ["from_resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resource_relations_to_resource_id_fkey"
+            columns: ["to_resource_id"]
+            isOneToOne: false
+            referencedRelation: "resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resource_type_filters: {
         Row: {
           active: boolean
@@ -2345,6 +2437,8 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           source_name: string | null
+          source_ref_id: string | null
+          source_type: string | null
           status: string | null
           subject: string | null
           subject_id: string | null
@@ -2381,6 +2475,8 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           source_name?: string | null
+          source_ref_id?: string | null
+          source_type?: string | null
           status?: string | null
           subject?: string | null
           subject_id?: string | null
@@ -2417,6 +2513,8 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           source_name?: string | null
+          source_ref_id?: string | null
+          source_type?: string | null
           status?: string | null
           subject?: string | null
           subject_id?: string | null

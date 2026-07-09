@@ -19,6 +19,9 @@ import type { EducationLevel, ClassLevel, ResourceType } from "@/lib/constants";
 import { useNavigate } from "react-router-dom";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
 import { uploadToR2, deleteFromR2 } from "@/lib/r2";
+import ResourceSourcePicker, { type ResourceSource } from "@/components/library/ResourceSourcePicker";
+import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from "@/components/library/ResourceAttachmentsEditor";
+import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/components/library/RelatedResourcesPicker";
 
 
 interface UploadFormProps {
@@ -54,6 +57,13 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [paperCategory, setPaperCategory] = useState<string>(editingResource?.paper_category || '');
+  const [source, setSource] = useState<ResourceSource>({
+    source_type: editingResource?.source_type || null,
+    source_name: editingResource?.source_name || null,
+    source_ref_id: editingResource?.source_ref_id || null,
+  });
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [related, setRelated] = useState<RelatedRef[]>([]);
   const { toast } = useToast();
 
   // Load admin-managed resource types (falls back to constants if fetch fails)
@@ -204,7 +214,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         subject: allSubjects ? 'all' : selectedSubjects[0],
         subjects: allSubjects ? [] : selectedSubjects,
         term,
-        source_name: sourceName || null,
+        source_name: source.source_name || sourceName || null,
+        source_type: source.source_type,
+        source_ref_id: source.source_ref_id,
         file_path: filePath,
         file_type: fileType,
         file_size: fileSize,
@@ -214,6 +226,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       };
 
 
+      let savedId: string | undefined = editingResource?.id;
       if (isEditing) {
         const { data: updatedRows, error } = await supabase
           .from('resources')
@@ -227,12 +240,19 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         toast({ title: "Resource updated", description: `${title} has been updated.` });
       } else {
         payload.uploader_id = user.id;
-        const { error } = await supabase.from('resources').insert(payload);
+        const { data: inserted, error } = await supabase.from('resources').insert(payload).select('id').single();
         if (error) {
           if (filePath) await deleteFromR2('library-resources', filePath);
           throw error;
         }
+        savedId = (inserted as any)?.id;
         toast({ title: "Upload successful", description: `${title} is now in the library.` });
+      }
+
+      // Persist attachments & related resources (best-effort; failures don't block save)
+      if (savedId) {
+        try { await persistAttachments(savedId, user.id, attachments); } catch (e) { console.warn('attachments persist failed', e); }
+        try { await persistRelations(savedId, related); } catch (e) { console.warn('relations persist failed', e); }
       }
       onSaved?.();
       onClose();
@@ -429,6 +449,12 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                 </div>
               </div>
             </div>
+
+            <ResourceSourcePicker value={source} onChange={setSource} />
+            <ResourceAttachmentsEditor parentResourceId={editingResource?.id} value={attachments} onChange={setAttachments} />
+            <RelatedResourcesPicker currentResourceId={editingResource?.id} value={related} onChange={setRelated} />
+
+
 
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>

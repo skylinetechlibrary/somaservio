@@ -11,6 +11,7 @@ import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
 import { trackView } from "@/lib/tracker";
+import ResourceMetaSections from "@/components/library/ResourceMetaSections";
 
 
 // WhatsApp brand glyph
@@ -27,6 +28,7 @@ interface Resource {
   resource_type: string;
   subject: string;
   source_name: string;
+  source_type?: string | null;
   file_path: string;
   file_type: string;
   file_size: number;
@@ -457,6 +459,11 @@ const ResourcePreview = ({ resource, onClose, onDownload }: ResourcePreviewProps
         )}
       </div>
 
+      <ResourceMetaSections
+        resourceId={resource.id}
+        sourceType={resource.source_type}
+        sourceName={resource.source_name}
+      />
     </div>
   );
 };
