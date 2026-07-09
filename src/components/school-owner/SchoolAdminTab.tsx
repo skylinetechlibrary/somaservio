@@ -111,14 +111,12 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
   );
 };
 
-// ---------- Photo upload helper ----------
-const uploadPhoto = async (file: File, schoolId: string, folder: string) => {
-  const ext = file.name.split('.').pop();
-  const path = `${schoolId}/${folder}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from('school-admin-photos').upload(path, file, { upsert: true });
-  if (error) throw error;
-  const { data } = supabase.storage.from('school-admin-photos').getPublicUrl(path);
-  return data.publicUrl;
+// ---------- Photo upload helper (Cloudflare R2) ----------
+const uploadPhoto = async (file: File, schoolId: string, folder: string): Promise<string> => {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+  const path = `${schoolId}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { publicUrl } = await uploadToR2('school-admin-photos', path, file, file.type || 'image/jpeg');
+  return publicUrl;
 };
 
 // ---------- Members Manager ----------
