@@ -327,22 +327,34 @@ const SchoolHomeTab = ({
                   <h2 className="text-lg font-bold">Latest Updates</h2>
                   <button className="text-sm text-primary font-medium hover:underline">View all</button>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {updates.slice(0, 4).map((u) => (
-                    <div key={u.id} className="group cursor-pointer">
-                      <div className="aspect-[4/3] rounded-lg overflow-hidden bg-muted mb-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {updates.slice(0, 15).map((u) => (
+                    <div
+                      key={u.id}
+                      className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]"
+                    >
+                      <div className="w-14 h-14 rounded-md overflow-hidden bg-muted shrink-0">
                         {u.image_url ? (
                           <img src={u.image_url} alt={u.title} className="w-full h-full object-cover group-hover:scale-105 transition" />
                         ) : (
                           <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20" />
                         )}
                       </div>
-                      <h4 className="font-semibold text-sm line-clamp-1">{u.title}</h4>
-                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{u.content}</p>
-                      <p className="text-[11px] text-muted-foreground mt-1">{format(new Date(u.created_at), 'MMM d, yyyy')}</p>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="font-semibold text-sm truncate">{u.title}</h4>
+                        <p className="text-xs text-muted-foreground truncate">{u.content}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{format(new Date(u.created_at), 'MMM d, yyyy')}</p>
+                      </div>
                     </div>
                   ))}
                 </div>
+                {updates.length > 15 && (
+                  <div className="mt-4 flex justify-center">
+                    <button className="text-sm text-primary font-medium hover:underline inline-flex items-center gap-1">
+                      View More Updates
+                    </button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
