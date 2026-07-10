@@ -136,8 +136,12 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
             <Card>
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>Head Teacher's Message</SectionTitle>
-                <div className="mt-4 flex flex-col sm:flex-row gap-4">
-                  <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0">
+                <button
+                  type="button"
+                  onClick={() => headTeacher.person && setSelected({ ...headTeacher.person, bio: headTeacher.message })}
+                  className="mt-4 flex flex-col sm:flex-row gap-4 w-full text-left rounded-lg p-2 -m-2 hover:bg-muted/50 transition group"
+                >
+                  <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0 group-hover:ring-2 group-hover:ring-primary/40 transition">
                     {headTeacher.person?.photo_url ? (
                       <img src={headTeacher.person.photo_url} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -149,16 +153,17 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-muted-foreground whitespace-pre-line line-clamp-6">{headTeacher.message}</p>
                     {headTeacher.person && (
-                      <p className="mt-2 text-sm font-semibold">
+                      <p className="mt-2 text-sm font-semibold group-hover:text-primary transition">
                         – {headTeacher.person.name}
                         <span className="block text-xs text-primary font-medium">{headTeacher.person.role || headTeacher.person.title}</span>
                       </p>
                     )}
                   </div>
-                </div>
+                </button>
               </CardContent>
             </Card>
           )}
+
         </div>
 
         {/* CORE VALUES + BOARD row */}
