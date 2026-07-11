@@ -180,14 +180,18 @@ const SchoolHomeTab = ({
                 </div>
 
                 {/* Actions (desktop right-aligned) */}
-                <div className="hidden md:flex gap-2 shrink-0">
-                  <Button onClick={onToggleFollow} className="min-w-[130px]">
+                <div className="hidden md:flex gap-2 shrink-0 flex-wrap">
+                  <Button onClick={onToggleFollow} className="min-w-[120px]">
                     <Users className="h-4 w-4 mr-1.5" />
                     {isFollowing ? 'Following' : 'Follow'}
                   </Button>
                   <Button variant="secondary" onClick={() => setShowApplyDialog(true)}>
                     <FileText className="h-4 w-4 mr-1.5" />
-                    Apply
+                    Apply Now
+                  </Button>
+                  <Button variant="secondary" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
+                    <MessageCircle className="h-4 w-4 mr-1.5" />
+                    Contact
                   </Button>
                   <Button variant="secondary" size="icon" onClick={handleShare} aria-label="Share">
                     <Share2 className="h-4 w-4" />
@@ -199,13 +203,15 @@ const SchoolHomeTab = ({
               </div>
 
               {/* Mobile action row */}
-              <div className="mt-4 grid grid-cols-3 gap-2 md:hidden">
+              <div className="mt-4 grid grid-cols-4 gap-2 md:hidden">
                 <Button onClick={onToggleFollow} size="sm">
-                  <Users className="h-4 w-4 mr-1" />
-                  {isFollowing ? 'Following' : 'Follow'}
+                  <Users className="h-4 w-4" />
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => setShowApplyDialog(true)}>
                   <FileText className="h-4 w-4 mr-1" /> Apply
+                </Button>
+                <Button size="sm" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
+                  <MessageCircle className="h-4 w-4" />
                 </Button>
                 <Button variant="secondary" size="sm" onClick={handleShare}>
                   <Share2 className="h-4 w-4" />
