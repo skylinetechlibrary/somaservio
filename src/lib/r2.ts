@@ -38,21 +38,6 @@ export function r2PublicUrl(bucket: R2Bucket, path: string): string {
   return `${base}/functions/v1/r2-public/${bucket}/${cleanPath}`;
 }
 
-/** Check whether a public R2/Supabase-fallback object exists without following
- * the redirect to the actual object. Use before iframe/PDF rendering so missing
- * files can show an in-app unavailable state instead of surfacing proxy 404s. */
-export async function r2PublicExists(bucket: R2Bucket, path: string): Promise<boolean> {
-  if (!path) return false;
-  try {
-    const res = await fetch(`${r2PublicUrl(bucket, path)}?check=1`);
-    if (!res.ok) return false;
-    const data = await res.json().catch(() => null);
-    return data?.exists === true;
-  } catch (_) {
-    return false;
-  }
-}
-
 /** Upload a File/Blob to R2. Returns the stored object path (within the bucket folder). */
 export async function uploadToR2(
   bucket: R2Bucket,

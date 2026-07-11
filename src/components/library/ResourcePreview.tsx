@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { getR2OrSignedUrl, r2PublicExists } from "@/lib/r2";
+import { getR2OrSignedUrl } from "@/lib/r2";
 import { useIsMobile } from "@/hooks/use-mobile";
 import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
@@ -156,11 +156,6 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
     setError(null);
     try {
       const url = await getR2OrSignedUrl("library-resources", resource.file_path, 3600);
-      if (!url) throw new Error("Resource file is missing");
-      if (url.includes("/functions/v1/r2-public/")) {
-        const exists = await r2PublicExists("library-resources", resource.file_path);
-        if (!exists) throw new Error("Resource file not found");
-      }
       signedUrlCache.set(resource.file_path, {
         url,
         expiresAt: Date.now() + SIGNED_URL_TTL_MS,
@@ -168,11 +163,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
       setPreviewUrl(url);
     } catch (err) {
       console.error("Preview loading error:", err);
-      setError(
-        String((err as any)?.message || "").toLowerCase().includes("not found")
-          ? "This file could not be found. It may have been moved or deleted."
-          : "Failed to load preview. Please retry.",
-      );
+      setError("Failed to load preview. Please retry.");
     } finally {
       setLoading(false);
     }
@@ -285,11 +276,6 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
             twoPage={twoPage}
             zoom={1}
             onPageCount={(n) => setTotalPages(n)}
-            onError={(message) => {
-              setError(message);
-              setPreviewUrl(null);
-              signedUrlCache.delete(resource.file_path);
-            }}
             flipDirection={flipDirection}
             flipping={flipping}
             onFlipComplete={onFlipComplete}

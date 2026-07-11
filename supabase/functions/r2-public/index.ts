@@ -35,7 +35,6 @@ Deno.serve(async (req) => {
     }
     const bucket = parts[i + 1];
     const objectPath = parts.slice(i + 2).map(decodeURIComponent).join("/");
-    const checkOnly = url.searchParams.get("check") === "1";
     if (!ALLOWED_BUCKETS.has(bucket) || !objectPath) {
       return new Response("Not Found", { status: 404, headers: corsHeaders });
     }
@@ -65,12 +64,6 @@ Deno.serve(async (req) => {
         try {
           const fbHead = await fetch(fallback, { method: "HEAD" });
           if (fbHead.ok) {
-            if (checkOnly) {
-              return new Response(JSON.stringify({ exists: true, source: "supabase" }), {
-                status: 200,
-                headers: { ...corsHeaders, "Content-Type": "application/json" },
-              });
-            }
             return new Response(null, {
               status: 302,
               headers: { ...corsHeaders, Location: fallback, "Cache-Control": "private, max-age=60" },
@@ -78,20 +71,7 @@ Deno.serve(async (req) => {
           }
         } catch (_) { /* fall through */ }
       }
-      if (checkOnly) {
-        return new Response(JSON.stringify({ exists: false }), {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
       return new Response("Not Found", { status: 404, headers: corsHeaders });
-    }
-
-    if (checkOnly) {
-      return new Response(JSON.stringify({ exists: true, source: "r2" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
     }
 
 
