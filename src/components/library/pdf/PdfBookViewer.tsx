@@ -11,6 +11,7 @@ interface PdfBookViewerProps {
   twoPage: boolean;
   zoom: number;
   onPageCount?: (n: number) => void;
+  onError?: (message: string) => void;
   flipDirection?: "next" | "prev" | null;
   flipping?: boolean;
   onFlipComplete?: () => void;
@@ -138,11 +139,12 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth })
 };
 
 const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
-  url, page, twoPage, zoom, onPageCount,
+  url, page, twoPage, zoom, onPageCount, onError,
   flipDirection, flipping, onFlipComplete,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const onPageCountRef = useRef(onPageCount);
+  const onErrorRef = useRef(onError);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [containerWidth, setContainerWidth] = useState(800);
@@ -150,6 +152,10 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   useEffect(() => {
     onPageCountRef.current = onPageCount;
   }, [onPageCount]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   // Load document
   useEffect(() => {
@@ -167,8 +173,16 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
         setNumPages(doc.numPages);
         onPageCountRef.current?.(doc.numPages);
       } catch (e) {
-        if (!(e as any)?.message?.includes("Worker was destroyed")) {
+        const message = String((e as any)?.message || "");
+        if (!message.includes("Worker was destroyed")) {
           console.error("PDF load error", e);
+          if (!cancelled) {
+            onErrorRef.current?.(
+              message.includes("404") || message.toLowerCase().includes("not found")
+                ? "This PDF file could not be found. It may have been moved or deleted."
+                : "This PDF could not be opened. Please try downloading it instead.",
+            );
+          }
         }
       }
     })();
