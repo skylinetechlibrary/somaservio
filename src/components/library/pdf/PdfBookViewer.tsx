@@ -11,6 +11,7 @@ interface PdfBookViewerProps {
   twoPage: boolean;
   zoom: number;
   onPageCount?: (n: number) => void;
+  onError?: (message: string) => void;
   flipDirection?: "next" | "prev" | null;
   flipping?: boolean;
   onFlipComplete?: () => void;
@@ -138,7 +139,7 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth })
 };
 
 const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
-  url, page, twoPage, zoom, onPageCount,
+  url, page, twoPage, zoom, onPageCount, onError,
   flipDirection, flipping, onFlipComplete,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -167,8 +168,16 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
         setNumPages(doc.numPages);
         onPageCountRef.current?.(doc.numPages);
       } catch (e) {
-        if (!(e as any)?.message?.includes("Worker was destroyed")) {
+        const message = String((e as any)?.message || "");
+        if (!message.includes("Worker was destroyed")) {
           console.error("PDF load error", e);
+          if (!cancelled) {
+            onError?.(
+              message.includes("404") || message.toLowerCase().includes("not found")
+                ? "This PDF file could not be found. It may have been moved or deleted."
+                : "This PDF could not be opened. Please try downloading it instead.",
+            );
+          }
         }
       }
     })();
@@ -177,7 +186,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
       cancelled = true;
       try { loadingTask?.destroy?.(); } catch {}
     };
-  }, [url]);
+  }, [url, onError]);
 
   // Track container width
   useEffect(() => {
