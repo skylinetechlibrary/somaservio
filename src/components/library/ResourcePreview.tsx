@@ -157,9 +157,11 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
     try {
       const url = await getR2OrSignedUrl("library-resources", resource.file_path, 3600);
       if (!url) throw new Error("Resource file is missing");
-      const check = await fetch(url, { method: "HEAD" });
-      if (!check.ok) {
-        throw new Error(check.status === 404 ? "Resource file not found" : "Resource file is unavailable");
+      if (url.includes("/functions/v1/r2-public/")) {
+        const check = await fetch(url, { method: "HEAD" });
+        if (!check.ok) {
+          throw new Error(check.status === 404 ? "Resource file not found" : "Resource file is unavailable");
+        }
       }
       signedUrlCache.set(resource.file_path, {
         url,
