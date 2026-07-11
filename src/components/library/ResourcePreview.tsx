@@ -156,6 +156,11 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
     setError(null);
     try {
       const url = await getR2OrSignedUrl("library-resources", resource.file_path, 3600);
+      if (!url) throw new Error("Resource file is missing");
+      const check = await fetch(url, { method: "HEAD" });
+      if (!check.ok) {
+        throw new Error(check.status === 404 ? "Resource file not found" : "Resource file is unavailable");
+      }
       signedUrlCache.set(resource.file_path, {
         url,
         expiresAt: Date.now() + SIGNED_URL_TTL_MS,
@@ -163,7 +168,11 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
       setPreviewUrl(url);
     } catch (err) {
       console.error("Preview loading error:", err);
-      setError("Failed to load preview. Please retry.");
+      setError(
+        String((err as any)?.message || "").toLowerCase().includes("not found")
+          ? "This file could not be found. It may have been moved or deleted."
+          : "Failed to load preview. Please retry.",
+      );
     } finally {
       setLoading(false);
     }
@@ -276,6 +285,11 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
             twoPage={twoPage}
             zoom={1}
             onPageCount={(n) => setTotalPages(n)}
+            onError={(message) => {
+              setError(message);
+              setPreviewUrl(null);
+              signedUrlCache.delete(resource.file_path);
+            }}
             flipDirection={flipDirection}
             flipping={flipping}
             onFlipComplete={onFlipComplete}
