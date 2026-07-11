@@ -43,25 +43,37 @@ Deno.serve(async (req) => {
     const key = `${bucket}/${objectPath}`;
     const signed = await presignR2Url(cfg, "GET", key, 3600);
 
-    // Verify the object exists in R2. If not, fall back to the Supabase
-    // Storage public URL (files copied over during the migration window
-    // may still only live in Supabase).
+    // Verify the object exists in R2. If not (or on any non-OK), fall back to
+    // the Supabase Storage public URL (files copied over during the migration
+    // window may still only live in Supabase).
+    let r2Ok = false;
     try {
       const head = await fetch(signed, { method: "HEAD" });
-      if (head.status === 404) {
-        const supaBase = Deno.env.get("SUPABASE_URL");
-        if (supaBase) {
-          const fallback = `${supaBase}/storage/v1/object/public/${bucket}/${objectPath
-            .split("/")
-            .map(encodeURIComponent)
-            .join("/")}`;
-          return new Response(null, {
-            status: 302,
-            headers: { ...corsHeaders, Location: fallback, "Cache-Control": "private, max-age=60" },
-          });
-        }
+      r2Ok = head.ok;
+    } catch (_) { r2Ok = false; }
+
+    if (!r2Ok) {
+      const supaBase = Deno.env.get("SUPABASE_URL");
+      if (supaBase) {
+        const fallback = `${supaBase}/storage/v1/object/public/${bucket}/${objectPath
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`;
+        // Confirm the fallback exists before redirecting; otherwise return a
+        // clean 404 so callers can render a placeholder instead of a raw XML error.
+        try {
+          const fbHead = await fetch(fallback, { method: "HEAD" });
+          if (fbHead.ok) {
+            return new Response(null, {
+              status: 302,
+              headers: { ...corsHeaders, Location: fallback, "Cache-Control": "private, max-age=60" },
+            });
+          }
+        } catch (_) { /* fall through */ }
       }
-    } catch (_) { /* ignore, fall through to signed redirect */ }
+      return new Response("Not Found", { status: 404, headers: corsHeaders });
+    }
+
 
     return new Response(null, {
       status: 302,
