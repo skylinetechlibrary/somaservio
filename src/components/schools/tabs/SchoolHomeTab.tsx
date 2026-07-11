@@ -81,13 +81,35 @@ const SchoolHomeTab = ({
     ?? (school.created_at ? new Date(school.created_at).getFullYear() : '—');
 
   const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/schools/${school.slug}`;
+    const shareData = {
+      title: school.name,
+      text: `Check out ${school.name} on SOMA Konnect`,
+      url: shareUrl,
+    };
     if (navigator.share) {
       try {
-        await navigator.share({ title: school.name, url: window.location.href });
+        await navigator.share(shareData);
       } catch {/* cancelled */}
     } else {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success('Link copied to clipboard');
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Link copied to clipboard');
+      } catch {
+        toast.error('Sharing not supported on this device');
+      }
+    }
+  };
+
+  const handleContact = () => {
+    if (school.whatsapp) {
+      const digits = school.whatsapp.replace(/\D/g, '');
+      const msg = encodeURIComponent(`Hello ${school.name}, I would like to make an inquiry.`);
+      window.open(`https://wa.me/${digits}?text=${msg}`, '_blank', 'noopener,noreferrer');
+    } else if (school.phone) {
+      window.location.href = `tel:${school.phone}`;
+    } else {
+      toast.error('This school has not set up a contact number yet.');
     }
   };
 
