@@ -194,7 +194,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
             <Card>
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>School Board / Governance</SectionTitle>
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                   {board.map((m: any) => (
                     <BoardCard key={m.id} member={m} onOpen={() => setSelected(m)} />
                   ))}
@@ -276,15 +276,18 @@ const LeaderCard = ({ member: m, onOpen }: any) => (
 const BoardCard = ({ member: m, onOpen }: any) => (
   <button
     onClick={onOpen}
-    className="group text-left rounded-xl border bg-card p-3 flex flex-col items-center gap-2 h-full hover:shadow-md hover:border-primary/40 transition"
+    className="group text-left rounded-xl border bg-card p-4 flex flex-col items-center gap-3 h-full hover:shadow-lg hover:border-primary/40 transition"
   >
-    <Avatar className="h-16 w-16">
-      <AvatarImage src={m.photo_url || undefined} />
-      <AvatarFallback>{initials(m.name)}</AvatarFallback>
+    <Avatar className="h-24 w-24 md:h-28 md:w-28 ring-2 ring-border/60 group-hover:ring-primary/40 transition">
+      <AvatarImage src={m.photo_url || undefined} className="object-cover" />
+      <AvatarFallback className="text-lg font-bold">{initials(m.name)}</AvatarFallback>
     </Avatar>
     <div className="min-w-0 text-center flex-1 w-full">
-      <p className="font-semibold text-sm leading-tight line-clamp-1">{m.name}</p>
-      <p className="text-xs text-primary font-medium line-clamp-1">{m.role || m.title}</p>
+      <p className="font-semibold text-base leading-tight line-clamp-1">{m.name}</p>
+      <p className="text-xs text-primary font-medium line-clamp-1 mt-0.5">{m.role || m.title}</p>
+      {m.qualifications && (
+        <p className="text-[11px] text-muted-foreground line-clamp-1 mt-1">{m.qualifications}</p>
+      )}
     </div>
   </button>
 );
