@@ -12,33 +12,50 @@ interface ResourceTypeSelectionProps {
 
 const ResourceTypeSelection = ({ classLevel, onSelectResourceType }: ResourceTypeSelectionProps) => {
   const [resourceCounts, setResourceCounts] = useState<Record<string, number>>({});
+  const [types, setTypes] = useState<Array<{ id: string; name: string }>>([]);
 
   useEffect(() => {
+    (async () => {
+      // Always fetch latest admin-managed resource types
+      const { data, error } = await (supabase as any)
+        .from('resource_types')
+        .select('id, name, active, display_order')
+        .eq('active', true)
+        .order('display_order');
+      if (!error && data && data.length > 0) {
+        setTypes(data.map((r: any) => ({ id: r.id, name: r.name })));
+      } else {
+        setTypes(RESOURCE_TYPES.map((r) => ({ id: r.id, name: r.name })));
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (types.length === 0) return;
     fetchResourceCounts();
-  }, [classLevel]);
+  }, [classLevel, types]);
 
   const fetchResourceCounts = async () => {
     const counts: Record<string, number> = {};
-    
-    for (const resourceType of RESOURCE_TYPES) {
-      const { count } = await supabase
-        .from('resources')
-        .select('*', { count: 'exact', head: true })
-        .eq('class_level', classLevel)
-        .eq('resource_type', resourceType.id as any)
-        .eq('status', 'approved');
-      
-      counts[resourceType.id] = count || 0;
-    }
-    
+    await Promise.all(
+      types.map(async (rt) => {
+        const { count } = await supabase
+          .from('resources')
+          .select('*', { count: 'exact', head: true })
+          .eq('class_level', classLevel)
+          .eq('resource_type', rt.id as any)
+          .eq('status', 'approved');
+        counts[rt.id] = count || 0;
+      })
+    );
     setResourceCounts(counts);
   };
 
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
   const showUnebResources = unebClasses.includes(classLevel);
-  
-  const filteredResourceTypes = RESOURCE_TYPES.filter(resourceType => {
-    if (resourceType.id === 'uneb_reports' || resourceType.id === 'uneb_timetables') {
+
+  const filteredResourceTypes = types.filter((rt) => {
+    if (rt.id === 'uneb_reports' || rt.id === 'uneb_timetables') {
       return showUnebResources;
     }
     return true;

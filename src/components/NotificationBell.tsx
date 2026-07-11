@@ -185,15 +185,34 @@ const NotificationBell = ({ className = "" }: { className?: string } = {}) => {
   const handleNotificationClick = async (notification: Notification) => {
     await markAsRead(notification.id);
     setOpen(false);
-    if (notification.related_type === "resource") {
-      navigate("/library");
-    } else if (notification.related_type === "videos") {
-      navigate("/videos");
-    } else if (notification.related_type === "jobs") {
-      navigate("/jobs");
-    } else if (notification.related_type === "user") {
-      navigate(`/user/${notification.related_id}`);
-    }
+    const t = (notification.related_type || '').toLowerCase();
+    const id = notification.related_id;
+    const routes: Record<string, string> = {
+      resource: id ? `/library?resource=${id}` : '/library',
+      resources: id ? `/library?resource=${id}` : '/library',
+      video: id ? `/videos?video=${id}` : '/videos',
+      videos: id ? `/videos?video=${id}` : '/videos',
+      job: id ? `/jobs?job=${id}` : '/jobs',
+      jobs: id ? `/jobs?job=${id}` : '/jobs',
+      job_application: '/my-applications',
+      application: '/my-applications',
+      user: id ? `/profile/${id}` : '/profile',
+      profile: id ? `/profile/${id}` : '/profile',
+      school: id ? `/schools/${id}` : '/schools',
+      school_update: id ? `/schools/${id}` : '/schools',
+      update: id ? `/schools/${id}` : '/schools',
+      message: id ? `/messages?conversation=${id}` : '/messages',
+      chat: id ? `/messages?conversation=${id}` : '/messages',
+      conversation: id ? `/messages?conversation=${id}` : '/messages',
+      exam: id ? `/exams?exam=${id}` : '/exams',
+      exam_order: '/exams',
+      service: id ? `/services/${id}` : '/services',
+      anthem: '/anthems',
+      live: id ? `/join-live/${id}` : '/live-now',
+      live_session: id ? `/join-live/${id}` : '/live-now',
+    };
+    const dest = routes[t] || '/';
+    navigate(dest);
   };
 
   const markAllAsRead = async () => {

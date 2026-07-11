@@ -54,6 +54,7 @@ import {
 } from 'lucide-react';
 import type { SchoolAcademics, School } from '../types';
 import { Badge } from '@/components/ui/badge';
+import { SchoolApplicationDialog } from '../SchoolApplicationDialog';
 
 interface SchoolAcademicsTabProps {
   academics: SchoolAcademics | null;
@@ -91,8 +92,19 @@ const FACILITY_ICONS: Record<string, any> = {
 const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showApproach, setShowApproach] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [showApplyDialog, setShowApplyDialog] = useState(false);
   const [unebLevel, setUnebLevel] = useState<string>('P.7');
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
+
+  const handleContact = () => {
+    if ((school as any).whatsapp) {
+      const digits = String((school as any).whatsapp).replace(/\D/g, '');
+      const msg = encodeURIComponent(`Hello ${school.name}, I would like to make an inquiry.`);
+      window.open(`https://wa.me/${digits}?text=${msg}`, '_blank', 'noopener,noreferrer');
+    } else if (school.phone) {
+      window.location.href = `tel:${school.phone}`;
+    }
+  };
 
   // View-all dialog toggles
   const [showAllSubjects, setShowAllSubjects] = useState(false);
@@ -238,11 +250,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </div>
 
               <div className="flex gap-2 md:gap-3 md:shrink-0 mt-2 md:mt-0">
-                <Button className="flex-1 md:flex-none">
+                <Button className="flex-1 md:flex-none" onClick={() => setShowApplyDialog(true)}>
                   <SchoolIcon className="h-4 w-4 mr-2" />
                   Apply Now
                 </Button>
-                <Button variant="outline" className="flex-1 md:flex-none">
+                <Button variant="outline" className="flex-1 md:flex-none" onClick={handleContact}>
                   <Phone className="h-4 w-4 mr-2" />
                   Contact School
                 </Button>
@@ -904,12 +916,29 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </div>
           )}
           <div className="pt-3 flex justify-end">
-            <a href={previewDoc?.file_url} target="_blank" rel="noreferrer" download>
-              <Button><Download className="h-4 w-4 mr-2" />Download</Button>
-            </a>
+            <Button
+              onClick={() => {
+                if (!previewDoc?.file_url) return;
+                const a = document.createElement('a');
+                a.href = previewDoc.file_url;
+                a.download = previewDoc.title || 'download';
+                a.rel = 'noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" />Download
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
+
+      <SchoolApplicationDialog
+        school={school}
+        open={showApplyDialog}
+        onOpenChange={setShowApplyDialog}
+      />
     </div>
   );
 };
