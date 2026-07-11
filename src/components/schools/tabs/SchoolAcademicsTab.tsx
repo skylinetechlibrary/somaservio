@@ -54,6 +54,7 @@ import {
 } from 'lucide-react';
 import type { SchoolAcademics, School } from '../types';
 import { Badge } from '@/components/ui/badge';
+import { SchoolApplicationDialog } from '../SchoolApplicationDialog';
 
 interface SchoolAcademicsTabProps {
   academics: SchoolAcademics | null;
