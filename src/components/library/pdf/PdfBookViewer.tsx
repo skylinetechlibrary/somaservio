@@ -144,6 +144,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const onPageCountRef = useRef(onPageCount);
+  const onErrorRef = useRef(onError);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [containerWidth, setContainerWidth] = useState(800);
@@ -151,6 +152,10 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   useEffect(() => {
     onPageCountRef.current = onPageCount;
   }, [onPageCount]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   // Load document
   useEffect(() => {
@@ -172,7 +177,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
         if (!message.includes("Worker was destroyed")) {
           console.error("PDF load error", e);
           if (!cancelled) {
-            onError?.(
+            onErrorRef.current?.(
               message.includes("404") || message.toLowerCase().includes("not found")
                 ? "This PDF file could not be found. It may have been moved or deleted."
                 : "This PDF could not be opened. Please try downloading it instead.",
@@ -186,7 +191,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
       cancelled = true;
       try { loadingTask?.destroy?.(); } catch {}
     };
-  }, [url, onError]);
+  }, [url]);
 
   // Track container width
   useEffect(() => {
