@@ -916,12 +916,29 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </div>
           )}
           <div className="pt-3 flex justify-end">
-            <a href={previewDoc?.file_url} target="_blank" rel="noreferrer" download>
-              <Button><Download className="h-4 w-4 mr-2" />Download</Button>
-            </a>
+            <Button
+              onClick={() => {
+                if (!previewDoc?.file_url) return;
+                const a = document.createElement('a');
+                a.href = previewDoc.file_url;
+                a.download = previewDoc.title || 'download';
+                a.rel = 'noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" />Download
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
+
+      <SchoolApplicationDialog
+        school={school}
+        open={showApplyDialog}
+        onOpenChange={setShowApplyDialog}
+      />
     </div>
   );
 };
