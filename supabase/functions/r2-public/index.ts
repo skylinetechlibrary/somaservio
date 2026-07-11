@@ -42,6 +42,27 @@ Deno.serve(async (req) => {
     const cfg = r2Config();
     const key = `${bucket}/${objectPath}`;
     const signed = await presignR2Url(cfg, "GET", key, 3600);
+
+    // Verify the object exists in R2. If not, fall back to the Supabase
+    // Storage public URL (files copied over during the migration window
+    // may still only live in Supabase).
+    try {
+      const head = await fetch(signed, { method: "HEAD" });
+      if (head.status === 404) {
+        const supaBase = Deno.env.get("SUPABASE_URL");
+        if (supaBase) {
+          const fallback = `${supaBase}/storage/v1/object/public/${bucket}/${objectPath
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/")}`;
+          return new Response(null, {
+            status: 302,
+            headers: { ...corsHeaders, Location: fallback, "Cache-Control": "private, max-age=60" },
+          });
+        }
+      }
+    } catch (_) { /* ignore, fall through to signed redirect */ }
+
     return new Response(null, {
       status: 302,
       headers: {
@@ -50,6 +71,7 @@ Deno.serve(async (req) => {
         "Cache-Control": "private, max-age=300",
       },
     });
+
   } catch (e) {
     console.error("r2-public error:", e);
     return new Response(`Error: ${String(e?.message ?? e)}`, { status: 500, headers: corsHeaders });
