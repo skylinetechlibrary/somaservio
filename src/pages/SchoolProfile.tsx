@@ -93,7 +93,9 @@ const SchoolProfile = () => {
             </Link>
             <h1 className="text-lg font-bold line-clamp-1">{school.name}</h1>
           </div>
-          <UserMenu />
+          <div className="lg:hidden">
+            <UserMenu />
+          </div>
         </div>
       </header>
 
