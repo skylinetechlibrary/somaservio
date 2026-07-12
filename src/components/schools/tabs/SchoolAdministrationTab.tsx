@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   MapPin, Phone, Mail, Globe, Clock, Building2,
   Award, Users, Heart, Shield, BookOpen, Sparkles, Target, Handshake,
@@ -30,6 +30,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [coreValues, setCoreValues] = useState<CoreValue[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
+  const [showAllValues, setShowAllValues] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -44,12 +45,13 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
 
   const leadership = administration.filter((a: any) => (a.category || 'leadership') === 'leadership');
   const board = administration.filter((a: any) => a.category === 'board');
-  // Auto-detect head teacher for message section
   const headTeacherPerson = leadership.find(l => /head\s*teacher|principal/i.test(l.role || l.title || '')) || leadership[0];
   const headTeacher = (school as any).head_teacher_message ? {
     message: (school as any).head_teacher_message as string,
     person: headTeacherPerson,
   } : null;
+
+  const whatsappNumber = (school as any).whatsapp_number || (school as any).whatsapp || null;
 
   return (
     <div className="bg-muted/30 min-h-screen">
@@ -78,7 +80,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
       </div>
 
       <div className="container mx-auto px-4 py-6 space-y-6">
-        {/* LEADERSHIP — uniform cards */}
+        {/* LEADERSHIP */}
         {leadership.length > 0 && (
           <Card>
             <CardContent className="p-4 md:p-6">
@@ -163,78 +165,144 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
               </CardContent>
             </Card>
           )}
-
         </div>
 
-        {/* CORE VALUES + BOARD row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* CORE VALUES (25%) + BOARD (75%) */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
           {coreValues.length > 0 && (
-            <Card>
+            <Card className="lg:col-span-1">
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>Core Values</SectionTitle>
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                  {coreValues.map(v => {
-                    const Icon = VALUE_ICONS[(v.icon || v.title).toLowerCase()] || Sparkles;
-                    return (
-                      <div key={v.id} className="text-center p-3 rounded-xl hover:bg-muted/50 flex flex-col items-center h-full">
-                        <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center mb-2">
-                          <Icon className="h-6 w-6" />
-                        </div>
-                        <p className="font-semibold text-sm">{v.title}</p>
-                        {v.description && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-3">{v.description}</p>}
-                      </div>
-                    );
-                  })}
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  {coreValues.slice(0, 4).map(v => <CoreValueTile key={v.id} value={v} />)}
                 </div>
+                {coreValues.length > 4 && (
+                  <div className="mt-4 text-center">
+                    <Button variant="outline" size="sm" onClick={() => setShowAllValues(true)}>
+                      View More ({coreValues.length - 4})
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
 
           {board.length > 0 && (
-            <Card>
+            <Card className={coreValues.length > 0 ? 'lg:col-span-3' : 'lg:col-span-4'}>
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>School Board / Governance</SectionTitle>
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                  {board.map((m: any) => (
-                    <BoardCard key={m.id} member={m} onOpen={() => setSelected(m)} />
-                  ))}
-                </div>
+                <BoardMarquee members={board} onOpen={(m) => setSelected(m)} />
               </CardContent>
             </Card>
           )}
         </div>
 
-        {/* CONTACT ACTION BAR */}
-        <Card className="bg-primary text-primary-foreground overflow-hidden">
-          <CardContent className="p-4 md:p-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {school.phone && (
-                <ActionButton icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} />
-              )}
-              {school.phone && (
-                <ActionButton icon={Phone} title="Call School" subtitle="Speak to our team" href={`tel:${school.phone}`} />
-              )}
-              {school.website && (
-                <ActionButton icon={Globe} title="Visit Website" subtitle={school.website.replace(/^https?:\/\//, '')} href={school.website} external />
-              )}
-              {(school.location_lat && school.location_lng) || school.address ? (
-                <ActionButton
-                  icon={MapPin}
-                  title="View Location"
-                  subtitle="Find us on the map"
-                  href={school.location_lat && school.location_lng
-                    ? `https://maps.google.com/?q=${school.location_lat},${school.location_lng}`
-                    : `https://maps.google.com/?q=${encodeURIComponent(school.address || school.district)}`}
-                  external
-                />
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
+        {/* CONTACT — independent cards */}
+        <div>
+          <SectionTitle>Contact Information</SectionTitle>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+            {school.phone && (
+              <ContactCard icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} accent="bg-blue-500/10 text-blue-600" />
+            )}
+            {school.phone && (
+              <ContactCard icon={Phone} title="Call School" subtitle={school.phone} href={`tel:${school.phone}`} accent="bg-emerald-500/10 text-emerald-600" />
+            )}
+            {whatsappNumber && (
+              <ContactCard icon={MessageCircle} title="WhatsApp" subtitle={whatsappNumber} href={`https://wa.me/${String(whatsappNumber).replace(/[^\d]/g, '')}`} external accent="bg-green-500/10 text-green-600" />
+            )}
+            {school.email && (
+              <ContactCard icon={Mail} title="Email" subtitle={school.email} href={`mailto:${school.email}`} accent="bg-rose-500/10 text-rose-600" />
+            )}
+            {school.website && (
+              <ContactCard icon={Globe} title="Visit Website" subtitle={school.website.replace(/^https?:\/\//, '')} href={school.website} external accent="bg-indigo-500/10 text-indigo-600" />
+            )}
+            {((school.location_lat && school.location_lng) || school.address) && (
+              <ContactCard
+                icon={MapPin}
+                title="View Location"
+                subtitle="Find us on the map"
+                href={school.location_lat && school.location_lng
+                  ? `https://maps.google.com/?q=${school.location_lat},${school.location_lng}`
+                  : `https://maps.google.com/?q=${encodeURIComponent(school.address || school.district)}`}
+                external
+                accent="bg-amber-500/10 text-amber-600"
+              />
+            )}
+          </div>
+        </div>
       </div>
 
       {/* FULL-SCREEN PROFILE OVERLAY */}
       <MemberProfileModal member={selected} onClose={() => setSelected(null)} />
+
+      {/* ALL CORE VALUES DIALOG */}
+      <Dialog open={showAllValues} onOpenChange={setShowAllValues}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-center">Our Core Values</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
+            {coreValues.map(v => <CoreValueTile key={v.id} value={v} />)}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+const CoreValueTile = ({ value: v }: { value: CoreValue }) => {
+  const Icon = VALUE_ICONS[(v.icon || v.title).toLowerCase()] || Sparkles;
+  return (
+    <div className="text-center p-3 rounded-xl hover:bg-muted/50 flex flex-col items-center h-full">
+      <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center mb-2">
+        <Icon className="h-5 w-5" />
+      </div>
+      <p className="font-semibold text-sm">{v.title}</p>
+      {v.description && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-3">{v.description}</p>}
+    </div>
+  );
+};
+
+const BoardMarquee = ({ members, onOpen }: { members: any[]; onOpen: (m: any) => void }) => {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || paused) return;
+    // Only auto-scroll on non-touch (desktop/tablet with mouse)
+    const isTouch = window.matchMedia('(hover: none)').matches;
+    if (isTouch) return;
+
+    const id = window.setInterval(() => {
+      if (!el) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 0) return;
+      const next = el.scrollLeft + el.clientWidth * 0.6;
+      if (next >= max - 4) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' });
+      }
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [paused, members.length]);
+
+  return (
+    <div
+      ref={scrollerRef}
+      className="mt-4 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1"
+      style={{ scrollbarWidth: 'thin' }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+    >
+      {members.map((m: any) => (
+        <div key={m.id} className="snap-start shrink-0 w-56 sm:w-60">
+          <BoardCard member={m} onOpen={() => onOpen(m)} />
+        </div>
+      ))}
     </div>
   );
 };
@@ -262,12 +330,8 @@ const LeaderCard = ({ member: m, onOpen }: any) => (
       </div>
     </div>
     <div className="mt-2 flex items-center justify-center gap-1.5">
-      {m.email && (
-        <span className="p-1.5 rounded-md border" title={m.email}><Mail className="h-3.5 w-3.5" /></span>
-      )}
-      {m.phone && (
-        <span className="p-1.5 rounded-md border" title={m.phone}><Phone className="h-3.5 w-3.5" /></span>
-      )}
+      {m.email && <span className="p-1.5 rounded-md border" title={m.email}><Mail className="h-3.5 w-3.5" /></span>}
+      {m.phone && <span className="p-1.5 rounded-md border" title={m.phone}><Phone className="h-3.5 w-3.5" /></span>}
       <span className="p-1.5 rounded-md border" title="View profile"><User2 className="h-3.5 w-3.5" /></span>
     </div>
   </button>
@@ -276,17 +340,17 @@ const LeaderCard = ({ member: m, onOpen }: any) => (
 const BoardCard = ({ member: m, onOpen }: any) => (
   <button
     onClick={onOpen}
-    className="group text-left rounded-xl border bg-card p-4 flex flex-col items-center gap-3 h-full hover:shadow-lg hover:border-primary/40 transition"
+    className="group text-left rounded-xl border bg-card p-4 flex flex-col items-center gap-3 h-full w-full hover:shadow-lg hover:border-primary/40 transition"
   >
     <Avatar className="h-24 w-24 md:h-28 md:w-28 ring-2 ring-border/60 group-hover:ring-primary/40 transition">
       <AvatarImage src={m.photo_url || undefined} className="object-cover" />
       <AvatarFallback className="text-lg font-bold">{initials(m.name)}</AvatarFallback>
     </Avatar>
     <div className="min-w-0 text-center flex-1 w-full">
-      <p className="font-semibold text-base leading-tight line-clamp-1">{m.name}</p>
-      <p className="text-xs text-primary font-medium line-clamp-1 mt-0.5">{m.role || m.title}</p>
+      <p className="font-semibold text-base leading-tight break-words">{m.name}</p>
+      <p className="text-xs text-primary font-medium break-words mt-0.5">{m.role || m.title}</p>
       {m.qualifications && (
-        <p className="text-[11px] text-muted-foreground line-clamp-1 mt-1">{m.qualifications}</p>
+        <p className="text-[11px] text-muted-foreground line-clamp-2 mt-1">{m.qualifications}</p>
       )}
     </div>
   </button>
@@ -299,11 +363,7 @@ const MemberProfileModal = ({ member, onClose }: { member: any | null; onClose: 
         {member && (
           <div>
             <div className="relative bg-gradient-to-br from-primary/90 to-primary p-6 text-primary-foreground">
-              <button
-                onClick={onClose}
-                className="absolute right-3 top-3 rounded-full p-1.5 bg-white/20 hover:bg-white/30"
-                aria-label="Close"
-              >
+              <button onClick={onClose} className="absolute right-3 top-3 rounded-full p-1.5 bg-white/20 hover:bg-white/30" aria-label="Close">
                 <X className="h-4 w-4" />
               </button>
               <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
@@ -311,9 +371,7 @@ const MemberProfileModal = ({ member, onClose }: { member: any | null; onClose: 
                   {member.photo_url ? (
                     <img src={member.photo_url} alt={member.name} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-4xl font-bold">
-                      {initials(member.name)}
-                    </div>
+                    <div className="w-full h-full flex items-center justify-center text-4xl font-bold">{initials(member.name)}</div>
                   )}
                 </div>
                 <div className="text-center sm:text-left flex-1">
@@ -341,12 +399,8 @@ const MemberProfileModal = ({ member, onClose }: { member: any | null; onClose: 
                 <ProfileSection title="Biography"><p className="text-sm text-muted-foreground whitespace-pre-line">{member.bio}</p></ProfileSection>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {member.qualifications && (
-                  <ProfileSection title="Qualifications"><p className="text-sm">{member.qualifications}</p></ProfileSection>
-                )}
-                {member.years_experience && (
-                  <ProfileSection title="Experience"><p className="text-sm">{member.years_experience}</p></ProfileSection>
-                )}
+                {member.qualifications && <ProfileSection title="Qualifications"><p className="text-sm">{member.qualifications}</p></ProfileSection>}
+                {member.years_experience && <ProfileSection title="Experience"><p className="text-sm">{member.years_experience}</p></ProfileSection>}
                 {member.office_location && (
                   <ProfileSection title="Office Location">
                     <p className="text-sm flex items-center gap-1.5"><MapPin className="h-4 w-4 text-primary" />{member.office_location}</p>
@@ -374,9 +428,8 @@ const ProfileSection = ({ title, children }: { title: string; children: React.Re
 );
 
 const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-  <div>
+  <div className="text-center">
     <h2 className="text-lg md:text-xl font-bold text-primary">{children}</h2>
-    <div className="mt-1 h-1 w-12 bg-amber-500 rounded-full" />
   </div>
 );
 
@@ -393,21 +446,21 @@ const InfoRow = ({ icon: Icon, label, value, href, external }: any) => {
   return href ? <a href={href} target={external ? '_blank' : undefined} rel="noopener noreferrer" className="block hover:text-primary">{content}</a> : content;
 };
 
-const ActionButton = ({ icon: Icon, title, subtitle, href, external }: any) => (
+const ContactCard = ({ icon: Icon, title, subtitle, href, external, accent = 'bg-primary/10 text-primary' }: any) => (
   <a
     href={href}
     target={external ? '_blank' : undefined}
     rel="noopener noreferrer"
-    className="flex items-center gap-3 p-3 rounded-lg bg-white/10 hover:bg-white/20 transition"
+    className="group flex items-center gap-3 p-4 rounded-xl border bg-card shadow-sm hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5 transition"
   >
-    <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+    <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${accent}`}>
       <Icon className="h-5 w-5" />
     </div>
-    <div className="min-w-0 text-left">
-      <div className="text-sm font-semibold truncate">{title}</div>
-      <div className="text-[11px] opacity-80 truncate">{subtitle}</div>
+    <div className="min-w-0 flex-1 text-left">
+      <div className="text-sm font-semibold truncate group-hover:text-primary transition">{title}</div>
+      <div className="text-[11px] text-muted-foreground truncate">{subtitle}</div>
     </div>
-    {external && <ExternalLink className="h-3.5 w-3.5 opacity-60 ml-auto hidden md:block" />}
+    {external && <ExternalLink className="h-3.5 w-3.5 text-muted-foreground opacity-60" />}
   </a>
 );
 
