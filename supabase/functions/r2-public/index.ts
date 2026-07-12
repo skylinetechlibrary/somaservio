@@ -44,57 +44,54 @@ Deno.serve(async (req) => {
     const key = `${bucket}/${objectPath}`;
     const signed = await presignR2Url(cfg, "GET", key, 3600);
 
-    // Verify the object exists in R2. If not (or on any non-OK), fall back to
-    // the Supabase Storage public URL (files copied over during the migration
-    // window may still only live in Supabase).
-    let r2Ok = false;
-    try {
-      const head = await fetch(signed, { method: "HEAD" });
-      r2Ok = head.ok;
-    } catch (_) { r2Ok = false; }
+    // Existence verification path (used by clients like the PDF viewer that
+    // want to render a friendly "unavailable" state before loading). Only
+    // runs when explicitly requested via ?check=1 so the default retrieval
+    // flow stays a single fast 302 redirect for images/video/audio/etc.
+    if (checkOnly) {
+      // Presign a HEAD URL — SigV4 signatures are method-scoped, so a
+      // GET-signed URL cannot be probed with HEAD.
+      const headSigned = await presignR2Url(cfg, "HEAD", key, 300);
+      let existsInR2 = false;
+      try {
+        const head = await fetch(headSigned, { method: "HEAD" });
+        existsInR2 = head.ok;
+      } catch (_) { existsInR2 = false; }
 
-    if (!r2Ok) {
+      if (existsInR2) {
+        return new Response(JSON.stringify({ exists: true, source: "r2" }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Legacy Supabase Storage fallback (for pre-migration files).
       const supaBase = Deno.env.get("SUPABASE_URL");
       if (supaBase) {
         const fallback = `${supaBase}/storage/v1/object/public/${bucket}/${objectPath
           .split("/")
           .map(encodeURIComponent)
           .join("/")}`;
-        // Confirm the fallback exists before redirecting; otherwise return a
-        // clean 404 so callers can render a placeholder instead of a raw XML error.
         try {
           const fbHead = await fetch(fallback, { method: "HEAD" });
           if (fbHead.ok) {
-            if (checkOnly) {
-              return new Response(JSON.stringify({ exists: true, source: "supabase" }), {
-                status: 200,
-                headers: { ...corsHeaders, "Content-Type": "application/json" },
-              });
-            }
-            return new Response(null, {
-              status: 302,
-              headers: { ...corsHeaders, Location: fallback, "Cache-Control": "private, max-age=60" },
+            return new Response(JSON.stringify({ exists: true, source: "supabase" }), {
+              status: 200,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
             });
           }
-        } catch (_) { /* fall through */ }
+        } catch (_) { /* ignore */ }
       }
-      if (checkOnly) {
-        return new Response(JSON.stringify({ exists: false }), {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      return new Response("Not Found", { status: 404, headers: corsHeaders });
-    }
-
-    if (checkOnly) {
-      return new Response(JSON.stringify({ exists: true, source: "r2" }), {
+      return new Response(JSON.stringify({ exists: false }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-
+    // Default retrieval — redirect straight to the signed R2 GET URL. This is
+    // the original behavior and works for images, video, audio, thumbnails,
+    // avatars, etc. Missing objects surface as a 404 from R2, which browsers
+    // handle gracefully for <img>/<video> tags.
     return new Response(null, {
       status: 302,
       headers: {
