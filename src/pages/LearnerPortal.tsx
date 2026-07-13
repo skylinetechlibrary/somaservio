@@ -12,6 +12,7 @@ import {
   GraduationCap, BookOpen, Video, FileText, LogOut, School,
   Clock, Download, ClipboardCheck, PlayCircle, CheckCircle2
 } from "lucide-react";
+import Navigation from "@/components/Navigation";
 
 interface LearnerInfo {
   id: string;
