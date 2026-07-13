@@ -57,6 +57,7 @@ export const AppSidebar = () => {
   const navigate = useNavigate();
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
+  const { isLearner, isTeacher, dashboardPath } = useSchoolMembership();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
