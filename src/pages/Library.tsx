@@ -28,6 +28,16 @@ const Library = () => {
   // missing a value. Cache is only used as a last-resort hint.
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const [levelLoading, setLevelLoading] = useState(true);
+  const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
+  const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const [selectedPaperCategory, setSelectedPaperCategory] = useState<string | null>(null);
+  const [showUpload, setShowUpload] = useState(false);
+  const [resourceCount, setResourceCount] = useState(0);
+  const [phase, setPhase] = useState<LibraryPhase>("door");
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     let cancelled = false;
