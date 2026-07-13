@@ -12,8 +12,31 @@ interface SchoolOverviewTabProps {
 }
 
 export const SchoolOverviewTab = ({ school }: SchoolOverviewTabProps) => {
+  const schoolCode = school.school_code || (school as any).slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'N/A';
+  const copyCode = () => {
+    navigator.clipboard.writeText(schoolCode);
+    toast.success('School code copied');
+  };
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
+      {/* School Code Banner */}
+      <Card className="border-primary/30 bg-gradient-to-r from-primary/5 to-accent/5">
+        <CardContent className="p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-lg bg-primary/10 shrink-0">
+              <KeyRound className="h-5 w-5 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">School Code</p>
+              <p className="text-xl font-bold font-mono tracking-wider truncate">{schoolCode}</p>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" onClick={copyCode}>
+            <Copy className="h-4 w-4 mr-1" /> Copy
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* School Header */}
       <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
         {school.logo_url ? (
