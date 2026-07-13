@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
-import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, Music, Clapperboard } from "lucide-react";
+import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, Music, Clapperboard, LayoutDashboard, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
