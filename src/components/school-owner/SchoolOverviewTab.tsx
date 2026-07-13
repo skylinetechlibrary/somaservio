@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Users, Star, ExternalLink, TrendingUp } from 'lucide-react';
+import { Eye, Users, Star, ExternalLink, TrendingUp, KeyRound, Copy } from 'lucide-react';
 import type { School } from '@/components/schools/types';
 import { AISchoolReports } from '@/components/school-owner/AISchoolReports';
+import { toast } from 'sonner';
 
 interface SchoolOverviewTabProps {
   school: School;
