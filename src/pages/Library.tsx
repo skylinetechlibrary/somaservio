@@ -21,12 +21,13 @@ import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
 type LibraryPhase = "door" | "shelf" | "resources";
 
 const Library = () => {
-  // Cache the level in localStorage so refresh doesn't flash the wrong shelf.
-  const cachedLevel = (typeof window !== "undefined"
-    ? (localStorage.getItem("soma_education_level") as EducationLevel | null)
-    : null);
-  const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(cachedLevel);
-  const [levelLoading, setLevelLoading] = useState(!cachedLevel);
+  // Never trust localStorage as source of truth — it can differ across devices
+  // and cause the wrong shelf (e.g. university) to render for primary learners.
+  // Always resolve the level from the signed-in user's profile, with a
+  // fallback to their linked school (learner/teacher) when the profile is
+  // missing a value. Cache is only used as a last-resort hint.
+  const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
+  const [levelLoading, setLevelLoading] = useState(true);
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
@@ -34,31 +35,65 @@ const Library = () => {
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [selectedPaperCategory, setSelectedPaperCategory] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
-
   const [resourceCount, setResourceCount] = useState(0);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
 
-  // Always load the user's stored education level. Never default to primary.
   useEffect(() => {
     let cancelled = false;
     const loadUserLevel = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) {
-          if (!cancelled) setLevelLoading(false);
+          if (!cancelled) {
+            // Fall back to any cached hint for anonymous browsing.
+            const cached = (typeof window !== "undefined"
+              ? (localStorage.getItem("soma_education_level") as EducationLevel | null)
+              : null);
+            setEducationLevel(cached);
+            setLevelLoading(false);
+          }
           return;
         }
+        const uid = session.user.id;
         const { data: profile } = await supabase
           .from("profiles")
           .select("education_level")
-          .eq("id", session.user.id)
-          .single();
+          .eq("id", uid)
+          .maybeSingle();
+        let lvl = (profile?.education_level as EducationLevel | null) ?? null;
+
+        // Fallback: derive from linked school (learner then teacher)
+        if (!lvl) {
+          const { data: learnerRow } = await supabase
+            .from("school_learners")
+            .select("schools:school_id(education_level)")
+            .eq("auth_user_id", uid)
+            .maybeSingle();
+          lvl = ((learnerRow as any)?.schools?.education_level as EducationLevel | null) ?? null;
+
+          if (!lvl) {
+            const { data: teacherRow } = await supabase
+              .from("school_teachers")
+              .select("schools:school_id(education_level)")
+              .eq("user_id", uid)
+              .maybeSingle();
+            lvl = ((teacherRow as any)?.schools?.education_level as EducationLevel | null) ?? null;
+          }
+
+          // Persist back to the profile so it's stable next time.
+          if (lvl) {
+            await supabase.from("profiles").update({ education_level: lvl } as any).eq("id", uid);
+          }
+        }
+
         if (cancelled) return;
-        if (profile?.education_level) {
-          const lvl = profile.education_level as EducationLevel;
+        if (lvl) {
           setEducationLevel(lvl);
           try { localStorage.setItem("soma_education_level", lvl); } catch {}
+        } else {
+          // No stored level — clear stale cache so we never render wrong shelf.
+          try { localStorage.removeItem("soma_education_level"); } catch {}
         }
       } catch (e) {
         console.error("Error loading education level:", e);
