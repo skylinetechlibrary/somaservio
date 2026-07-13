@@ -119,6 +119,9 @@ export const AppSidebar = () => {
   ];
 
   const secondary: NavItem[] = [];
+  if (dashboardPath && (isLearner || isTeacher)) {
+    secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
+  }
   if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
   if (hasSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
   if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
