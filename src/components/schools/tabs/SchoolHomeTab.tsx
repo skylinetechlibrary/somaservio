@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSchoolMembership } from '@/hooks/useSchoolMembership';
+import { LayoutDashboard } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -65,6 +67,7 @@ const SchoolHomeTab = ({
   onAddReview,
 }: SchoolHomeTabProps) => {
   const navigate = useNavigate();
+  const { isLearner, isTeacher, dashboardPath } = useSchoolMembership();
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
@@ -452,15 +455,27 @@ const SchoolHomeTab = ({
                     WhatsApp
                   </a>
                 )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full mt-2"
-                  onClick={() => navigate('/school-access')}
-                >
-                  <KeyRound className="h-4 w-4 mr-1.5" />
-                  School Login
-                </Button>
+                {(isLearner || isTeacher) && dashboardPath ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full mt-2"
+                    onClick={() => navigate(dashboardPath)}
+                  >
+                    <LayoutDashboard className="h-4 w-4 mr-1.5" />
+                    My Dashboard
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full mt-2"
+                    onClick={() => navigate('/school-access')}
+                  >
+                    <KeyRound className="h-4 w-4 mr-1.5" />
+                    School Login
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>

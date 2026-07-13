@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
-import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, Music, Clapperboard } from "lucide-react";
+import { Home, BookOpen, Briefcase, Video, User, GraduationCap, MessageCircle, Bot, School, Shield, FileText, ShoppingBag, Menu, Music, Clapperboard, LayoutDashboard, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
@@ -16,6 +17,7 @@ const Navigation = () => {
   
   const unreadCount = useUnreadMessagesCount(menuOpen);
   const { isAdmin, isExamBoard } = useUserRole();
+  const { isLearner, isTeacher, hasOwnedSchool, dashboardPath } = useSchoolMembership();
 
   useEffect(() => {
     let active = true;
@@ -42,6 +44,8 @@ const Navigation = () => {
   const menuItems = [
     { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
     { path: "/profile", icon: User, label: "Profile" },
+    ...(dashboardPath && (isLearner || isTeacher) ? [{ path: dashboardPath, icon: LayoutDashboard, label: "My Dashboard", requiresAuth: true }] : []),
+    ...(hasOwnedSchool ? [{ path: "/school-dashboard", icon: Building2, label: "My School(s)", requiresAuth: true }] : []),
     { path: "/anthems", icon: Music, label: "Anthems" },
     { path: "/studio", icon: Clapperboard, label: "Studio", requiresAuth: true },
     { path: "/exams", icon: FileText, label: "Exams" },

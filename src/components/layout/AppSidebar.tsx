@@ -19,6 +19,7 @@ import {
   Upload,
   Music,
   Clapperboard,
+  LayoutDashboard,
 } from "lucide-react";
 import {
   Sidebar,
@@ -38,6 +39,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -56,6 +58,7 @@ export const AppSidebar = () => {
   const navigate = useNavigate();
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
+  const { isLearner, isTeacher, dashboardPath } = useSchoolMembership();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
@@ -117,6 +120,9 @@ export const AppSidebar = () => {
   ];
 
   const secondary: NavItem[] = [];
+  if (dashboardPath && (isLearner || isTeacher)) {
+    secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
+  }
   if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
   if (hasSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
   if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
