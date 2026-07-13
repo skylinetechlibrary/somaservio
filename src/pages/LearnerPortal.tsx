@@ -506,6 +506,7 @@ const LearnerPortal = () => {
           )}
         </DialogContent>
       </Dialog>
+      <Navigation />
     </div>
   );
 };
