@@ -213,7 +213,13 @@ const LearnerPortal = () => {
               <p className="text-xs text-muted-foreground truncate">{learner?.full_name} • {learner?.class_name || "No class"}</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleLogout} title="Logout">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => school?.id && navigate(`/schools/${school.id}`)}
+            title="Go to school home"
+            disabled={!school?.id}
+          >
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
