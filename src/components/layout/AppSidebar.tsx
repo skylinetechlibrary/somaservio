@@ -19,6 +19,7 @@ import {
   Upload,
   Music,
   Clapperboard,
+  LayoutDashboard,
 } from "lucide-react";
 import {
   Sidebar,
