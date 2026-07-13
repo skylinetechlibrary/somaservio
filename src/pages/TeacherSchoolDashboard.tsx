@@ -573,9 +573,6 @@ const TeacherSchoolDashboard = () => {
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="container mx-auto flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
             <div className="min-w-0">
               <h1 className="truncate text-base font-bold">Teacher Dashboard</h1>
               <p className="truncate text-xs text-muted-foreground">{school.name}</p>
