@@ -67,6 +67,7 @@ const SchoolHomeTab = ({
   onAddReview,
 }: SchoolHomeTabProps) => {
   const navigate = useNavigate();
+  const { isLearner, isTeacher, dashboardPath } = useSchoolMembership();
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
