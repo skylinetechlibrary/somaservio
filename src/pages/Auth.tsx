@@ -419,8 +419,14 @@ const Auth = () => {
               </TabsContent>
             </Tabs>
 
-            <div className="mt-4 pt-4 border-t border-border text-center">
-              <p className="text-sm text-muted-foreground mb-2">Are you a school learner or teacher?</p>
+            <div className="mt-4 pt-4 border-t border-border space-y-2">
+              <Link to="/register-school" className="block">
+                <Button variant="default" className="w-full gap-2">
+                  <Building2 className="h-4 w-4" />
+                  Register a School
+                </Button>
+              </Link>
+              <p className="text-sm text-muted-foreground text-center pt-2">Are you a school learner or teacher?</p>
               <Link to="/school-access">
                 <Button variant="outline" className="w-full gap-2">
                   <GraduationCap className="h-4 w-4" />
