@@ -9,7 +9,7 @@ import { useSyllabusSubjects, useSyllabusThemes, useSyllabusTopics } from '@/hoo
 import PaginationControls from '@/components/ui/pagination-controls';
 import { usePagination, PUBLIC_PAGE_SIZE } from '@/hooks/usePagination';
 import { useToast } from '@/hooks/use-toast';
-import { useNavigate } from 'react-router-dom';
+
 
 interface Props { schoolId: string; }
 
