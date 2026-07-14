@@ -58,6 +58,7 @@ const SchoolOwnerDashboard = () => {
   const [showAddSchool, setShowAddSchool] = useState(false);
   
   const { schools, loading, refetch } = useMySchools();
+  const ownerStatus = useSchoolOwnerStatus();
 
   useEffect(() => {
     if (loading || schools.length > 0) return;
