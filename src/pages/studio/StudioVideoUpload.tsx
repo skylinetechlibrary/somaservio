@@ -26,6 +26,7 @@ import { useSyllabusSubjects } from "@/hooks/useSyllabus";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
 import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 
 const EMBED_RX = {
   youtube: /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i,
