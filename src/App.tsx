@@ -37,6 +37,7 @@ import ServiceDetail from "./pages/ServiceDetail";
 import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
 import SchoolAccess from "./pages/SchoolAccess";
+import RegisterSchool from "./pages/RegisterSchool";
 
 // Heavy / rarely-visited routes — code-split for faster first paint
 // Retry dynamic imports — handles stale chunk hashes after a redeploy
