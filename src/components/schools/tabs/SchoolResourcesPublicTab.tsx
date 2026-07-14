@@ -73,7 +73,7 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
 
   const { toast } = useToast();
-  const navigate = useNavigate();
+
 
   // Load school + resources
   useEffect(() => {
