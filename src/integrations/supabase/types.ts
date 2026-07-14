@@ -3904,7 +3904,10 @@ export type Database = {
           school_id: string
           subject: string | null
           teacher_id: string | null
+          term: string | null
+          theme: string | null
           title: string
+          topic: string | null
           updated_at: string | null
         }
         Insert: {
@@ -3925,7 +3928,10 @@ export type Database = {
           school_id: string
           subject?: string | null
           teacher_id?: string | null
+          term?: string | null
+          theme?: string | null
           title: string
+          topic?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -3946,7 +3952,10 @@ export type Database = {
           school_id?: string
           subject?: string | null
           teacher_id?: string | null
+          term?: string | null
+          theme?: string | null
           title?: string
+          topic?: string | null
           updated_at?: string | null
         }
         Relationships: [
