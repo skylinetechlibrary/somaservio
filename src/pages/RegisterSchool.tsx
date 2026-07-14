@@ -27,8 +27,7 @@ const RegisterSchool = () => {
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -75,7 +74,7 @@ const RegisterSchool = () => {
         email,
         password,
         options: {
-          data: { first_name: firstName, last_name: lastName },
+          data: { first_name: fullName, last_name: "" },
           emailRedirectTo: `${window.location.origin}/register-school`,
         },
       });
@@ -148,15 +147,9 @@ const RegisterSchool = () => {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleEmailSignUp} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-first">First Name</Label>
-                    <Input id="reg-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="reg-last">Last Name</Label>
-                    <Input id="reg-last" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-full">Full Name</Label>
+                  <Input id="reg-full" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-email">School Email</Label>
