@@ -19,6 +19,7 @@ import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 const Videos = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { isBlockedByPendingSchool } = useSchoolOwnerStatus();
   const [videos, setVideos] = useState<any[]>([]);
   const [liveSessions, setLiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
