@@ -38,7 +38,9 @@ export const useSchoolMembership = (): SchoolMembership => {
         // Learners may be linked via auth_user_id (learner-auth edge function) or user_id
         supabase.from("school_learners").select("id").or(`auth_user_id.eq.${userId},user_id.eq.${userId}`).limit(1).maybeSingle(),
         supabase.from("school_teachers").select("id").eq("user_id", userId).limit(1).maybeSingle(),
-        supabase.from("schools").select("id").eq("owner_id", userId).eq("status", "approved").limit(1).maybeSingle(),
+        // Include pending/rejected schools so owners still see "My School"
+        // (clicking it lands them on the Under Review screen).
+        supabase.from("schools").select("id").eq("owner_id", userId).limit(1).maybeSingle(),
       ]);
 
       if (!active) return;

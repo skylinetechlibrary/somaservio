@@ -127,6 +127,28 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
 
       if (error) throw error;
 
+      // Auto-derive the user's browsing education level from the school
+      // category so pending owners can browse level-appropriate content
+      // before approval. Never override an existing level (they may have
+      // been using SOMA at a different level already).
+      try {
+        const derivedLevel = levelFields.education_level ?? 'primary';
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('education_level')
+          .eq('id', user.id)
+          .maybeSingle();
+        if (!existingProfile?.education_level) {
+          await supabase
+            .from('profiles')
+            .update({ education_level: derivedLevel } as any)
+            .eq('id', user.id);
+          try { localStorage.setItem('soma_education_level', derivedLevel); } catch {}
+        }
+      } catch (levelErr) {
+        console.warn('Could not sync education level from school category:', levelErr);
+      }
+
       toast.success('School submitted for review! You\'ll be notified once approved.');
       if (onSuccess) {
         onSuccess();

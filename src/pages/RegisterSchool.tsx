@@ -1,0 +1,193 @@
+import { useEffect, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import { ArrowLeft, Building2, CheckCircle2, Loader2 } from "lucide-react";
+import somaLogo from "@/assets/soma-logo-new.png";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
+import AddSchoolForm from "@/components/schools/AddSchoolForm";
+
+/**
+ * Two-step School Registration flow:
+ *  Step 1 – Create Account (email/password OR Google)
+ *  Step 2 – Add School (existing AddSchoolForm) → saved as Pending Approval
+ *
+ * Personal account creation is separated from school submission so we
+ * preserve the platform architecture: the user still gets a normal
+ * profile they can use to browse, but any content uploads stay disabled
+ * (via useSchoolOwnerStatus) until at least one owned school is approved.
+ */
+const RegisterSchool = () => {
+  const navigate = useNavigate();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  // If the user is already authenticated (e.g. returning from Google
+  // OAuth or already signed in), jump straight to Step 2.
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
+      if (session?.user) setStep(2);
+      setCheckingSession(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (session?.user) setStep(2);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleGoogleSignUp = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/register-school`,
+          queryParams: { access_type: "offline", prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      toast.error(err.message || "Failed to continue with Google");
+      setLoading(false);
+    }
+  };
+
+  const handleEmailSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { first_name: firstName, last_name: lastName },
+          emailRedirectTo: `${window.location.origin}/register-school`,
+        },
+      });
+      if (error) throw error;
+      if (data.session) {
+        toast.success("Account created. Now add your school.");
+        setStep(2);
+      } else {
+        toast.success("Account created! Check your email to verify, then continue here to add your school.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create account");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSchoolSubmitted = () => {
+    toast.success("School submitted for review. We'll notify you once it's approved.");
+    navigate("/profile");
+  };
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="bg-card border-b border-border p-4 shadow-sm">
+        <div className="container mx-auto flex items-center gap-3">
+          <Link to="/auth">
+            <button className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 text-sm">
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+          </Link>
+          <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-card rounded-full border border-border shadow-sm" />
+          <h1 className="font-bold text-foreground text-xl">Register a School</h1>
+        </div>
+      </header>
+
+      <main className="container mx-auto p-6">
+        {/* Stepper */}
+        <div className="max-w-2xl mx-auto mb-6 flex items-center gap-3">
+          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${step === 1 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+            {step > 1 ? <CheckCircle2 className="h-4 w-4" /> : <span className="font-semibold">1</span>}
+            Create Account
+          </div>
+          <div className="flex-1 h-px bg-border" />
+          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${step === 2 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+            <span className="font-semibold">2</span>
+            Add School
+          </div>
+        </div>
+
+        {step === 1 && (
+          <Card className="max-w-md mx-auto shadow-elegant">
+            <CardHeader className="text-center">
+              <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2">
+                <Building2 className="h-6 w-6" />
+              </div>
+              <CardTitle>Create your school owner account</CardTitle>
+              <CardDescription>
+                Use your school email so we can link communications to your institution.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleEmailSignUp} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="reg-first">First Name</Label>
+                    <Input id="reg-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="reg-last">Last Name</Label>
+                    <Input id="reg-last" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-email">School Email</Label>
+                  <Input id="reg-email" type="email" placeholder="admin@school.ac.ug" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-pass">Password</Label>
+                  <Input id="reg-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? "Creating…" : "Create Account & Continue"}
+                </Button>
+                <GoogleAuthButton onClick={handleGoogleSignUp} loading={loading} label="Continue with Google" />
+              </form>
+            </CardContent>
+          </Card>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="max-w-2xl mx-auto rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+              Fill in your school details below. Your submission will be marked
+              <span className="mx-1 font-medium text-foreground">Pending Approval</span>
+              and reviewed by our team. You can continue browsing SOMA normally in the meantime.
+            </div>
+            <AddSchoolForm onSuccess={handleSchoolSubmitted} />
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default RegisterSchool;

@@ -37,6 +37,7 @@ import ServiceDetail from "./pages/ServiceDetail";
 import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
 import SchoolAccess from "./pages/SchoolAccess";
+import RegisterSchool from "./pages/RegisterSchool";
 
 // Heavy / rarely-visited routes — code-split for faster first paint
 // Retry dynamic imports — handles stale chunk hashes after a redeploy
@@ -146,7 +147,8 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/library" element={<Library />} />
-              <Route path="/auth" element={<Auth />} />
+             <Route path="/auth" element={<Auth />} />
+             <Route path="/register-school" element={<RegisterSchool />} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/job-seekers" element={<JobSeekers />} />
