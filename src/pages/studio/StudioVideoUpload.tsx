@@ -73,6 +73,25 @@ export default function StudioVideoUpload() {
   const goBack = () => navigate(returnTo);
   const qc = useQueryClient();
   const { channel, scopeSchoolId } = useStudioChannel();
+  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+
+  if (isBlockedByPendingSchool) {
+    return (
+      <div className="container mx-auto max-w-lg px-4 py-16 text-center">
+        <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center">
+          <AlertTriangle className="h-7 w-7" />
+        </div>
+        <h1 className="text-xl font-semibold mb-2">Uploads are locked</h1>
+        <p className="text-sm text-muted-foreground mb-6">
+          {pendingSchool
+            ? `"${pendingSchool.name}" is still under review. You can upload videos once your school is approved.`
+            : "You can upload videos once your school is approved."}
+        </p>
+        <Button onClick={goBack}>Back</Button>
+      </div>
+    );
+  }
+
 
   const [step, setStep] = useState<WizardStep>(1);
   const [mode, setMode] = useState<"upload" | "embed">("upload");
