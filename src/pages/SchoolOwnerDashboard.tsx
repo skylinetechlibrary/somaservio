@@ -6,6 +6,7 @@ import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpe
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
+import { useSchoolOwnerStatus } from '@/hooks/useSchoolOwnerStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { SchoolOverviewTab } from '@/components/school-owner/SchoolOverviewTab';
 import { SchoolDetailsTab } from '@/components/school-owner/SchoolDetailsTab';
