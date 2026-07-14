@@ -14,6 +14,7 @@ import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
+import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 
 const Videos = () => {
   const navigate = useNavigate();
