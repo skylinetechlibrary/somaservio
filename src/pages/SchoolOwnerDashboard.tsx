@@ -116,6 +116,50 @@ const SchoolOwnerDashboard = () => {
   }
 
   if (schools.length === 0) {
+    // Owner has submitted a school but it's still pending/rejected.
+    const pending = ownerStatus.pendingSchool;
+    if (pending) {
+      const isRejected = pending.status === 'rejected';
+      return (
+        <div className="min-h-screen bg-background pb-20 md:pb-0">
+          <header className="sticky top-0 z-20 bg-background border-b border-border">
+            <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <h1 className="text-lg font-bold">My School</h1>
+              </div>
+              <UserMenu />
+            </div>
+          </header>
+          <div className="container mx-auto px-4 py-16 flex flex-col items-center justify-center text-center max-w-lg">
+            <div className={cn(
+              "h-16 w-16 rounded-full flex items-center justify-center mb-4",
+              isRejected ? "bg-destructive/10 text-destructive" : "bg-amber-500/10 text-amber-600"
+            )}>
+              <School className="h-8 w-8" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">
+              {isRejected ? 'Your school application was not approved' : 'Your school is under review'}
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              {isRejected
+                ? `"${pending.name}" was reviewed and could not be approved at this time. Please contact support for details.`
+                : `Your school information for "${pending.name}" is currently under review. Please wait for approval before accessing your School Dashboard.`}
+            </p>
+            <p className="text-xs text-muted-foreground mb-6">
+              In the meantime you can continue using SOMA KONNECT as a normal user. Uploads will unlock once your school is approved.
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => navigate('/library')}>Browse Library</Button>
+              <Button onClick={() => refetch()}>Refresh Status</Button>
+            </div>
+          </div>
+          <Navigation />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-background pb-20 md:pb-0">
         <header className="sticky top-0 z-20 bg-background border-b border-border">
