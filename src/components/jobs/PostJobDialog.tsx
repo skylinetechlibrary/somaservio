@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Plus, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const CLASS_LEVELS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "S1", "S2", "S3", "S4", "S5", "S6"];
 
@@ -17,7 +17,7 @@ interface PostJobDialogProps { onJobPosted: () => void; }
 
 const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
   const navigate = useNavigate();
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const { isBlocked, requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
@@ -52,10 +52,7 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     e.preventDefault();
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { toast.error("Please login to post a job"); navigate("/auth"); return; }
-    if (isBlockedByPendingSchool) {
-      toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before posting jobs`);
-      return;
-    }
+    if (!requireApproval()) return;
     if (!formData.job_title || !formData.job_description) { toast.error("Please fill in required fields"); return; }
     if (!validateContactInfo()) { toast.error("Please provide at least 2 contact methods (phone/email) OR contact instructions"); return; }
 
@@ -89,17 +86,14 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          size="sm"
-          className="h-8 text-xs"
-          disabled={isBlockedByPendingSchool}
-          title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Post Job"}
-        >
-          <Plus className="h-3 w-3 mr-1" />Post Job
-        </Button>
-      </DialogTrigger>
+    <>
+      {approvalDialog}
+      <Dialog open={open} onOpenChange={(v) => { if (v) { if (!requireApproval()) return; } setOpen(v); }}>
+        <DialogTrigger asChild>
+          <Button size="sm" className="h-8 text-xs">
+            <Plus className="h-3 w-3 mr-1" />Post Job
+          </Button>
+        </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Post a Job</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -221,10 +215,11 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={loading || isBlockedByPendingSchool}>{loading ? "Posting..." : "Post Job"}</Button>
+          <Button type="submit" className="w-full" disabled={loading || isBlocked}>{loading ? "Posting..." : "Post Job"}</Button>
         </form>
       </DialogContent>
     </Dialog>
+    </>
   );
 };
 

@@ -16,7 +16,7 @@ import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
 import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { toast } from "sonner";
 
 
@@ -40,7 +40,7 @@ const Library = () => {
   const [resourceCount, setResourceCount] = useState(0);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
-  const { isBlockedByPendingSchool } = useSchoolOwnerStatus();
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
 
   useEffect(() => {
     let cancelled = false;
@@ -290,6 +290,7 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {approvalDialog}
       <header className="bg-card border-b border-border p-3 shadow-lg">
         <div className="container mx-auto">
           <div className="flex items-center justify-between">
@@ -308,15 +309,7 @@ const Library = () => {
                 <NotificationBell />
               </div>
               <Button
-                onClick={() => {
-                  if (isBlockedByPendingSchool) {
-                    toast.info("Uploads are disabled until your school is approved.");
-                    return;
-                  }
-                  setShowUpload(true);
-                }}
-                disabled={isBlockedByPendingSchool}
-                title={isBlockedByPendingSchool ? "Available after your school is approved" : undefined}
+                onClick={() => { if (requireApproval()) setShowUpload(true); }}
                 variant="secondary"
                 size="sm"
                 className="h-8 lg:h-9 lg:px-4"

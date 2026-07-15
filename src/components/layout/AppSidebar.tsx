@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -60,7 +60,7 @@ export const AppSidebar = () => {
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath } = useSchoolMembership();
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
@@ -148,6 +148,8 @@ export const AppSidebar = () => {
   };
 
   return (
+    <>
+    {approvalDialog}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="px-3 py-3">
         <button
@@ -171,23 +173,23 @@ export const AppSidebar = () => {
             {!collapsed && <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>}
             <SidebarGroupContent className="px-2 space-y-2">
               <Button
-                onClick={() => isBlockedByPendingSchool ? navigate("/school-dashboard") : navigate("/go-live")}
+                onClick={() => { if (requireApproval()) navigate("/go-live"); }}
                 className={cn(
                   "w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm",
                   collapsed && "px-0",
                 )}
                 size={collapsed ? "icon" : "default"}
-                title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Go Live"}
+                title="Go Live"
               >
                 <Radio className="h-4 w-4" />
                 {!collapsed && <span>Go Live</span>}
               </Button>
               <Button
-                onClick={() => isBlockedByPendingSchool ? navigate("/school-dashboard") : navigate("/library?upload=1")}
+                onClick={() => { if (requireApproval()) navigate("/library?upload=1"); }}
                 variant="secondary"
                 className={cn("w-full", collapsed && "px-0")}
                 size={collapsed ? "icon" : "default"}
-                title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Upload"}
+                title="Upload"
               >
                 <Upload className="h-4 w-4" />
                 {!collapsed && <span>Upload</span>}
@@ -226,6 +228,7 @@ export const AppSidebar = () => {
         )}
       </SidebarFooter>
     </Sidebar>
+    </>
   );
 };
 

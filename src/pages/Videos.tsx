@@ -14,12 +14,12 @@ import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const Videos = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { isBlockedByPendingSchool } = useSchoolOwnerStatus();
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [videos, setVideos] = useState<any[]>([]);
   const [liveSessions, setLiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -256,10 +256,7 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-    if (isBlockedByPendingSchool) {
-      toast.info("Uploads are disabled until your school is approved.");
-      return;
-    }
+    if (!requireApproval()) return;
     // Single source of truth: all uploads go through Studio
     navigate("/studio/videos/upload");
   };
@@ -454,6 +451,7 @@ const Videos = () => {
 
   return (
     <div className="h-[100dvh] bg-black flex flex-col pb-14">
+      {approvalDialog}
       <VideoTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}

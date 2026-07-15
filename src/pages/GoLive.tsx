@@ -12,12 +12,12 @@ import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
 import { Video, Youtube, Radio, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const GoLive = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const { isBlocked, requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [classLevel, setClassLevel] = useState("");
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
@@ -112,14 +112,8 @@ const GoLive = () => {
   };
 
   const handleGoLive = async () => {
-    if (isBlockedByPendingSchool) {
-      toast({
-        title: "Live sessions are locked",
-        description: `${pendingSchool?.name ?? "Your school"} must be approved before you can go live.`,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!requireApproval()) return;
+
 
     if (!classLevel || !subject || !title) {
       toast({
@@ -233,10 +227,29 @@ const GoLive = () => {
     );
   }
 
+  if (isBlocked) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        {approvalDialog}
+        <Alert className="max-w-md border-amber-500/50 bg-amber-500/5">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="ml-2">
+            <p className="font-medium mb-1">School Approval Required</p>
+            <p className="text-sm text-muted-foreground mb-3">
+              Live sessions unlock after your school is approved by an administrator.
+            </p>
+            <Button size="sm" onClick={() => navigate("/school-dashboard")}>View My School</Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background pb-20">
+      {approvalDialog}
       <Navigation />
-      
+
       <div className="container mx-auto px-4 py-6 max-w-lg">
         {existingSession && (
           <Alert className="mb-4 border-destructive">
@@ -258,19 +271,7 @@ const GoLive = () => {
           </Alert>
         )}
 
-        {isBlockedByPendingSchool && (
-          <Alert className="mb-4 border-amber-500/50 bg-amber-500/5">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="ml-2">
-              <p className="font-medium mb-1">Live publishing is locked</p>
-              <p className="text-sm text-muted-foreground">
-                {pendingSchool?.name ?? "Your school"} is still under review. Live sessions unlock after admin approval.
-              </p>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <Card className={existingSession || isBlockedByPendingSchool ? "opacity-50 pointer-events-none" : ""}>
+        <Card className={existingSession ? "opacity-50 pointer-events-none" : ""}>
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Video className="h-5 w-5 text-red-500" />

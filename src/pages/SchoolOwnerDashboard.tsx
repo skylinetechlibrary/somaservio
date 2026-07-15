@@ -25,8 +25,6 @@ import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdminis
 import { SchoolActivityTab } from '@/components/school-owner/SchoolActivityTab';
 import { SchoolDisciplineTab } from '@/components/school-owner/SchoolDisciplineTab';
 import AnthemsManager from '@/components/anthems/AnthemsManager';
-import AddSchoolForm from '@/components/schools/AddSchoolForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -55,7 +53,7 @@ const SchoolOwnerDashboard = () => {
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<string | null>(isMobile ? null : 'overview');
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
-  const [showAddSchool, setShowAddSchool] = useState(false);
+  
   
   const { schools, loading, refetch } = useMySchools();
   const ownerStatus = useSchoolOwnerStatus();
@@ -168,32 +166,19 @@ const SchoolOwnerDashboard = () => {
               <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <h1 className="text-lg font-bold">School Dashboard</h1>
+              <h1 className="text-lg font-bold">My School</h1>
             </div>
             <UserMenu />
           </div>
         </header>
-        <div className="container mx-auto px-4 py-12 flex flex-col items-center justify-center text-center">
+        <div className="container mx-auto px-4 py-12 flex flex-col items-center justify-center text-center max-w-lg">
           <School className="h-16 w-16 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Schools Yet</h2>
+          <h2 className="text-xl font-semibold mb-2">No School Linked</h2>
           <p className="text-muted-foreground mb-6">
-            You haven't added any schools. Add your first school to get started.
+            Your account isn't linked to a school yet. Schools are registered during signup — please contact support if you believe this is an error.
           </p>
-          <Button onClick={() => setShowAddSchool(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Your School
-          </Button>
+          <Button variant="outline" onClick={() => navigate('/')}>Back to Home</Button>
         </div>
-        
-        <Dialog open={showAddSchool} onOpenChange={setShowAddSchool}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Add New School</DialogTitle>
-            </DialogHeader>
-            <AddSchoolForm onSuccess={() => { setShowAddSchool(false); refetch(); }} />
-          </DialogContent>
-        </Dialog>
-        
         <Navigation />
       </div>
     );
@@ -249,10 +234,6 @@ const SchoolOwnerDashboard = () => {
             <Button size="sm" variant="outline" onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent('/school-dashboard')}`)}>
               <Plus className="h-4 w-4 mr-1" />
               Upload Video
-            </Button>
-            <Button size="sm" onClick={() => setShowAddSchool(true)}>
-              <Plus className="h-4 w-4 mr-1" />
-              Add School
             </Button>
             <UserMenu />
           </div>
@@ -330,14 +311,8 @@ const SchoolOwnerDashboard = () => {
         </div>
       )}
 
-      <Dialog open={showAddSchool} onOpenChange={setShowAddSchool}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Add New School</DialogTitle>
-          </DialogHeader>
-          <AddSchoolForm onSuccess={() => { setShowAddSchool(false); refetch(); }} />
-        </DialogContent>
-      </Dialog>
+
+
 
       <Navigation />
     </div>
