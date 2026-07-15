@@ -22,8 +22,8 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
   const [search, setSearch] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
-  const schoolUploadsLocked = schoolOnly && isBlockedByPendingSchool;
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
+  const schoolGate = () => schoolOnly ? requireApproval() : true;
 
   const load = useCallback(async () => {
     setLoading(true);
