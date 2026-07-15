@@ -23,7 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag, GraduationCap } from "lucide-react";
+import { Trash2, UserPlus, UserMinus, ArrowLeft, CheckCircle, XCircle, Pause, BadgeCheck, ShoppingBag, GraduationCap, Eye, Mail, Phone, Globe, MapPin, CalendarDays, ExternalLink } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,8 +34,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, ADMIN_PAGE_SIZE } from "@/hooks/usePagination";
+import OptimizedImage from "@/components/OptimizedImage";
 
 interface User {
   id: string;
@@ -117,14 +119,38 @@ interface ServiceProvider {
 
 interface SchoolItem {
   id: string;
+  owner_id?: string | null;
   name: string;
   district: string;
   category: string;
+  curriculum?: string | null;
+  school_code?: string | null;
+  education_level?: string | null;
+  education_levels?: string[] | null;
   status: string;
   is_verified: boolean;
   is_active: boolean;
   created_at: string;
+  updated_at?: string | null;
   owner_name?: string;
+  owner_email?: string;
+  slug?: string | null;
+  logo_url?: string | null;
+  cover_image_url?: string | null;
+  motto?: string | null;
+  description?: string | null;
+  about?: string | null;
+  mission?: string | null;
+  vision?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  facebook?: string | null;
+  twitter?: string | null;
+  instagram?: string | null;
+  youtube?: string | null;
+  whatsapp?: string | null;
 }
 
 const AdminDashboard = () => {
@@ -139,6 +165,7 @@ const AdminDashboard = () => {
   const [exams, setExams] = useState<Exam[]>([]);
   const [serviceProviders, setServiceProviders] = useState<ServiceProvider[]>([]);
   const [schoolItems, setSchoolItems] = useState<SchoolItem[]>([]);
+  const [selectedSchoolReview, setSelectedSchoolReview] = useState<SchoolItem | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | null;
@@ -240,7 +267,7 @@ const AdminDashboard = () => {
   const loadSchools = async () => {
     const { data, error } = await supabase
       .from("schools")
-      .select("id, name, district, category, status, is_verified, is_active, created_at, owner_id")
+      .select("*")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -250,22 +277,23 @@ const AdminDashboard = () => {
 
     if (data) {
       const ownerIds = [...new Set(data.map(s => s.owner_id).filter(Boolean))];
-      let profilesMap: Record<string, string> = {};
+      let profilesMap: Record<string, { name: string; email?: string | null }> = {};
       
       if (ownerIds.length > 0) {
         const { data: profiles } = await supabase
           .from("profiles")
-          .select("id, first_name, last_name")
+          .select("id, first_name, last_name, email")
           .in("id", ownerIds);
         
         if (profiles) {
-          profiles.forEach(p => { profilesMap[p.id] = `${p.first_name} ${p.last_name}`; });
+          profiles.forEach(p => { profilesMap[p.id] = { name: `${p.first_name} ${p.last_name}`.trim() || p.email || "Unknown", email: p.email }; });
         }
       }
 
       setSchoolItems(data.map(s => ({
         ...s,
-        owner_name: profilesMap[s.owner_id] || "Unknown",
+        owner_name: profilesMap[s.owner_id]?.name || "Unknown",
+        owner_email: profilesMap[s.owner_id]?.email || undefined,
       })) as any);
     }
   };
@@ -912,6 +940,14 @@ const AdminDashboard = () => {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-1 flex-wrap">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setSelectedSchoolReview(school)}
+                            >
+                              <Eye className="h-3 w-3 mr-1" />
+                              View
+                            </Button>
                             {school.status === 'pending' && (
                               <>
                                 <Button
@@ -1351,6 +1387,149 @@ const AdminDashboard = () => {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <Dialog open={!!selectedSchoolReview} onOpenChange={(open) => !open && setSelectedSchoolReview(null)}>
+          <DialogContent className="max-w-5xl h-[90vh] overflow-y-auto p-0">
+            {selectedSchoolReview && (
+              <div className="bg-background">
+                <div className="relative h-56 bg-muted overflow-hidden">
+                  {selectedSchoolReview.cover_image_url ? (
+                    <OptimizedImage
+                      src={selectedSchoolReview.cover_image_url}
+                      alt={`${selectedSchoolReview.name} cover`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-full w-full bg-muted" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/25 to-transparent" />
+                  <div className="absolute left-6 right-6 bottom-5 flex items-end gap-4">
+                    <div className="h-24 w-24 rounded-xl border-4 border-background bg-background shadow-lg overflow-hidden shrink-0">
+                      {selectedSchoolReview.logo_url ? (
+                        <OptimizedImage
+                          src={selectedSchoolReview.logo_url}
+                          alt={`${selectedSchoolReview.name} logo`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex items-center justify-center text-3xl font-bold text-primary">
+                          {selectedSchoolReview.name.charAt(0)}
+                        </div>
+                      )}
+                    </div>
+                    <DialogHeader className="text-left text-background pb-1">
+                      <DialogTitle className="text-2xl md:text-3xl leading-tight">{selectedSchoolReview.name}</DialogTitle>
+                      <DialogDescription className="text-background/85">
+                        Submitted by {selectedSchoolReview.owner_name || "Unknown"} on {formatDate(selectedSchoolReview.created_at)}
+                      </DialogDescription>
+                    </DialogHeader>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={selectedSchoolReview.status === "approved" ? "default" : selectedSchoolReview.status === "pending" ? "secondary" : "destructive"}>
+                      {selectedSchoolReview.status}
+                    </Badge>
+                    <Badge variant={selectedSchoolReview.is_active ? "default" : "outline"}>{selectedSchoolReview.is_active ? "Active" : "Inactive"}</Badge>
+                    <Badge variant={selectedSchoolReview.is_verified ? "default" : "outline"}>{selectedSchoolReview.is_verified ? "Verified" : "Unverified"}</Badge>
+                    {selectedSchoolReview.school_code && <Badge variant="outline">Code: {selectedSchoolReview.school_code}</Badge>}
+                  </div>
+
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <Card className="p-4">
+                      <p className="text-xs uppercase text-muted-foreground mb-1">Owner</p>
+                      <p className="font-semibold">{selectedSchoolReview.owner_name || "Unknown"}</p>
+                      {selectedSchoolReview.owner_email && <p className="text-sm text-muted-foreground break-all">{selectedSchoolReview.owner_email}</p>}
+                    </Card>
+                    <Card className="p-4">
+                      <p className="text-xs uppercase text-muted-foreground mb-1">Category</p>
+                      <p className="font-semibold capitalize">{selectedSchoolReview.category || "—"}</p>
+                      <p className="text-sm text-muted-foreground capitalize">{selectedSchoolReview.curriculum || "No curriculum set"}</p>
+                    </Card>
+                    <Card className="p-4">
+                      <p className="text-xs uppercase text-muted-foreground mb-1">Education Level</p>
+                      <p className="font-semibold capitalize">{selectedSchoolReview.education_level || selectedSchoolReview.education_levels?.join(", ") || "—"}</p>
+                      <p className="text-sm text-muted-foreground">Updated {formatDate(selectedSchoolReview.updated_at || selectedSchoolReview.created_at)}</p>
+                    </Card>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <Card className="p-5 space-y-3">
+                      <h3 className="font-semibold">Contact Information</h3>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex gap-2"><MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" /><span>{selectedSchoolReview.district}{selectedSchoolReview.address ? `, ${selectedSchoolReview.address}` : ""}</span></div>
+                        {selectedSchoolReview.phone && <div className="flex gap-2"><Phone className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" /><span>{selectedSchoolReview.phone}</span></div>}
+                        {selectedSchoolReview.email && <div className="flex gap-2"><Mail className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" /><span className="break-all">{selectedSchoolReview.email}</span></div>}
+                        {selectedSchoolReview.website && <div className="flex gap-2"><Globe className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" /><a className="text-primary break-all" href={selectedSchoolReview.website} target="_blank" rel="noreferrer">{selectedSchoolReview.website}</a></div>}
+                        <div className="flex gap-2"><CalendarDays className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" /><span>Registered {formatDate(selectedSchoolReview.created_at)}</span></div>
+                      </div>
+                    </Card>
+
+                    <Card className="p-5 space-y-3">
+                      <h3 className="font-semibold">Online Presence</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                        {[
+                          ["Facebook", selectedSchoolReview.facebook],
+                          ["Twitter", selectedSchoolReview.twitter],
+                          ["Instagram", selectedSchoolReview.instagram],
+                          ["YouTube", selectedSchoolReview.youtube],
+                          ["WhatsApp", selectedSchoolReview.whatsapp],
+                        ].map(([label, value]) => value ? (
+                          <a key={label} href={label === "WhatsApp" ? `https://wa.me/${String(value).replace(/\D/g, "")}` : String(value)} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-md border border-border p-2 text-primary hover:bg-muted">
+                            <ExternalLink className="h-3.5 w-3.5" /> {label}
+                          </a>
+                        ) : null)}
+                        {!selectedSchoolReview.facebook && !selectedSchoolReview.twitter && !selectedSchoolReview.instagram && !selectedSchoolReview.youtube && !selectedSchoolReview.whatsapp && (
+                          <p className="text-muted-foreground">No social links submitted.</p>
+                        )}
+                      </div>
+                    </Card>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <Card className="p-5 space-y-3">
+                      <h3 className="font-semibold">School Profile</h3>
+                      {selectedSchoolReview.motto && <p className="text-sm italic text-muted-foreground">“{selectedSchoolReview.motto}”</p>}
+                      {selectedSchoolReview.description && <p className="text-sm leading-relaxed">{selectedSchoolReview.description}</p>}
+                      {selectedSchoolReview.about && <p className="text-sm leading-relaxed text-muted-foreground">{selectedSchoolReview.about}</p>}
+                      {!selectedSchoolReview.motto && !selectedSchoolReview.description && !selectedSchoolReview.about && <p className="text-sm text-muted-foreground">No profile description submitted.</p>}
+                    </Card>
+
+                    <Card className="p-5 space-y-4">
+                      <div>
+                        <h3 className="font-semibold mb-2">Vision</h3>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{selectedSchoolReview.vision || "No vision submitted."}</p>
+                      </div>
+                      <div>
+                        <h3 className="font-semibold mb-2">Mission</h3>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{selectedSchoolReview.mission || "No mission submitted."}</p>
+                      </div>
+                    </Card>
+                  </div>
+
+                  <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+                    {selectedSchoolReview.status === "pending" && (
+                      <>
+                        <Button variant="destructive" onClick={async () => { await updateSchoolStatus(selectedSchoolReview.id, "rejected", false); setSelectedSchoolReview(null); }}>
+                          <XCircle className="h-4 w-4 mr-1" /> Reject
+                        </Button>
+                        <Button onClick={async () => { await updateSchoolStatus(selectedSchoolReview.id, "approved", true); setSelectedSchoolReview(null); }}>
+                          <CheckCircle className="h-4 w-4 mr-1" /> Approve School
+                        </Button>
+                      </>
+                    )}
+                    {selectedSchoolReview.status === "approved" && (
+                      <Button variant="outline" onClick={async () => { await updateSchoolStatus(selectedSchoolReview.id, "suspended", false); setSelectedSchoolReview(null); }}>
+                        <Pause className="h-4 w-4 mr-1" /> Suspend
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
