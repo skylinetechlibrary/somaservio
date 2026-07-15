@@ -43,7 +43,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
 
   const remove = async (id: string) => {
     if (!confirm("Delete this anthem? This cannot be undone.")) return;
-    if (schoolUploadsLocked) return toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before managing anthems`);
+    if (!schoolGate()) return;
     setBusyId(id);
     const { error } = await (supabase as any).from("anthems").delete().eq("id", id);
     setBusyId(null);
@@ -53,8 +53,8 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
   };
 
   const togglePublish = async (a: any) => {
+    if (!schoolGate()) return;
     setBusyId(a.id);
-    if (schoolUploadsLocked) return toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before publishing anthems`);
     const { error } = await (supabase as any).from("anthems")
       .update({ is_published: !a.is_published }).eq("id", a.id);
     setBusyId(null);
