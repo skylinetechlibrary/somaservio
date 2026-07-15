@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
