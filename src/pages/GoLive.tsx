@@ -12,12 +12,12 @@ import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
 import { Video, Youtube, Radio, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const GoLive = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const { isBlocked, requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [classLevel, setClassLevel] = useState("");
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
