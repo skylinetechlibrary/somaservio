@@ -53,7 +53,7 @@ const SchoolOwnerDashboard = () => {
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<string | null>(isMobile ? null : 'overview');
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
-  const [showAddSchool, setShowAddSchool] = useState(false);
+  
   
   const { schools, loading, refetch } = useMySchools();
   const ownerStatus = useSchoolOwnerStatus();
