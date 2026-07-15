@@ -64,6 +64,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
 
   return (
     <div className="space-y-4">
+      {approvalDialog}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-semibold flex items-center gap-2">
