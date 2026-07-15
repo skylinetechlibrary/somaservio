@@ -215,10 +215,11 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={loading || isBlockedByPendingSchool}>{loading ? "Posting..." : "Post Job"}</Button>
+          <Button type="submit" className="w-full" disabled={loading || isBlocked}>{loading ? "Posting..." : "Post Job"}</Button>
         </form>
       </DialogContent>
     </Dialog>
+    </>
   );
 };
 
