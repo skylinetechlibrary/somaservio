@@ -252,19 +252,7 @@ const GoLive = () => {
           </Alert>
         )}
 
-        {isBlockedByPendingSchool && (
-          <Alert className="mb-4 border-amber-500/50 bg-amber-500/5">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="ml-2">
-              <p className="font-medium mb-1">Live publishing is locked</p>
-              <p className="text-sm text-muted-foreground">
-                {pendingSchool?.name ?? "Your school"} is still under review. Live sessions unlock after admin approval.
-              </p>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <Card className={existingSession || isBlockedByPendingSchool ? "opacity-50 pointer-events-none" : ""}>
+        <Card className={existingSession ? "opacity-50 pointer-events-none" : ""}>
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Video className="h-5 w-5 text-red-500" />
