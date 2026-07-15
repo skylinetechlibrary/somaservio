@@ -451,6 +451,7 @@ const Videos = () => {
 
   return (
     <div className="h-[100dvh] bg-black flex flex-col pb-14">
+      {approvalDialog}
       <VideoTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
