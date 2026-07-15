@@ -69,7 +69,7 @@ const PAGE_SIZE = MANAGEMENT_PAGE_SIZE;
 /* ------------------------- component ------------------------- */
 export default function StudioVideos() {
   const { channel } = useStudioChannel();
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
