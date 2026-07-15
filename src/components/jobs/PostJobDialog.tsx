@@ -52,10 +52,7 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     e.preventDefault();
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { toast.error("Please login to post a job"); navigate("/auth"); return; }
-    if (isBlockedByPendingSchool) {
-      toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before posting jobs`);
-      return;
-    }
+    if (!requireApproval()) return;
     if (!formData.job_title || !formData.job_description) { toast.error("Please fill in required fields"); return; }
     if (!validateContactInfo()) { toast.error("Please provide at least 2 contact methods (phone/email) OR contact instructions"); return; }
 
