@@ -148,6 +148,8 @@ export const AppSidebar = () => {
   };
 
   return (
+    <>
+    {approvalDialog}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="px-3 py-3">
         <button
