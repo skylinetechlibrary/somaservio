@@ -308,15 +308,7 @@ const Library = () => {
                 <NotificationBell />
               </div>
               <Button
-                onClick={() => {
-                  if (isBlockedByPendingSchool) {
-                    toast.info("Uploads are disabled until your school is approved.");
-                    return;
-                  }
-                  setShowUpload(true);
-                }}
-                disabled={isBlockedByPendingSchool}
-                title={isBlockedByPendingSchool ? "Available after your school is approved" : undefined}
+                onClick={() => { if (requireApproval()) setShowUpload(true); }}
                 variant="secondary"
                 size="sm"
                 className="h-8 lg:h-9 lg:px-4"
