@@ -237,10 +237,6 @@ const SchoolOwnerDashboard = () => {
               <Plus className="h-4 w-4 mr-1" />
               Upload Video
             </Button>
-            <Button size="sm" onClick={() => setShowAddSchool(true)}>
-              <Plus className="h-4 w-4 mr-1" />
-              Add School
-            </Button>
             <UserMenu />
           </div>
         </div>
