@@ -86,17 +86,14 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          size="sm"
-          className="h-8 text-xs"
-          disabled={isBlockedByPendingSchool}
-          title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Post Job"}
-        >
-          <Plus className="h-3 w-3 mr-1" />Post Job
-        </Button>
-      </DialogTrigger>
+    <>
+      {approvalDialog}
+      <Dialog open={open} onOpenChange={(v) => { if (v) { if (!requireApproval()) return; } setOpen(v); }}>
+        <DialogTrigger asChild>
+          <Button size="sm" className="h-8 text-xs">
+            <Plus className="h-3 w-3 mr-1" />Post Job
+          </Button>
+        </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Post a Job</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
