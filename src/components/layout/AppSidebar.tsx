@@ -228,6 +228,7 @@ export const AppSidebar = () => {
         )}
       </SidebarFooter>
     </Sidebar>
+    </>
   );
 };
 
