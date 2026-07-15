@@ -14,12 +14,12 @@ import Navigation from "@/components/Navigation";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const Videos = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { isBlockedByPendingSchool } = useSchoolOwnerStatus();
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [videos, setVideos] = useState<any[]>([]);
   const [liveSessions, setLiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
