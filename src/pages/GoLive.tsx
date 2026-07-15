@@ -227,10 +227,29 @@ const GoLive = () => {
     );
   }
 
+  if (isBlocked) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        {approvalDialog}
+        <Alert className="max-w-md border-amber-500/50 bg-amber-500/5">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="ml-2">
+            <p className="font-medium mb-1">School Approval Required</p>
+            <p className="text-sm text-muted-foreground mb-3">
+              Live sessions unlock after your school is approved by an administrator.
+            </p>
+            <Button size="sm" onClick={() => navigate("/school-dashboard")}>View My School</Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background pb-20">
+      {approvalDialog}
       <Navigation />
-      
+
       <div className="container mx-auto px-4 py-6 max-w-lg">
         {existingSession && (
           <Alert className="mb-4 border-destructive">
