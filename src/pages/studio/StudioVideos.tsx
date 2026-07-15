@@ -196,12 +196,8 @@ export default function StudioVideos() {
           <h1 className="text-2xl font-bold">Channel content</h1>
           <p className="text-sm text-muted-foreground">Manage every video on your channel.</p>
         </div>
-        <Button asChild={!isBlockedByPendingSchool} disabled={isBlockedByPendingSchool} title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Upload video"}>
-          {isBlockedByPendingSchool ? (
-            <span><AlertTriangle className="h-4 w-4 mr-1" />Uploads locked</span>
-          ) : (
-            <Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link>
-          )}
+        <Button onClick={() => { if (requireApproval()) navigate("/studio/videos/upload"); }}>
+          <Plus className="h-4 w-4 mr-1" />Upload video
         </Button>
       </div>
 
