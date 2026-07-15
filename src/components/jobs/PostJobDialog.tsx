@@ -17,7 +17,7 @@ interface PostJobDialogProps { onJobPosted: () => void; }
 
 const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
   const navigate = useNavigate();
-  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const { isBlocked, requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
