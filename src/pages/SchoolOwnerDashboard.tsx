@@ -313,14 +313,8 @@ const SchoolOwnerDashboard = () => {
         </div>
       )}
 
-      <Dialog open={showAddSchool} onOpenChange={setShowAddSchool}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Add New School</DialogTitle>
-          </DialogHeader>
-          <AddSchoolForm onSuccess={() => { setShowAddSchool(false); refetch(); }} />
-        </DialogContent>
-      </Dialog>
+
+
 
       <Navigation />
     </div>
