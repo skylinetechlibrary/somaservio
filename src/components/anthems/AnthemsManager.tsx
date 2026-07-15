@@ -77,9 +77,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
           </p>
         </div>
         <Button
-          onClick={() => schoolUploadsLocked ? toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before uploading anthems`) : setUploadOpen(true)}
-          disabled={schoolUploadsLocked}
-          title={schoolUploadsLocked ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Upload Anthem"}
+          onClick={() => { if (schoolGate()) setUploadOpen(true); }}
           className="bg-amber-500 hover:bg-amber-600 text-black font-semibold"
         >
           <Plus className="h-4 w-4 mr-1" /> Upload Anthem
