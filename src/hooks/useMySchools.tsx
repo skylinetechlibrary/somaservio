@@ -29,7 +29,6 @@ export const useMySchools = () => {
         .from('schools')
         .select('*')
         .eq('owner_id', ownerId)
-        .eq('status', 'approved')
         .order('created_at', { ascending: false });
 
       if (error) throw error;

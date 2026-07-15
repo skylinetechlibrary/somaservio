@@ -12,10 +12,12 @@ import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
 import { Video, Youtube, Radio, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 
 const GoLive = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
   const [classLevel, setClassLevel] = useState("");
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
@@ -110,6 +112,15 @@ const GoLive = () => {
   };
 
   const handleGoLive = async () => {
+    if (isBlockedByPendingSchool) {
+      toast({
+        title: "Live sessions are locked",
+        description: `${pendingSchool?.name ?? "Your school"} must be approved before you can go live.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!classLevel || !subject || !title) {
       toast({
         title: "Missing fields",
@@ -247,7 +258,19 @@ const GoLive = () => {
           </Alert>
         )}
 
-        <Card className={existingSession ? "opacity-50 pointer-events-none" : ""}>
+        {isBlockedByPendingSchool && (
+          <Alert className="mb-4 border-amber-500/50 bg-amber-500/5">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="ml-2">
+              <p className="font-medium mb-1">Live publishing is locked</p>
+              <p className="text-sm text-muted-foreground">
+                {pendingSchool?.name ?? "Your school"} is still under review. Live sessions unlock after admin approval.
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Card className={existingSession || isBlockedByPendingSchool ? "opacity-50 pointer-events-none" : ""}>
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Video className="h-5 w-5 text-red-500" />
