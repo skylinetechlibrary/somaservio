@@ -290,6 +290,7 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {approvalDialog}
       <header className="bg-card border-b border-border p-3 shadow-lg">
         <div className="container mx-auto">
           <div className="flex items-center justify-between">
