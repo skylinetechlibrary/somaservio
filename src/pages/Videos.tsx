@@ -256,10 +256,7 @@ const Videos = () => {
       navigate("/auth");
       return;
     }
-    if (isBlockedByPendingSchool) {
-      toast.info("Uploads are disabled until your school is approved.");
-      return;
-    }
+    if (!requireApproval()) return;
     // Single source of truth: all uploads go through Studio
     navigate("/studio/videos/upload");
   };
