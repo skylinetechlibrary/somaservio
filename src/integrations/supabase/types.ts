@@ -5224,6 +5224,10 @@ export type Database = {
         Returns: boolean
       }
       can_message_user: { Args: { target_user_id: string }; Returns: boolean }
+      can_publish_after_school_approval: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
       current_user_level: { Args: never; Returns: string }
       generate_learner_uid: {
         Args: { school_code_param: string }
