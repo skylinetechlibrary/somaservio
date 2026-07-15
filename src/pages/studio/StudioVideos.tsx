@@ -278,8 +278,8 @@ export default function StudioVideos() {
                     <VideoIcon className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
                     <div className="font-medium mb-1">No videos match your filters</div>
                     <div className="text-sm text-muted-foreground mb-4">Try adjusting the filters, or upload your first video.</div>
-                    <Button asChild={!isBlockedByPendingSchool} size="sm" disabled={isBlockedByPendingSchool}>
-                      {isBlockedByPendingSchool ? <span>Uploads locked</span> : <Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link>}
+                    <Button size="sm" onClick={() => { if (requireApproval()) navigate("/studio/videos/upload"); }}>
+                      <Plus className="h-4 w-4 mr-1" />Upload video
                     </Button>
                   </td>
                 </tr>
