@@ -190,6 +190,7 @@ export default function StudioVideos() {
   /* ------------------------- render ------------------------- */
   return (
     <div className="space-y-4">
+      {approvalDialog}
       {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
