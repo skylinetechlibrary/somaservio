@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
+import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
@@ -68,6 +69,7 @@ const PAGE_SIZE = MANAGEMENT_PAGE_SIZE;
 /* ------------------------- component ------------------------- */
 export default function StudioVideos() {
   const { channel } = useStudioChannel();
+  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -194,8 +196,12 @@ export default function StudioVideos() {
           <h1 className="text-2xl font-bold">Channel content</h1>
           <p className="text-sm text-muted-foreground">Manage every video on your channel.</p>
         </div>
-        <Button asChild>
-          <Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link>
+        <Button asChild={!isBlockedByPendingSchool} disabled={isBlockedByPendingSchool} title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Upload video"}>
+          {isBlockedByPendingSchool ? (
+            <span><AlertTriangle className="h-4 w-4 mr-1" />Uploads locked</span>
+          ) : (
+            <Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link>
+          )}
         </Button>
       </div>
 
@@ -276,7 +282,9 @@ export default function StudioVideos() {
                     <VideoIcon className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
                     <div className="font-medium mb-1">No videos match your filters</div>
                     <div className="text-sm text-muted-foreground mb-4">Try adjusting the filters, or upload your first video.</div>
-                    <Button asChild size="sm"><Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link></Button>
+                    <Button asChild={!isBlockedByPendingSchool} size="sm" disabled={isBlockedByPendingSchool}>
+                      {isBlockedByPendingSchool ? <span>Uploads locked</span> : <Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload video</Link>}
+                    </Button>
                   </td>
                 </tr>
               )}

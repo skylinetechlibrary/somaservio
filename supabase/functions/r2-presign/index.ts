@@ -43,6 +43,7 @@ Deno.serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userErr } = await supabase.auth.getUser(token);
     if (userErr || !userData?.user?.id) return json({ error: "Unauthorized" }, 401);
+    const userId = userData.user.id;
 
     const body = (await req.json()) as PresignBody;
     if (!body?.op || !body?.bucket || !body?.path) return json({ error: "Missing op/bucket/path" }, 400);
@@ -53,6 +54,9 @@ Deno.serve(async (req) => {
     const expiresIn = Math.min(Math.max(body.expiresIn || 3600, 60), 60 * 60 * 24);
 
     if (body.op === "upload") {
+      const allowedToUpload = await canUploadForSchoolApproval(userId);
+      if (!allowedToUpload) return json({ error: "School approval required before uploading content" }, 403);
+
       // Ensure the bucket has CORS rules so the browser preflight succeeds.
       await r2EnsureCors(cfg);
       const url = await presignR2Url(cfg, "PUT", key, expiresIn);
@@ -84,4 +88,27 @@ function json(obj: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+async function canUploadForSchoolApproval(userId: string): Promise<boolean> {
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+
+  const { data: roleRows } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .limit(1);
+  if ((roleRows ?? []).length > 0) return true;
+
+  const { data: schools, error } = await admin
+    .from("schools")
+    .select("id,status,is_active")
+    .eq("owner_id", userId);
+  if (error) throw error;
+  if (!schools || schools.length === 0) return true;
+  return schools.some((school: any) => school.status === "approved" && school.is_active === true);
 }

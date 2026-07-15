@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
+import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -58,11 +59,11 @@ export const AppSidebar = () => {
   const navigate = useNavigate();
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
-  const { isLearner, isTeacher, dashboardPath } = useSchoolMembership();
+  const { isLearner, isTeacher, hasOwnedSchool, dashboardPath } = useSchoolMembership();
+  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
-  const [hasSchool, setHasSchool] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -71,28 +72,17 @@ export const AppSidebar = () => {
       if (!active) return;
       setIsAuthenticated(!!userId);
       if (userId) {
-        const [providerResult, schoolResult] = await Promise.all([
-          (supabase as any)
-            .from("service_providers")
-            .select("id")
-            .eq("owner_id", userId)
-            .limit(1)
-            .maybeSingle(),
-          supabase
-            .from("schools")
-            .select("id")
-            .eq("owner_id", userId)
-            .eq("status", "approved")
-            .limit(1)
-            .maybeSingle(),
-        ]);
+        const providerResult = await (supabase as any)
+          .from("service_providers")
+          .select("id")
+          .eq("owner_id", userId)
+          .limit(1)
+          .maybeSingle();
         if (active) {
           setIsProvider(!!providerResult.data);
-          setHasSchool(!!schoolResult.data);
         }
       } else {
         setIsProvider(false);
-        setHasSchool(false);
       }
     };
     void check();
@@ -124,7 +114,7 @@ export const AppSidebar = () => {
     secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
   }
   if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
-  if (hasSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
+  if (hasOwnedSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
   if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
   if (isAdmin) secondary.push({ to: "/admin", label: "Admin Panel", icon: Shield });
 
@@ -181,21 +171,23 @@ export const AppSidebar = () => {
             {!collapsed && <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>}
             <SidebarGroupContent className="px-2 space-y-2">
               <Button
-                onClick={() => navigate("/go-live")}
+                onClick={() => isBlockedByPendingSchool ? navigate("/school-dashboard") : navigate("/go-live")}
                 className={cn(
                   "w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm",
                   collapsed && "px-0",
                 )}
                 size={collapsed ? "icon" : "default"}
+                title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Go Live"}
               >
                 <Radio className="h-4 w-4" />
                 {!collapsed && <span>Go Live</span>}
               </Button>
               <Button
-                onClick={() => navigate("/library?upload=1")}
+                onClick={() => isBlockedByPendingSchool ? navigate("/school-dashboard") : navigate("/library?upload=1")}
                 variant="secondary"
                 className={cn("w-full", collapsed && "px-0")}
                 size={collapsed ? "icon" : "default"}
+                title={isBlockedByPendingSchool ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Upload"}
               >
                 <Upload className="h-4 w-4" />
                 {!collapsed && <span>Upload</span>}

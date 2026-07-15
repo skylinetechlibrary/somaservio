@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Music, Plus, Trash2, Search, Loader2, EyeOff, Eye } from "lucide-react";
 import UploadAnthemDialog from "./UploadAnthemDialog";
+import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
 
 interface Props {
   /** When set, only manage anthems for this school (forces category=school). */
@@ -21,6 +22,8 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
   const [search, setSearch] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
+  const schoolUploadsLocked = schoolOnly && isBlockedByPendingSchool;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,6 +43,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
 
   const remove = async (id: string) => {
     if (!confirm("Delete this anthem? This cannot be undone.")) return;
+    if (schoolUploadsLocked) return toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before managing anthems`);
     setBusyId(id);
     const { error } = await (supabase as any).from("anthems").delete().eq("id", id);
     setBusyId(null);
@@ -50,6 +54,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
 
   const togglePublish = async (a: any) => {
     setBusyId(a.id);
+    if (schoolUploadsLocked) return toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before publishing anthems`);
     const { error } = await (supabase as any).from("anthems")
       .update({ is_published: !a.is_published }).eq("id", a.id);
     setBusyId(null);
@@ -71,7 +76,12 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
               : "Upload and manage all platform anthems."}
           </p>
         </div>
-        <Button onClick={() => setUploadOpen(true)} className="bg-amber-500 hover:bg-amber-600 text-black font-semibold">
+        <Button
+          onClick={() => schoolUploadsLocked ? toast.error(`${pendingSchool?.name ?? "Your school"} must be approved before uploading anthems`) : setUploadOpen(true)}
+          disabled={schoolUploadsLocked}
+          title={schoolUploadsLocked ? `${pendingSchool?.name ?? "Your school"} is still under review` : "Upload Anthem"}
+          className="bg-amber-500 hover:bg-amber-600 text-black font-semibold"
+        >
           <Plus className="h-4 w-4 mr-1" /> Upload Anthem
         </Button>
       </div>
@@ -109,10 +119,10 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
                   <span>· {a.views ?? 0} views</span>
                 </div>
               </div>
-              <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => togglePublish(a)}>
+              <Button size="sm" variant="ghost" disabled={busyId === a.id || schoolUploadsLocked} onClick={() => togglePublish(a)}>
                 {a.is_published ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
               </Button>
-              <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => remove(a.id)}>
+              <Button size="sm" variant="ghost" disabled={busyId === a.id || schoolUploadsLocked} onClick={() => remove(a.id)}>
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
             </Card>
