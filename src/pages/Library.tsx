@@ -16,7 +16,7 @@ import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
 import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
-import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
+import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { toast } from "sonner";
 
 
