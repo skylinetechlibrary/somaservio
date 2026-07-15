@@ -112,14 +112,8 @@ const GoLive = () => {
   };
 
   const handleGoLive = async () => {
-    if (isBlockedByPendingSchool) {
-      toast({
-        title: "Live sessions are locked",
-        description: `${pendingSchool?.name ?? "Your school"} must be approved before you can go live.`,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!requireApproval()) return;
+
 
     if (!classLevel || !subject || !title) {
       toast({
