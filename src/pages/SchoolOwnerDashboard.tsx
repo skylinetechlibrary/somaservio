@@ -25,8 +25,6 @@ import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdminis
 import { SchoolActivityTab } from '@/components/school-owner/SchoolActivityTab';
 import { SchoolDisciplineTab } from '@/components/school-owner/SchoolDisciplineTab';
 import AnthemsManager from '@/components/anthems/AnthemsManager';
-import AddSchoolForm from '@/components/schools/AddSchoolForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
