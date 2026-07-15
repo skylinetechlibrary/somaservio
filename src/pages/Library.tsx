@@ -40,7 +40,7 @@ const Library = () => {
   const [resourceCount, setResourceCount] = useState(0);
   const [phase, setPhase] = useState<LibraryPhase>("door");
   const isMobile = useIsMobile();
-  const { isBlockedByPendingSchool } = useSchoolOwnerStatus();
+  const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
 
   useEffect(() => {
     let cancelled = false;
