@@ -117,10 +117,10 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
                   <span>· {a.views ?? 0} views</span>
                 </div>
               </div>
-              <Button size="sm" variant="ghost" disabled={busyId === a.id || schoolUploadsLocked} onClick={() => togglePublish(a)}>
+              <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => togglePublish(a)}>
                 {a.is_published ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
               </Button>
-              <Button size="sm" variant="ghost" disabled={busyId === a.id || schoolUploadsLocked} onClick={() => remove(a.id)}>
+              <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => remove(a.id)}>
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
             </Card>
