@@ -31,7 +31,7 @@ export const MEMO_CATEGORIES: Array<{ id: string; label: string }> = [
   { id: 'others', label: 'Others' },
 ];
 
-type MediaTypeFilter = 'all' | 'photo' | 'video' | 'albums';
+type MediaTypeFilter = 'all' | 'photo' | 'video';
 type SortMode = 'newest' | 'oldest' | 'title';
 type ViewMode = 'grid' | 'list';
 
@@ -40,7 +40,6 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [mediaType, setMediaType] = useState<MediaTypeFilter>('all');
   const [mediaTypeSelect, setMediaTypeSelect] = useState<'all' | 'photo' | 'video'>('all');
-  const [selectedAlbum, setSelectedAlbum] = useState<string>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
@@ -57,23 +56,15 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
     return map;
   }, [media]);
 
-  const albums = useMemo(() => {
-    const set = new Set<string>();
-    media.forEach((m) => m.album && set.add(m.album));
-    return Array.from(set).sort();
-  }, [media]);
-
   const filtered = useMemo(() => {
     let list = media.slice();
     if (selectedCategory !== 'all') list = list.filter((m) => (m.category || 'others') === selectedCategory);
     if (mediaType === 'photo' || mediaTypeSelect === 'photo') list = list.filter((m) => m.media_type === 'photo');
     else if (mediaType === 'video' || mediaTypeSelect === 'video') list = list.filter((m) => m.media_type === 'video');
-    else if (mediaType === 'albums') list = list.filter((m) => !!m.album);
-    if (selectedAlbum !== 'all') list = list.filter((m) => m.album === selectedAlbum);
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((m) =>
-        [m.title, m.description, m.event_name, m.album, ...(m.tags || [])]
+        [m.title, m.description, m.event_name, ...(m.tags || [])]
           .filter(Boolean).some((v) => String(v).toLowerCase().includes(q))
       );
     }
@@ -84,9 +75,11 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
       return sortMode === 'oldest' ? ad - bd : bd - ad;
     });
     return list;
-  }, [media, selectedCategory, mediaType, mediaTypeSelect, selectedAlbum, search, sortMode]);
+  }, [media, selectedCategory, mediaType, mediaTypeSelect, search, sortMode]);
 
   const activeCat = MEMO_CATEGORIES.find((c) => c.id === selectedCategory);
+
+
 
   return (
     <div className="container mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
