@@ -90,8 +90,8 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
   return (
     <div className="container mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
-      {/* Header card */}
-      <Card className="border border-border/60 shadow-sm">
+      {/* Header card — desktop/tablet only */}
+      <Card className="hidden md:block border border-border/60 shadow-sm">
         <CardContent className="p-4 md:p-6 space-y-4">
           <div className="flex items-start gap-3 md:gap-4">
             <div className="h-12 w-12 md:h-14 md:w-14 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -113,6 +113,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
           </Tabs>
         </CardContent>
       </Card>
+
 
       {/* Main content */}
       <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
