@@ -414,8 +414,9 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
               <CardContent className="p-2 space-y-0.5">
                 <p className="text-xs font-medium truncate">{item.title || 'Untitled'}</p>
                 <p className="text-[11px] text-muted-foreground truncate">
-                  {(item.category || 'others').replace(/_/g, ' ')} {item.album ? `· ${item.album}` : ''}
+                  {(item.category || 'others').replace(/_/g, ' ')}
                 </p>
+
               </CardContent>
             </Card>
           ))}
