@@ -9,9 +9,8 @@ import {
   Clock,
   MapPin,
   ChevronRight,
-  X,
 } from 'lucide-react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { SchoolUpdate, School } from '../types';
 
 interface SchoolUpdatesTabProps {
@@ -28,8 +27,13 @@ const normalizeType = (t: string): Category => {
   return 'announcement';
 };
 
+// Uniform card sizing tokens
+const CARD_HEIGHT = 'h-[104px]';
+const THUMB_SIZE = 'w-24 h-24';
+
 const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
   const [selected, setSelected] = useState<SchoolUpdate | null>(null);
+  const [viewAll, setViewAll] = useState<{ title: string; items: SchoolUpdate[]; render: (u: SchoolUpdate) => React.ReactNode } | null>(null);
 
   const grouped = useMemo(() => {
     const by: Record<Category, SchoolUpdate[]> = {
@@ -41,6 +45,12 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
     for (const u of updates) by[normalizeType(u.update_type)].push(u);
     return by;
   }, [updates]);
+
+  const renderAnnouncement = (accent: string) => (u: SchoolUpdate) => (
+    <AnnouncementRow key={u.id} u={u} accent={accent} onClick={() => setSelected(u)} />
+  );
+  const renderEvent = (u: SchoolUpdate) => <EventRow key={u.id} u={u} onClick={() => setSelected(u)} />;
+  const renderNotice = (u: SchoolUpdate) => <NoticeRow key={u.id} u={u} onClick={() => setSelected(u)} />;
 
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
@@ -74,43 +84,43 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
         </div>
       </section>
 
-      {/* Sections grid - independent heights */}
+      {/* Sections grid - independent, uniform heights */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 items-start">
         <SectionCard
           title="Announcements"
           Icon={Megaphone}
           iconTint="text-blue-600"
           items={grouped.announcement}
-          renderItem={(u) => (
-            <AnnouncementRow key={u.id} u={u} accent="bg-blue-500" onClick={() => setSelected(u)} />
-          )}
+          renderItem={renderAnnouncement('bg-blue-500')}
           emptyLabel="No announcements yet"
+          onViewAll={() => setViewAll({ title: 'Announcements', items: grouped.announcement, render: renderAnnouncement('bg-blue-500') })}
         />
         <SectionCard
           title="Upcoming Events"
           Icon={Calendar}
           iconTint="text-emerald-600"
           items={grouped.event}
-          renderItem={(u) => <EventRow key={u.id} u={u} onClick={() => setSelected(u)} />}
+          renderItem={renderEvent}
           emptyLabel="No events scheduled"
+          onViewAll={() => setViewAll({ title: 'Upcoming Events', items: grouped.event, render: renderEvent })}
         />
         <SectionCard
           title="Achievements"
           Icon={Trophy}
           iconTint="text-amber-500"
           items={grouped.achievement}
-          renderItem={(u) => (
-            <AnnouncementRow key={u.id} u={u} accent="bg-amber-500" onClick={() => setSelected(u)} />
-          )}
+          renderItem={renderAnnouncement('bg-amber-500')}
           emptyLabel="No achievements posted yet"
+          onViewAll={() => setViewAll({ title: 'Achievements', items: grouped.achievement, render: renderAnnouncement('bg-amber-500') })}
         />
         <SectionCard
           title="Notices"
           Icon={Bell}
           iconTint="text-rose-600"
           items={grouped.notice}
-          renderItem={(u) => <NoticeRow key={u.id} u={u} onClick={() => setSelected(u)} />}
+          renderItem={renderNotice}
           emptyLabel="No notices posted"
+          onViewAll={() => setViewAll({ title: 'Notices', items: grouped.notice, render: renderNotice })}
         />
       </div>
 
@@ -126,6 +136,18 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
       </section>
 
       <UpdateDetailDialog update={selected} onClose={() => setSelected(null)} />
+
+      {/* View all dialog */}
+      <Dialog open={!!viewAll} onOpenChange={(o) => !o && setViewAll(null)}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden max-h-[90vh] flex flex-col">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b shrink-0">
+            <DialogTitle>{viewAll?.title}</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto p-4 space-y-3">
+            {viewAll?.items.map((u) => viewAll.render(u))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -137,6 +159,7 @@ const SectionCard = ({
   items,
   renderItem,
   emptyLabel,
+  onViewAll,
 }: {
   title: string;
   Icon: React.ElementType;
@@ -144,9 +167,9 @@ const SectionCard = ({
   items: SchoolUpdate[];
   renderItem: (u: SchoolUpdate) => React.ReactNode;
   emptyLabel: string;
+  onViewAll: () => void;
 }) => {
-  const [showAll, setShowAll] = useState(false);
-  const list = showAll ? items : items.slice(0, 3);
+  const list = items.slice(0, 3);
   return (
     <div className="rounded-2xl border bg-card flex flex-col self-start">
       <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b">
@@ -162,10 +185,10 @@ const SectionCard = ({
       </div>
       {items.length > 3 && (
         <button
-          onClick={() => setShowAll((s) => !s)}
+          onClick={onViewAll}
           className="flex items-center justify-center gap-1 border-t py-2.5 text-xs sm:text-sm font-medium text-primary hover:bg-muted/40"
         >
-          {showAll ? 'Show less' : 'View more'} <ChevronRight className="h-4 w-4" />
+          View more <ChevronRight className="h-4 w-4" />
         </button>
       )}
     </div>
@@ -182,7 +205,7 @@ const CardWrap = ({
   <button
     type="button"
     onClick={onClick}
-    className="w-full text-left rounded-xl border bg-background hover:bg-muted/40 transition p-2.5 flex gap-3"
+    className={`w-full text-left rounded-xl border bg-background hover:bg-muted/40 transition p-2.5 flex gap-3 ${CARD_HEIGHT} overflow-hidden`}
   >
     {children}
   </button>
@@ -203,19 +226,19 @@ const AnnouncementRow = ({
         src={u.image_url}
         alt=""
         loading="lazy"
-        className="w-24 self-stretch rounded-md object-cover shrink-0"
+        className={`${THUMB_SIZE} rounded-md object-cover object-center shrink-0`}
       />
     ) : (
-      <div className={`w-24 self-stretch rounded-md ${accent}/10 grid place-items-center shrink-0 border`}>
+      <div className={`${THUMB_SIZE} rounded-md ${accent}/10 grid place-items-center shrink-0 border`}>
         <Megaphone className="h-6 w-6 text-muted-foreground" />
       </div>
     )}
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 overflow-hidden">
       <div className="flex items-start gap-2">
         <span className={`h-2 w-2 rounded-full ${accent} mt-1.5 shrink-0`} />
-        <h4 className="font-semibold text-sm leading-tight line-clamp-2">{u.title}</h4>
+        <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
       </div>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">
+      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
         {format(new Date(u.event_date || u.created_at), 'MMMM d, yyyy')}
       </p>
       <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
@@ -229,25 +252,27 @@ const EventRow = ({ u, onClick }: { u: SchoolUpdate; onClick?: () => void }) => 
   const d = new Date(u.event_date || u.created_at);
   return (
     <CardWrap onClick={onClick}>
-      <div className="w-20 self-stretch rounded-md bg-emerald-50 border border-emerald-100 flex flex-col items-center justify-center shrink-0 py-2">
+      <div className={`${THUMB_SIZE} rounded-md bg-emerald-50 border border-emerald-100 flex flex-col items-center justify-center shrink-0`}>
         <div className="text-[10px] font-bold uppercase text-emerald-700">{format(d, 'MMM')}</div>
         <div className="text-2xl font-bold text-emerald-800 leading-none">{format(d, 'd')}</div>
       </div>
-      <div className="min-w-0 flex-1">
-        <h4 className="font-semibold text-sm leading-tight line-clamp-2">{u.title}</h4>
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
         {u.event_time && (
-          <p className="text-[11px] sm:text-xs text-muted-foreground mt-1 flex items-center gap-1">
-            <Clock className="h-3 w-3" /> {u.event_time}
+          <p className="text-[11px] sm:text-xs text-muted-foreground mt-1 flex items-center gap-1 truncate">
+            <Clock className="h-3 w-3 shrink-0" /> <span className="truncate">{u.event_time}</span>
           </p>
         )}
         {u.event_location && (
-          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-            <MapPin className="h-3 w-3" /> {u.event_location}
+          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 flex items-center gap-1 truncate">
+            <MapPin className="h-3 w-3 shrink-0" /> <span className="truncate">{u.event_location}</span>
           </p>
         )}
-        <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
-          {u.content}
-        </p>
+        {!u.event_time && !u.event_location && (
+          <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
+            {u.content}
+          </p>
+        )}
       </div>
     </CardWrap>
   );
@@ -257,14 +282,14 @@ const NoticeRow = ({ u, onClick }: { u: SchoolUpdate; onClick?: () => void }) =>
   <button
     type="button"
     onClick={onClick}
-    className="w-full text-left rounded-xl border bg-rose-50/60 border-rose-100 hover:bg-rose-50 transition p-3 flex gap-3"
+    className={`w-full text-left rounded-xl border bg-rose-50/60 border-rose-100 hover:bg-rose-50 transition p-2.5 flex gap-3 ${CARD_HEIGHT} overflow-hidden`}
   >
-    <div className="w-16 self-stretch rounded-md bg-white border grid place-items-center shrink-0">
-      <AlertTriangle className="h-5 w-5 text-rose-500" />
+    <div className={`${THUMB_SIZE} rounded-md bg-white border grid place-items-center shrink-0`}>
+      <AlertTriangle className="h-6 w-6 text-rose-500" />
     </div>
-    <div className="min-w-0 flex-1">
-      <h4 className="font-semibold text-sm leading-tight">{u.title}</h4>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">
+    <div className="min-w-0 flex-1 overflow-hidden">
+      <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
+      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
         {format(new Date(u.event_date || u.created_at), 'MMMM d, yyyy')}
       </p>
       <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
