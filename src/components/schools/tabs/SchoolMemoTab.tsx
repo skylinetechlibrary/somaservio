@@ -82,29 +82,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
   return (
     <div className="container mx-auto px-3 md:px-6 py-4 md:py-6 space-y-4">
-      {/* Header card — desktop/tablet only */}
-      <Card className="hidden md:block border border-border/60 shadow-sm">
-        <CardContent className="p-4 md:p-6 space-y-4">
-          <div className="flex items-start gap-3 md:gap-4">
-            <div className="h-12 w-12 md:h-14 md:w-14 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Camera className="h-6 w-6 md:h-7 md:w-7" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm md:text-base text-muted-foreground mt-1">Your photo and video memories</p>
-            </div>
-          </div>
 
-          {/* Media type tabs */}
-          <Tabs value={mediaType} onValueChange={(v) => setMediaType(v as MediaTypeFilter)}>
-            <TabsList className="grid grid-cols-3 w-full md:max-w-xl bg-muted/40 h-11">
-              <TabsTrigger value="all">All Media</TabsTrigger>
-              <TabsTrigger value="photo">Photos</TabsTrigger>
-              <TabsTrigger value="video">Videos</TabsTrigger>
-            </TabsList>
-
-          </Tabs>
-        </CardContent>
-      </Card>
 
 
       {/* Main content */}
