@@ -9,11 +9,11 @@ import {
 } from '@/components/ui/select';
 import {
   Camera, Video, Search, ArrowUpDown, LayoutGrid, List, ImageIcon,
-  Play, Calendar, MapPin,
+  Play, Calendar,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { useIsMobile } from '@/hooks/use-mobile';
 import type { SchoolMedia } from '../types';
+
 
 interface SchoolMemoTabProps {
   media: SchoolMedia[];
