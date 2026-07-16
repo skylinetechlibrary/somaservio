@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Plus, Trash2, Calendar, Upload, Loader2, X, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -209,137 +209,140 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
               Post Update
             </Button>
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{editingId ? 'Edit Update' : 'Post Update'}</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleAdd} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Title *</Label>
-                <Input
-                  id="title"
-                  value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="update_type">Type</Label>
-                <Select 
-                  value={formData.update_type}
-                  onValueChange={(value) => setFormData(prev => ({ ...prev, update_type: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="announcement">Announcement</SelectItem>
-                    <SelectItem value="event">Event</SelectItem>
-                    <SelectItem value="achievement">Achievement</SelectItem>
-                    <SelectItem value="notice">Notice</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {formData.update_type === 'event' && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="event_date">Event Date</Label>
-                    <Input
-                      id="event_date"
-                      type="date"
-                      value={formData.event_date}
-                      onChange={(e) => setFormData(prev => ({ ...prev, event_date: e.target.value }))}
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <DialogContent className="max-h-[95vh] overflow-hidden flex flex-col">
+            <form onSubmit={handleAdd} className="flex flex-col h-full overflow-hidden">
+              <DialogHeader className="shrink-0">
+                <DialogTitle>{editingId ? 'Edit Update' : 'Post Update'}</DialogTitle>
+              </DialogHeader>
+              <div className="flex-1 overflow-y-auto min-h-0 space-y-4 pr-1 py-1">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Title *</Label>
+                  <Input
+                    id="title"
+                    value={formData.title}
+                    onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="update_type">Type</Label>
+                  <Select
+                    value={formData.update_type}
+                    onValueChange={(value) => setFormData(prev => ({ ...prev, update_type: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="announcement">Announcement</SelectItem>
+                      <SelectItem value="event">Event</SelectItem>
+                      <SelectItem value="achievement">Achievement</SelectItem>
+                      <SelectItem value="notice">Notice</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {formData.update_type === 'event' && (
+                  <>
                     <div className="space-y-2">
-                      <Label htmlFor="event_time">Time</Label>
+                      <Label htmlFor="event_date">Event Date</Label>
                       <Input
-                        id="event_time"
-                        placeholder="8:00 AM – 1:00 PM"
-                        value={formData.event_time}
-                        onChange={(e) => setFormData(prev => ({ ...prev, event_time: e.target.value }))}
+                        id="event_date"
+                        type="date"
+                        value={formData.event_date}
+                        onChange={(e) => setFormData(prev => ({ ...prev, event_date: e.target.value }))}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="event_location">Location</Label>
-                      <Input
-                        id="event_location"
-                        placeholder="School Playground"
-                        value={formData.event_location}
-                        onChange={(e) => setFormData(prev => ({ ...prev, event_location: e.target.value }))}
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="event_time">Time</Label>
+                        <Input
+                          id="event_time"
+                          placeholder="8:00 AM – 1:00 PM"
+                          value={formData.event_time}
+                          onChange={(e) => setFormData(prev => ({ ...prev, event_time: e.target.value }))}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="event_location">Location</Label>
+                        <Input
+                          id="event_location"
+                          placeholder="School Playground"
+                          value={formData.event_location}
+                          onChange={(e) => setFormData(prev => ({ ...prev, event_location: e.target.value }))}
+                        />
+                      </div>
                     </div>
-                  </div>
-                </>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="content">Content *</Label>
-                <Textarea
-                  id="content"
-                  value={formData.content}
-                  onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
-                  rows={4}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Thumbnail / Image (optional)</Label>
-                {imagePreview ? (
-                  <div className="relative rounded-lg overflow-hidden border">
-                    <img src={imagePreview} alt="" className="w-full max-h-52 object-cover" />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="secondary"
-                      className="absolute top-2 right-2 h-7 w-7"
-                      onClick={() => onPickImage(null)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ) : editingId && existingImageUrl && !removeExistingImage ? (
-                  <div className="relative rounded-lg overflow-hidden border">
-                    <img src={existingImageUrl} alt="" className="w-full max-h-52 object-cover" />
-                    <div className="absolute top-2 right-2 flex gap-2">
-                      <Label
-                        htmlFor="update-image"
-                        className="h-7 px-2 inline-flex items-center rounded-md bg-secondary text-secondary-foreground text-xs cursor-pointer hover:opacity-90"
-                      >
-                        Replace
-                      </Label>
+                  </>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="content">Content *</Label>
+                  <Textarea
+                    id="content"
+                    value={formData.content}
+                    onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                    rows={4}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Thumbnail / Image (optional)</Label>
+                  {imagePreview ? (
+                    <div className="relative rounded-lg overflow-hidden border">
+                      <img src={imagePreview} alt="" className="w-full max-h-52 object-cover" />
                       <Button
                         type="button"
                         size="icon"
                         variant="secondary"
-                        className="h-7 w-7"
-                        onClick={() => setRemoveExistingImage(true)}
+                        className="absolute top-2 right-2 h-7 w-7"
+                        onClick={() => onPickImage(null)}
                       >
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
-                  </div>
-                ) : (
-                  <Label
-                    htmlFor="update-image"
-                    className="flex flex-col items-center justify-center gap-1 h-28 rounded-lg border-2 border-dashed cursor-pointer hover:bg-muted/40"
-                  >
-                    <Upload className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Upload update thumbnail</span>
-                  </Label>
-                )}
-                <input
-                  id="update-image"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); setRemoveExistingImage(false); e.target.value = ''; }}
-                />
+                  ) : editingId && existingImageUrl && !removeExistingImage ? (
+                    <div className="relative rounded-lg overflow-hidden border">
+                      <img src={existingImageUrl} alt="" className="w-full max-h-52 object-cover" />
+                      <div className="absolute top-2 right-2 flex gap-2">
+                        <Label
+                          htmlFor="update-image"
+                          className="h-7 px-2 inline-flex items-center rounded-md bg-secondary text-secondary-foreground text-xs cursor-pointer hover:opacity-90"
+                        >
+                          Replace
+                        </Label>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-7 w-7"
+                          onClick={() => setRemoveExistingImage(true)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Label
+                      htmlFor="update-image"
+                      className="flex flex-col items-center justify-center gap-1 h-28 rounded-lg border-2 border-dashed cursor-pointer hover:bg-muted/40"
+                    >
+                      <Upload className="h-5 w-5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Upload update thumbnail</span>
+                    </Label>
+                  )}
+                  <input
+                    id="update-image"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => { onPickImage(e.target.files?.[0] ?? null); setRemoveExistingImage(false); e.target.value = ''; }}
+                  />
+                </div>
               </div>
-              <Button type="submit" disabled={saving || uploadingImage} className="w-full">
-                {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Saving...' : editingId ? 'Save Changes' : 'Post Update'}
-              </Button>
-
+              <DialogFooter className="shrink-0 pt-2">
+                <Button type="submit" disabled={saving || uploadingImage} className="w-full sm:w-auto">
+                  {uploadingImage ? <><Loader2 className="h-4 w-4 mr-1 animate-spin" />Uploading image…</> : saving ? 'Saving...' : editingId ? 'Save Changes' : 'Post Update'}
+                </Button>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
