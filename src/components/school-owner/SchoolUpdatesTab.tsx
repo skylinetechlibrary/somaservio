@@ -35,6 +35,8 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     content: '',
     update_type: 'announcement',
     event_date: '',
+    event_time: '',
+    event_location: '',
     is_published: true,
   });
 
