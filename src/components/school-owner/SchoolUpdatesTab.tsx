@@ -79,6 +79,8 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
       content: u.content,
       update_type: u.update_type,
       event_date: u.event_date ? u.event_date.slice(0, 10) : '',
+      event_time: (u as any).event_time || '',
+      event_location: (u as any).event_location || '',
       is_published: u.is_published,
     });
     setExistingImageUrl(u.image_url || null);
