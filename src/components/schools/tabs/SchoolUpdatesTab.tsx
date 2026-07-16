@@ -5,12 +5,13 @@ import {
   Calendar,
   Trophy,
   Megaphone,
-  LayoutGrid,
   AlertTriangle,
   Clock,
   MapPin,
   ChevronRight,
+  X,
 } from 'lucide-react';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type { SchoolUpdate, School } from '../types';
 
 interface SchoolUpdatesTabProps {
@@ -18,7 +19,7 @@ interface SchoolUpdatesTabProps {
   school?: School | null;
 }
 
-type Category = 'all' | 'announcement' | 'event' | 'achievement' | 'notice';
+type Category = 'announcement' | 'event' | 'achievement' | 'notice';
 
 const normalizeType = (t: string): Category => {
   if (t === 'event') return 'event';
@@ -28,26 +29,18 @@ const normalizeType = (t: string): Category => {
 };
 
 const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
-  const [active, setActive] = useState<Category>('all');
+  const [selected, setSelected] = useState<SchoolUpdate | null>(null);
 
   const grouped = useMemo(() => {
-    const by = { announcement: [], event: [], achievement: [], notice: [] } as Record<
-      Exclude<Category, 'all'>,
-      SchoolUpdate[]
-    >;
+    const by: Record<Category, SchoolUpdate[]> = {
+      announcement: [],
+      event: [],
+      achievement: [],
+      notice: [],
+    };
     for (const u of updates) by[normalizeType(u.update_type)].push(u);
     return by;
   }, [updates]);
-
-  const categoryCards = [
-    { key: 'all' as const, label: 'All Updates', sub: 'View all updates', Icon: LayoutGrid, tint: 'bg-blue-50 text-blue-600' },
-    { key: 'announcement' as const, label: 'Announcements', sub: 'Important information', Icon: Megaphone, tint: 'bg-blue-50 text-blue-600' },
-    { key: 'event' as const, label: 'Events', sub: 'Upcoming & past events', Icon: Calendar, tint: 'bg-emerald-50 text-emerald-600' },
-    { key: 'achievement' as const, label: 'Achievements', sub: 'Our proud moments', Icon: Trophy, tint: 'bg-amber-50 text-amber-600' },
-    { key: 'notice' as const, label: 'Notices', sub: 'Important notices', Icon: Bell, tint: 'bg-rose-50 text-rose-600' },
-  ];
-
-  const showSection = (cat: Exclude<Category, 'all'>) => active === 'all' || active === cat;
 
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
@@ -81,81 +74,44 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
         </div>
       </section>
 
-      {/* Category overview */}
-      <div className="rounded-2xl border bg-card p-3 sm:p-4">
-        <div className="grid grid-cols-5 gap-2 sm:gap-3">
-          {categoryCards.map(({ key, label, sub, Icon, tint }) => {
-            const isActive = active === key;
-            return (
-              <button
-                key={key}
-                onClick={() => setActive(key)}
-                className={`group flex flex-col items-center sm:items-start gap-1.5 sm:gap-2 rounded-xl px-1.5 py-2 sm:p-3 text-center sm:text-left transition ${
-                  isActive ? 'bg-muted/60' : 'hover:bg-muted/40'
-                }`}
-              >
-                <div className={`h-9 w-9 sm:h-10 sm:w-10 rounded-lg grid place-items-center ${tint}`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className={`text-[11px] sm:text-sm font-semibold leading-tight truncate ${isActive ? 'text-primary' : ''}`}>
-                    {label}
-                  </div>
-                  <div className="hidden sm:block text-xs text-muted-foreground truncate">{sub}</div>
-                  <div className="sm:hidden text-[10px] text-muted-foreground truncate">{sub.split(' ')[0]}</div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Sections grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {showSection('announcement') && (
-          <SectionCard
-            title="Announcements"
-            Icon={Megaphone}
-            iconTint="text-blue-600"
-            items={grouped.announcement}
-            renderItem={(u) => <AnnouncementRow key={u.id} u={u} accent="bg-blue-500" />}
-            viewAllLabel="View all announcements"
-            emptyLabel="No announcements yet"
-          />
-        )}
-        {showSection('event') && (
-          <SectionCard
-            title="Upcoming Events"
-            Icon={Calendar}
-            iconTint="text-emerald-600"
-            items={grouped.event}
-            renderItem={(u) => <EventRow key={u.id} u={u} />}
-            viewAllLabel="View all events"
-            emptyLabel="No events scheduled"
-          />
-        )}
-        {showSection('achievement') && (
-          <SectionCard
-            title="Achievements"
-            Icon={Trophy}
-            iconTint="text-amber-500"
-            items={grouped.achievement}
-            renderItem={(u) => <AnnouncementRow key={u.id} u={u} accent="bg-amber-500" showImage />}
-            viewAllLabel="View all achievements"
-            emptyLabel="No achievements posted yet"
-          />
-        )}
-        {showSection('notice') && (
-          <SectionCard
-            title="Notices"
-            Icon={Bell}
-            iconTint="text-rose-600"
-            items={grouped.notice}
-            renderItem={(u) => <NoticeRow key={u.id} u={u} />}
-            viewAllLabel="View all notices"
-            emptyLabel="No notices posted"
-          />
-        )}
+      {/* Sections grid - independent heights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 items-start">
+        <SectionCard
+          title="Announcements"
+          Icon={Megaphone}
+          iconTint="text-blue-600"
+          items={grouped.announcement}
+          renderItem={(u) => (
+            <AnnouncementRow key={u.id} u={u} accent="bg-blue-500" onClick={() => setSelected(u)} />
+          )}
+          emptyLabel="No announcements yet"
+        />
+        <SectionCard
+          title="Upcoming Events"
+          Icon={Calendar}
+          iconTint="text-emerald-600"
+          items={grouped.event}
+          renderItem={(u) => <EventRow key={u.id} u={u} onClick={() => setSelected(u)} />}
+          emptyLabel="No events scheduled"
+        />
+        <SectionCard
+          title="Achievements"
+          Icon={Trophy}
+          iconTint="text-amber-500"
+          items={grouped.achievement}
+          renderItem={(u) => (
+            <AnnouncementRow key={u.id} u={u} accent="bg-amber-500" onClick={() => setSelected(u)} />
+          )}
+          emptyLabel="No achievements posted yet"
+        />
+        <SectionCard
+          title="Notices"
+          Icon={Bell}
+          iconTint="text-rose-600"
+          items={grouped.notice}
+          renderItem={(u) => <NoticeRow key={u.id} u={u} onClick={() => setSelected(u)} />}
+          emptyLabel="No notices posted"
+        />
       </div>
 
       {/* Quote footer */}
@@ -168,17 +124,18 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">— Nelson Mandela</p>
         </div>
       </section>
+
+      <UpdateDetailDialog update={selected} onClose={() => setSelected(null)} />
     </div>
   );
 };
 
-const SectionCard = <T,>({
+const SectionCard = ({
   title,
   Icon,
   iconTint,
   items,
   renderItem,
-  viewAllLabel,
   emptyLabel,
 }: {
   title: string;
@@ -186,28 +143,17 @@ const SectionCard = <T,>({
   iconTint: string;
   items: SchoolUpdate[];
   renderItem: (u: SchoolUpdate) => React.ReactNode;
-  viewAllLabel: string;
   emptyLabel: string;
 }) => {
   const [showAll, setShowAll] = useState(false);
   const list = showAll ? items : items.slice(0, 3);
   return (
-    <div className="rounded-2xl border bg-card flex flex-col">
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b">
-        <div className="flex items-center gap-2">
-          <Icon className={`h-5 w-5 ${iconTint}`} />
-          <h3 className="font-semibold text-sm sm:text-base">{title}</h3>
-        </div>
-        {items.length > 3 && (
-          <button
-            onClick={() => setShowAll((s) => !s)}
-            className="text-xs sm:text-sm font-medium text-primary hover:underline"
-          >
-            {showAll ? 'Show less' : 'View all'}
-          </button>
-        )}
+    <div className="rounded-2xl border bg-card flex flex-col self-start">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b">
+        <Icon className={`h-5 w-5 ${iconTint}`} />
+        <h3 className="font-semibold text-sm sm:text-base">{title}</h3>
       </div>
-      <div className="p-3 sm:p-4 flex-1 space-y-3">
+      <div className="p-3 sm:p-4 space-y-3">
         {list.length === 0 ? (
           <p className="text-xs sm:text-sm text-muted-foreground text-center py-6">{emptyLabel}</p>
         ) : (
@@ -219,32 +165,48 @@ const SectionCard = <T,>({
           onClick={() => setShowAll((s) => !s)}
           className="flex items-center justify-center gap-1 border-t py-2.5 text-xs sm:text-sm font-medium text-primary hover:bg-muted/40"
         >
-          {viewAllLabel} <ChevronRight className="h-4 w-4" />
+          {showAll ? 'Show less' : 'View more'} <ChevronRight className="h-4 w-4" />
         </button>
       )}
     </div>
   );
 };
 
+const CardWrap = ({
+  children,
+  onClick,
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="w-full text-left rounded-xl border bg-background hover:bg-muted/40 transition p-2.5 flex gap-3"
+  >
+    {children}
+  </button>
+);
+
 const AnnouncementRow = ({
   u,
   accent,
-  showImage,
+  onClick,
 }: {
   u: SchoolUpdate;
   accent: string;
-  showImage?: boolean;
+  onClick?: () => void;
 }) => (
-  <div className="flex gap-3">
+  <CardWrap onClick={onClick}>
     {u.image_url ? (
       <img
         src={u.image_url}
         alt=""
         loading="lazy"
-        className="h-16 w-20 sm:h-[68px] sm:w-[86px] rounded-md object-cover shrink-0"
+        className="w-24 self-stretch rounded-md object-cover shrink-0"
       />
     ) : (
-      <div className={`h-16 w-20 sm:h-[68px] sm:w-[86px] rounded-md ${accent}/10 grid place-items-center shrink-0 border`}>
+      <div className={`w-24 self-stretch rounded-md ${accent}/10 grid place-items-center shrink-0 border`}>
         <Megaphone className="h-6 w-6 text-muted-foreground" />
       </div>
     )}
@@ -260,16 +222,16 @@ const AnnouncementRow = ({
         {u.content}
       </p>
     </div>
-  </div>
+  </CardWrap>
 );
 
-const EventRow = ({ u }: { u: SchoolUpdate }) => {
+const EventRow = ({ u, onClick }: { u: SchoolUpdate; onClick?: () => void }) => {
   const d = new Date(u.event_date || u.created_at);
   return (
-    <div className="flex gap-3">
-      <div className="h-[68px] w-16 rounded-md bg-emerald-50 border border-emerald-100 grid place-items-center shrink-0">
+    <CardWrap onClick={onClick}>
+      <div className="w-20 self-stretch rounded-md bg-emerald-50 border border-emerald-100 flex flex-col items-center justify-center shrink-0 py-2">
         <div className="text-[10px] font-bold uppercase text-emerald-700">{format(d, 'MMM')}</div>
-        <div className="text-lg font-bold text-emerald-800 leading-none -mt-0.5">{format(d, 'd')}</div>
+        <div className="text-2xl font-bold text-emerald-800 leading-none">{format(d, 'd')}</div>
       </div>
       <div className="min-w-0 flex-1">
         <h4 className="font-semibold text-sm leading-tight line-clamp-2">{u.title}</h4>
@@ -287,13 +249,17 @@ const EventRow = ({ u }: { u: SchoolUpdate }) => {
           {u.content}
         </p>
       </div>
-    </div>
+    </CardWrap>
   );
 };
 
-const NoticeRow = ({ u }: { u: SchoolUpdate }) => (
-  <div className="rounded-lg bg-rose-50/60 border border-rose-100 p-3 flex gap-3">
-    <div className="h-9 w-9 rounded-md bg-white border grid place-items-center shrink-0">
+const NoticeRow = ({ u, onClick }: { u: SchoolUpdate; onClick?: () => void }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="w-full text-left rounded-xl border bg-rose-50/60 border-rose-100 hover:bg-rose-50 transition p-3 flex gap-3"
+  >
+    <div className="w-16 self-stretch rounded-md bg-white border grid place-items-center shrink-0">
       <AlertTriangle className="h-5 w-5 text-rose-500" />
     </div>
     <div className="min-w-0 flex-1">
@@ -305,7 +271,53 @@ const NoticeRow = ({ u }: { u: SchoolUpdate }) => (
         {u.content}
       </p>
     </div>
-  </div>
+  </button>
+);
+
+const UpdateDetailDialog = ({
+  update,
+  onClose,
+}: {
+  update: SchoolUpdate | null;
+  onClose: () => void;
+}) => (
+  <Dialog open={!!update} onOpenChange={(o) => !o && onClose()}>
+    <DialogContent className="max-w-2xl p-0 overflow-hidden max-h-[90vh]">
+      {update && (
+        <div className="flex flex-col max-h-[90vh]">
+          {update.image_url && (
+            <img
+              src={update.image_url}
+              alt={update.title}
+              className="w-full max-h-80 object-cover"
+            />
+          )}
+          <div className="p-5 sm:p-6 overflow-y-auto">
+            <h2 className="text-xl sm:text-2xl font-bold leading-tight">{update.title}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" />
+                {format(new Date(update.event_date || update.created_at), 'MMMM d, yyyy')}
+              </span>
+              {update.event_time && (
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" /> {update.event_time}
+                </span>
+              )}
+              {update.event_location && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5" /> {update.event_location}
+                </span>
+              )}
+            </div>
+            <p className="mt-4 text-sm sm:text-base text-slate-700 whitespace-pre-wrap leading-relaxed">
+              {update.content}
+            </p>
+          </div>
+        </div>
+      )}
+    </DialogContent>
+  </Dialog>
 );
 
 export default SchoolUpdatesTab;
