@@ -207,14 +207,28 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               />
             </div>
 
-            <Select value={mediaTypeSelect} onValueChange={(v) => setMediaTypeSelect(v as any)}>
-              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="All Media Type" /></SelectTrigger>
+            <Select
+              value={mediaTypeSelect === 'photo' ? 'photo' : 'all-photo'}
+              onValueChange={(v) => setMediaTypeSelect(v === 'photo' ? 'photo' : (mediaTypeSelect === 'photo' ? 'all' : mediaTypeSelect))}
+            >
+              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="Photos" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Media Type</SelectItem>
-                <SelectItem value="photo">Photos</SelectItem>
-                <SelectItem value="video">Videos</SelectItem>
+                <SelectItem value="all-photo">All Photos</SelectItem>
+                <SelectItem value="photo">Photos Only</SelectItem>
               </SelectContent>
             </Select>
+
+            <Select
+              value={mediaTypeSelect === 'video' ? 'video' : 'all-video'}
+              onValueChange={(v) => setMediaTypeSelect(v === 'video' ? 'video' : (mediaTypeSelect === 'video' ? 'all' : mediaTypeSelect))}
+            >
+              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="Videos" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all-video">All Videos</SelectItem>
+                <SelectItem value="video">Videos Only</SelectItem>
+              </SelectContent>
+            </Select>
+
 
             <div className="flex items-center gap-2">
               <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
