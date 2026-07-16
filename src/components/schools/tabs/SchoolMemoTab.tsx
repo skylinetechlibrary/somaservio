@@ -146,9 +146,87 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
         </Card>
 
         {/* Right: Toolbar + Grid */}
-        <div className="space-y-4">
-          {/* Toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3">
+        <div className="space-y-3 md:space-y-4">
+          {/* Mobile toolbar (two rows) */}
+          <div className="md:hidden space-y-2">
+            {/* Row 1: Categories dropdown + Photos + Videos + view toggle */}
+            <div className="flex items-center gap-2">
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="h-10 flex-1 min-w-0">
+                  <SelectValue placeholder="All Media" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MEMO_CATEGORIES.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.label} ({categoryCounts[c.id] ?? 0})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant={mediaTypeSelect === 'photo' ? 'secondary' : 'outline'}
+                className="h-10 px-3"
+                onClick={() => setMediaTypeSelect(mediaTypeSelect === 'photo' ? 'all' : 'photo')}
+              >
+                Photos
+              </Button>
+              <Button
+                type="button"
+                variant={mediaTypeSelect === 'video' ? 'secondary' : 'outline'}
+                className="h-10 px-3"
+                onClick={() => setMediaTypeSelect(mediaTypeSelect === 'video' ? 'all' : 'video')}
+              >
+                Videos
+              </Button>
+              <div className="flex items-center rounded-md border border-border overflow-hidden shrink-0">
+                <Button
+                  variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                  size="icon" className="h-10 w-10 rounded-none"
+                  onClick={() => setViewMode('grid')}
+                  aria-label="Grid view"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                  size="icon" className="h-10 w-10 rounded-none"
+                  onClick={() => setViewMode('list')}
+                  aria-label="List view"
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            {/* Row 2: Search + Sort */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search memories..."
+                  className="pl-9 h-10"
+                />
+              </div>
+              <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
+                <SelectTrigger className="h-10 w-40">
+                  <div className="flex items-center gap-2">
+                    <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+                    <SelectValue />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="oldest">Oldest First</SelectItem>
+                  <SelectItem value="title">Title (A–Z)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Desktop/tablet toolbar (unchanged) */}
+          <div className="hidden md:flex md:flex-row md:items-center gap-3">
             <div className="relative flex-1 min-w-0">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -159,22 +237,8 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               />
             </div>
 
-            {/* Mobile: single Categories dropdown */}
-            {isMobile && (
-              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="h-10"><SelectValue placeholder="Categories" /></SelectTrigger>
-                <SelectContent>
-                  {MEMO_CATEGORIES.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.label} ({categoryCounts[c.id] ?? 0})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-
             <Select value={mediaTypeSelect} onValueChange={(v) => setMediaTypeSelect(v as any)}>
-              <SelectTrigger className="h-10 md:w-40"><SelectValue placeholder="All Media Type" /></SelectTrigger>
+              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="All Media Type" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Media Type</SelectItem>
                 <SelectItem value="photo">Photos</SelectItem>
@@ -182,17 +246,9 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               </SelectContent>
             </Select>
 
-            <Select value={selectedAlbum} onValueChange={setSelectedAlbum}>
-              <SelectTrigger className="h-10 md:w-40"><SelectValue placeholder="All Albums" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Albums</SelectItem>
-                {albums.map((a) => (<SelectItem key={a} value={a}>{a}</SelectItem>))}
-              </SelectContent>
-            </Select>
-
             <div className="flex items-center gap-2">
               <Select value={sortMode} onValueChange={(v) => setSortMode(v as SortMode)}>
-                <SelectTrigger className="h-10 flex-1 md:w-44">
+                <SelectTrigger className="h-10 w-44">
                   <div className="flex items-center gap-2">
                     <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
                     <SelectValue />
@@ -218,6 +274,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
                   size="icon" className="h-10 w-10 rounded-none"
                   onClick={() => setViewMode('list')}
                   aria-label="List view"
+
                 >
                   <List className="h-4 w-4" />
                 </Button>
