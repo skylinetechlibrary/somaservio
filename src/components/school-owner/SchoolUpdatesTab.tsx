@@ -62,7 +62,7 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
   };
 
   const resetForm = () => {
-    setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+    setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', event_time: '', event_location: '', is_published: true });
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImageFile(null);
     setImagePreview(null);
