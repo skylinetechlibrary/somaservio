@@ -3584,36 +3584,66 @@ export type Database = {
       }
       school_media: {
         Row: {
+          album: string | null
+          category: string
+          class_id: string | null
+          cover_url: string | null
           created_at: string | null
           description: string | null
           event_date: string | null
           event_name: string | null
           id: string
+          image_path: string | null
+          is_featured: boolean
+          is_public: boolean
           media_type: string
           school_id: string
+          sort_order: number
+          tags: string[]
           title: string | null
+          updated_at: string
           url: string
         }
         Insert: {
+          album?: string | null
+          category?: string
+          class_id?: string | null
+          cover_url?: string | null
           created_at?: string | null
           description?: string | null
           event_date?: string | null
           event_name?: string | null
           id?: string
+          image_path?: string | null
+          is_featured?: boolean
+          is_public?: boolean
           media_type: string
           school_id: string
+          sort_order?: number
+          tags?: string[]
           title?: string | null
+          updated_at?: string
           url: string
         }
         Update: {
+          album?: string | null
+          category?: string
+          class_id?: string | null
+          cover_url?: string | null
           created_at?: string | null
           description?: string | null
           event_date?: string | null
           event_name?: string | null
           id?: string
+          image_path?: string | null
+          is_featured?: boolean
+          is_public?: boolean
           media_type?: string
           school_id?: string
+          sort_order?: number
+          tags?: string[]
           title?: string | null
+          updated_at?: string
           url?: string
         }
         Relationships: [
