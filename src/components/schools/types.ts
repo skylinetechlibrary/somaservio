@@ -111,11 +111,21 @@ export interface SchoolMedia {
   school_id: string;
   media_type: 'photo' | 'video';
   url: string;
-  title?: string;
-  description?: string;
-  event_name?: string;
-  event_date?: string;
+  title?: string | null;
+  description?: string | null;
+  event_name?: string | null;
+  event_date?: string | null;
+  category?: string | null;
+  album?: string | null;
+  tags?: string[] | null;
+  class_id?: string | null;
+  is_featured?: boolean | null;
+  is_public?: boolean | null;
+  cover_url?: string | null;
+  sort_order?: number | null;
+  image_path?: string | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface SchoolAcademics {
