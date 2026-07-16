@@ -404,7 +404,7 @@ const MediaRow = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) =
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{item.title || 'Untitled'}</p>
         <p className="text-xs text-muted-foreground truncate">
-          {item.event_name || item.album || (item.category ?? '').replace(/_/g, ' ')}
+          {item.event_name || (item.category ?? '').replace(/_/g, ' ')}
         </p>
       </div>
       {item.event_date && (
