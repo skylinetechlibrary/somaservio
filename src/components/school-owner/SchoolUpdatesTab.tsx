@@ -134,6 +134,8 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
         content: formData.content,
         update_type: formData.update_type,
         event_date: formData.event_date || null,
+        event_time: formData.update_type === 'event' ? (formData.event_time || null) : null,
+        event_location: formData.update_type === 'event' ? (formData.event_location || null) : null,
         is_published: formData.is_published,
         image_url,
         image_path,
