@@ -37,7 +37,6 @@ type ViewMode = 'grid' | 'list';
 
 const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [mediaType, setMediaType] = useState<MediaTypeFilter>('all');
   const [mediaTypeSelect, setMediaTypeSelect] = useState<'all' | 'photo' | 'video'>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
