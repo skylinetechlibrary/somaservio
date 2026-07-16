@@ -4183,6 +4183,9 @@ export type Database = {
           content: string
           created_at: string | null
           event_date: string | null
+          event_end_date: string | null
+          event_location: string | null
+          event_time: string | null
           id: string
           image_path: string | null
           image_url: string | null
@@ -4196,6 +4199,9 @@ export type Database = {
           content: string
           created_at?: string | null
           event_date?: string | null
+          event_end_date?: string | null
+          event_location?: string | null
+          event_time?: string | null
           id?: string
           image_path?: string | null
           image_url?: string | null
@@ -4209,6 +4215,9 @@ export type Database = {
           content?: string
           created_at?: string | null
           event_date?: string | null
+          event_end_date?: string | null
+          event_location?: string | null
+          event_time?: string | null
           id?: string
           image_path?: string | null
           image_url?: string | null

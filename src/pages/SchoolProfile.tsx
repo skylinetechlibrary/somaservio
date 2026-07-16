@@ -169,7 +169,7 @@ const SchoolProfile = () => {
         </TabsContent>
 
         <TabsContent value="updates" className="mt-0">
-          <SchoolUpdatesTab updates={updates} />
+          <SchoolUpdatesTab updates={updates} school={school} />
         </TabsContent>
 
         <TabsContent value="resources" className="mt-0">

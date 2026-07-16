@@ -35,6 +35,8 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
     content: '',
     update_type: 'announcement',
     event_date: '',
+    event_time: '',
+    event_location: '',
     is_published: true,
   });
 
@@ -60,7 +62,7 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
   };
 
   const resetForm = () => {
-    setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', is_published: true });
+    setFormData({ title: '', content: '', update_type: 'announcement', event_date: '', event_time: '', event_location: '', is_published: true });
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImageFile(null);
     setImagePreview(null);
@@ -77,6 +79,8 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
       content: u.content,
       update_type: u.update_type,
       event_date: u.event_date ? u.event_date.slice(0, 10) : '',
+      event_time: (u as any).event_time || '',
+      event_location: (u as any).event_location || '',
       is_published: u.is_published,
     });
     setExistingImageUrl(u.image_url || null);
@@ -130,6 +134,8 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
         content: formData.content,
         update_type: formData.update_type,
         event_date: formData.event_date || null,
+        event_time: formData.update_type === 'event' ? (formData.event_time || null) : null,
+        event_location: formData.update_type === 'event' ? (formData.event_location || null) : null,
         is_published: formData.is_published,
         image_url,
         image_path,
@@ -229,21 +235,43 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
                   <SelectContent>
                     <SelectItem value="announcement">Announcement</SelectItem>
                     <SelectItem value="event">Event</SelectItem>
-                    <SelectItem value="news">News</SelectItem>
                     <SelectItem value="achievement">Achievement</SelectItem>
+                    <SelectItem value="notice">Notice</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {formData.update_type === 'event' && (
-                <div className="space-y-2">
-                  <Label htmlFor="event_date">Event Date</Label>
-                  <Input
-                    id="event_date"
-                    type="date"
-                    value={formData.event_date}
-                    onChange={(e) => setFormData(prev => ({ ...prev, event_date: e.target.value }))}
-                  />
-                </div>
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="event_date">Event Date</Label>
+                    <Input
+                      id="event_date"
+                      type="date"
+                      value={formData.event_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, event_date: e.target.value }))}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="event_time">Time</Label>
+                      <Input
+                        id="event_time"
+                        placeholder="8:00 AM – 1:00 PM"
+                        value={formData.event_time}
+                        onChange={(e) => setFormData(prev => ({ ...prev, event_time: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="event_location">Location</Label>
+                      <Input
+                        id="event_location"
+                        placeholder="School Playground"
+                        value={formData.event_location}
+                        onChange={(e) => setFormData(prev => ({ ...prev, event_location: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </>
               )}
               <div className="space-y-2">
                 <Label htmlFor="content">Content *</Label>

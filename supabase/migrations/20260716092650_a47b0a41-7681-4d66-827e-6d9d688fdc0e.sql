@@ -1,0 +1,1 @@
+ALTER TABLE public.school_updates ADD COLUMN IF NOT EXISTS event_time TEXT, ADD COLUMN IF NOT EXISTS event_location TEXT, ADD COLUMN IF NOT EXISTS event_end_date TIMESTAMPTZ;

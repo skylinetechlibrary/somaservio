@@ -94,9 +94,13 @@ export interface SchoolUpdate {
   school_id: string;
   title: string;
   content: string;
-  update_type: 'announcement' | 'event' | 'news' | 'academic';
+  update_type: 'announcement' | 'event' | 'achievement' | 'notice' | 'news' | 'academic';
   event_date?: string;
+  event_end_date?: string | null;
+  event_time?: string | null;
+  event_location?: string | null;
   image_url?: string;
+  image_path?: string | null;
   is_published: boolean;
   created_at: string;
   updated_at: string;
