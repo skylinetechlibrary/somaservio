@@ -97,12 +97,12 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
           {/* Media type tabs */}
           <Tabs value={mediaType} onValueChange={(v) => setMediaType(v as MediaTypeFilter)}>
-            <TabsList className="grid grid-cols-4 w-full md:max-w-xl bg-muted/40 h-11">
+            <TabsList className="grid grid-cols-3 w-full md:max-w-xl bg-muted/40 h-11">
               <TabsTrigger value="all">All Media</TabsTrigger>
               <TabsTrigger value="photo">Photos</TabsTrigger>
               <TabsTrigger value="video">Videos</TabsTrigger>
-              <TabsTrigger value="albums">Albums</TabsTrigger>
             </TabsList>
+
           </Tabs>
         </CardContent>
       </Card>
