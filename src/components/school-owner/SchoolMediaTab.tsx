@@ -297,16 +297,11 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
                   <Textarea rows={3} value={form.description} onChange={(e) => patch({ description: e.target.value })} />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label>Album</Label>
-                    <Input placeholder="e.g. Sports Day 2024" value={form.album} onChange={(e) => patch({ album: e.target.value })} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Event / Occasion</Label>
-                    <Input value={form.event_name} onChange={(e) => patch({ event_name: e.target.value })} />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>Event / Occasion</Label>
+                  <Input value={form.event_name} onChange={(e) => patch({ event_name: e.target.value })} />
                 </div>
+
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
