@@ -219,7 +219,8 @@ const SectionCard = ({
   emptyLabel: string;
   onViewAll: () => void;
 }) => {
-  const list = items.slice(0, 3);
+  const mobileList = items.slice(0, 2);
+  const desktopExtra = items.slice(2, 3);
   return (
     <div className="rounded-2xl border bg-card flex flex-col self-start">
       <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b">
@@ -227,16 +228,23 @@ const SectionCard = ({
         <h3 className="font-semibold text-sm sm:text-base">{title}</h3>
       </div>
       <div className="p-3 sm:p-4 space-y-3">
-        {list.length === 0 ? (
+        {items.length === 0 ? (
           <p className="text-xs sm:text-sm text-muted-foreground text-center py-6">{emptyLabel}</p>
         ) : (
-          list.map(renderItem)
+          <>
+            {mobileList.map(renderItem)}
+            {desktopExtra.length > 0 && (
+              <div className="hidden lg:block space-y-3">
+                {desktopExtra.map(renderItem)}
+              </div>
+            )}
+          </>
         )}
       </div>
       {items.length > 3 && (
         <button
           onClick={onViewAll}
-          className="flex items-center justify-center gap-1 border-t py-2.5 text-xs sm:text-sm font-medium text-primary hover:bg-muted/40"
+          className="hidden lg:flex items-center justify-center gap-1 border-t py-2.5 text-xs sm:text-sm font-medium text-primary hover:bg-muted/40"
         >
           View more <ChevronRight className="h-4 w-4" />
         </button>
