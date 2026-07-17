@@ -319,21 +319,23 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
                   <Input placeholder="comma, separated, tags" value={form.tags} onChange={(e) => patch({ tags: e.target.value })} />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label>Cover / thumbnail (optional — for videos)</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="file" accept="image/*"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void handleFileUpload(f, 'cover');
-                      }}
-                    />
+                {form.media_type === 'video' && (
+                  <div className="space-y-1.5">
+                    <Label>Thumbnail (recommended for videos)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="file" accept="image/*"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleFileUpload(f, 'cover');
+                        }}
+                      />
+                    </div>
+                    {form.cover_url && (
+                      <img src={form.cover_url} alt="cover" className="h-16 w-16 object-cover rounded-md border" />
+                    )}
                   </div>
-                  {form.cover_url && (
-                    <img src={form.cover_url} alt="cover" className="h-16 w-16 object-cover rounded-md border" />
-                  )}
-                </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex items-center justify-between rounded-md border px-3 py-2">
