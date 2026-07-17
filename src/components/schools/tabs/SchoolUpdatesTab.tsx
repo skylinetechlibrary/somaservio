@@ -34,6 +34,7 @@ const THUMB_SIZE = 'w-24 h-24';
 const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
   const [selected, setSelected] = useState<SchoolUpdate | null>(null);
   const [viewAll, setViewAll] = useState<{ title: string; items: SchoolUpdate[]; render: (u: SchoolUpdate) => React.ReactNode } | null>(null);
+  const [viewAllMobile, setViewAllMobile] = useState(false);
 
   const grouped = useMemo(() => {
     const by: Record<Category, SchoolUpdate[]> = {
@@ -51,6 +52,12 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
   );
   const renderEvent = (u: SchoolUpdate) => <EventRow key={u.id} u={u} onClick={() => setSelected(u)} />;
   const renderNotice = (u: SchoolUpdate) => <NoticeRow key={u.id} u={u} onClick={() => setSelected(u)} />;
+
+  const hasMoreOnMobile =
+    grouped.announcement.length > 2 ||
+    grouped.event.length > 2 ||
+    grouped.achievement.length > 2 ||
+    grouped.notice.length > 2;
 
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
@@ -124,6 +131,18 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
         />
       </div>
 
+      {/* Mobile-only global View More */}
+      {hasMoreOnMobile && (
+        <div className="lg:hidden">
+          <button
+            onClick={() => setViewAllMobile(true)}
+            className="w-full rounded-xl border bg-card py-3 text-sm font-semibold text-primary hover:bg-muted/40 flex items-center justify-center gap-1"
+          >
+            View More <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Quote footer */}
       <section className="rounded-2xl bg-blue-50/70 border p-4 sm:p-6 flex items-start gap-3 sm:gap-4">
         <div className="text-4xl sm:text-5xl leading-none text-blue-400 font-serif select-none">“</div>
@@ -137,7 +156,7 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
 
       <UpdateDetailDialog update={selected} onClose={() => setSelected(null)} />
 
-      {/* View all dialog */}
+      {/* View all (per-section, desktop) dialog */}
       <Dialog open={!!viewAll} onOpenChange={(o) => !o && setViewAll(null)}>
         <DialogContent className="max-w-2xl p-0 overflow-hidden max-h-[90vh] flex flex-col">
           <DialogHeader className="px-5 pt-5 pb-3 border-b shrink-0">
@@ -145,6 +164,37 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
           </DialogHeader>
           <div className="overflow-y-auto p-4 space-y-3">
             {viewAll?.items.map((u) => viewAll.render(u))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mobile: all updates grouped */}
+      <Dialog open={viewAllMobile} onOpenChange={setViewAllMobile}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden max-h-[90vh] flex flex-col">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b shrink-0">
+            <DialogTitle>All Updates</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto p-4 space-y-6">
+            {([
+              { key: 'announcement' as const, title: 'Announcements', Icon: Megaphone, tint: 'text-blue-600', render: renderAnnouncement('bg-blue-500') },
+              { key: 'event' as const, title: 'Upcoming Events', Icon: Calendar, tint: 'text-emerald-600', render: renderEvent },
+              { key: 'achievement' as const, title: 'Achievements', Icon: Trophy, tint: 'text-amber-500', render: renderAnnouncement('bg-amber-500') },
+              { key: 'notice' as const, title: 'Notices', Icon: Bell, tint: 'text-rose-600', render: renderNotice },
+            ]).map((sec) => {
+              const items = grouped[sec.key];
+              if (items.length === 0) return null;
+              return (
+                <div key={sec.key} className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <sec.Icon className={`h-5 w-5 ${sec.tint}`} />
+                    <h3 className="font-semibold text-sm">{sec.title}</h3>
+                  </div>
+                  <div className="space-y-3">
+                    {items.map((u) => sec.render(u))}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </DialogContent>
       </Dialog>
