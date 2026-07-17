@@ -1,0 +1,13 @@
+{
+  "name": "SOMA Konnect",
+  "short_name": "SOMA Konnect",
+  "description": "Access and share educational resources for all class levels in Uganda",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "theme_color": "#0f1e3d",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "start_url": "/"
+}
