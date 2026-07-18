@@ -12,6 +12,7 @@ import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camer
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
+import { TeacherInvitationsPanel } from './TeacherInvitationsPanel';
 import {
   getClassLevelsForCategory,
   getClassNamesByIds,
