@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Loader2, School, CheckCircle2, XCircle, LogIn } from "lucide-react";
+import { Loader2, School, XCircle, LogIn, UserPlus, LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 interface LookupResult {
@@ -18,6 +18,7 @@ interface LookupResult {
     metadata: any;
   };
   school: { id: string; name: string; logo_url: string | null; slug: string | null };
+  account_exists: boolean;
 }
 
 export default function InvitationLanding() {
@@ -28,9 +29,14 @@ export default function InvitationLanding() {
   const [err, setErr] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [autoTried, setAutoTried] = useState(false);
 
   useEffect(() => {
     (async () => {
+      // Defensive cleanup of legacy teacher-code session data
+      localStorage.removeItem("teacher_active_school");
+      localStorage.removeItem("teacher_session_context");
+
       const { data: sess } = await supabase.auth.getSession();
       setUser(sess.session?.user ?? null);
       if (!token) { setErr("Missing token"); setLoading(false); return; }
@@ -43,20 +49,35 @@ export default function InvitationLanding() {
     })();
   }, [token]);
 
-  const accept = async () => {
-    if (!user) {
-      localStorage.setItem("post_login_redirect", `/invitations/${token}`);
-      navigate("/auth");
-      return;
-    }
+  const emailMatches = !!user && !!data?.invitation.email &&
+    (user.email ?? "").toLowerCase() === data.invitation.email.toLowerCase();
+
+  const doAccept = async () => {
     setBusy(true);
     const { data: res, error } = await supabase.functions.invoke("teacher-invitations", {
       body: { action: "accept", token },
     });
     setBusy(false);
-    if (error || res?.error) { toast.error(res?.error ?? error?.message ?? "Failed"); return; }
+    if (error || res?.error) {
+      toast.error(res?.message ?? res?.error ?? error?.message ?? "Failed to accept");
+      return;
+    }
     toast.success(`You've joined ${data?.school.name}!`);
-    navigate(`/schools/${data?.school.slug ?? data?.school.id}`);
+    navigate("/teacher/employments");
+  };
+
+  // Auto-accept when signed-in email matches the invitation
+  useEffect(() => {
+    if (!loading && data && emailMatches && data.invitation.status === "pending" && !autoTried) {
+      setAutoTried(true);
+      void doAccept();
+    }
+  }, [loading, data, emailMatches, autoTried]);
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setAutoTried(false);
   };
 
   const decline = async () => {
@@ -70,21 +91,25 @@ export default function InvitationLanding() {
     navigate("/");
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
 
-  if (err || !data) return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="max-w-md w-full p-8 text-center space-y-3">
-        <XCircle className="h-12 w-12 text-destructive mx-auto" />
-        <h1 className="text-xl font-semibold">Invitation unavailable</h1>
-        <p className="text-sm text-muted-foreground">{err ?? "This invitation link is invalid or has expired."}</p>
-        <Button asChild variant="outline"><Link to="/">Go home</Link></Button>
-      </Card>
-    </div>
-  );
+  if (err || !data) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <Card className="max-w-md w-full p-8 text-center space-y-3">
+          <XCircle className="h-12 w-12 text-destructive mx-auto" />
+          <h1 className="text-xl font-semibold">Invitation unavailable</h1>
+          <p className="text-sm text-muted-foreground">{err ?? "This invitation link is invalid or has expired."}</p>
+          <Button asChild variant="outline"><Link to="/">Go home</Link></Button>
+        </Card>
+      </div>
+    );
+  }
 
   const status = data.invitation.status;
-  const inviteeName = [data.invitation.first_name, data.invitation.last_name].filter(Boolean).join(" ") || "there";
+  const invitedEmail = data.invitation.email ?? "";
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-muted/30">
@@ -94,40 +119,65 @@ export default function InvitationLanding() {
             ? <img src={data.school.logo_url} alt={data.school.name} className="h-16 w-16 rounded-full object-cover border" />
             : <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center"><School className="h-8 w-8 text-primary" /></div>}
           <div>
-            <p className="text-sm text-muted-foreground">You've been invited</p>
+            <p className="text-sm text-muted-foreground">You've been invited to teach at</p>
             <h1 className="text-2xl font-bold">{data.school.name}</h1>
-            <p className="text-sm text-muted-foreground mt-1">Role: {data.invitation.role}</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Sent to <span className="font-medium">{invitedEmail}</span>
+            </p>
           </div>
         </div>
 
-        {status === "accepted" && (
-          <div className="text-center text-emerald-600 flex items-center justify-center gap-2">
-            <CheckCircle2 className="h-5 w-5" /> Invitation already accepted
+        {status !== "pending" ? (
+          <div className="text-center text-sm text-muted-foreground py-3">
+            This invitation is <strong>{status}</strong> and can no longer be used.
           </div>
-        )}
-        {(status === "declined" || status === "cancelled" || status === "expired") && (
-          <div className="text-center text-muted-foreground">This invitation is no longer active ({status}).</div>
-        )}
-
-        {status === "pending" && (
-          <>
+        ) : !user ? (
+          <div className="space-y-3">
             <p className="text-sm text-muted-foreground text-center">
-              Hi {inviteeName}, accept below to join {data.school.name} as a teacher.
-              Your SOMA Konnect account is yours — the school never sees your password.
+              Teachers keep their own SOMA Konnect account. The school never sees your password.
             </p>
-            {!user && (
-              <div className="rounded-md border p-3 text-sm bg-muted/40 flex items-center gap-2">
-                <LogIn className="h-4 w-4" />
-                Sign in or create an account first, then come back to accept.
-              </div>
-            )}
-            <div className="flex gap-2">
-              <Button className="flex-1" onClick={accept} disabled={busy}>
-                {user ? "Accept invitation" : "Sign in to accept"}
+            {data.account_exists ? (
+              <Button
+                className="w-full"
+                onClick={() => {
+                  localStorage.setItem("post_login_redirect", `/invitations/${token}`);
+                  navigate("/auth");
+                }}
+              >
+                <LogIn className="h-4 w-4 mr-2" /> Sign in to accept
               </Button>
-              <Button variant="outline" onClick={decline} disabled={busy}>Decline</Button>
+            ) : (
+              <Button
+                className="w-full"
+                onClick={() => navigate(`/invitations/${token}/register`)}
+              >
+                <UserPlus className="h-4 w-4 mr-2" /> Create your teacher account
+              </Button>
+            )}
+            <Button variant="ghost" className="w-full" onClick={decline} disabled={busy}>
+              Decline invitation
+            </Button>
+          </div>
+        ) : !emailMatches ? (
+          <div className="space-y-3">
+            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+              You're signed in as <strong>{user.email}</strong>, but this invitation was sent to{" "}
+              <strong>{invitedEmail}</strong>. Sign out and sign in with the invited email to accept.
             </div>
-          </>
+            <Button className="w-full" variant="outline" onClick={signOut}>
+              <LogOut className="h-4 w-4 mr-2" /> Sign out
+            </Button>
+          </div>
+        ) : (
+          <div className="text-center py-4">
+            {busy ? (
+              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Accepting invitation…
+              </div>
+            ) : (
+              <Button onClick={doAccept} className="w-full">Accept and go to Teacher Dashboard</Button>
+            )}
+          </div>
         )}
       </Card>
     </div>
