@@ -12,6 +12,7 @@ import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camer
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
+import { TeacherInvitationsPanel } from './TeacherInvitationsPanel';
 import {
   getClassLevelsForCategory,
   getClassNamesByIds,
@@ -451,6 +452,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
   return (
     <div className="container mx-auto space-y-4 px-4 py-6">
+      <TeacherInvitationsPanel schoolId={schoolId} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">Teachers ({teachers.length})</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
