@@ -179,8 +179,12 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
                 <div><Label>First name</Label><Input value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></div>
                 <div><Label>Last name</Label><Input value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} /></div>
               </div>
-              <div><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="teacher@example.com" /></div>
-              <div><Label>Phone (for WhatsApp)</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+256..." /></div>
+              <div>
+                <Label>Email <span className="text-destructive">*</span></Label>
+                <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="teacher@example.com" />
+                <p className="text-xs text-muted-foreground mt-1">The invitation link only works from this email address.</p>
+              </div>
+              <div><Label>Phone (optional, WhatsApp share)</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+256..." /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><Label>Role / Title</Label><Input value={form.role_title} onChange={(e) => setForm({ ...form, role_title: e.target.value })} placeholder="Class Teacher" /></div>
                 <div><Label>Department</Label><Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></div>
