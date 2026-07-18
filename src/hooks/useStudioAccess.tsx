@@ -35,10 +35,11 @@ export function useStudioAccess() {
         avatar: user.user_metadata?.avatar_url ?? null,
       }];
 
-      const [schoolsRes, providerRes, examRes, teacherRes, videosRes, resourcesRes] = await Promise.all([
+      const [schoolsRes, providerRes, examRes, employmentRes, teacherRes, videosRes, resourcesRes] = await Promise.all([
         supabase.from("schools").select("id,name,logo_url,status").eq("owner_id", user.id),
         supabase.from("service_providers").select("id,business_name,logo_url,status").eq("user_id", user.id),
         supabase.from("exam_boards").select("id,board_name,logo_url").eq("user_id", user.id),
+        supabase.from("school_teacher_employments").select("id,school_id,status,schools:schools!school_teacher_employments_school_id_fkey(id,name,logo_url,status)").eq("user_id", user.id).eq("status", "active"),
         supabase.from("school_teachers").select("id,school_id,schools:schools!school_teachers_school_id_fkey(id,name,logo_url,status)").eq("user_id", user.id),
         supabase.from("videos").select("id", { count: "exact", head: true }).eq("user_id", user.id),
         supabase.from("resources").select("id", { count: "exact", head: true }).or(`uploader_id.eq.${user.id},uploaded_by_user_id.eq.${user.id}`),
@@ -50,17 +51,24 @@ export function useStudioAccess() {
         out.push({ id: `provider:${p.id}`, type: "provider", name: p.business_name, refId: p.id, avatar: p.logo_url }));
       (examRes.data || []).forEach((e: any) =>
         out.push({ id: `exam:${e.id}`, type: "exam_board", name: e.board_name, refId: e.id, avatar: e.logo_url }));
-      (teacherRes.data || []).forEach((t: any) => {
+
+      const teacherRows = [
+        ...((employmentRes.data || []) as any[]),
+        ...((teacherRes.data || []) as any[]),
+      ];
+      const seenSchool = new Set<string>();
+      teacherRows.forEach((t: any) => {
         const sch = t.schools;
         if (!sch || sch.status !== "approved") return;
-        // Avoid duplicate if user already owns the school.
+        if (seenSchool.has(sch.id)) return;
+        seenSchool.add(sch.id);
         if (out.some((c) => c.type === "school" && c.refId === sch.id)) return;
-        out.push({ id: `teacher:${t.id}`, type: "teacher", name: `Teacher · ${sch.name}`, refId: user.id, schoolId: sch.id, avatar: sch.logo_url });
+        out.push({ id: `teacher:${sch.id}`, type: "teacher", name: `Teacher · ${sch.name}`, refId: user.id, schoolId: sch.id, avatar: sch.logo_url });
       });
 
       const isAdmin = role === "admin";
       const isExam = role === "exam_board";
-      const isTeacher = (teacherRes.data || []).length > 0;
+      const isTeacher = ((employmentRes.data || []).length + (teacherRes.data || []).length) > 0;
       const hasContent = (videosRes.count || 0) > 0 || (resourcesRes.count || 0) > 0;
       const ok = isAdmin || isExam || isTeacher || hasContent || out.length > 1;
 
