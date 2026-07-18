@@ -401,6 +401,14 @@ export default function StudioVideoUpload() {
 
     // Bind to school if publishing under a school channel
     const schoolBinding = (channel?.type === "school" || channel?.type === "teacher") ? scopeSchoolId : null;
+    // "Publish As" — captured from the active Studio channel so ownership is preserved
+    // separately from where the content appears.
+    const { data: { user: currentAuth } } = await supabase.auth.getUser();
+    const ownerUserId = currentAuth?.id ?? null;
+    let publishedAs: "user" | "school" | "exam_board" | "provider" = "user";
+    if (channel?.type === "school" || channel?.type === "teacher") publishedAs = "school";
+    else if (channel?.type === "exam_board") publishedAs = "exam_board";
+    else if (channel?.type === "provider") publishedAs = "provider";
 
     const tagsArr = tags.split(",").map(s => s.trim()).filter(Boolean);
 
@@ -435,6 +443,9 @@ export default function StudioVideoUpload() {
       published_at: publishedAt,
       related_video_ids: relatedIds,
       school_id: schoolBinding,
+      owner_user_id: ownerUserId,
+      published_as: publishedAs,
+      published_school_id: schoolBinding,
       copyright_acknowledged_at: new Date().toISOString(),
       processing_status: "ready",
     };
