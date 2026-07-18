@@ -24,6 +24,7 @@ const UserProfile = () => {
   const [followingCount, setFollowingCount] = useState(0);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
+  const [employments, setEmployments] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedResource, setSelectedResource] = useState<any | null>(null);
 
