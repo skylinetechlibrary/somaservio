@@ -45,7 +45,17 @@ const UserProfile = () => {
       fetchFollowCounts(userId);
       fetchUploads(userId);
       fetchVideos(userId);
+      fetchEmployments(userId);
     }
+  };
+
+  const fetchEmployments = async (id: string) => {
+    const { data } = await supabase
+      .from("school_teacher_employments")
+      .select("id,status,role,started_at,schools:schools!school_teacher_employments_school_id_fkey(id,name,slug,logo_url,status)")
+      .eq("user_id", id)
+      .eq("status", "active");
+    setEmployments((data || []).filter((r: any) => r.schools?.status === "approved"));
   };
 
   const fetchProfile = async (id: string) => {
