@@ -370,6 +370,36 @@ const UserProfile = () => {
           </CardContent>
         </Card>
 
+        {employments.length > 0 && (
+          <Card className="mb-6">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Currently teaching at</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-3">
+                {employments.map((e: any) => (
+                  <Link
+                    key={e.id}
+                    to={`/schools/${e.schools?.slug ?? e.schools?.id}`}
+                    className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                  >
+                    {e.schools?.logo_url ? (
+                      <img src={e.schools.logo_url} alt={e.schools.name} className="h-8 w-8 rounded object-cover" />
+                    ) : (
+                      <div className="h-8 w-8 rounded bg-muted" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium leading-tight truncate max-w-[180px]">{e.schools?.name}</p>
+                      <p className="text-[11px] text-muted-foreground">{e.role ?? "Teacher"}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+
         <Tabs defaultValue="resources">
           <TabsList>
             <TabsTrigger value="resources">Resources ({uploads.length})</TabsTrigger>
