@@ -68,7 +68,7 @@ export function useStudioAccess() {
 
       const isAdmin = role === "admin";
       const isExam = role === "exam_board";
-      const isTeacher = (teacherRes.data || []).length > 0;
+      const isTeacher = ((employmentRes.data || []).length + (teacherRes.data || []).length) > 0;
       const hasContent = (videosRes.count || 0) > 0 || (resourcesRes.count || 0) > 0;
       const ok = isAdmin || isExam || isTeacher || hasContent || out.length > 1;
 
