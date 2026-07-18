@@ -1,90 +1,95 @@
 
-# Teacher Invitation, Employment & Content Ownership System
+# Teacher Invitation & Registration — Secure Rebuild
 
-This is a large architectural change touching the DB schema, RLS, edge functions, school-owner UI, teacher onboarding, upload flows, and public profiles. Proposed in staged milestones so each ships in a reviewable chunk.
+## Goals
 
-## Guiding architecture
+- Teachers always have their own SOMA KONNECT account (email+password or Google), never share the school owner's session.
+- Invitations only create an **employment** relationship (`school_teacher_employments`).
+- Email delivery works via Resend (secret already required).
+- Legacy Teacher ID + Secret Code login is removed everywhere.
+- After accepting, teachers land on the **Teacher Dashboard**, never the School Page/Dashboard.
 
-- **Teacher = one permanent SOMA KONNECT user account** (row in `auth.users` + `profiles`). Schools never create, own, or reset it.
-- **Employment relationship** lives in a new table `school_teacher_employments` (many-to-many teacher ↔ school with status + history).
-- **Invitations** live in a new generic `organization_invitations` table (reusable for teachers today; learners/bursars/etc. later).
-- **Content ownership split**: every `resources` / `videos` / `school_media` row gets `owner_user_id` (immutable creator) and `published_as` (`user` | `school` | `exam_board` | `provider`) + `published_school_id` (nullable).
+## 1. Secret / Config
 
-## Milestone 1 — Database foundation (this turn)
+- Require `RESEND_API_KEY` (edge function secret). If missing, the invite email step fails loud — no silent WhatsApp fallback. WhatsApp link stays only as a manual sharing helper the owner can copy if they choose to, but it's no longer the primary path and the UI won't imply "invitation sent" without a real email send.
+- I will call `secrets--add_secret` for `RESEND_API_KEY` so the user is prompted to enter it. Doc note: it lives in Supabase Edge Function Secrets (Cloud → Secrets).
 
-New tables (all with GRANTs + RLS):
+## 2. Edge function: `teacher-invitations`
 
-**`organization_invitations`** — reusable invitation pipeline
-- `id`, `org_type` ('school' for now), `org_id` (school_id), `role` ('teacher', extensible), `invited_by`, `email`, `phone`, `first_name`, `last_name`, `metadata jsonb` (subjects, department, position, qualification), `token` (secure random, unique), `status` ('pending'|'accepted'|'declined'|'cancelled'|'expired'), `expires_at`, `accepted_by_user_id`, `accepted_at`, timestamps.
+Changes to `supabase/functions/teacher-invitations/index.ts`:
 
-**`school_teacher_employments`** — replaces single-school binding
-- `id`, `school_id`, `user_id` (auth user), `status` ('pending_invite'|'active'|'suspended'|'transferred'|'left'|'retired'|'declined'), `role_title`, `department`, `subjects text[]`, `qualification`, `started_at`, `ended_at`, `invited_by`, `invitation_id`, timestamps.
-- UNIQUE `(school_id, user_id)` only for active/pending rows via partial index (allows re-hire history).
+- `create`:
+  - Strict email validation (regex + required — email is now mandatory; phone/WhatsApp is optional side channel).
+  - Reject if an **active** invitation already exists for `(school_id, lower(email))`.
+  - Reject if an **active employment** already exists for that email at that school.
+  - Send email via Resend. If Resend returns non-2xx or `RESEND_API_KEY` is missing, return `{error: "email_failed", details}` with HTTP 200 so the UI shows a real message instead of "invitation created".
+  - Response includes `email.sent: true` only on real success.
+- `accept`:
+  - Requires an authenticated user whose `auth.users.email` (case-insensitive) matches `invitation.email`. If not, return `{error: "email_mismatch"}`. This blocks the "sign in as school owner and accept" path and enforces the Google-email match requirement.
+  - Creates/activates employment row (existing logic).
+  - Returns `{ok: true, school_id, redirect: "/teacher-dashboard"}`.
+- `lookup`: also returns whether an account exists for the invited email (so the landing page can route to register vs sign-in) — via a service-role lookup of `auth.admin.listUsers` filtered by email, or a `profiles` email lookup (already used).
 
-Extend content tables:
-- `resources`: add `owner_user_id uuid`, `published_as text default 'user'`, `published_school_id uuid references schools(id)`.
-- `videos`: same three columns.
-- `school_media`: add `owner_user_id`.
-- Backfill: `owner_user_id := existing uploader/user_id`, `published_school_id := existing school_id` where present, else `published_as='user'`.
+## 3. New page: `/invitations/:token/register`
 
-Helper security-definer function:
-- `public.is_active_school_teacher(_user_id uuid, _school_id uuid) returns boolean` — reads `school_teacher_employments` where status='active'.
+`src/pages/InvitationRegister.tsx`:
 
-RLS updates:
-- School content INSERT/UPDATE/DELETE on `resources`/`videos`/`school_media` scoped to `is_school_owner(...) OR is_active_school_teacher(...)`.
-- Owner always keeps UPDATE/DELETE on their `owner_user_id` rows (personal content).
-- Content published to a school stays visible after teacher leaves (public SELECT unchanged).
-- `organization_invitations`: school owners can manage rows for their school; invitee can SELECT/UPDATE their own by token via edge function (definer).
-- `school_teacher_employments`: school owner sees/edits their school's rows; teacher sees their own rows.
+- Looks up invitation via `teacher-invitations` `lookup`.
+- Form fields: First name, Last name, Email (pre-filled, disabled), Password, Confirm password. "Continue with Google" button.
+- On submit:
+  - `supabase.auth.signUp({email, password, options: {data: {first_name, last_name}, emailRedirectTo: `${origin}/invitations/${token}` }})`.
+  - If session returned immediately (email confirmation disabled) → call `accept` → navigate `/teacher-dashboard`.
+  - If confirmation required → show "check your email"; after confirm, they'll return to invitation landing which auto-accepts.
+- Google button: `supabase.auth.signInWithOAuth({provider: "google", options: {redirectTo: `${origin}/invitations/${token}` }})`. After redirect, invitation landing verifies email match and accepts.
 
-Trigger: prevent DELETE on employment rows (force status transitions → permanent history).
+## 4. Update `InvitationLanding.tsx`
 
-## Milestone 2 — Invitation edge functions
+- On load: lookup invitation.
+- If not signed in:
+  - If invitation email already has an account → button "Sign in to accept" (routes to `/auth` with `post_login_redirect` back here).
+  - Else → button "Create your teacher account" → `/invitations/:token/register`.
+- If signed in:
+  - Enforce `session.user.email == invitation.email` (case-insensitive). If mismatch → show explicit error "This invitation was sent to X. Please sign out and sign in with that email." with Sign-out button.
+  - If match → auto-invoke `accept` and redirect to `/teacher-dashboard`.
 
-- `teacher-invite` (school owner action): validates school ownership, looks up existing user by email/phone, creates `organization_invitations` row + pending `school_teacher_employments` row, returns secure link `https://<app>/invitations/<token>`. Sends email (via existing Lovable email infra when present) and stubs a WhatsApp deep-link (`https://wa.me/...?text=...`) that the UI can open.
-- `invitation-accept` / `invitation-decline` (public, token-based): validates token + expiry, links to `auth.uid()` (requires sign-in), flips invitation + employment status atomically. Supports "sign up then accept" — creates the auth account via standard Supabase sign-up first, then this function attaches.
-- `teacher-invitation-resend` and `teacher-invitation-cancel`.
+## 5. Teacher Dashboard route
 
-## Milestone 3 — School-owner UI
+- Ensure `/teacher-dashboard` renders `TeacherEmployments` (or existing teacher landing). Add the route to `App.tsx` if missing. This is where accepted teachers land — scoped strictly to their employments; no school-owner UI.
 
-Rewrite `SchoolTeachersTab.tsx`:
-- Replace "Add Teacher" credential form with **Invite Teacher** dialog: tabs `Invite Existing` (search by email/phone) and `Invite New` (name/email/phone/subjects/department/title/qualification).
-- Teacher list = union of active employments + pending invitations. Row actions: **Resend invite / Cancel invite / Suspend / Remove from school / Transfer / View history**. No "Delete teacher", no password reset.
-- Employment history drawer per teacher.
+## 6. Remove Legacy Teacher ID + Secret Code login
 
-## Milestone 4 — Teacher-side flows
+- `src/pages/SchoolAccess.tsx`: remove the Teacher tab entirely; keep Learner tab only. Rename page title to "Learner Access".
+- `supabase/functions/learner-auth/index.ts`: remove the `teacher_login` action branch.
+- `src/pages/TeacherSchoolDashboard.tsx`: retire (redirect to `/teacher-dashboard`) since it depended on `teacher_session_context` in localStorage.
+- Any nav entry pointing to teacher-code login (AppSidebar, Navigation, SchoolHomeTab links) — remove.
+- Clear `teacher_active_school` / `teacher_session_context` localStorage on load of new dashboard (defensive cleanup).
+- `school_teachers` table is left in place (historical data + learner-teacher secret still exists in `generate_secret_code`), but no code path writes new rows or authenticates against them. We do **not** drop it in this pass to avoid data loss; noted for a follow-up.
 
-- Route `/invitations/:token` → `InvitationLanding.tsx`:
-  - Not signed in + no account → sign-up form → accept.
-  - Not signed in + account exists (email match) → sign-in prompt → accept.
-  - Signed in → "You've been invited to join X" with Accept / Decline.
-- New `/teacher/employments` page in the teacher profile area: list current + past schools, leave-school action (sets status='left').
-- Teacher public profile section: **Current schools** + **Employment history**.
+## 7. Owner UI — `TeacherInvitationsPanel.tsx`
 
-## Milestone 5 — Upload flow & content attribution
+- Show clear success only when `email.sent === true`; otherwise show error with retry.
+- Remove WhatsApp as the default action; keep a small "Copy WhatsApp link" secondary control.
+- Add inline email format validation before submit.
 
-- Upload dialogs (`UploadVideoDialog`, resource upload, `StudioVideoUpload`, school resource upload) get a **Publish As** select populated from: "My Profile" + every school where the current user has `status='active'` employment (plus schools they own).
-- Selection sets `published_as` + `published_school_id` + `owner_user_id = auth.uid()`.
-- School public pages query `WHERE published_school_id = :id`; teacher public profile queries `WHERE owner_user_id = :id AND published_as='user'`.
-- Every school content card shows `Uploaded by <owner name>` linking to `/profile/:owner_user_id`.
+## 8. Security review
 
-## Milestone 6 — Cleanup & permissions
+- `accept` server-side check that JWT email == invitation email closes the privilege-escalation path (school owner cannot accept a teacher invite from their own account).
+- RLS on `school_teacher_employments` unchanged; teacher permissions continue to derive from `is_active_school_teacher()` only.
+- Never expose invitation `token` in listings to non-owners; unchanged.
 
-- When employment status flips off `active`, RLS immediately blocks that user from writing to that school's content (nothing to delete — content stays).
-- Remove legacy `school_teachers` credential fields (`secret_code`, `teacher_uid`) from all NEW invitation flows; keep the table read-only for the deprecation window and mirror active employments there so existing teacher-login (`learner-auth` teacher_login) keeps working until Milestone 7 migrates it to standard Supabase auth.
+## Files touched
 
-## Technical notes
+- `supabase/functions/teacher-invitations/index.ts` (rewrite create/accept/lookup)
+- `src/pages/InvitationLanding.tsx` (rewrite flow)
+- `src/pages/InvitationRegister.tsx` (new)
+- `src/pages/SchoolAccess.tsx` (remove Teacher tab)
+- `supabase/functions/learner-auth/index.ts` (remove teacher_login)
+- `src/pages/TeacherSchoolDashboard.tsx` (redirect shim)
+- `src/App.tsx` (add `/invitations/:token/register`, ensure `/teacher-dashboard`)
+- `src/components/school-owner/TeacherInvitationsPanel.tsx` (email-first UX)
+- Any sidebar/nav links that reference teacher-code login
 
-- Reusable invitation shape (`org_type`, `role`, `metadata`) lets us add learners/bursars/etc. later with zero schema change.
-- Partial unique index: `CREATE UNIQUE INDEX ON school_teacher_employments(school_id, user_id) WHERE status IN ('pending_invite','active','suspended');` — permits historical `left`/`retired` rows for the same pair.
-- Token: `encode(gen_random_bytes(32), 'hex')`, single-use (nulled on accept/decline), expires_at default `now() + interval '7 days'`.
-- All new tables include timestamps + `update_updated_at_column` trigger.
-- WhatsApp delivery is a client-side `wa.me` link opened after invite creation (no third-party integration needed unless you want automated sending — say the word and I'll wire Twilio/Meta).
+## What I need from you
 
-## What I need from you to start
-
-1. **Approve this plan**, or tell me which milestones to drop / reorder.
-2. **Email sending**: shall I scaffold Lovable Auth email templates for the invitation email now (Milestone 2), or send plain text via the existing infra?
-3. **Teacher-login migration**: OK to keep the old `school_teachers.secret_code` flow working in parallel until Milestone 7, then retire it?
-
-Once you confirm, I'll ship Milestone 1 (DB migration) as the first change.
+1. Confirm the plan.
+2. When I trigger the secret prompt, paste your **Resend API key** (starts with `re_`). It's stored as an Edge Function secret; the school owner never sees it.
