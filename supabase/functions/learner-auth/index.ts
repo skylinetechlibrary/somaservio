@@ -209,10 +209,7 @@ Deno.serve(async (req) => {
       // ==================== LOGIN ====================
     } else if (action === "login") {
       if (!school_code || !learner_uid || !secret_code) {
-        return jsonResponse(
-          { error: "All fields are required: school_code, learner_uid, secret_code" },
-          400,
-        );
+        return authFailure("All fields are required: school_code, learner_uid, secret_code");
       }
 
       const sc = school_code.toUpperCase().trim();
@@ -226,7 +223,7 @@ Deno.serve(async (req) => {
         .single();
 
       if (!school) {
-        return jsonResponse({ error: "School not found. Check your school code." }, 404);
+        return authFailure("School not found. Check your school code.");
       }
 
       const { data: learner } = await supabase
@@ -237,15 +234,15 @@ Deno.serve(async (req) => {
         .single();
 
       if (!learner) {
-        return jsonResponse({ error: "Learner ID not found in this school." }, 404);
+        return authFailure("Learner ID not found in this school.");
       }
 
       if (learner.status !== "active") {
-        return jsonResponse({ error: "Your account has been suspended. Contact your school." }, 403);
+        return authFailure("Your account has been suspended. Contact your school.");
       }
 
       if (learner.secret_code !== code) {
-        return jsonResponse({ error: "Invalid secret code." }, 401);
+        return authFailure("Invalid secret code.");
       }
 
       const email = buildEmail(uid, school.school_code);
@@ -261,7 +258,7 @@ Deno.serve(async (req) => {
           await anonClient.auth.signInWithPassword({ email: signEmail, password: code });
 
         if (signErr) {
-          return jsonResponse({ error: "Login failed. Try again or contact your school." }, 401);
+          return authFailure("Login failed. Try again or contact your school.");
         }
 
         return jsonResponse({
@@ -283,7 +280,7 @@ Deno.serve(async (req) => {
       }
 
       if (result.error) {
-        return jsonResponse({ error: "Login failed: " + result.error }, 401);
+        return authFailure("Login failed: " + result.error);
       }
 
       return jsonResponse({
