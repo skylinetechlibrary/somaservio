@@ -1,6 +1,6 @@
 // Teacher invitation edge function.
-// Actions: create | resend | cancel | accept | decline | list
-// Uses standard Supabase auth (JWT verified in-code) + service role for writes.
+// Actions: create | resend | cancel | accept | decline | lookup
+// Enforces: teachers must own an independent account whose email matches the invitation.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -23,6 +23,10 @@ function json(body: unknown, status = 200) {
   });
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isValidEmail = (v?: string | null) =>
+  !!v && EMAIL_RE.test(v.trim()) && v.trim().length <= 254;
+
 function generateToken() {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -34,8 +38,10 @@ async function sendInviteEmail(opts: {
   schoolName: string;
   inviterName: string;
   link: string;
-}) {
-  if (!RESEND_API_KEY) return { sent: false, reason: "no_key" };
+}): Promise<{ sent: boolean; reason?: string; details?: string }> {
+  if (!RESEND_API_KEY) {
+    return { sent: false, reason: "missing_resend_key" };
+  }
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -46,17 +52,17 @@ async function sendInviteEmail(opts: {
       body: JSON.stringify({
         from: "SOMA Konnect <onboarding@resend.dev>",
         to: [opts.to],
-        subject: `You've been invited to join ${opts.schoolName} on SOMA Konnect`,
+        subject: `You've been invited to teach at ${opts.schoolName} on SOMA Konnect`,
         html: `
           <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111">
-            <h2 style="margin:0 0 12px">You've been invited to teach at ${opts.schoolName}</h2>
+            <h2 style="margin:0 0 12px">Join ${opts.schoolName} as a teacher</h2>
             <p>${opts.inviterName} invited you to join <strong>${opts.schoolName}</strong> as a teacher on SOMA Konnect.</p>
-            <p>Click the button below to accept the invitation. If you don't have an account yet, you can create one in seconds.</p>
+            <p>Click the button below to accept. If you don't have a SOMA Konnect account yet, you'll be guided to create one — you'll choose your own password, and the school will never see it.</p>
             <p style="margin:24px 0">
               <a href="${opts.link}" style="background:#3448d1;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">Accept invitation</a>
             </p>
-            <p style="font-size:12px;color:#666">Or open this link: <br/><a href="${opts.link}">${opts.link}</a></p>
-            <p style="font-size:12px;color:#666">This invitation expires in 7 days.</p>
+            <p style="font-size:12px;color:#666">Or open this link:<br/><a href="${opts.link}">${opts.link}</a></p>
+            <p style="font-size:12px;color:#666">This invitation expires in 7 days and only works from the email address it was sent to.</p>
           </div>`,
       }),
     });
@@ -68,7 +74,7 @@ async function sendInviteEmail(opts: {
     return { sent: true };
   } catch (e) {
     console.error("Resend error", e);
-    return { sent: false, reason: "exception" };
+    return { sent: false, reason: "exception", details: String(e) };
   }
 }
 
@@ -92,9 +98,16 @@ Deno.serve(async (req) => {
     // ---------- CREATE ----------
     if (action === "create") {
       if (!user) return json({ error: "unauthenticated" }, 401);
-      const { school_id, email, phone, first_name, last_name, subjects, department, role_title, qualification } = body;
+      const {
+        school_id, email, phone, first_name, last_name,
+        subjects, department, role_title, qualification,
+      } = body;
+
       if (!school_id) return json({ error: "school_id required" }, 400);
-      if (!email && !phone) return json({ error: "email or phone required" }, 400);
+      const emailNorm = typeof email === "string" ? email.trim().toLowerCase() : "";
+      if (!isValidEmail(emailNorm)) {
+        return json({ error: "A valid email address is required to invite a teacher." }, 400);
+      }
 
       // Verify school ownership
       const { data: school } = await admin
@@ -104,15 +117,45 @@ Deno.serve(async (req) => {
         .single();
       if (!school || school.owner_id !== user.id) return json({ error: "forbidden" }, 403);
 
-      // Look up existing user by email
+      // Prevent inviting yourself
+      if (user.email && user.email.toLowerCase() === emailNorm) {
+        return json({ error: "You cannot invite yourself as a teacher." }, 400);
+      }
+
+      // Duplicate active invitation?
+      const { data: dupInv } = await admin
+        .from("organization_invitations")
+        .select("id")
+        .eq("org_type", "school")
+        .eq("org_id", school_id)
+        .ilike("email", emailNorm)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (dupInv) {
+        return json({ error: "A pending invitation already exists for this email." }, 400);
+      }
+
+      // Existing account?
       let existingUserId: string | null = null;
-      if (email) {
-        const { data: profs } = await admin
-          .from("profiles")
-          .select("id")
-          .ilike("email", email)
-          .limit(1);
-        if (profs && profs.length > 0) existingUserId = profs[0].id;
+      const { data: profs } = await admin
+        .from("profiles")
+        .select("id")
+        .ilike("email", emailNorm)
+        .limit(1);
+      if (profs && profs.length > 0) existingUserId = profs[0].id;
+
+      // Already employed at this school?
+      if (existingUserId) {
+        const { data: existingEmp } = await admin
+          .from("school_teacher_employments")
+          .select("id, status")
+          .eq("school_id", school_id)
+          .eq("user_id", existingUserId)
+          .in("status", ["active", "pending_invite"])
+          .maybeSingle();
+        if (existingEmp) {
+          return json({ error: "This teacher is already on your school." }, 400);
+        }
       }
 
       const token = generateToken();
@@ -125,7 +168,7 @@ Deno.serve(async (req) => {
           org_id: school_id,
           role: "teacher",
           invited_by: user.id,
-          email: email ?? null,
+          email: emailNorm,
           phone: phone ?? null,
           first_name: first_name ?? null,
           last_name: last_name ?? null,
@@ -138,7 +181,6 @@ Deno.serve(async (req) => {
         .single();
       if (invErr) return json({ error: invErr.message }, 400);
 
-      // If user exists, create pending employment row now
       if (existingUserId) {
         await admin.from("school_teacher_employments").insert({
           school_id,
@@ -156,24 +198,27 @@ Deno.serve(async (req) => {
       const link = `${APP_URL}/invitations/${token}`;
       const inviterName = user.user_metadata?.full_name ?? user.email ?? "A school admin";
 
-      let emailResult: any = { sent: false, reason: "no_email" };
-      if (email) {
-        emailResult = await sendInviteEmail({
-          to: email,
-          schoolName: school.name,
-          inviterName,
-          link,
-        });
-      }
+      const emailResult = await sendInviteEmail({
+        to: emailNorm,
+        schoolName: school.name,
+        inviterName,
+        link,
+      });
 
       const whatsappText = encodeURIComponent(
         `You've been invited to join ${school.name} on SOMA Konnect. Accept here: ${link}`,
       );
       const whatsappUrl = phone
-        ? `https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${whatsappText}`
+        ? `https://wa.me/${String(phone).replace(/[^0-9]/g, "")}?text=${whatsappText}`
         : `https://wa.me/?text=${whatsappText}`;
 
-      return json({ invitation: invite, link, whatsappUrl, email: emailResult });
+      return json({
+        invitation: invite,
+        link,
+        whatsappUrl,
+        email: emailResult,
+        account_exists: !!existingUserId,
+      });
     }
 
     // ---------- RESEND ----------
@@ -187,15 +232,15 @@ Deno.serve(async (req) => {
         .single();
       if (!invite) return json({ error: "not_found" }, 404);
       if ((invite as any).schools?.owner_id !== user.id) return json({ error: "forbidden" }, 403);
+      if (!invite.email) return json({ error: "Invitation has no email address." }, 400);
+
       const link = `${APP_URL}/invitations/${invite.token}`;
-      const emailResult = invite.email
-        ? await sendInviteEmail({
-            to: invite.email,
-            schoolName: (invite as any).schools?.name ?? "the school",
-            inviterName: user.email ?? "A school admin",
-            link,
-          })
-        : { sent: false, reason: "no_email" };
+      const emailResult = await sendInviteEmail({
+        to: invite.email,
+        schoolName: (invite as any).schools?.name ?? "the school",
+        inviterName: user.email ?? "A school admin",
+        link,
+      });
       return json({ ok: true, link, email: emailResult });
     }
 
@@ -210,10 +255,7 @@ Deno.serve(async (req) => {
         .single();
       if (!invite) return json({ error: "not_found" }, 404);
       if ((invite as any).schools?.owner_id !== user.id) return json({ error: "forbidden" }, 403);
-      await admin
-        .from("organization_invitations")
-        .update({ status: "cancelled" })
-        .eq("id", invitation_id);
+      await admin.from("organization_invitations").update({ status: "cancelled" }).eq("id", invitation_id);
       await admin
         .from("school_teacher_employments")
         .update({ status: "declined", ended_at: new Date().toISOString() })
@@ -238,9 +280,32 @@ Deno.serve(async (req) => {
         return json({ error: "expired" }, 400);
       }
 
+      // CRITICAL: signed-in user's email must match the invited email.
+      // This blocks a school owner (or anyone else) from accepting on someone else's behalf,
+      // and enforces the Google-email match requirement.
+      const invitedEmail = (invite.email ?? "").toLowerCase();
+      const userEmail = (user.email ?? "").toLowerCase();
+      if (!invitedEmail || !userEmail || invitedEmail !== userEmail) {
+        return json({
+          error: "email_mismatch",
+          message: `This invitation was sent to ${invite.email}. Please sign in with that email to accept.`,
+          invited_email: invite.email,
+        }, 403);
+      }
+
+      // Prevent a school owner from also becoming their own teacher (belt & braces).
+      const { data: ownedSchool } = await admin
+        .from("schools")
+        .select("id")
+        .eq("id", invite.org_id)
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (ownedSchool) {
+        return json({ error: "You own this school and cannot also be a teacher here." }, 400);
+      }
+
       const meta = (invite.metadata as any) ?? {};
 
-      // Upsert employment: either update existing pending row or create new active row
       const { data: existing } = await admin
         .from("school_teacher_employments")
         .select("id")
@@ -280,7 +345,7 @@ Deno.serve(async (req) => {
         })
         .eq("id", invite.id);
 
-      return json({ ok: true, school_id: invite.org_id });
+      return json({ ok: true, school_id: invite.org_id, redirect: "/teacher/employments" });
     }
 
     // ---------- DECLINE ----------
@@ -293,10 +358,7 @@ Deno.serve(async (req) => {
         .single();
       if (!invite) return json({ error: "invalid_token" }, 404);
       if (invite.status !== "pending") return json({ error: `already_${invite.status}` }, 400);
-      await admin
-        .from("organization_invitations")
-        .update({ status: "declined" })
-        .eq("id", invite.id);
+      await admin.from("organization_invitations").update({ status: "declined" }).eq("id", invite.id);
       await admin
         .from("school_teacher_employments")
         .update({ status: "declined", ended_at: new Date().toISOString() })
@@ -318,7 +380,19 @@ Deno.serve(async (req) => {
         .select("id, name, logo_url, slug")
         .eq("id", invite.org_id)
         .single();
-      return json({ invitation: invite, school });
+
+      // Does an account already exist for this email?
+      let accountExists = false;
+      if (invite.email) {
+        const { data: prof } = await admin
+          .from("profiles")
+          .select("id")
+          .ilike("email", invite.email)
+          .limit(1);
+        accountExists = !!(prof && prof.length > 0);
+      }
+
+      return json({ invitation: invite, school, account_exists: accountExists });
     }
 
     return json({ error: "unknown_action" }, 400);
