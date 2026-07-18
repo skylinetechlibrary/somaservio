@@ -280,7 +280,7 @@ Deno.serve(async (req) => {
       }
 
       if (result.error) {
-        return jsonResponse({ error: "Login failed: " + result.error }, 401);
+        return authFailure("Login failed: " + result.error);
       }
 
       return jsonResponse({
