@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, School, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { GoogleAuthButton } from "@/components/GoogleAuthButton";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 
 interface LookupResult {
   invitation: {
