@@ -180,7 +180,7 @@ const App = () => (
               <Route path="/schools/:slug" element={<SchoolProfile />} />
               <Route path="/school-dashboard" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
-              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
+              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherEmployments /></ProtectedRoute>} />
               <Route path="/teacher/employments" element={<ProtectedRoute><TeacherEmployments /></ProtectedRoute>} />
               <Route path="/my-schools" element={<ProtectedRoute><TeacherEmployments /></ProtectedRoute>} />
               <Route path="/services" element={<Services />} />
