@@ -86,13 +86,18 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
   useEffect(() => { void load(); }, [schoolId]);
 
   const submit = async () => {
-    if (!form.email && !form.phone) { toast.error("Email or phone required"); return; }
+    const email = form.email.trim().toLowerCase();
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!EMAIL_RE.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
     setBusy(true);
     const { data, error } = await supabase.functions.invoke("teacher-invitations", {
       body: {
         action: "create",
         school_id: schoolId,
-        email: form.email || null,
+        email,
         phone: form.phone || null,
         first_name: form.first_name || null,
         last_name: form.last_name || null,
@@ -104,8 +109,16 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
     });
     setBusy(false);
     if (error || data?.error) { toast.error(data?.error ?? error?.message ?? "Failed"); return; }
-    toast.success("Invitation created");
-    setLastResult({ link: data.link, whatsappUrl: data.whatsappUrl, emailSent: !!data.email?.sent });
+    const emailSent = !!data.email?.sent;
+    if (emailSent) {
+      toast.success(`Invitation email sent to ${email}`);
+    } else {
+      const reason = data.email?.reason === "missing_resend_key"
+        ? "Email service not configured (RESEND_API_KEY missing on the server)."
+        : "Email could not be sent. You can share the link manually.";
+      toast.warning(`Invitation created — ${reason}`);
+    }
+    setLastResult({ link: data.link, whatsappUrl: data.whatsappUrl, emailSent });
     setForm({ first_name: "", last_name: "", email: "", phone: "", role_title: "", department: "", subjects: "", qualification: "" });
     await load();
   };
@@ -115,7 +128,8 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
       body: { action: "resend", invitation_id: id },
     });
     if (error || data?.error) { toast.error(data?.error ?? error?.message ?? "Failed"); return; }
-    toast.success(data.email?.sent ? "Invitation email resent" : "Link refreshed — email not sent (no key)");
+    if (data.email?.sent) toast.success("Invitation email resent");
+    else toast.warning("Email could not be sent. Share the link manually.");
   };
 
   const cancel = async (id: string) => {
@@ -151,7 +165,7 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
         <div>
           <h3 className="font-semibold">Teacher Invitations</h3>
           <p className="text-xs text-muted-foreground">
-            New system: teachers keep one SOMA Konnect account for life. You never see their password.
+            Teachers use their own SOMA Konnect account (email + password or Google). You never see their password.
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -165,8 +179,12 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
                 <div><Label>First name</Label><Input value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></div>
                 <div><Label>Last name</Label><Input value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} /></div>
               </div>
-              <div><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="teacher@example.com" /></div>
-              <div><Label>Phone (for WhatsApp)</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+256..." /></div>
+              <div>
+                <Label>Email <span className="text-destructive">*</span></Label>
+                <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="teacher@example.com" />
+                <p className="text-xs text-muted-foreground mt-1">The invitation link only works from this email address.</p>
+              </div>
+              <div><Label>Phone (optional, WhatsApp share)</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+256..." /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><Label>Role / Title</Label><Input value={form.role_title} onChange={(e) => setForm({ ...form, role_title: e.target.value })} placeholder="Class Teacher" /></div>
                 <div><Label>Department</Label><Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></div>

@@ -369,6 +369,12 @@ Deno.serve(async (req) => {
 
       // ==================== TEACHER LOGIN ====================
     } else if (action === "teacher_login") {
+      // Legacy Teacher ID + Secret Code login has been retired.
+      // Teachers must sign in with their own SOMA Konnect account (email/password or Google).
+      return authFailure(
+        "The Teacher ID login has been retired. Please sign in with your SOMA Konnect account at /auth."
+      );
+    } else if (action === "__legacy_teacher_login_removed__") {
       const sc = normalizeCredential(school_code);
       const teacherIdentifier = (teacher_uid || learner_uid || "").toString().trim();
       const tu = normalizeCredential(teacherIdentifier);
