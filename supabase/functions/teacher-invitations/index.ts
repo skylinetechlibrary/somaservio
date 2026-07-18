@@ -99,10 +99,10 @@ Deno.serve(async (req) => {
       // Verify school ownership
       const { data: school } = await admin
         .from("schools")
-        .select("id, name, user_id")
+        .select("id, name, owner_id")
         .eq("id", school_id)
         .single();
-      if (!school || school.user_id !== user.id) return json({ error: "forbidden" }, 403);
+      if (!school || school.owner_id !== user.id) return json({ error: "forbidden" }, 403);
 
       // Look up existing user by email
       let existingUserId: string | null = null;
@@ -182,11 +182,11 @@ Deno.serve(async (req) => {
       const { invitation_id } = body;
       const { data: invite } = await admin
         .from("organization_invitations")
-        .select("*, schools:org_id(name, user_id)")
+        .select("*, schools:org_id(name, owner_id)")
         .eq("id", invitation_id)
         .single();
       if (!invite) return json({ error: "not_found" }, 404);
-      if ((invite as any).schools?.user_id !== user.id) return json({ error: "forbidden" }, 403);
+      if ((invite as any).schools?.owner_id !== user.id) return json({ error: "forbidden" }, 403);
       const link = `${APP_URL}/invitations/${invite.token}`;
       const emailResult = invite.email
         ? await sendInviteEmail({
@@ -205,11 +205,11 @@ Deno.serve(async (req) => {
       const { invitation_id } = body;
       const { data: invite } = await admin
         .from("organization_invitations")
-        .select("id, org_id, status, schools:org_id(user_id)")
+        .select("id, org_id, status, schools:org_id(owner_id)")
         .eq("id", invitation_id)
         .single();
       if (!invite) return json({ error: "not_found" }, 404);
-      if ((invite as any).schools?.user_id !== user.id) return json({ error: "forbidden" }, 403);
+      if ((invite as any).schools?.owner_id !== user.id) return json({ error: "forbidden" }, 403);
       await admin
         .from("organization_invitations")
         .update({ status: "cancelled" })
