@@ -1,93 +1,90 @@
-## Library Resource Upgrade — Attachments, Source Attribution, Related Resources
 
-Adds three scalable capabilities to the library upload/edit/view flow while preserving all existing behavior (filters, permissions, RLS, R2 storage, level isolation).
+# Teacher Invitation, Employment & Content Ownership System
 
-### 1. Database (single migration)
+This is a large architectural change touching the DB schema, RLS, edge functions, school-owner UI, teacher onboarding, upload flows, and public profiles. Proposed in staged milestones so each ships in a reviewable chunk.
 
-Two new tables — designed to be extensible so future attachment/relationship types don't require schema changes.
+## Guiding architecture
 
-**`resource_attachments`** — polymorphic child files bound to a parent resource.
-- `parent_resource_id` (fk → resources.id, on delete cascade with app-level opt-out — see delete flow)
-- `attachment_type` TEXT (initial: `marking_guide`; future: `answer_sheet`, `audio`, `video`, `practical_file`, …)
-- `title`, `file_path` (R2 key in `library-resources`), `file_size`, `mime_type`, `sort_order`
-- Standard `id`, `created_at`, `updated_at`, `uploader_id`
-- **GRANTs**: `authenticated` (CRUD), `service_role` (ALL), `anon` (SELECT — so public resource pages can list attachments)
-- **RLS**:
-  - SELECT: anyone can read attachments whose parent is an approved resource; owner + admin always
-  - INSERT/UPDATE/DELETE: `uploader_id = auth.uid()` OR admin, and the user must own the parent resource
+- **Teacher = one permanent SOMA KONNECT user account** (row in `auth.users` + `profiles`). Schools never create, own, or reset it.
+- **Employment relationship** lives in a new table `school_teacher_employments` (many-to-many teacher ↔ school with status + history).
+- **Invitations** live in a new generic `organization_invitations` table (reusable for teachers today; learners/bursars/etc. later).
+- **Content ownership split**: every `resources` / `videos` / `school_media` row gets `owner_user_id` (immutable creator) and `published_as` (`user` | `school` | `exam_board` | `provider`) + `published_school_id` (nullable).
 
-**`resource_relations`** — directed links between two resources (Related Resources).
-- `from_resource_id`, `to_resource_id`, `relation_type` TEXT default `related` (future: `next`, `previous`, `teacher_guide`, `student_book`, …)
-- `created_by` uuid, `created_at`
-- UNIQUE (`from_resource_id`, `to_resource_id`, `relation_type`)
-- **GRANTs** + **RLS**:
-  - SELECT: anyone (relations only expose ids; joining resources are still RLS-gated)
-  - INSERT/DELETE: `created_by = auth.uid()` AND user owns `from_resource_id`
+## Milestone 1 — Database foundation (this turn)
 
-**`resources`** table — extend with source attribution (no new table needed; scales via type + free-text name):
-- `source_type` TEXT nullable — one of `exam_board`, `school`, `author_publisher`, `individual_teacher`, `organization`, `other`
-- `source_name` TEXT nullable — display label ("UNEB", "St. Mary's College Kisubi", "John Doe")
-- `source_ref_id` UUID nullable — optional pointer to `exam_boards.id` or `schools.id` when the user picks an existing entity
+New tables (all with GRANTs + RLS):
 
-### 2. Upload form (`src/components/library/UploadForm.tsx`)
+**`organization_invitations`** — reusable invitation pipeline
+- `id`, `org_type` ('school' for now), `org_id` (school_id), `role` ('teacher', extensible), `invited_by`, `email`, `phone`, `first_name`, `last_name`, `metadata jsonb` (subjects, department, position, qualification), `token` (secure random, unique), `status` ('pending'|'accepted'|'declined'|'cancelled'|'expired'), `expires_at`, `accepted_by_user_id`, `accepted_at`, timestamps.
 
-Add three collapsible sections after the current fields:
+**`school_teacher_employments`** — replaces single-school binding
+- `id`, `school_id`, `user_id` (auth user), `status` ('pending_invite'|'active'|'suspended'|'transferred'|'left'|'retired'|'declined'), `role_title`, `department`, `subjects text[]`, `qualification`, `started_at`, `ended_at`, `invited_by`, `invitation_id`, timestamps.
+- UNIQUE `(school_id, user_id)` only for active/pending rows via partial index (allows re-hire history).
 
-- **Source (optional)**: `source_type` Select + conditional second control:
-  - `exam_board` → Select from `exam_boards` (approved)
-  - `school` → Select from `schools` (approved)
-  - others → free-text input
-- **Attach Resource (optional)**: repeatable rows — type Select (only `Marking Guide` for now, structure ready for more) + file input. Upload each file to R2 under `attachments/{resourceId}/…` then insert `resource_attachments` rows.
-- **Related Resources (optional)**: async search combobox over the current user's own resources (`resources` where `uploaded_by_user_id = auth.uid()`), multi-select chips. Persist to `resource_relations`.
+Extend content tables:
+- `resources`: add `owner_user_id uuid`, `published_as text default 'user'`, `published_school_id uuid references schools(id)`.
+- `videos`: same three columns.
+- `school_media`: add `owner_user_id`.
+- Backfill: `owner_user_id := existing uploader/user_id`, `published_school_id := existing school_id` where present, else `published_as='user'`.
 
-### 3. Edit flow
+Helper security-definer function:
+- `public.is_active_school_teacher(_user_id uuid, _school_id uuid) returns boolean` — reads `school_teacher_employments` where status='active'.
 
-Reuse the same three sections in the existing edit dialog:
-- Attachments: list current rows with edit/replace/delete; add new rows.
-- Related: add/remove chips.
-- Source: editable dropdown + field.
+RLS updates:
+- School content INSERT/UPDATE/DELETE on `resources`/`videos`/`school_media` scoped to `is_school_owner(...) OR is_active_school_teacher(...)`.
+- Owner always keeps UPDATE/DELETE on their `owner_user_id` rows (personal content).
+- Content published to a school stays visible after teacher leaves (public SELECT unchanged).
+- `organization_invitations`: school owners can manage rows for their school; invitee can SELECT/UPDATE their own by token via edge function (definer).
+- `school_teacher_employments`: school owner sees/edits their school's rows; teacher sees their own rows.
 
-### 4. Delete flow
+Trigger: prevent DELETE on employment rows (force status transitions → permanent history).
 
-When deleting a resource that has attachments, show a confirm dialog:
-> "This resource has N attached file(s). Delete attachments too?" — [Delete all] / [Keep attachments] / [Cancel]
+## Milestone 2 — Invitation edge functions
 
-- "Delete all": remove R2 files, then delete rows (cascade handles it).
-- "Keep attachments": null-out `parent_resource_id` is not offered (attachments are meaningless without a parent) — instead we simply skip and warn; default behavior is cascade.
+- `teacher-invite` (school owner action): validates school ownership, looks up existing user by email/phone, creates `organization_invitations` row + pending `school_teacher_employments` row, returns secure link `https://<app>/invitations/<token>`. Sends email (via existing Lovable email infra when present) and stubs a WhatsApp deep-link (`https://wa.me/...?text=...`) that the UI can open.
+- `invitation-accept` / `invitation-decline` (public, token-based): validates token + expiry, links to `auth.uid()` (requires sign-in), flips invitation + employment status atomically. Supports "sign up then accept" — creates the auth account via standard Supabase sign-up first, then this function attaches.
+- `teacher-invitation-resend` and `teacher-invitation-cancel`.
 
-Related-resource links are always cleaned up (edges only, no files).
+## Milestone 3 — School-owner UI
 
-### 5. View / Resource page (`ResourcePreview.tsx`)
+Rewrite `SchoolTeachersTab.tsx`:
+- Replace "Add Teacher" credential form with **Invite Teacher** dialog: tabs `Invite Existing` (search by email/phone) and `Invite New` (name/email/phone/subjects/department/title/qualification).
+- Teacher list = union of active employments + pending invitations. Row actions: **Resend invite / Cancel invite / Suspend / Remove from school / Transfer / View history**. No "Delete teacher", no password reset.
+- Employment history drawer per teacher.
 
-Add two sections below the existing preview:
+## Milestone 4 — Teacher-side flows
 
-- **Source** — small badge line: `Source: UNEB (Examination Board)` when present.
-- **Attached Resources** — hidden when empty. Each row: icon + title + [View] + [Download] buttons using `getR2OrSignedUrl('library-resources', file_path)`.
-- **Related Resources** — hidden when empty. Uses existing `ResourceCard` in a compact grid; clicking opens that resource.
+- Route `/invitations/:token` → `InvitationLanding.tsx`:
+  - Not signed in + no account → sign-up form → accept.
+  - Not signed in + account exists (email match) → sign-in prompt → accept.
+  - Signed in → "You've been invited to join X" with Accept / Decline.
+- New `/teacher/employments` page in the teacher profile area: list current + past schools, leave-school action (sets status='left').
+- Teacher public profile section: **Current schools** + **Employment history**.
 
-### 6. Resource card (`ResourceCard.tsx`)
+## Milestone 5 — Upload flow & content attribution
 
-Small source chip under the title when `source_name` is set (truncated on mobile). No layout regressions.
+- Upload dialogs (`UploadVideoDialog`, resource upload, `StudioVideoUpload`, school resource upload) get a **Publish As** select populated from: "My Profile" + every school where the current user has `status='active'` employment (plus schools they own).
+- Selection sets `published_as` + `published_school_id` + `owner_user_id = auth.uid()`.
+- School public pages query `WHERE published_school_id = :id`; teacher public profile queries `WHERE owner_user_id = :id AND published_as='user'`.
+- Every school content card shows `Uploaded by <owner name>` linking to `/profile/:owner_user_id`.
 
-### 7. Responsiveness & preservation
+## Milestone 6 — Cleanup & permissions
 
-- All new UI uses existing tokens, `Dialog`, `Command`/`Combobox`, `Badge` — mobile-first stacked layout, desktop 2-col where it fits.
-- Existing filtering, education-level isolation, R2 upload path, RLS, and analytics remain untouched.
-- Types file will auto-regenerate after the migration; UI code is written against the new columns/tables afterward.
+- When employment status flips off `active`, RLS immediately blocks that user from writing to that school's content (nothing to delete — content stays).
+- Remove legacy `school_teachers` credential fields (`secret_code`, `teacher_uid`) from all NEW invitation flows; keep the table read-only for the deprecation window and mirror active employments there so existing teacher-login (`learner-auth` teacher_login) keeps working until Milestone 7 migrates it to standard Supabase auth.
 
-### Files to change
+## Technical notes
 
-- **New migration** (via `supabase--migration`): creates `resource_attachments`, `resource_relations`, extends `resources` with `source_type`, `source_name`, `source_ref_id`, adds GRANTs + RLS + `updated_at` trigger.
-- **New**: `src/components/library/ResourceSourcePicker.tsx`, `src/components/library/ResourceAttachmentsEditor.tsx`, `src/components/library/RelatedResourcesPicker.tsx`.
-- **Edit**: `src/components/library/UploadForm.tsx` (upload + wired to new components).
-- **Edit**: `src/components/library/ResourcePreview.tsx` (Source / Attached / Related sections).
-- **Edit**: `src/components/library/ResourceCard.tsx` (source chip).
-- **Edit**: the existing resource edit dialog (locate during implementation — likely in `Library.tsx` or a sibling of `UploadForm`) to reuse the same three sub-components.
-- **Edit**: delete handler to show attachment-aware confirm.
+- Reusable invitation shape (`org_type`, `role`, `metadata`) lets us add learners/bursars/etc. later with zero schema change.
+- Partial unique index: `CREATE UNIQUE INDEX ON school_teacher_employments(school_id, user_id) WHERE status IN ('pending_invite','active','suspended');` — permits historical `left`/`retired` rows for the same pair.
+- Token: `encode(gen_random_bytes(32), 'hex')`, single-use (nulled on accept/decline), expires_at default `now() + interval '7 days'`.
+- All new tables include timestamps + `update_updated_at_column` trigger.
+- WhatsApp delivery is a client-side `wa.me` link opened after invite creation (no third-party integration needed unless you want automated sending — say the word and I'll wire Twilio/Meta).
 
-### Out of scope
+## What I need from you to start
 
-- No new attachment types beyond Marking Guide are surfaced in the UI now (schema supports them).
-- No `next/previous` typed relations in the UI yet (schema supports them via `relation_type`).
+1. **Approve this plan**, or tell me which milestones to drop / reorder.
+2. **Email sending**: shall I scaffold Lovable Auth email templates for the invitation email now (Milestone 2), or send plain text via the existing infra?
+3. **Teacher-login migration**: OK to keep the old `school_teachers.secret_code` flow working in parallel until Milestone 7, then retire it?
 
-Confirm and I'll ship the migration first, then wire the UI once types regenerate.
+Once you confirm, I'll ship Milestone 1 (DB migration) as the first change.
