@@ -86,13 +86,18 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
   useEffect(() => { void load(); }, [schoolId]);
 
   const submit = async () => {
-    if (!form.email && !form.phone) { toast.error("Email or phone required"); return; }
+    const email = form.email.trim().toLowerCase();
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!EMAIL_RE.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
     setBusy(true);
     const { data, error } = await supabase.functions.invoke("teacher-invitations", {
       body: {
         action: "create",
         school_id: schoolId,
-        email: form.email || null,
+        email,
         phone: form.phone || null,
         first_name: form.first_name || null,
         last_name: form.last_name || null,
@@ -104,8 +109,16 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
     });
     setBusy(false);
     if (error || data?.error) { toast.error(data?.error ?? error?.message ?? "Failed"); return; }
-    toast.success("Invitation created");
-    setLastResult({ link: data.link, whatsappUrl: data.whatsappUrl, emailSent: !!data.email?.sent });
+    const emailSent = !!data.email?.sent;
+    if (emailSent) {
+      toast.success(`Invitation email sent to ${email}`);
+    } else {
+      const reason = data.email?.reason === "missing_resend_key"
+        ? "Email service not configured (RESEND_API_KEY missing on the server)."
+        : "Email could not be sent. You can share the link manually.";
+      toast.warning(`Invitation created — ${reason}`);
+    }
+    setLastResult({ link: data.link, whatsappUrl: data.whatsappUrl, emailSent });
     setForm({ first_name: "", last_name: "", email: "", phone: "", role_title: "", department: "", subjects: "", qualification: "" });
     await load();
   };
@@ -115,7 +128,8 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
       body: { action: "resend", invitation_id: id },
     });
     if (error || data?.error) { toast.error(data?.error ?? error?.message ?? "Failed"); return; }
-    toast.success(data.email?.sent ? "Invitation email resent" : "Link refreshed — email not sent (no key)");
+    if (data.email?.sent) toast.success("Invitation email resent");
+    else toast.warning("Email could not be sent. Share the link manually.");
   };
 
   const cancel = async (id: string) => {
