@@ -165,7 +165,7 @@ export function TeacherInvitationsPanel({ schoolId }: { schoolId: string }) {
         <div>
           <h3 className="font-semibold">Teacher Invitations</h3>
           <p className="text-xs text-muted-foreground">
-            New system: teachers keep one SOMA Konnect account for life. You never see their password.
+            Teachers use their own SOMA Konnect account (email + password or Google). You never see their password.
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
