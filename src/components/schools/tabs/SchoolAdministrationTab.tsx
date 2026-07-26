@@ -109,10 +109,17 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
             <CardContent className="p-4 md:p-6">
               <SectionTitle>School Leadership</SectionTitle>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
-                {leadership.map((m: any) => (
+                {visibleLeaders.map((m: any) => (
                   <LeaderCard key={m.id} member={m} onOpen={() => setSelected(m)} />
                 ))}
               </div>
+              {leadership.length > leaderLimit && (
+                <div className="mt-4 text-center">
+                  <Button variant="outline" size="sm" onClick={() => setShowAllLeaders(true)}>
+                    View More ({leadership.length - leaderLimit})
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
