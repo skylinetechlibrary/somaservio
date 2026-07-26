@@ -589,7 +589,7 @@ const SchoolHomeTab = ({
           <Card>
             <CardContent className="p-5">
               <h3 className="font-bold mb-3">Reviews ({reviews.length})</h3>
-              <div className="flex gap-2 mb-4">
+              <div className="flex gap-2 mb-2">
                 <Textarea
                   placeholder="Write your review..."
                   value={reviewContent}
@@ -597,40 +597,35 @@ const SchoolHomeTab = ({
                   rows={1}
                   className="min-h-[40px] resize-none"
                 />
-                <Button onClick={handleSubmitReview} disabled={submittingReview} size="sm">
+                <Button
+                  type="button"
+                  onClick={handleSubmitReview}
+                  disabled={submittingReview || blockedFromReviewing}
+                  size="sm"
+                >
                   Submit
                 </Button>
               </div>
+              {blockedFromReviewing && (
+                <p className="text-[11px] text-muted-foreground mb-3">
+                  You already submitted the latest review. Please wait until another community member
+                  posts a review before submitting another one.
+                </p>
+              )}
               {reviews.length > 0 ? (
                 <div className="space-y-4">
-                  {(showAllReviews ? reviews : reviews.slice(0, 3)).map((review) => (
-                    <div key={review.id} className="flex gap-3">
-                      <Avatar className="h-9 w-9 shrink-0">
-                        <AvatarImage src={review.user?.avatar_url || undefined} />
-                        <AvatarFallback>{(review.user?.first_name?.[0] || 'U').toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-medium text-sm truncate">
-                            {review.user?.first_name} {review.user?.last_name}
-                          </p>
-                          <span className="text-[11px] text-muted-foreground shrink-0">
-                            {format(new Date(review.created_at), 'MMM d, yyyy')}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-0.5 mt-0.5">
-                          {[1,2,3,4,5].map(i => (
-                            <Star key={i} className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                          ))}
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1">{review.content}</p>
-                      </div>
-                    </div>
+                  {visibleReviews.map((review) => (
+                    <ReviewRow
+                      key={review.id}
+                      review={review}
+                      onOpenProfile={() => navigate(`/profile/${review.user_id}`)}
+                      onExpand={() => setExpandedReview(review)}
+                    />
                   ))}
-                  {reviews.length > 3 && (
+                  {hiddenReviews.length > 0 && (
                     <Button variant="ghost" size="sm" className="w-full text-primary"
-                      onClick={() => setShowAllReviews(v => !v)}>
-                      {showAllReviews ? 'Show Less' : `View More (${reviews.length - 3} more)`}
+                      onClick={() => setShowMoreReviews(true)}>
+                      View More ({hiddenReviews.length} more)
                     </Button>
                   )}
                 </div>
@@ -644,6 +639,63 @@ const SchoolHomeTab = ({
         </div>
       </div>
 
+      {/* View More: Updates */}
+      <Dialog open={showMoreUpdates} onOpenChange={setShowMoreUpdates}>
+        <DialogContent className="max-w-3xl p-0 max-h-[85vh] flex flex-col">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b shrink-0">
+            <DialogTitle>More Updates</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {hiddenUpdates.map((u) => <UpdateRow key={u.id} u={u} />)}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View More: Administration */}
+      <Dialog open={showMoreAdmins} onOpenChange={setShowMoreAdmins}>
+        <DialogContent className="max-w-3xl p-0 max-h-[85vh] flex flex-col">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b shrink-0">
+            <DialogTitle>More Administrators</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {hiddenAdmins.map((a) => <AdminCard key={a.id} admin={a} />)}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View More: Reviews */}
+      <Dialog open={showMoreReviews} onOpenChange={setShowMoreReviews}>
+        <DialogContent className="max-w-2xl p-0 max-h-[85vh] flex flex-col">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b shrink-0">
+            <DialogTitle>More Reviews</DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto p-4 space-y-4">
+            {hiddenReviews.map((review) => (
+              <ReviewRow
+                key={review.id}
+                review={review}
+                onOpenProfile={() => navigate(`/profile/${review.user_id}`)}
+                onExpand={() => setExpandedReview(review)}
+              />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Full review */}
+      <Dialog open={!!expandedReview} onOpenChange={(o) => !o && setExpandedReview(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {expandedReview?.user?.first_name} {expandedReview?.user?.last_name}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+            {expandedReview?.content}
+          </p>
+        </DialogContent>
+      </Dialog>
+
       <SchoolApplicationDialog
         school={school}
         open={showApplyDialog}
@@ -652,5 +704,89 @@ const SchoolHomeTab = ({
     </div>
   );
 };
+
+const UpdateRow = ({ u }: { u: SchoolUpdate }) => (
+  <div className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]">
+    <div className="w-14 h-14 rounded-md overflow-hidden bg-muted shrink-0">
+      {u.image_url ? (
+        <img src={u.image_url} alt={u.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" />
+      ) : (
+        <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20" />
+      )}
+    </div>
+    <div className="min-w-0 flex-1">
+      <h4 className="font-semibold text-sm truncate">{u.title}</h4>
+      <p className="text-xs text-muted-foreground truncate">{u.content}</p>
+      <p className="text-[11px] text-muted-foreground mt-0.5">{format(new Date(u.created_at), 'MMM d, yyyy')}</p>
+    </div>
+  </div>
+);
+
+const AdminCard = ({ admin }: { admin: SchoolAdministration }) => (
+  <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+    <Avatar className="h-12 w-12">
+      <AvatarImage src={admin.photo_url || undefined} />
+      <AvatarFallback>{admin.name.split(' ').map(n => n[0]).join('').toUpperCase()}</AvatarFallback>
+    </Avatar>
+    <div className="min-w-0">
+      <p className="font-medium truncate">{admin.name}</p>
+      <p className="text-sm text-muted-foreground truncate">{admin.title || admin.role}</p>
+    </div>
+  </div>
+);
+
+const ReviewRow = ({
+  review,
+  onOpenProfile,
+  onExpand,
+}: {
+  review: SchoolReview;
+  onOpenProfile: () => void;
+  onExpand: () => void;
+}) => {
+  const isLong = (review.content || '').length > 60;
+  return (
+    <div className="flex gap-3 min-w-0">
+      <button type="button" onClick={onOpenProfile} className="shrink-0" aria-label="View profile">
+        <Avatar className="h-9 w-9">
+          <AvatarImage src={review.user?.avatar_url || undefined} />
+          <AvatarFallback>{(review.user?.first_name?.[0] || 'U').toUpperCase()}</AvatarFallback>
+        </Avatar>
+      </button>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="font-medium text-sm truncate hover:underline text-left"
+          >
+            {review.user?.first_name} {review.user?.last_name}
+          </button>
+          <span className="text-[11px] text-muted-foreground shrink-0">
+            {format(new Date(review.created_at), 'MMM d, yyyy')}
+          </span>
+        </div>
+        <div className="flex items-center gap-0.5 mt-0.5">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Star key={i} className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground mt-1 break-words line-clamp-2 md:line-clamp-1">
+          {review.content}
+        </p>
+        {isLong && (
+          <button
+            type="button"
+            onClick={onExpand}
+            className="text-xs text-primary font-medium hover:underline mt-0.5"
+          >
+            ... More
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 
 export default SchoolHomeTab;
