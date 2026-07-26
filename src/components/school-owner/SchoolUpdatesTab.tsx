@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import type { SchoolUpdate } from '@/components/schools/types';
 import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+import { HeroBannerEditor } from '@/components/school-owner/HeroBannerEditor';
 
 interface SchoolUpdatesTabProps {
   schoolId: string;
@@ -200,6 +201,7 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
+      <HeroBannerEditor schoolId={schoolId} page="updates" pageLabel="Updates" />
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">School Updates</h2>
         <Dialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) resetForm(); }}>

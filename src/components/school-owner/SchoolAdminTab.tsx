@@ -13,6 +13,7 @@ import { Plus, Trash2, Upload, Loader2, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+import { HeroBannerEditor } from '@/components/school-owner/HeroBannerEditor';
 
 const R2_PROXY_PREFIX = '/functions/v1/r2-public/school-admin-photos/';
 const extractR2Path = (url?: string | null): string | null => {
@@ -81,7 +82,13 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
           <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="values">Core Values</TabsTrigger>
           <TabsTrigger value="message">Head Teacher Message</TabsTrigger>
+          <TabsTrigger value="hero">Hero Banner</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="hero" className="mt-4">
+          <HeroBannerEditor schoolId={schoolId} page="administration" pageLabel="Administration" />
+        </TabsContent>
+
 
         <TabsContent value="leadership" className="mt-4">
           <MembersManager

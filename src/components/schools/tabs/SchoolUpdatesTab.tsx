@@ -69,23 +69,24 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
               Stay Informed
             </span>
             <h1 className="mt-3 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
-              School Updates
+              {(school as any)?.hero_updates_title || 'School Updates'}
             </h1>
             <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/85 max-w-xl leading-relaxed">
-              Stay up to date with the latest announcements, events, achievements and important
-              notices from {school?.name || 'our school'}.
+              {(school as any)?.hero_updates_message ||
+                `Stay up to date with the latest announcements, events, achievements and important notices from ${school?.name || 'our school'}.`}
             </p>
           </div>
           <div className="relative h-40 sm:h-52 md:h-64 md:min-h-full">
-            {school?.cover_image_url ? (
+            {((school as any)?.hero_updates_image_url || school?.cover_image_url) ? (
               <img
-                src={school.cover_image_url}
+                src={(school as any)?.hero_updates_image_url || school?.cover_image_url}
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(ellipse_at_right,black_60%,transparent_100%)]"
               />
             ) : (
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_right,#1e3a8a_0%,transparent_70%)]" />
             )}
+
             <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#0b1f4a] to-transparent md:block hidden" />
           </div>
         </div>

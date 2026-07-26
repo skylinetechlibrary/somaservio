@@ -12,6 +12,7 @@ import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 import { deriveSchoolLevelFields } from '@/lib/school-level';
 import { AcademicManagement } from './AcademicManagement';
 import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+import { HeroBannerEditor } from '@/components/school-owner/HeroBannerEditor';
 import { Upload, Trash2, Video as VideoIcon, Loader2, ImageIcon } from 'lucide-react';
 
 interface SchoolDetailsTabProps {
@@ -225,6 +226,7 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
   return (
     <div className="container mx-auto px-4 py-6">
       <form onSubmit={handleSubmit} className="space-y-6">
+        <HeroBannerEditor schoolId={school.id} page="home" pageLabel="Home" onUpdated={onUpdate} />
         {/* Branding: Logo & Cover */}
         <Card>
           <CardHeader>
