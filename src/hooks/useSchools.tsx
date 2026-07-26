@@ -373,7 +373,8 @@ export const useSchool = (slugOrId: string) => {
 
   return {
     school, administration, reviews, updates, media, academics, loading,
-    isFollowing, isSaved, userRating,
+    isFollowing, isSaved, userRating, currentUserId,
     toggleFollow, toggleSave, rateSchool, addReview, refetch: fetchSchool,
   };
+
 };
