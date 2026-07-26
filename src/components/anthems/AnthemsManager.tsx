@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Music, Plus, Trash2, Search, Loader2, EyeOff, Eye } from "lucide-react";
+import { Music, Plus, Trash2, Search, Loader2, EyeOff, Eye, Pencil } from "lucide-react";
 import UploadAnthemDialog from "./UploadAnthemDialog";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
@@ -21,6 +21,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [editing, setEditing] = useState<any | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const schoolGate = () => schoolOnly ? requireApproval() : true;
@@ -78,7 +79,7 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
           </p>
         </div>
         <Button
-          onClick={() => { if (schoolGate()) setUploadOpen(true); }}
+          onClick={() => { if (schoolGate()) { setEditing(null); setUploadOpen(true); } }}
           className="bg-amber-500 hover:bg-amber-600 text-black font-semibold"
         >
           <Plus className="h-4 w-4 mr-1" /> Upload Anthem
@@ -118,6 +119,10 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
                   <span>· {a.views ?? 0} views</span>
                 </div>
               </div>
+              <Button size="sm" variant="ghost" disabled={busyId === a.id}
+                onClick={() => { if (schoolGate()) { setEditing(a); setUploadOpen(true); } }}>
+                <Pencil className="h-4 w-4" />
+              </Button>
               <Button size="sm" variant="ghost" disabled={busyId === a.id} onClick={() => togglePublish(a)}>
                 {a.is_published ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
               </Button>
@@ -131,7 +136,8 @@ export default function AnthemsManager({ schoolName, schoolOnly = false }: Props
 
       <UploadAnthemDialog
         open={uploadOpen}
-        onOpenChange={setUploadOpen}
+        onOpenChange={(v) => { setUploadOpen(v); if (!v) setEditing(null); }}
+        anthem={editing}
         onUploaded={load}
         forceCategory={schoolOnly ? "school" : undefined}
         defaultTribeOrKingdom={schoolName}

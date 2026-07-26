@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,9 +17,12 @@ interface Props {
   onUploaded?: () => void;
   forceCategory?: string;
   defaultTribeOrKingdom?: string;
+  /** When provided, the dialog edits this anthem instead of creating a new one. */
+  anthem?: any | null;
 }
 
-export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, forceCategory, defaultTribeOrKingdom }: Props) {
+export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, forceCategory, defaultTribeOrKingdom, anthem }: Props) {
+  const isEdit = !!anthem?.id;
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     title: "", category: forceCategory ?? "national", region: "",
@@ -29,8 +32,31 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
   const [cover, setCover] = useState<File | null>(null);
   const [audio, setAudio] = useState<File | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    setCover(null); setAudio(null);
+    if (anthem) {
+      setF({
+        title: anthem.title ?? "",
+        category: anthem.category ?? forceCategory ?? "national",
+        region: anthem.region ?? "",
+        tribe_or_kingdom: anthem.tribe_or_kingdom ?? defaultTribeOrKingdom ?? "",
+        language: anthem.language ?? "",
+        lyrics: anthem.lyrics ?? "",
+        translation: anthem.translation ?? "",
+        meaning: anthem.meaning ?? "",
+      });
+    } else {
+      setF({
+        title: "", category: forceCategory ?? "national", region: "",
+        tribe_or_kingdom: defaultTribeOrKingdom ?? "",
+        language: "", lyrics: "", translation: "", meaning: "",
+      });
+    }
+  }, [open, anthem?.id]);
+
   const submit = async () => {
-    if (!f.title || !audio) { toast.error("Title and audio file are required"); return; }
+    if (!f.title || (!audio && !isEdit)) { toast.error("Title and audio file are required"); return; }
     setBusy(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -51,31 +77,43 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
         cover_url = up.publicUrl;
       }
 
-      const audioPath = `${user.id}/${safeName(audio.name)}`;
-      const audioUp = await uploadToR2("anthem-audio", audioPath, audio, audio.type || "audio/mpeg");
-      const audio_url = audioUp.publicUrl;
+      let audio_url: string | null = null;
+      if (audio) {
+        const audioPath = `${user.id}/${safeName(audio.name)}`;
+        const audioUp = await uploadToR2("anthem-audio", audioPath, audio, audio.type || "audio/mpeg");
+        audio_url = audioUp.publicUrl;
+      }
 
-      const { error: insErr } = await (supabase as any).from("anthems").insert({
+      const base: any = {
         title: f.title, category: f.category, region: f.region || null,
         tribe_or_kingdom: f.tribe_or_kingdom || null, language: f.language || null,
         lyrics: f.lyrics || null, translation: f.translation || null, meaning: f.meaning || null,
-        cover_url, audio_url, uploader_id: user.id, is_published: true,
-      });
-      if (insErr) throw insErr;
-      toast.success("Anthem uploaded");
+      };
+      if (cover_url) base.cover_url = cover_url;
+      if (audio_url) base.audio_url = audio_url;
+
+      if (isEdit) {
+        const { error: updErr } = await (supabase as any).from("anthems").update(base).eq("id", anthem.id);
+        if (updErr) throw updErr;
+      } else {
+        const { error: insErr } = await (supabase as any).from("anthems")
+          .insert({ ...base, uploader_id: user.id, is_published: true });
+        if (insErr) throw insErr;
+      }
+      toast.success(isEdit ? "Anthem updated" : "Anthem uploaded");
       onOpenChange(false);
       setF({ title: "", category: forceCategory ?? "national", region: "", tribe_or_kingdom: defaultTribeOrKingdom ?? "", language: "", lyrics: "", translation: "", meaning: "" });
       setCover(null); setAudio(null);
       onUploaded?.();
     } catch (e: any) {
-      toast.error(e.message ?? "Upload failed");
+      toast.error(e.message ?? (isEdit ? "Update failed" : "Upload failed"));
     } finally { setBusy(false); }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-zinc-950 border-zinc-800 text-zinc-100 max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle className="text-amber-400">Upload Anthem</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-amber-400">{isEdit ? "Edit Anthem" : "Upload Anthem"}</DialogTitle></DialogHeader>
         <div className="grid gap-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div><Label>Title *</Label><Input className="bg-zinc-900 border-zinc-800" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
@@ -92,14 +130,14 @@ export default function UploadAnthemDialog({ open, onOpenChange, onUploaded, for
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div><Label>Cover Image</Label><Input className="bg-zinc-900 border-zinc-800" type="file" accept="image/*" onChange={e => setCover(e.target.files?.[0] ?? null)} /></div>
-            <div><Label>Audio File *</Label><Input className="bg-zinc-900 border-zinc-800" type="file" accept="audio/*" onChange={e => setAudio(e.target.files?.[0] ?? null)} /></div>
+            <div><Label>{isEdit ? "Replace Audio File" : "Audio File *"}</Label><Input className="bg-zinc-900 border-zinc-800" type="file" accept="audio/*" onChange={e => setAudio(e.target.files?.[0] ?? null)} /></div>
           </div>
           <div><Label>Lyrics</Label><Textarea rows={4} className="bg-zinc-900 border-zinc-800" value={f.lyrics} onChange={e => setF({ ...f, lyrics: e.target.value })} /></div>
           <div><Label>Translation</Label><Textarea rows={3} className="bg-zinc-900 border-zinc-800" value={f.translation} onChange={e => setF({ ...f, translation: e.target.value })} /></div>
           <div><Label>Meaning / History</Label><Textarea rows={3} className="bg-zinc-900 border-zinc-800" value={f.meaning} onChange={e => setF({ ...f, meaning: e.target.value })} /></div>
           <Button onClick={submit} disabled={busy} className="bg-amber-500 hover:bg-amber-600 text-black font-semibold">
             {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <UploadCloud className="h-4 w-4 mr-2" />}
-            Publish Anthem
+            {isEdit ? "Save Changes" : "Publish Anthem"}
           </Button>
         </div>
       </DialogContent>
