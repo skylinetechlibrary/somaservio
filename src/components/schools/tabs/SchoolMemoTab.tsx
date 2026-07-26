@@ -44,7 +44,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<SchoolMedia | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   // Category counts
   const categoryCounts = useMemo(() => {
