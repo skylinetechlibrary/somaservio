@@ -204,12 +204,30 @@ const SchoolHomeTab = ({
       {/* HERO */}
       <div className="relative">
         <div className="relative h-56 sm:h-72 md:h-[360px] lg:h-[420px] overflow-hidden">
-          {school.cover_image_url ? (
-            <img src={school.cover_image_url} alt={school.name} className="w-full h-full object-cover" />
+          {((school as any).hero_home_image_url || school.cover_image_url) ? (
+            <img src={(school as any).hero_home_image_url || school.cover_image_url} alt={school.name} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary/40 to-secondary/40" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
+
+          {((school as any).hero_home_title || (school as any).hero_home_message) && (
+            <div className="absolute inset-x-0 top-0 pt-6 md:pt-10 px-4">
+              <div className="container mx-auto text-center text-white">
+                {(school as any).hero_home_title && (
+                  <h2 className="text-xl sm:text-3xl md:text-4xl font-bold drop-shadow-md">
+                    {(school as any).hero_home_title}
+                  </h2>
+                )}
+                {(school as any).hero_home_message && (
+                  <p className="mt-2 mx-auto max-w-2xl text-xs sm:text-sm md:text-base text-white/90 bg-black/35 rounded-full px-4 py-1.5 inline-block">
+                    {(school as any).hero_home_message}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
 
           {/* Overlay content */}
           <div className="absolute inset-0 flex items-end">
