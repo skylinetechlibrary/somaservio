@@ -174,16 +174,22 @@ const SchoolHomeTab = ({
     }
   };
 
-  const handleSubmitReview = async () => {
+  const handleSubmitReview = async (e?: React.MouseEvent) => {
+    e?.preventDefault();
     if (!reviewContent.trim()) {
       toast.error('Please write a review');
       return;
     }
+    if (blockedFromReviewing) {
+      toast.error('You already submitted the latest review. Please wait until another community member posts a review before submitting another one.');
+      return;
+    }
     setSubmittingReview(true);
-    await onAddReview(reviewContent);
-    setReviewContent('');
+    const ok = await onAddReview(reviewContent);
+    if (ok !== false) setReviewContent('');
     setSubmittingReview(false);
   };
+
 
   const stats = [
     { icon: GraduationCap, label: 'School Level', value: categoryLabels[school.category] || '—' },
