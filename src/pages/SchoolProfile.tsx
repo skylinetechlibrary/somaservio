@@ -155,6 +155,8 @@ const SchoolProfile = () => {
             isFollowing={isFollowing}
             isSaved={isSaved}
             userRating={userRating}
+            currentUserId={currentUserId}
+
             onToggleFollow={toggleFollow}
             onToggleSave={toggleSave}
             onRate={rateSchool}
