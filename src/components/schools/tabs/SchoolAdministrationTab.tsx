@@ -244,6 +244,20 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* ALL LEADERSHIP DIALOG */}
+      <Dialog open={showAllLeaders} onOpenChange={setShowAllLeaders}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-center">School Leadership</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-2">
+            {leadership.map((m: any) => (
+              <LeaderCard key={m.id} member={m} onOpen={() => { setShowAllLeaders(false); setSelected(m); }} />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
