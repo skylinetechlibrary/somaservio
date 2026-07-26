@@ -29,6 +29,8 @@ const SchoolProfile = () => {
     isFollowing,
     isSaved,
     userRating,
+    currentUserId,
+
     toggleFollow,
     toggleSave,
     rateSchool,
