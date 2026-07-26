@@ -80,18 +80,20 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
     <div className="bg-muted/30 min-h-screen">
       {/* HERO */}
       <div className="relative h-56 md:h-72 overflow-hidden">
-        {school.cover_image_url ? (
-          <img src={school.cover_image_url} alt="" className="w-full h-full object-cover" />
+        {((school as any).hero_administration_image_url || school.cover_image_url) ? (
+          <img src={(school as any).hero_administration_image_url || school.cover_image_url} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-primary/40 to-secondary/40" />
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/30" />
         <div className="absolute inset-0 flex items-center">
           <div className="container mx-auto px-4 text-white">
-            <h1 className="text-3xl md:text-5xl font-bold">Administration</h1>
+            <h1 className="text-3xl md:text-5xl font-bold">{(school as any).hero_administration_title || 'Administration'}</h1>
             <p className="mt-2 max-w-2xl text-sm md:text-base opacity-90">
-              Meet the dedicated leaders and administrators who work tirelessly to ensure excellence in all we do.
+              {(school as any).hero_administration_message ||
+                'Meet the dedicated leaders and administrators who work tirelessly to ensure excellence in all we do.'}
             </p>
+
             <nav className="mt-3 flex items-center gap-1.5 text-xs md:text-sm opacity-90">
               <Home className="h-3.5 w-3.5" /> Home
               <ChevronRight className="h-3.5 w-3.5" /> About Us
