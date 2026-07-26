@@ -80,6 +80,61 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
   const activeCat = MEMO_CATEGORIES.find((c) => c.id === selectedCategory);
 
+  const selected = selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
+
+  const closeViewer = useCallback(() => setSelectedIndex(null), []);
+  const goPrev = useCallback(() => {
+    setSelectedIndex((i) => (i === null || filtered.length === 0 ? i : (i - 1 + filtered.length) % filtered.length));
+  }, [filtered.length]);
+  const goNext = useCallback(() => {
+    setSelectedIndex((i) => (i === null || filtered.length === 0 ? i : (i + 1) % filtered.length));
+  }, [filtered.length]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedIndex, goPrev, goNext]);
+
+  // Preload only adjacent media
+  useEffect(() => {
+    if (selectedIndex === null || filtered.length === 0) return;
+    const neighbours = [
+      filtered[(selectedIndex - 1 + filtered.length) % filtered.length],
+      filtered[(selectedIndex + 1) % filtered.length],
+    ];
+    neighbours.forEach((n) => {
+      if (!n) return;
+      const src = n.media_type === 'photo' ? n.url : n.cover_url;
+      if (src) { const img = new Image(); img.src = src; }
+    });
+  }, [selectedIndex, filtered]);
+
+  // Swipe support
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = touchStart.current;
+    if (!s) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    touchStart.current = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goNext(); else goPrev();
+    }
+  };
+
+
+
 
 
   return (
