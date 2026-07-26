@@ -12,7 +12,7 @@ import { BOARDING_TYPES, GENDER_TYPES } from '@/components/schools/types';
 import { deriveSchoolLevelFields } from '@/lib/school-level';
 import { AcademicManagement } from './AcademicManagement';
 import { uploadToR2, deleteFromR2 } from '@/lib/r2';
-import { Upload, Trash2, Video as VideoIcon, Loader2 } from 'lucide-react';
+import { Upload, Trash2, Video as VideoIcon, Loader2, ImageIcon } from 'lucide-react';
 
 interface SchoolDetailsTabProps {
   school: School;
@@ -22,6 +22,9 @@ interface SchoolDetailsTabProps {
 export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) => {
   const [saving, setSaving] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(school.logo_url ?? null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(school.cover_image_url ?? null);
+  const [uploadingImage, setUploadingImage] = useState<'logo' | 'cover' | null>(null);
   const [introVideoUrl, setIntroVideoUrl] = useState<string | null>(school.intro_video_url ?? null);
   const [introVideoPath, setIntroVideoPath] = useState<string | null>(school.intro_video_path ?? null);
   const [formData, setFormData] = useState({
@@ -144,6 +147,47 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
 
 
 
+  const handleImageUpload = async (kind: 'logo' | 'cover', file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Image must be under 10MB');
+      return;
+    }
+    setUploadingImage(kind);
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${school.id}/${kind}-${Date.now()}-${safe}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      const patch = kind === 'logo' ? { logo_url: publicUrl } : { cover_image_url: publicUrl };
+      const { error } = await supabase.from('schools').update(patch as any).eq('id', school.id);
+      if (error) throw error;
+      if (kind === 'logo') setLogoUrl(publicUrl); else setCoverUrl(publicUrl);
+      toast.success(kind === 'logo' ? 'Logo updated' : 'Cover image updated');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to upload image');
+    } finally {
+      setUploadingImage(null);
+    }
+  };
+
+  const handleRemoveImage = async (kind: 'logo' | 'cover') => {
+    if (!confirm(kind === 'logo' ? 'Remove the school logo?' : 'Remove the cover image?')) return;
+    try {
+      const patch = kind === 'logo' ? { logo_url: null } : { cover_image_url: null };
+      const { error } = await supabase.from('schools').update(patch as any).eq('id', school.id);
+      if (error) throw error;
+      if (kind === 'logo') setLogoUrl(null); else setCoverUrl(null);
+      toast.success('Image removed');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to remove image');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -181,6 +225,94 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
   return (
     <div className="container mx-auto px-4 py-6">
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Branding: Logo & Cover */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Logo & Cover Image</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Logo */}
+              <div className="space-y-2">
+                <Label>School Logo</Label>
+                <div className="flex items-center gap-3">
+                  {logoUrl ? (
+                    <img src={logoUrl} alt="School logo" className="h-20 w-20 rounded-lg object-cover border" />
+                  ) : (
+                    <div className="h-20 w-20 rounded-lg border border-dashed flex items-center justify-center bg-muted/40">
+                      <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <input
+                      id="school-logo-input"
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageUpload('logo', f); e.currentTarget.value = ''; }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingImage === 'logo'}
+                      onClick={() => document.getElementById('school-logo-input')?.click()}
+                    >
+                      {uploadingImage === 'logo'
+                        ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Uploading...</>
+                        : <><Upload className="h-4 w-4 mr-2" />{logoUrl ? 'Change logo' : 'Upload logo'}</>}
+                    </Button>
+                    {logoUrl && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveImage('logo')}>
+                        <Trash2 className="h-4 w-4 mr-2" />Remove
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">Square image recommended. Max 10MB.</p>
+              </div>
+
+              {/* Cover */}
+              <div className="space-y-2">
+                <Label>Cover / Banner Image</Label>
+                {coverUrl ? (
+                  <img src={coverUrl} alt="School cover" className="w-full h-28 rounded-lg object-cover border" />
+                ) : (
+                  <div className="w-full h-28 rounded-lg border border-dashed flex items-center justify-center bg-muted/40">
+                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    id="school-cover-input"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageUpload('cover', f); e.currentTarget.value = ''; }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={uploadingImage === 'cover'}
+                    onClick={() => document.getElementById('school-cover-input')?.click()}
+                  >
+                    {uploadingImage === 'cover'
+                      ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Uploading...</>
+                      : <><Upload className="h-4 w-4 mr-2" />{coverUrl ? 'Change cover' : 'Upload cover'}</>}
+                  </Button>
+                  {coverUrl && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveImage('cover')}>
+                      <Trash2 className="h-4 w-4 mr-2" />Remove
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">Wide image (16:6) recommended. Max 10MB.</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Basic Information */}
         <Card>
           <CardHeader>
