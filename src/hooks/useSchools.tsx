@@ -244,7 +244,9 @@ export const useSchool = (slugOrId: string) => {
 
       // Check if user follows/saved
       const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id ?? null);
       if (user) {
+
         const [{ data: followData }, { data: savedData }, { data: ratingData }] = await Promise.all([
           supabase.from('school_followers').select('id').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
           supabase.from('saved_schools').select('id').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
