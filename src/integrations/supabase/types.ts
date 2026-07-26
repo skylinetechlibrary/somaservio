@@ -1573,6 +1573,66 @@ export type Database = {
         }
         Relationships: []
       }
+      organization_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by_user_id: string | null
+          created_at: string
+          email: string | null
+          expires_at: string
+          first_name: string | null
+          id: string
+          invited_by: string | null
+          last_name: string | null
+          metadata: Json
+          org_id: string
+          org_type: string
+          phone: string | null
+          role: string
+          status: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by_user_id?: string | null
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          first_name?: string | null
+          id?: string
+          invited_by?: string | null
+          last_name?: string | null
+          metadata?: Json
+          org_id: string
+          org_type?: string
+          phone?: string | null
+          role?: string
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by_user_id?: string | null
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          first_name?: string | null
+          id?: string
+          invited_by?: string | null
+          last_name?: string | null
+          metadata?: Json
+          org_id?: string
+          org_type?: string
+          phone?: string | null
+          role?: string
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       platform_communications: {
         Row: {
           created_at: string
@@ -2430,8 +2490,11 @@ export type Database = {
           file_type: string | null
           id: string
           like_count: number | null
+          owner_user_id: string | null
           paper_category: string | null
           preview_count: number | null
+          published_as: string
+          published_school_id: string | null
           rejection_reason: string | null
           resource_type: string
           reviewed_at: string | null
@@ -2468,8 +2531,11 @@ export type Database = {
           file_type?: string | null
           id?: string
           like_count?: number | null
+          owner_user_id?: string | null
           paper_category?: string | null
           preview_count?: number | null
+          published_as?: string
+          published_school_id?: string | null
           rejection_reason?: string | null
           resource_type: string
           reviewed_at?: string | null
@@ -2506,8 +2572,11 @@ export type Database = {
           file_type?: string | null
           id?: string
           like_count?: number | null
+          owner_user_id?: string | null
           paper_category?: string | null
           preview_count?: number | null
+          published_as?: string
+          published_school_id?: string | null
           rejection_reason?: string | null
           resource_type?: string
           reviewed_at?: string | null
@@ -2543,6 +2612,13 @@ export type Database = {
             columns: ["exam_board_id"]
             isOneToOne: false
             referencedRelation: "exam_boards_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_published_school_id_fkey"
+            columns: ["published_school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
           {
@@ -3597,6 +3673,7 @@ export type Database = {
           is_featured: boolean
           is_public: boolean
           media_type: string
+          owner_user_id: string | null
           school_id: string
           sort_order: number
           tags: string[]
@@ -3618,6 +3695,7 @@ export type Database = {
           is_featured?: boolean
           is_public?: boolean
           media_type: string
+          owner_user_id?: string | null
           school_id: string
           sort_order?: number
           tags?: string[]
@@ -3639,6 +3717,7 @@ export type Database = {
           is_featured?: boolean
           is_public?: boolean
           media_type?: string
+          owner_user_id?: string | null
           school_id?: string
           sort_order?: number
           tags?: string[]
@@ -4077,6 +4156,72 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_subjects_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_teacher_employments: {
+        Row: {
+          created_at: string
+          department: string | null
+          ended_at: string | null
+          id: string
+          invitation_id: string | null
+          invited_by: string | null
+          qualification: string | null
+          role_title: string | null
+          school_id: string
+          started_at: string | null
+          status: string
+          subjects: string[] | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          department?: string | null
+          ended_at?: string | null
+          id?: string
+          invitation_id?: string | null
+          invited_by?: string | null
+          qualification?: string | null
+          role_title?: string | null
+          school_id: string
+          started_at?: string | null
+          status?: string
+          subjects?: string[] | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department?: string | null
+          ended_at?: string | null
+          id?: string
+          invitation_id?: string | null
+          invited_by?: string | null
+          qualification?: string | null
+          role_title?: string | null
+          school_id?: string
+          started_at?: string | null
+          status?: string
+          subjects?: string[] | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_teacher_employments_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "organization_invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_teacher_employments_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -4989,9 +5134,12 @@ export type Database = {
           likes_count: number | null
           notify_followers: boolean
           original_filename: string | null
+          owner_user_id: string | null
           pinned: boolean
           processing_status: string | null
+          published_as: string
           published_at: string | null
+          published_school_id: string | null
           related_video_ids: string[]
           resolution: string | null
           scheduled_at: string | null
@@ -5045,9 +5193,12 @@ export type Database = {
           likes_count?: number | null
           notify_followers?: boolean
           original_filename?: string | null
+          owner_user_id?: string | null
           pinned?: boolean
           processing_status?: string | null
+          published_as?: string
           published_at?: string | null
+          published_school_id?: string | null
           related_video_ids?: string[]
           resolution?: string | null
           scheduled_at?: string | null
@@ -5101,9 +5252,12 @@ export type Database = {
           likes_count?: number | null
           notify_followers?: boolean
           original_filename?: string | null
+          owner_user_id?: string | null
           pinned?: boolean
           processing_status?: string | null
+          published_as?: string
           published_at?: string | null
+          published_school_id?: string | null
           related_video_ids?: string[]
           resolution?: string | null
           scheduled_at?: string | null
@@ -5130,6 +5284,13 @@ export type Database = {
           visibility?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "videos_published_school_id_fkey"
+            columns: ["published_school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "videos_school_id_fkey"
             columns: ["school_id"]
@@ -5315,6 +5476,10 @@ export type Database = {
       increment_viewer_count: {
         Args: { session_id: string }
         Returns: undefined
+      }
+      is_active_school_teacher: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: boolean
       }
       is_following_provider: {
         Args: { provider_uuid: string; user_uuid: string }
