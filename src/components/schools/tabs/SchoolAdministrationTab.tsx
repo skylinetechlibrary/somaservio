@@ -32,6 +32,8 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
   const [coreValues, setCoreValues] = useState<CoreValue[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
   const [showAllValues, setShowAllValues] = useState(false);
+  const [showAllLeaders, setShowAllLeaders] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     (async () => {
