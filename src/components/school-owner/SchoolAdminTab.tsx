@@ -13,6 +13,7 @@ import { Plus, Trash2, Upload, Loader2, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { uploadToR2, deleteFromR2 } from '@/lib/r2';
+import { HeroBannerEditor } from '@/components/school-owner/HeroBannerEditor';
 
 const R2_PROXY_PREFIX = '/functions/v1/r2-public/school-admin-photos/';
 const extractR2Path = (url?: string | null): string | null => {

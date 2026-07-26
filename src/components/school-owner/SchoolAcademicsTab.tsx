@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { SchoolAcademics } from '@/components/schools/types';
+import { HeroBannerEditor } from '@/components/school-owner/HeroBannerEditor';
 
 interface SchoolAcademicsTabProps {
   schoolId: string;
@@ -110,6 +111,7 @@ export const SchoolAcademicsTab = ({ schoolId }: SchoolAcademicsTabProps) => {
   return (
     <div className="container mx-auto px-4 py-6">
       <form onSubmit={handleSubmit} className="space-y-6">
+        <HeroBannerEditor schoolId={schoolId} page="academics" pageLabel="Academics" />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Academic Information</CardTitle>
