@@ -162,6 +162,8 @@ export const useSchool = (slugOrId: string) => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [userRating, setUserRating] = useState<number | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
 
   useEffect(() => {
     if (slugOrId) {
@@ -242,7 +244,9 @@ export const useSchool = (slugOrId: string) => {
 
       // Check if user follows/saved
       const { data: { user } } = await supabase.auth.getUser();
+      setCurrentUserId(user?.id ?? null);
       if (user) {
+
         const [{ data: followData }, { data: savedData }, { data: ratingData }] = await Promise.all([
           supabase.from('school_followers').select('id').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
           supabase.from('saved_schools').select('id').eq('school_id', schoolData.id).eq('user_id', user.id).maybeSingle(),
@@ -325,28 +329,52 @@ export const useSchool = (slugOrId: string) => {
     }
   };
 
-  const addReview = async (content: string) => {
+  const addReview = async (content: string): Promise<boolean> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || !school) {
       toast.error('Please login to add reviews');
-      return;
+      return false;
+    }
+
+    // Frontend anti-spam: cannot post two consecutive reviews
+    if (reviews.length > 0 && reviews[0].user_id === user.id) {
+      toast.error('You already submitted the latest review. Please wait until another community member posts a review before submitting another one.');
+      return false;
     }
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('school_reviews')
-        .insert({ school_id: school.id, user_id: user.id, content });
+        .insert({ school_id: school.id, user_id: user.id, content })
+        .select('*')
+        .single();
       if (error) throw error;
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, avatar_url')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      setReviews((prev) => [{ ...(data as any), user: profile || null } as SchoolReview, ...prev]);
       toast.success('Review submitted');
-      fetchSchool();
-    } catch (err) {
-      toast.error('Failed to submit review');
+      return true;
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.includes('already submitted the latest review')) {
+        toast.error('You already submitted the latest review. Please wait until another community member posts a review before submitting another one.');
+      } else {
+        toast.error('Failed to submit review');
+      }
+      return false;
     }
   };
 
+
   return {
     school, administration, reviews, updates, media, academics, loading,
-    isFollowing, isSaved, userRating,
+    isFollowing, isSaved, userRating, currentUserId,
     toggleFollow, toggleSave, rateSchool, addReview, refetch: fetchSchool,
   };
+
 };
