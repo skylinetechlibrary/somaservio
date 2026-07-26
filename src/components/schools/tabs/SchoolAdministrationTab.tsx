@@ -56,6 +56,26 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
 
   const whatsappNumber = (school as any).whatsapp_number || (school as any).whatsapp || null;
 
+  const leaderLimit = isMobile ? 4 : 6;
+  const visibleLeaders = leadership.slice(0, leaderLimit);
+
+  const contactCards = (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      {school.phone && (
+        <ContactCard icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} accent="bg-blue-500/10 text-blue-600" />
+      )}
+      {school.phone && (
+        <ContactCard icon={Phone} title="Call School" subtitle={school.phone} href={`tel:${school.phone}`} accent="bg-emerald-500/10 text-emerald-600" />
+      )}
+      {whatsappNumber && (
+        <ContactCard icon={MessageCircle} title="WhatsApp" subtitle={whatsappNumber} href={`https://wa.me/${String(whatsappNumber).replace(/[^\d]/g, '')}`} external accent="bg-green-500/10 text-green-600" />
+      )}
+      {school.email && (
+        <ContactCard icon={Mail} title="Email" subtitle={school.email} href={`mailto:${school.email}`} accent="bg-rose-500/10 text-rose-600" />
+      )}
+    </div>
+  );
+
   return (
     <div className="bg-muted/30 min-h-screen">
       {/* HERO */}
