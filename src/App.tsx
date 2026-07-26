@@ -38,9 +38,6 @@ import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
 import SchoolAccess from "./pages/SchoolAccess";
 import RegisterSchool from "./pages/RegisterSchool";
-import InvitationLanding from "./pages/InvitationLanding";
-import InvitationRegister from "./pages/InvitationRegister";
-import TeacherEmployments from "./pages/TeacherEmployments";
 
 // Heavy / rarely-visited routes — code-split for faster first paint
 // Retry dynamic imports — handles stale chunk hashes after a redeploy
@@ -151,9 +148,7 @@ const App = () => (
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/library" element={<Library />} />
              <Route path="/auth" element={<Auth />} />
-              <Route path="/register-school" element={<RegisterSchool />} />
-              <Route path="/invitations/:token" element={<InvitationLanding />} />
-              <Route path="/invitations/:token/register" element={<InvitationRegister />} />
+             <Route path="/register-school" element={<RegisterSchool />} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/job-seekers" element={<JobSeekers />} />
@@ -180,9 +175,7 @@ const App = () => (
               <Route path="/schools/:slug" element={<SchoolProfile />} />
               <Route path="/school-dashboard" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
-              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherEmployments /></ProtectedRoute>} />
-              <Route path="/teacher/employments" element={<ProtectedRoute><TeacherEmployments /></ProtectedRoute>} />
-              <Route path="/my-schools" element={<ProtectedRoute><TeacherEmployments /></ProtectedRoute>} />
+              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
               <Route path="/services" element={<Services />} />
               <Route path="/services/:slug" element={<ServiceProfile />} />
               <Route path="/services/product/:productId" element={<ServiceDetail />} />

@@ -209,7 +209,10 @@ Deno.serve(async (req) => {
       // ==================== LOGIN ====================
     } else if (action === "login") {
       if (!school_code || !learner_uid || !secret_code) {
-        return authFailure("All fields are required: school_code, learner_uid, secret_code");
+        return jsonResponse(
+          { error: "All fields are required: school_code, learner_uid, secret_code" },
+          400,
+        );
       }
 
       const sc = school_code.toUpperCase().trim();
@@ -223,7 +226,7 @@ Deno.serve(async (req) => {
         .single();
 
       if (!school) {
-        return authFailure("School not found. Check your school code.");
+        return jsonResponse({ error: "School not found. Check your school code." }, 404);
       }
 
       const { data: learner } = await supabase
@@ -234,15 +237,15 @@ Deno.serve(async (req) => {
         .single();
 
       if (!learner) {
-        return authFailure("Learner ID not found in this school.");
+        return jsonResponse({ error: "Learner ID not found in this school." }, 404);
       }
 
       if (learner.status !== "active") {
-        return authFailure("Your account has been suspended. Contact your school.");
+        return jsonResponse({ error: "Your account has been suspended. Contact your school." }, 403);
       }
 
       if (learner.secret_code !== code) {
-        return authFailure("Invalid secret code.");
+        return jsonResponse({ error: "Invalid secret code." }, 401);
       }
 
       const email = buildEmail(uid, school.school_code);
@@ -258,7 +261,7 @@ Deno.serve(async (req) => {
           await anonClient.auth.signInWithPassword({ email: signEmail, password: code });
 
         if (signErr) {
-          return authFailure("Login failed. Try again or contact your school.");
+          return jsonResponse({ error: "Login failed. Try again or contact your school." }, 401);
         }
 
         return jsonResponse({
@@ -280,7 +283,7 @@ Deno.serve(async (req) => {
       }
 
       if (result.error) {
-        return authFailure("Login failed: " + result.error);
+        return jsonResponse({ error: "Login failed: " + result.error }, 401);
       }
 
       return jsonResponse({
@@ -369,12 +372,6 @@ Deno.serve(async (req) => {
 
       // ==================== TEACHER LOGIN ====================
     } else if (action === "teacher_login") {
-      // Legacy Teacher ID + Secret Code login has been retired.
-      // Teachers must sign in with their own SOMA Konnect account (email/password or Google).
-      return authFailure(
-        "The Teacher ID login has been retired. Please sign in with your SOMA Konnect account at /auth."
-      );
-    } else if (action === "__legacy_teacher_login_removed__") {
       const sc = normalizeCredential(school_code);
       const teacherIdentifier = (teacher_uid || learner_uid || "").toString().trim();
       const tu = normalizeCredential(teacherIdentifier);
