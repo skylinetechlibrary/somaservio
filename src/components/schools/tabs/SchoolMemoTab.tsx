@@ -347,29 +347,74 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
             </Card>
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filtered.map((item) => (
-                <MediaTile key={item.id} item={item} onOpen={() => setSelected(item)} />
+              {filtered.map((item, idx) => (
+                <MediaTile key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
               ))}
             </div>
           ) : (
             <div className="space-y-2">
-              {filtered.map((item) => (
-                <MediaRow key={item.id} item={item} onOpen={() => setSelected(item)} />
+              {filtered.map((item, idx) => (
+                <MediaRow key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
               ))}
             </div>
           )}
         </div>
       </div>
 
-      {/* Preview dialog */}
-      <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
-        <DialogContent className="max-w-4xl p-0 overflow-hidden">
+      {/* Fullscreen viewer */}
+      <Dialog open={!!selected} onOpenChange={(o) => !o && closeViewer()}>
+        <DialogContent
+          className="max-w-4xl p-0 overflow-hidden [&>button]:hidden"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           {selected && (
-            <div>
+            <div className="relative">
+              <button
+                onClick={closeViewer}
+                aria-label="Close"
+                className="absolute right-3 top-3 z-50 h-10 w-10 rounded-full bg-black/70 hover:bg-black/85 text-white flex items-center justify-center shadow-lg transition-colors"
+              >
+                <X className="h-5 w-5 text-white" />
+              </button>
+
+              {filtered.length > 1 && (
+                <>
+                  <button
+                    onClick={goPrev}
+                    aria-label="Previous media"
+                    className="absolute left-2 md:left-3 top-1/2 -translate-y-1/2 z-50 h-12 w-12 md:h-14 md:w-14 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center shadow-lg transition-all hover:scale-110"
+                  >
+                    <ChevronLeft className="h-7 w-7 text-white" />
+                  </button>
+                  <button
+                    onClick={goNext}
+                    aria-label="Next media"
+                    className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 z-50 h-12 w-12 md:h-14 md:w-14 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center shadow-lg transition-all hover:scale-110"
+                  >
+                    <ChevronRight className="h-7 w-7 text-white" />
+                  </button>
+                </>
+              )}
+
               {selected.media_type === 'photo' ? (
-                <img src={selected.url} alt={selected.title || 'School photo'} className="w-full max-h-[75vh] object-contain bg-black" />
+                <img
+                  key={selected.id}
+                  src={selected.url}
+                  alt={selected.title || 'School photo'}
+                  className="w-full max-h-[75vh] object-contain bg-black animate-fade-in"
+                />
               ) : (
-                <video src={selected.url} controls className="w-full max-h-[75vh] bg-black" />
+                <video
+                  key={selected.id}
+                  src={selected.url}
+                  poster={selected.cover_url || undefined}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  className="w-full max-h-[75vh] bg-black"
+                />
               )}
               {(selected.title || selected.description || selected.event_name) && (
                 <div className="p-4 space-y-1">
@@ -392,6 +437,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
           )}
         </DialogContent>
       </Dialog>
+
     </div>
   );
 };
