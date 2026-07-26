@@ -88,18 +88,50 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Default retrieval — redirect straight to the signed R2 GET URL. This is
-    // the original behavior and works for images, video, audio, thumbnails,
-    // avatars, etc. Missing objects surface as a 404 from R2, which browsers
-    // handle gracefully for <img>/<video> tags.
-    return new Response(null, {
-      status: 302,
-      headers: {
-        ...corsHeaders,
-        Location: signed,
-        "Cache-Control": "private, max-age=300",
-      },
-    });
+    // Default retrieval — verify the object exists in R2 first; if not,
+    // fall back to Supabase Storage (for pre-migration files); if still
+    // missing, return a plain 404 so callers don't see R2's XML NoSuchKey
+    // response (which breaks PDF.js and similar consumers).
+    const headSigned = await presignR2Url(cfg, "HEAD", key, 300);
+    let existsInR2 = false;
+    try {
+      const head = await fetch(headSigned, { method: "HEAD" });
+      existsInR2 = head.ok;
+    } catch (_) { existsInR2 = false; }
+
+    if (existsInR2) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          ...corsHeaders,
+          Location: signed,
+          "Cache-Control": "private, max-age=300",
+        },
+      });
+    }
+
+    const supaBase = Deno.env.get("SUPABASE_URL");
+    if (supaBase) {
+      const fallback = `${supaBase}/storage/v1/object/public/${bucket}/${objectPath
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/")}`;
+      try {
+        const fbHead = await fetch(fallback, { method: "HEAD" });
+        if (fbHead.ok) {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              ...corsHeaders,
+              Location: fallback,
+              "Cache-Control": "private, max-age=300",
+            },
+          });
+        }
+      } catch (_) { /* ignore */ }
+    }
+
+    return new Response("Not Found", { status: 404, headers: corsHeaders });
 
   } catch (e) {
     console.error("r2-public error:", e);
