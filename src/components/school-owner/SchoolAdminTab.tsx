@@ -81,7 +81,13 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
           <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="values">Core Values</TabsTrigger>
           <TabsTrigger value="message">Head Teacher Message</TabsTrigger>
+          <TabsTrigger value="hero">Hero Banner</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="hero" className="mt-4">
+          <HeroBannerEditor schoolId={schoolId} page="administration" pageLabel="Administration" />
+        </TabsContent>
+
 
         <TabsContent value="leadership" className="mt-4">
           <MembersManager
