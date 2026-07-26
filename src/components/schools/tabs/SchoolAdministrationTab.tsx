@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
   MapPin, Phone, Mail, Globe, Clock, Building2,
   Award, Users, Heart, Shield, BookOpen, Sparkles, Target, Handshake,
-  Home, ChevronRight, MessageCircle, ExternalLink, Briefcase, X, User2,
+  Home, ChevronRight, ChevronLeft, MessageCircle, ExternalLink, Briefcase, X, User2,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { School, SchoolAdministration } from '../types';
