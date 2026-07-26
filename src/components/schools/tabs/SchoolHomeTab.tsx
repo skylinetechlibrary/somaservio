@@ -50,10 +50,11 @@ interface SchoolHomeTabProps {
   isFollowing: boolean;
   isSaved: boolean;
   userRating: number | null;
+  currentUserId?: string | null;
   onToggleFollow: () => void;
   onToggleSave: () => void;
   onRate: (rating: number) => void;
-  onAddReview: (content: string) => void;
+  onAddReview: (content: string) => void | Promise<boolean | void>;
 }
 
 const SchoolHomeTab = ({
@@ -64,17 +65,71 @@ const SchoolHomeTab = ({
   isFollowing,
   isSaved,
   userRating,
+  currentUserId = null,
   onToggleFollow,
   onToggleSave,
   onRate,
   onAddReview,
 }: SchoolHomeTabProps) => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const { isLearner, isTeacher, dashboardPath } = useSchoolMembership();
   const [reviewContent, setReviewContent] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [showAllReviews, setShowAllReviews] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
+  const [showMoreUpdates, setShowMoreUpdates] = useState(false);
+  const [showMoreAdmins, setShowMoreAdmins] = useState(false);
+  const [showMoreReviews, setShowMoreReviews] = useState(false);
+  const [expandedReview, setExpandedReview] = useState<SchoolReview | null>(null);
+
+  // ---- Latest Updates: mobile shows 8 (category-diverse), desktop shows 15
+  const UPDATES_LIMIT = isMobile ? 8 : 15;
+  const visibleUpdates = useMemo(() => {
+    if (!isMobile) return updates.slice(0, 15);
+    const buckets = new Map<string, SchoolUpdate[]>();
+    for (const u of updates) {
+      const k = u.update_type || 'other';
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k)!.push(u);
+    }
+    const picked: SchoolUpdate[] = [];
+    const lists = Array.from(buckets.values());
+    let round = 0;
+    while (picked.length < 8) {
+      let added = false;
+      for (const list of lists) {
+        if (list[round]) {
+          picked.push(list[round]);
+          added = true;
+          if (picked.length >= 8) break;
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return picked;
+  }, [updates, isMobile]);
+
+  const hiddenUpdates = useMemo(() => {
+    const shown = new Set(visibleUpdates.map((u) => u.id));
+    return updates.filter((u) => !shown.has(u.id));
+  }, [updates, visibleUpdates]);
+
+  // ---- Administration: School Leadership records only
+  const leadership = useMemo(
+    () => administration.filter((a: any) => (a.category || 'leadership') === 'leadership'),
+    [administration]
+  );
+  const ADMIN_LIMIT = isMobile ? 4 : 9;
+  const visibleAdmins = leadership.slice(0, ADMIN_LIMIT);
+  const hiddenAdmins = leadership.slice(ADMIN_LIMIT);
+
+  // ---- Reviews
+  const REVIEWS_LIMIT = 9;
+  const visibleReviews = reviews.slice(0, REVIEWS_LIMIT);
+  const hiddenReviews = reviews.slice(REVIEWS_LIMIT);
+  const blockedFromReviewing = !!currentUserId && reviews.length > 0 && reviews[0].user_id === currentUserId;
+
 
   const categoryLabels: Record<string, string> = {
     nursery: 'Nursery',
