@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,12 @@ import {
 } from '@/components/ui/select';
 import {
   Camera, Video, Search, ArrowUpDown, LayoutGrid, List, ImageIcon,
-  Play, Calendar,
+  Play, Calendar, X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import type { SchoolMedia } from '../types';
+
+
 
 
 interface SchoolMemoTabProps {
