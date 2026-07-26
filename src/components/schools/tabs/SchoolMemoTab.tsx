@@ -264,27 +264,24 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               />
             </div>
 
-            <Select
-              value={mediaTypeSelect === 'photo' ? 'photo' : 'all-photo'}
-              onValueChange={(v) => setMediaTypeSelect(v === 'photo' ? 'photo' : (mediaTypeSelect === 'photo' ? 'all' : mediaTypeSelect))}
+            <Button
+              type="button"
+              variant={mediaTypeSelect === 'photo' ? 'secondary' : 'outline'}
+              className="h-10 w-40"
+              onClick={() => setMediaTypeSelect(mediaTypeSelect === 'photo' ? 'all' : 'photo')}
             >
-              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="Photos" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all-photo">All Photos</SelectItem>
-                <SelectItem value="photo">Photos Only</SelectItem>
-              </SelectContent>
-            </Select>
+              All Photos
+            </Button>
 
-            <Select
-              value={mediaTypeSelect === 'video' ? 'video' : 'all-video'}
-              onValueChange={(v) => setMediaTypeSelect(v === 'video' ? 'video' : (mediaTypeSelect === 'video' ? 'all' : mediaTypeSelect))}
+            <Button
+              type="button"
+              variant={mediaTypeSelect === 'video' ? 'secondary' : 'outline'}
+              className="h-10 w-40"
+              onClick={() => setMediaTypeSelect(mediaTypeSelect === 'video' ? 'all' : 'video')}
             >
-              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="Videos" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all-video">All Videos</SelectItem>
-                <SelectItem value="video">Videos Only</SelectItem>
-              </SelectContent>
-            </Select>
+              All Videos
+            </Button>
+
 
 
             <div className="flex items-center gap-2">
