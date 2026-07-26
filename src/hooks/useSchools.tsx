@@ -325,24 +325,47 @@ export const useSchool = (slugOrId: string) => {
     }
   };
 
-  const addReview = async (content: string) => {
+  const addReview = async (content: string): Promise<boolean> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || !school) {
       toast.error('Please login to add reviews');
-      return;
+      return false;
+    }
+
+    // Frontend anti-spam: cannot post two consecutive reviews
+    if (reviews.length > 0 && reviews[0].user_id === user.id) {
+      toast.error('You already submitted the latest review. Please wait until another community member posts a review before submitting another one.');
+      return false;
     }
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('school_reviews')
-        .insert({ school_id: school.id, user_id: user.id, content });
+        .insert({ school_id: school.id, user_id: user.id, content })
+        .select('*')
+        .single();
       if (error) throw error;
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, avatar_url')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      setReviews((prev) => [{ ...(data as any), user: profile || null } as SchoolReview, ...prev]);
       toast.success('Review submitted');
-      fetchSchool();
-    } catch (err) {
-      toast.error('Failed to submit review');
+      return true;
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.includes('already submitted the latest review')) {
+        toast.error('You already submitted the latest review. Please wait until another community member posts a review before submitting another one.');
+      } else {
+        toast.error('Failed to submit review');
+      }
+      return false;
     }
   };
+
 
   return {
     school, administration, reviews, updates, media, academics, loading,
