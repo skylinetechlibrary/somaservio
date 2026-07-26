@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,12 @@ import {
 } from '@/components/ui/select';
 import {
   Camera, Video, Search, ArrowUpDown, LayoutGrid, List, ImageIcon,
-  Play, Calendar,
+  Play, Calendar, X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import type { SchoolMedia } from '../types';
+
+
 
 
 interface SchoolMemoTabProps {
@@ -42,7 +44,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<SchoolMedia | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   // Category counts
   const categoryCounts = useMemo(() => {
@@ -78,6 +80,61 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
   const activeCat = MEMO_CATEGORIES.find((c) => c.id === selectedCategory);
 
+  const selected = selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
+
+  const closeViewer = useCallback(() => setSelectedIndex(null), []);
+  const goPrev = useCallback(() => {
+    setSelectedIndex((i) => (i === null || filtered.length === 0 ? i : (i - 1 + filtered.length) % filtered.length));
+  }, [filtered.length]);
+  const goNext = useCallback(() => {
+    setSelectedIndex((i) => (i === null || filtered.length === 0 ? i : (i + 1) % filtered.length));
+  }, [filtered.length]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (selectedIndex === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedIndex, goPrev, goNext]);
+
+  // Preload only adjacent media
+  useEffect(() => {
+    if (selectedIndex === null || filtered.length === 0) return;
+    const neighbours = [
+      filtered[(selectedIndex - 1 + filtered.length) % filtered.length],
+      filtered[(selectedIndex + 1) % filtered.length],
+    ];
+    neighbours.forEach((n) => {
+      if (!n) return;
+      const src = n.media_type === 'photo' ? n.url : n.cover_url;
+      if (src) { const img = new Image(); img.src = src; }
+    });
+  }, [selectedIndex, filtered]);
+
+  // Swipe support
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = touchStart.current;
+    if (!s) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    touchStart.current = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goNext(); else goPrev();
+    }
+  };
+
+
+
 
 
   return (
@@ -86,9 +143,10 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
 
       {/* Main content */}
-      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
-        {/* Left: Categories (PC only) */}
-        <Card className="hidden md:block h-fit border border-border/60">
+      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4 items-start">
+        {/* Left: Categories (PC only) — sticky */}
+        <Card className="hidden md:block border border-border/60 sticky top-[112px] max-h-[calc(100vh-8rem)] overflow-y-auto">
+
           <div className="p-4 border-b border-border/60 flex items-center justify-between">
             <h3 className="font-semibold text-sm">Memo Categories</h3>
             <List className="h-4 w-4 text-muted-foreground" />
@@ -207,27 +265,24 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               />
             </div>
 
-            <Select
-              value={mediaTypeSelect === 'photo' ? 'photo' : 'all-photo'}
-              onValueChange={(v) => setMediaTypeSelect(v === 'photo' ? 'photo' : (mediaTypeSelect === 'photo' ? 'all' : mediaTypeSelect))}
+            <Button
+              type="button"
+              variant={mediaTypeSelect === 'photo' ? 'secondary' : 'outline'}
+              className="h-10 w-40"
+              onClick={() => setMediaTypeSelect(mediaTypeSelect === 'photo' ? 'all' : 'photo')}
             >
-              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="Photos" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all-photo">All Photos</SelectItem>
-                <SelectItem value="photo">Photos Only</SelectItem>
-              </SelectContent>
-            </Select>
+              All Photos
+            </Button>
 
-            <Select
-              value={mediaTypeSelect === 'video' ? 'video' : 'all-video'}
-              onValueChange={(v) => setMediaTypeSelect(v === 'video' ? 'video' : (mediaTypeSelect === 'video' ? 'all' : mediaTypeSelect))}
+            <Button
+              type="button"
+              variant={mediaTypeSelect === 'video' ? 'secondary' : 'outline'}
+              className="h-10 w-40"
+              onClick={() => setMediaTypeSelect(mediaTypeSelect === 'video' ? 'all' : 'video')}
             >
-              <SelectTrigger className="h-10 w-40"><SelectValue placeholder="Videos" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all-video">All Videos</SelectItem>
-                <SelectItem value="video">Videos Only</SelectItem>
-              </SelectContent>
-            </Select>
+              All Videos
+            </Button>
+
 
 
             <div className="flex items-center gap-2">
@@ -290,29 +345,74 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
             </Card>
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filtered.map((item) => (
-                <MediaTile key={item.id} item={item} onOpen={() => setSelected(item)} />
+              {filtered.map((item, idx) => (
+                <MediaTile key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
               ))}
             </div>
           ) : (
             <div className="space-y-2">
-              {filtered.map((item) => (
-                <MediaRow key={item.id} item={item} onOpen={() => setSelected(item)} />
+              {filtered.map((item, idx) => (
+                <MediaRow key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
               ))}
             </div>
           )}
         </div>
       </div>
 
-      {/* Preview dialog */}
-      <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
-        <DialogContent className="max-w-4xl p-0 overflow-hidden">
+      {/* Fullscreen viewer */}
+      <Dialog open={!!selected} onOpenChange={(o) => !o && closeViewer()}>
+        <DialogContent
+          className="max-w-4xl p-0 overflow-hidden [&>button]:hidden"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           {selected && (
-            <div>
+            <div className="relative">
+              <button
+                onClick={closeViewer}
+                aria-label="Close"
+                className="absolute right-3 top-3 z-50 h-10 w-10 rounded-full bg-black/70 hover:bg-black/85 text-white flex items-center justify-center shadow-lg transition-colors"
+              >
+                <X className="h-5 w-5 text-white" />
+              </button>
+
+              {filtered.length > 1 && (
+                <>
+                  <button
+                    onClick={goPrev}
+                    aria-label="Previous media"
+                    className="absolute left-2 md:left-3 top-1/2 -translate-y-1/2 z-50 h-12 w-12 md:h-14 md:w-14 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center shadow-lg transition-all hover:scale-110"
+                  >
+                    <ChevronLeft className="h-7 w-7 text-white" />
+                  </button>
+                  <button
+                    onClick={goNext}
+                    aria-label="Next media"
+                    className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 z-50 h-12 w-12 md:h-14 md:w-14 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center shadow-lg transition-all hover:scale-110"
+                  >
+                    <ChevronRight className="h-7 w-7 text-white" />
+                  </button>
+                </>
+              )}
+
               {selected.media_type === 'photo' ? (
-                <img src={selected.url} alt={selected.title || 'School photo'} className="w-full max-h-[75vh] object-contain bg-black" />
+                <img
+                  key={selected.id}
+                  src={selected.url}
+                  alt={selected.title || 'School photo'}
+                  className="w-full max-h-[75vh] object-contain bg-black animate-fade-in"
+                />
               ) : (
-                <video src={selected.url} controls className="w-full max-h-[75vh] bg-black" />
+                <video
+                  key={selected.id}
+                  src={selected.url}
+                  poster={selected.cover_url || undefined}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  className="w-full max-h-[75vh] bg-black"
+                />
               )}
               {(selected.title || selected.description || selected.event_name) && (
                 <div className="p-4 space-y-1">
@@ -335,6 +435,7 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
           )}
         </DialogContent>
       </Dialog>
+
     </div>
   );
 };
