@@ -420,33 +420,19 @@ const SchoolHomeTab = ({
               <CardContent className="p-5">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold">Latest Updates</h2>
-                  <button className="text-sm text-primary font-medium hover:underline">View all</button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {updates.slice(0, 15).map((u) => (
-                    <div
-                      key={u.id}
-                      className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]"
-                    >
-                      <div className="w-14 h-14 rounded-md overflow-hidden bg-muted shrink-0">
-                        {u.image_url ? (
-                          <img src={u.image_url} alt={u.title} className="w-full h-full object-cover group-hover:scale-105 transition" />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="font-semibold text-sm truncate">{u.title}</h4>
-                        <p className="text-xs text-muted-foreground truncate">{u.content}</p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{format(new Date(u.created_at), 'MMM d, yyyy')}</p>
-                      </div>
-                    </div>
+                  {visibleUpdates.map((u) => (
+                    <UpdateRow key={u.id} u={u} />
                   ))}
                 </div>
-                {updates.length > 15 && (
+                {hiddenUpdates.length > 0 && (
                   <div className="mt-4 flex justify-center">
-                    <button className="text-sm text-primary font-medium hover:underline inline-flex items-center gap-1">
-                      View More Updates
+                    <button
+                      onClick={() => setShowMoreUpdates(true)}
+                      className="text-sm text-primary font-medium hover:underline inline-flex items-center gap-1"
+                    >
+                      View More ({hiddenUpdates.length})
                     </button>
                   </div>
                 )}
@@ -454,28 +440,30 @@ const SchoolHomeTab = ({
             </Card>
           )}
 
-          {/* Administration */}
-          {administration.length > 0 && (
+          {/* Administration (School Leadership) */}
+          {leadership.length > 0 && (
             <Card>
               <CardContent className="p-5">
                 <h2 className="text-lg font-bold mb-4">Administration</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {administration.map((admin) => (
-                    <div key={admin.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
-                      <Avatar className="h-12 w-12">
-                        <AvatarImage src={admin.photo_url || undefined} />
-                        <AvatarFallback>{admin.name.split(' ').map(n => n[0]).join('').toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">{admin.name}</p>
-                        <p className="text-sm text-muted-foreground truncate">{admin.title || admin.role}</p>
-                      </div>
-                    </div>
+                  {visibleAdmins.map((admin) => (
+                    <AdminCard key={admin.id} admin={admin} />
                   ))}
                 </div>
+                {hiddenAdmins.length > 0 && (
+                  <div className="mt-4 flex justify-center">
+                    <button
+                      onClick={() => setShowMoreAdmins(true)}
+                      className="text-sm text-primary font-medium hover:underline"
+                    >
+                      View More ({hiddenAdmins.length})
+                    </button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
+
         </div>
 
         {/* RIGHT COLUMN */}
