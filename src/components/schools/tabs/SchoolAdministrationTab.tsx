@@ -275,46 +275,94 @@ const CoreValueTile = ({ value: v }: { value: CoreValue }) => {
   );
 };
 
-const BoardMarquee = ({ members, onOpen }: { members: any[]; onOpen: (m: any) => void }) => {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
+const BoardCarousel = ({ members, onOpen }: { members: any[]; onOpen: (m: any) => void }) => {
+  const [perView, setPerView] = useState(3);
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || paused) return;
-    // Only auto-scroll on non-touch (desktop/tablet with mouse)
-    const isTouch = window.matchMedia('(hover: none)').matches;
-    if (isTouch) return;
+    const update = () => {
+      const w = window.innerWidth;
+      setPerView(w < 640 ? 1 : w < 1024 ? 2 : 3);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
-    const id = window.setInterval(() => {
-      if (!el) return;
-      const max = el.scrollWidth - el.clientWidth;
-      if (max <= 0) return;
-      const next = el.scrollLeft + el.clientWidth * 0.6;
-      if (next >= max - 4) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' });
-      }
-    }, 5000);
+  const loop = members.length > perView;
+  const track = useMemo(() => (loop ? [...members, ...members] : members), [members, loop]);
+
+  useEffect(() => {
+    if (!loop || paused) return;
+    const id = window.setInterval(() => setIndex(i => i + 1), 4500);
     return () => window.clearInterval(id);
-  }, [paused, members.length]);
+  }, [loop, paused, members.length]);
+
+  // Seamless reset once we pass the first copy
+  useEffect(() => {
+    if (!loop) return;
+    if (index >= members.length) {
+      const t = window.setTimeout(() => { setAnimate(false); setIndex(index - members.length); }, 550);
+      return () => window.clearTimeout(t);
+    }
+    if (index < 0) {
+      const t = window.setTimeout(() => { setAnimate(false); setIndex(index + members.length); }, 550);
+      return () => window.clearTimeout(t);
+    }
+  }, [index, loop, members.length]);
+
+  useEffect(() => {
+    if (!animate) {
+      const raf = requestAnimationFrame(() => setAnimate(true));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [animate]);
 
   return (
     <div
-      ref={scrollerRef}
-      className="mt-4 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1"
-      style={{ scrollbarWidth: 'thin' }}
+      className="mt-4 flex items-center gap-1 sm:gap-2"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
     >
-      {members.map((m: any) => (
-        <div key={m.id} className="snap-start shrink-0 w-56 sm:w-60">
-          <BoardCard member={m} onOpen={() => onOpen(m)} />
+      {loop && (
+        <button
+          type="button"
+          aria-label="Previous"
+          onClick={() => setIndex(i => i - 1)}
+          className="shrink-0 text-primary hover:opacity-70 transition"
+        >
+          <ChevronLeft className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={2.5} />
+        </button>
+      )}
+
+      <div className="flex-1 overflow-hidden">
+        <div
+          className="flex"
+          style={{
+            transform: `translateX(-${index * (100 / perView)}%)`,
+            transition: animate ? 'transform 500ms ease-in-out' : 'none',
+          }}
+        >
+          {track.map((m: any, i) => (
+            <div key={`${m.id}-${i}`} className="shrink-0 px-2" style={{ width: `${100 / perView}%` }}>
+              <BoardCard member={m} onOpen={() => onOpen(m)} />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+
+      {loop && (
+        <button
+          type="button"
+          aria-label="Next"
+          onClick={() => setIndex(i => i + 1)}
+          className="shrink-0 text-primary hover:opacity-70 transition"
+        >
+          <ChevronRight className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={2.5} />
+        </button>
+      )}
     </div>
   );
 };
