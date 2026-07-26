@@ -188,13 +188,29 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
       {/* Hero Section */}
       <div className="relative">
         <div
-          className="w-full h-40 sm:h-52 md:h-64 bg-cover bg-center bg-muted"
+          className="relative w-full h-40 sm:h-52 md:h-64 bg-cover bg-center bg-muted"
           style={{
-            backgroundImage: school.cover_image_url
-              ? `url(${school.cover_image_url})`
+            backgroundImage: ((school as any).hero_academics_image_url || school.cover_image_url)
+              ? `url(${(school as any).hero_academics_image_url || school.cover_image_url})`
               : undefined,
           }}
-        />
+        >
+          {((school as any).hero_academics_title || (school as any).hero_academics_message) && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 bg-black/40">
+              {(school as any).hero_academics_title && (
+                <h2 className="text-white text-xl sm:text-3xl md:text-4xl font-bold drop-shadow-md">
+                  {(school as any).hero_academics_title}
+                </h2>
+              )}
+              {(school as any).hero_academics_message && (
+                <p className="mt-2 max-w-2xl text-xs sm:text-sm md:text-base text-white/90">
+                  {(school as any).hero_academics_message}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="container mx-auto px-3 md:px-4">
           <div className="relative -mt-12 md:-mt-16 flex flex-col md:flex-row md:items-end md:gap-6">
             {/* Logo */}
