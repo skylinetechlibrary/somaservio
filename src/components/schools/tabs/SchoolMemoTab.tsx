@@ -143,9 +143,10 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
 
       {/* Main content */}
-      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
-        {/* Left: Categories (PC only) */}
-        <Card className="hidden md:block h-fit border border-border/60">
+      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4 items-start">
+        {/* Left: Categories (PC only) — sticky */}
+        <Card className="hidden md:block border border-border/60 sticky top-[112px] max-h-[calc(100vh-8rem)] overflow-y-auto">
+
           <div className="p-4 border-b border-border/60 flex items-center justify-between">
             <h3 className="font-semibold text-sm">Memo Categories</h3>
             <List className="h-4 w-4 text-muted-foreground" />
