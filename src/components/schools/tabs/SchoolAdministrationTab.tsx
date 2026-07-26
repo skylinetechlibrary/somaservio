@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/use-mobile';
 import {
   MapPin, Phone, Mail, Globe, Clock, Building2,
   Award, Users, Heart, Shield, BookOpen, Sparkles, Target, Handshake,
-  Home, ChevronRight, MessageCircle, ExternalLink, Briefcase, X, User2,
+  Home, ChevronRight, ChevronLeft, MessageCircle, ExternalLink, Briefcase, X, User2,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { School, SchoolAdministration } from '../types';
@@ -31,6 +32,8 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
   const [coreValues, setCoreValues] = useState<CoreValue[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
   const [showAllValues, setShowAllValues] = useState(false);
+  const [showAllLeaders, setShowAllLeaders] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     (async () => {
@@ -52,6 +55,26 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
   } : null;
 
   const whatsappNumber = (school as any).whatsapp_number || (school as any).whatsapp || null;
+
+  const leaderLimit = isMobile ? 4 : 6;
+  const visibleLeaders = leadership.slice(0, leaderLimit);
+
+  const contactCards = (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      {school.phone && (
+        <ContactCard icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} accent="bg-blue-500/10 text-blue-600" />
+      )}
+      {school.phone && (
+        <ContactCard icon={Phone} title="Call School" subtitle={school.phone} href={`tel:${school.phone}`} accent="bg-emerald-500/10 text-emerald-600" />
+      )}
+      {whatsappNumber && (
+        <ContactCard icon={MessageCircle} title="WhatsApp" subtitle={whatsappNumber} href={`https://wa.me/${String(whatsappNumber).replace(/[^\d]/g, '')}`} external accent="bg-green-500/10 text-green-600" />
+      )}
+      {school.email && (
+        <ContactCard icon={Mail} title="Email" subtitle={school.email} href={`mailto:${school.email}`} accent="bg-rose-500/10 text-rose-600" />
+      )}
+    </div>
+  );
 
   return (
     <div className="bg-muted/30 min-h-screen">
@@ -86,10 +109,17 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
             <CardContent className="p-4 md:p-6">
               <SectionTitle>School Leadership</SectionTitle>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
-                {leadership.map((m: any) => (
+                {visibleLeaders.map((m: any) => (
                   <LeaderCard key={m.id} member={m} onOpen={() => setSelected(m)} />
                 ))}
               </div>
+              {leadership.length > leaderLimit && (
+                <div className="mt-4 text-center">
+                  <Button variant="outline" size="sm" onClick={() => setShowAllLeaders(true)}>
+                    View More ({leadership.length - leaderLimit})
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -191,45 +221,13 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
             <Card className={coreValues.length > 0 ? 'lg:col-span-3' : 'lg:col-span-4'}>
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>School Board / Governance</SectionTitle>
-                <BoardMarquee members={board} onOpen={(m) => setSelected(m)} />
+                <BoardCarousel members={board} onOpen={(m) => setSelected(m)} />
+                <div className="mt-4">{contactCards}</div>
               </CardContent>
             </Card>
           )}
         </div>
 
-        {/* CONTACT — independent cards */}
-        <div>
-          <SectionTitle>Contact Information</SectionTitle>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
-            {school.phone && (
-              <ContactCard icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} accent="bg-blue-500/10 text-blue-600" />
-            )}
-            {school.phone && (
-              <ContactCard icon={Phone} title="Call School" subtitle={school.phone} href={`tel:${school.phone}`} accent="bg-emerald-500/10 text-emerald-600" />
-            )}
-            {whatsappNumber && (
-              <ContactCard icon={MessageCircle} title="WhatsApp" subtitle={whatsappNumber} href={`https://wa.me/${String(whatsappNumber).replace(/[^\d]/g, '')}`} external accent="bg-green-500/10 text-green-600" />
-            )}
-            {school.email && (
-              <ContactCard icon={Mail} title="Email" subtitle={school.email} href={`mailto:${school.email}`} accent="bg-rose-500/10 text-rose-600" />
-            )}
-            {school.website && (
-              <ContactCard icon={Globe} title="Visit Website" subtitle={school.website.replace(/^https?:\/\//, '')} href={school.website} external accent="bg-indigo-500/10 text-indigo-600" />
-            )}
-            {((school.location_lat && school.location_lng) || school.address) && (
-              <ContactCard
-                icon={MapPin}
-                title="View Location"
-                subtitle="Find us on the map"
-                href={school.location_lat && school.location_lng
-                  ? `https://maps.google.com/?q=${school.location_lat},${school.location_lng}`
-                  : `https://maps.google.com/?q=${encodeURIComponent(school.address || school.district)}`}
-                external
-                accent="bg-amber-500/10 text-amber-600"
-              />
-            )}
-          </div>
-        </div>
       </div>
 
       {/* FULL-SCREEN PROFILE OVERLAY */}
@@ -243,6 +241,20 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
           </DialogHeader>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
             {coreValues.map(v => <CoreValueTile key={v.id} value={v} />)}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ALL LEADERSHIP DIALOG */}
+      <Dialog open={showAllLeaders} onOpenChange={setShowAllLeaders}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-center">School Leadership</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-2">
+            {leadership.map((m: any) => (
+              <LeaderCard key={m.id} member={m} onOpen={() => { setShowAllLeaders(false); setSelected(m); }} />
+            ))}
           </div>
         </DialogContent>
       </Dialog>
@@ -263,46 +275,94 @@ const CoreValueTile = ({ value: v }: { value: CoreValue }) => {
   );
 };
 
-const BoardMarquee = ({ members, onOpen }: { members: any[]; onOpen: (m: any) => void }) => {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
+const BoardCarousel = ({ members, onOpen }: { members: any[]; onOpen: (m: any) => void }) => {
+  const [perView, setPerView] = useState(3);
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || paused) return;
-    // Only auto-scroll on non-touch (desktop/tablet with mouse)
-    const isTouch = window.matchMedia('(hover: none)').matches;
-    if (isTouch) return;
+    const update = () => {
+      const w = window.innerWidth;
+      setPerView(w < 640 ? 1 : w < 1024 ? 2 : 3);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
-    const id = window.setInterval(() => {
-      if (!el) return;
-      const max = el.scrollWidth - el.clientWidth;
-      if (max <= 0) return;
-      const next = el.scrollLeft + el.clientWidth * 0.6;
-      if (next >= max - 4) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' });
-      }
-    }, 5000);
+  const loop = members.length > perView;
+  const track = useMemo(() => (loop ? [...members, ...members] : members), [members, loop]);
+
+  useEffect(() => {
+    if (!loop || paused) return;
+    const id = window.setInterval(() => setIndex(i => i + 1), 4500);
     return () => window.clearInterval(id);
-  }, [paused, members.length]);
+  }, [loop, paused, members.length]);
+
+  // Seamless reset once we pass the first copy
+  useEffect(() => {
+    if (!loop) return;
+    if (index >= members.length) {
+      const t = window.setTimeout(() => { setAnimate(false); setIndex(index - members.length); }, 550);
+      return () => window.clearTimeout(t);
+    }
+    if (index < 0) {
+      const t = window.setTimeout(() => { setAnimate(false); setIndex(index + members.length); }, 550);
+      return () => window.clearTimeout(t);
+    }
+  }, [index, loop, members.length]);
+
+  useEffect(() => {
+    if (!animate) {
+      const raf = requestAnimationFrame(() => setAnimate(true));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [animate]);
 
   return (
     <div
-      ref={scrollerRef}
-      className="mt-4 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-1 px-1"
-      style={{ scrollbarWidth: 'thin' }}
+      className="mt-4 flex items-center gap-1 sm:gap-2"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
     >
-      {members.map((m: any) => (
-        <div key={m.id} className="snap-start shrink-0 w-56 sm:w-60">
-          <BoardCard member={m} onOpen={() => onOpen(m)} />
+      {loop && (
+        <button
+          type="button"
+          aria-label="Previous"
+          onClick={() => setIndex(i => i - 1)}
+          className="shrink-0 text-primary hover:opacity-70 transition"
+        >
+          <ChevronLeft className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={2.5} />
+        </button>
+      )}
+
+      <div className="flex-1 overflow-hidden">
+        <div
+          className="flex"
+          style={{
+            transform: `translateX(-${index * (100 / perView)}%)`,
+            transition: animate ? 'transform 500ms ease-in-out' : 'none',
+          }}
+        >
+          {track.map((m: any, i) => (
+            <div key={`${m.id}-${i}`} className="shrink-0 px-2" style={{ width: `${100 / perView}%` }}>
+              <BoardCard member={m} onOpen={() => onOpen(m)} />
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+
+      {loop && (
+        <button
+          type="button"
+          aria-label="Next"
+          onClick={() => setIndex(i => i + 1)}
+          className="shrink-0 text-primary hover:opacity-70 transition"
+        >
+          <ChevronRight className="h-8 w-8 sm:h-10 sm:w-10" strokeWidth={2.5} />
+        </button>
+      )}
     </div>
   );
 };
