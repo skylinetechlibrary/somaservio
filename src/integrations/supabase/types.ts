@@ -4432,6 +4432,18 @@ export type Database = {
           gender_type: string | null
           head_teacher_message: string | null
           head_teacher_photo_url: string | null
+          hero_academics_image_url: string | null
+          hero_academics_message: string | null
+          hero_academics_title: string | null
+          hero_administration_image_url: string | null
+          hero_administration_message: string | null
+          hero_administration_title: string | null
+          hero_home_image_url: string | null
+          hero_home_message: string | null
+          hero_home_title: string | null
+          hero_updates_image_url: string | null
+          hero_updates_message: string | null
+          hero_updates_title: string | null
           history: string | null
           id: string
           instagram: string | null
@@ -4479,6 +4491,18 @@ export type Database = {
           gender_type?: string | null
           head_teacher_message?: string | null
           head_teacher_photo_url?: string | null
+          hero_academics_image_url?: string | null
+          hero_academics_message?: string | null
+          hero_academics_title?: string | null
+          hero_administration_image_url?: string | null
+          hero_administration_message?: string | null
+          hero_administration_title?: string | null
+          hero_home_image_url?: string | null
+          hero_home_message?: string | null
+          hero_home_title?: string | null
+          hero_updates_image_url?: string | null
+          hero_updates_message?: string | null
+          hero_updates_title?: string | null
           history?: string | null
           id?: string
           instagram?: string | null
@@ -4526,6 +4550,18 @@ export type Database = {
           gender_type?: string | null
           head_teacher_message?: string | null
           head_teacher_photo_url?: string | null
+          hero_academics_image_url?: string | null
+          hero_academics_message?: string | null
+          hero_academics_title?: string | null
+          hero_administration_image_url?: string | null
+          hero_administration_message?: string | null
+          hero_administration_title?: string | null
+          hero_home_image_url?: string | null
+          hero_home_message?: string | null
+          hero_home_title?: string | null
+          hero_updates_image_url?: string | null
+          hero_updates_message?: string | null
+          hero_updates_title?: string | null
           history?: string | null
           id?: string
           instagram?: string | null
