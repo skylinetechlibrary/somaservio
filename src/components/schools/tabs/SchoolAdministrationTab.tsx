@@ -221,45 +221,13 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
             <Card className={coreValues.length > 0 ? 'lg:col-span-3' : 'lg:col-span-4'}>
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>School Board / Governance</SectionTitle>
-                <BoardMarquee members={board} onOpen={(m) => setSelected(m)} />
+                <BoardCarousel members={board} onOpen={(m) => setSelected(m)} />
+                <div className="mt-4">{contactCards}</div>
               </CardContent>
             </Card>
           )}
         </div>
 
-        {/* CONTACT — independent cards */}
-        <div>
-          <SectionTitle>Contact Information</SectionTitle>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
-            {school.phone && (
-              <ContactCard icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} accent="bg-blue-500/10 text-blue-600" />
-            )}
-            {school.phone && (
-              <ContactCard icon={Phone} title="Call School" subtitle={school.phone} href={`tel:${school.phone}`} accent="bg-emerald-500/10 text-emerald-600" />
-            )}
-            {whatsappNumber && (
-              <ContactCard icon={MessageCircle} title="WhatsApp" subtitle={whatsappNumber} href={`https://wa.me/${String(whatsappNumber).replace(/[^\d]/g, '')}`} external accent="bg-green-500/10 text-green-600" />
-            )}
-            {school.email && (
-              <ContactCard icon={Mail} title="Email" subtitle={school.email} href={`mailto:${school.email}`} accent="bg-rose-500/10 text-rose-600" />
-            )}
-            {school.website && (
-              <ContactCard icon={Globe} title="Visit Website" subtitle={school.website.replace(/^https?:\/\//, '')} href={school.website} external accent="bg-indigo-500/10 text-indigo-600" />
-            )}
-            {((school.location_lat && school.location_lng) || school.address) && (
-              <ContactCard
-                icon={MapPin}
-                title="View Location"
-                subtitle="Find us on the map"
-                href={school.location_lat && school.location_lng
-                  ? `https://maps.google.com/?q=${school.location_lat},${school.location_lng}`
-                  : `https://maps.google.com/?q=${encodeURIComponent(school.address || school.district)}`}
-                external
-                accent="bg-amber-500/10 text-amber-600"
-              />
-            )}
-          </div>
-        </div>
       </div>
 
       {/* FULL-SCREEN PROFILE OVERLAY */}
