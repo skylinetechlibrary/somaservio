@@ -1,3 +1,4 @@
+import { SchoolHero } from '@/components/schools/SchoolHero';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';

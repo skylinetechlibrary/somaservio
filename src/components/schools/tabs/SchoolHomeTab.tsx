@@ -1,3 +1,4 @@
+import { SchoolHero } from '@/components/schools/SchoolHero';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSchoolMembership } from '@/hooks/useSchoolMembership';
