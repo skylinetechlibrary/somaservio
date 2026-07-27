@@ -1,3 +1,4 @@
+import { SchoolHero } from '@/components/schools/SchoolHero';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSchoolMembership } from '@/hooks/useSchoolMembership';
@@ -203,111 +204,93 @@ const SchoolHomeTab = ({
     <div className="bg-muted/30 min-h-screen">
       {/* HERO */}
       <div className="relative">
-        <div className="relative h-56 sm:h-72 md:h-[360px] lg:h-[420px] overflow-hidden">
-          {((school as any).hero_home_image_url || school.cover_image_url) ? (
-            <img src={(school as any).hero_home_image_url || school.cover_image_url} alt={school.name} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-primary/40 to-secondary/40" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
+        <div className="container mx-auto px-4 pt-4">
+          <SchoolHero
+            badge="Welcome"
+            title={school.name}
+            message={school.motto ? `"${school.motto}"` : null}
+            defaultMessage={`Discover academics, updates, media and everything happening at ${school.name}.`}
+            imageUrl={school.cover_image_url}
+          />
+        </div>
 
-          {((school as any).hero_home_title || (school as any).hero_home_message) && (
-            <div className="absolute inset-x-0 top-0 pt-6 md:pt-10 px-4">
-              <div className="container mx-auto text-center text-white">
-                {(school as any).hero_home_title && (
-                  <h2 className="text-xl sm:text-3xl md:text-4xl font-bold drop-shadow-md">
-                    {(school as any).hero_home_title}
-                  </h2>
-                )}
-                {(school as any).hero_home_message && (
-                  <p className="mt-2 mx-auto max-w-2xl text-xs sm:text-sm md:text-base text-white/90 bg-black/35 rounded-full px-4 py-1.5 inline-block">
-                    {(school as any).hero_home_message}
-                  </p>
-                )}
+        {/* Identity + actions */}
+        <div className="container mx-auto px-4 mt-4">
+          <div className="flex flex-col md:flex-row md:items-end gap-4">
+            {/* Logo */}
+            <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-xl bg-white border-4 border-white shadow-xl overflow-hidden shrink-0">
+              {school.logo_url ? (
+                <img src={school.logo_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-primary">
+                  {school.name.charAt(0)}
+                </div>
+              )}
+            </div>
+
+            {/* Text */}
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold uppercase tracking-tight flex items-center gap-2 flex-wrap">
+                <span className="line-clamp-2">{school.name}</span>
+                {school.is_verified && <VerifiedBadge />}
+              </h1>
+              <p className="mt-1 flex items-center gap-1 text-sm sm:text-base text-muted-foreground">
+                <MapPin className="h-4 w-4" />
+                {school.district}{school.address ? `, ${school.address.split(',')[0]}` : ''}
+              </p>
+              {school.motto && (
+                <p className="mt-1 italic text-sm text-muted-foreground">"{school.motto}"</p>
+              )}
+              <div className="mt-2 flex items-center gap-2">
+                <StarRating rating={school.average_rating || 0} size="sm" />
+                <span className="text-sm font-semibold">{(school.average_rating || 0).toFixed(1)}</span>
+                <span className="text-xs text-muted-foreground">({school.ratings_count || 0} reviews)</span>
               </div>
             </div>
-          )}
 
-
-          {/* Overlay content */}
-          <div className="absolute inset-0 flex items-end">
-            <div className="container mx-auto px-4 pb-5 md:pb-8">
-              <div className="flex flex-col md:flex-row md:items-end gap-4">
-                {/* Logo */}
-                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-xl bg-white border-4 border-white shadow-xl overflow-hidden shrink-0">
-                  {school.logo_url ? (
-                    <img src={school.logo_url} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-primary">
-                      {school.name.charAt(0)}
-                    </div>
-                  )}
-                </div>
-
-                {/* Text */}
-                <div className="flex-1 min-w-0 text-white">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold uppercase tracking-tight flex items-center gap-2 flex-wrap">
-                    <span className="line-clamp-2">{school.name}</span>
-                    {school.is_verified && <VerifiedBadge />}
-                  </h1>
-                  <p className="mt-1 flex items-center gap-1 text-sm sm:text-base opacity-95">
-                    <MapPin className="h-4 w-4" />
-                    {school.district}{school.address ? `, ${school.address.split(',')[0]}` : ''}
-                  </p>
-                  {school.motto && (
-                    <p className="mt-1 italic opacity-85 text-sm">"{school.motto}"</p>
-                  )}
-                  <div className="mt-2 flex items-center gap-2">
-                    <StarRating rating={school.average_rating || 0} size="sm" />
-                    <span className="text-sm font-semibold">{(school.average_rating || 0).toFixed(1)}</span>
-                    <span className="text-xs opacity-80">({school.ratings_count || 0} reviews)</span>
-                  </div>
-                </div>
-
-                {/* Actions (desktop right-aligned) */}
-                <div className="hidden md:flex gap-2 shrink-0 flex-wrap">
-                  <Button onClick={onToggleFollow} className="min-w-[120px]">
-                    <Users className="h-4 w-4 mr-1.5" />
-                    {isFollowing ? 'Following' : 'Follow'}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setShowApplyDialog(true)}>
-                    <FileText className="h-4 w-4 mr-1.5" />
-                    Apply Now
-                  </Button>
-                  <Button variant="secondary" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
-                    <MessageCircle className="h-4 w-4 mr-1.5" />
-                    Contact
-                  </Button>
-                  <Button variant="secondary" size="icon" onClick={handleShare} aria-label="Share">
-                    <Share2 className="h-4 w-4" />
-                  </Button>
-                  <Button variant="secondary" size="icon" onClick={onToggleSave} aria-label="Save">
-                    <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Mobile action row */}
-              <div className="mt-4 grid grid-cols-4 gap-2 md:hidden">
-                <Button onClick={onToggleFollow} size="sm">
-                  <Users className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => setShowApplyDialog(true)}>
-                  <FileText className="h-4 w-4 mr-1" /> Apply
-                </Button>
-                <Button size="sm" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
-                  <MessageCircle className="h-4 w-4" />
-                </Button>
-                <Button variant="secondary" size="sm" onClick={handleShare}>
-                  <Share2 className="h-4 w-4" />
-                </Button>
-              </div>
+            {/* Actions (desktop right-aligned) */}
+            <div className="hidden md:flex gap-2 shrink-0 flex-wrap">
+              <Button onClick={onToggleFollow} className="min-w-[120px]">
+                <Users className="h-4 w-4 mr-1.5" />
+                {isFollowing ? 'Following' : 'Follow'}
+              </Button>
+              <Button variant="secondary" onClick={() => setShowApplyDialog(true)}>
+                <FileText className="h-4 w-4 mr-1.5" />
+                Apply Now
+              </Button>
+              <Button variant="secondary" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
+                <MessageCircle className="h-4 w-4 mr-1.5" />
+                Contact
+              </Button>
+              <Button variant="secondary" size="icon" onClick={handleShare} aria-label="Share">
+                <Share2 className="h-4 w-4" />
+              </Button>
+              <Button variant="secondary" size="icon" onClick={onToggleSave} aria-label="Save">
+                <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+              </Button>
             </div>
+          </div>
+
+          {/* Mobile action row */}
+          <div className="mt-4 grid grid-cols-4 gap-2 md:hidden">
+            <Button onClick={onToggleFollow} size="sm">
+              <Users className="h-4 w-4" />
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setShowApplyDialog(true)}>
+              <FileText className="h-4 w-4 mr-1" /> Apply
+            </Button>
+            <Button size="sm" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
+              <MessageCircle className="h-4 w-4" />
+            </Button>
+            <Button variant="secondary" size="sm" onClick={handleShare}>
+              <Share2 className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
         {/* Stats row */}
-        <div className="container mx-auto px-4 -mt-6 md:-mt-8 relative z-10">
+        <div className="container mx-auto px-4 mt-4 relative z-10">
+
           <Card className="shadow-lg">
             <CardContent className="p-3 md:p-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">

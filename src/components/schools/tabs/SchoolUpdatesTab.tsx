@@ -1,3 +1,4 @@
+import { SchoolHero } from '@/components/schools/SchoolHero';
 import { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import {
@@ -62,35 +63,14 @@ const SchoolUpdatesTab = ({ updates, school }: SchoolUpdatesTabProps) => {
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1f4a] via-[#0e2a63] to-[#123680] text-white">
-        <div className="relative grid grid-cols-1 md:grid-cols-[1.3fr_1fr] items-center">
-          <div className="p-5 sm:p-8 md:p-10 z-10">
-            <span className="inline-block px-3 py-1 rounded-full bg-amber-400/95 text-[11px] sm:text-xs font-semibold text-slate-900">
-              Stay Informed
-            </span>
-            <h1 className="mt-3 text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">
-              {(school as any)?.hero_updates_title || 'School Updates'}
-            </h1>
-            <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/85 max-w-xl leading-relaxed">
-              {(school as any)?.hero_updates_message ||
-                `Stay up to date with the latest announcements, events, achievements and important notices from ${school?.name || 'our school'}.`}
-            </p>
-          </div>
-          <div className="relative h-40 sm:h-52 md:h-64 md:min-h-full">
-            {((school as any)?.hero_updates_image_url || school?.cover_image_url) ? (
-              <img
-                src={(school as any)?.hero_updates_image_url || school?.cover_image_url}
-                alt=""
-                className="absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(ellipse_at_right,black_60%,transparent_100%)]"
-              />
-            ) : (
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_right,#1e3a8a_0%,transparent_70%)]" />
-            )}
+      <SchoolHero
+        badge="Stay Informed"
+        title={(school as any)?.hero_updates_title}
+        message={(school as any)?.hero_updates_message}
+        defaultMessage={`Stay up to date with the latest announcements, events, achievements and important notices from ${school?.name || 'our school'}.`}
+        imageUrl={(school as any)?.hero_updates_image_url || school?.cover_image_url}
+      />
 
-            <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#0b1f4a] to-transparent md:block hidden" />
-          </div>
-        </div>
-      </section>
 
       {/* Sections grid - independent, uniform heights */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 items-start">
