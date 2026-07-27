@@ -147,15 +147,11 @@ export const HeroBannerEditor = ({ schoolId, page, pageLabel, onUpdated }: Props
   };
 
   const handleSaveText = async () => {
-    if (!title.trim()) {
-      toast.error('Hero title is required');
-      return;
-    }
     setSaving(true);
     try {
       const { error } = await supabase
         .from('schools')
-        .update({ [titleField]: title.trim(), [messageField]: message.trim() || null } as any)
+        .update({ [titleField]: title.trim() || null, [messageField]: message.trim() || null } as any)
         .eq('id', schoolId);
       if (error) throw error;
       toast.success('Hero content saved');
@@ -221,7 +217,7 @@ export const HeroBannerEditor = ({ schoolId, page, pageLabel, onUpdated }: Props
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`hero-title-${page}`}>Hero Title <span className="text-destructive">*</span></Label>
+              <Label htmlFor={`hero-title-${page}`}>Hero Title (optional)</Label>
               <Input
                 id={`hero-title-${page}`}
                 value={title}
