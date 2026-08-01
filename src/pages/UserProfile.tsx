@@ -13,6 +13,9 @@ import Navigation from "@/components/Navigation";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
+
 
 const UserProfile = () => {
   const navigate = useNavigate();
