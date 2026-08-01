@@ -16,6 +16,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import UploadForm from "@/components/library/UploadForm";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
+
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "next-themes";
 import Navigation from "@/components/Navigation";
