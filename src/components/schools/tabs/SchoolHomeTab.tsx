@@ -334,7 +334,7 @@ const SchoolHomeTab = ({
                     playsInline
                     preload="metadata"
                     controlsList="nodownload"
-                    poster={school.cover_image_url || undefined}
+                    poster={(school as any).intro_video_thumbnail_url || school.cover_image_url || undefined}
                     className="w-full h-full object-contain bg-black"
                   />
                 ) : (
