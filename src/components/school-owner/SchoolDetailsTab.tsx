@@ -27,6 +27,10 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
   const [uploadingImage, setUploadingImage] = useState<'logo' | 'cover' | null>(null);
   const [introVideoUrl, setIntroVideoUrl] = useState<string | null>(school.intro_video_url ?? null);
   const [introVideoPath, setIntroVideoPath] = useState<string | null>(school.intro_video_path ?? null);
+  const [introThumbUrl, setIntroThumbUrl] = useState<string | null>((school as any).intro_video_thumbnail_url ?? null);
+  const [introThumbPath, setIntroThumbPath] = useState<string | null>((school as any).intro_video_thumbnail_path ?? null);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+
   const [formData, setFormData] = useState({
     name: school.name || '',
     motto: school.motto || '',
@@ -124,6 +128,59 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
       setUploadingVideo(false);
     }
   };
+
+  const handleIntroThumbUpload = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Thumbnail must be under 10MB');
+      return;
+    }
+    setUploadingThumb(true);
+    const oldPath = introThumbPath;
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${school.id}/intro-thumb-${Date.now()}-${safe}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_thumbnail_url: publicUrl, intro_video_thumbnail_path: path } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroThumbUrl(publicUrl);
+      setIntroThumbPath(path);
+      if (oldPath && oldPath !== path) deleteFromR2('school-media', oldPath).catch(() => {});
+      toast.success('Video thumbnail updated');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to upload thumbnail');
+    } finally {
+      setUploadingThumb(false);
+    }
+  };
+
+  const handleRemoveIntroThumb = async () => {
+    if (!introThumbUrl) return;
+    if (!confirm('Remove the video thumbnail?')) return;
+    const oldPath = introThumbPath;
+    try {
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_thumbnail_url: null, intro_video_thumbnail_path: null } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroThumbUrl(null);
+      setIntroThumbPath(null);
+      if (oldPath) deleteFromR2('school-media', oldPath).catch(() => {});
+      toast.success('Thumbnail removed');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to remove thumbnail');
+    }
+  };
+
 
   const handleRemoveIntroVideo = async () => {
     if (!introVideoUrl) return;
@@ -619,6 +676,56 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
                 <span className="text-xs text-muted-foreground">MP4, WebM, MOV · up to 500MB</span>
               </Label>
             )}
+
+            {/* Video Thumbnail */}
+            <div className="pt-2 border-t space-y-2">
+              <Label>Video Thumbnail</Label>
+              <p className="text-xs text-muted-foreground">
+                Shown as the cover image before the introduction video plays. Landscape (16:9) works best.
+              </p>
+              <div className="flex items-center gap-3 flex-wrap">
+                {introThumbUrl ? (
+                  <img src={introThumbUrl} alt="Intro video thumbnail" className="h-24 w-40 rounded-lg object-cover border" />
+                ) : (
+                  <div className="h-24 w-40 rounded-lg border-2 border-dashed flex items-center justify-center text-muted-foreground">
+                    <ImageIcon className="h-6 w-6" />
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Label
+                    htmlFor="intro-thumb-upload"
+                    className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border cursor-pointer text-sm hover:bg-muted ${uploadingThumb ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    {uploadingThumb ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {uploadingThumb ? 'Uploading…' : introThumbUrl ? 'Replace thumbnail' : 'Upload thumbnail'}
+                  </Label>
+                  {introThumbUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoveIntroThumb}
+                      disabled={uploadingThumb}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" /> Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <input
+                id="intro-thumb-upload"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleIntroThumbUpload(f);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+
             <input
               id="intro-video-replace"
               type="file"

@@ -16,6 +16,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import UploadForm from "@/components/library/UploadForm";
+import PaginationControls from "@/components/ui/pagination-controls";
+import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
+
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "next-themes";
 import Navigation from "@/components/Navigation";
@@ -480,6 +483,12 @@ const Profile = () => {
       [r.title, r.subject, r.class, r.resource_type].some((f) => (f || "").toLowerCase().includes(q))
     );
   }, [uploads, uploadsSearch]);
+
+  const uploadsPagination = usePagination(filteredUploads, {
+    pageSize: PUBLIC_PAGE_SIZE,
+    resetKey: `${uploadsSearch}:${filteredUploads.length}`,
+  });
+
 
   const filteredDownloads = useMemo(() => {
     const q = downloadsSearch.trim().toLowerCase();
@@ -1072,21 +1081,32 @@ const Profile = () => {
                 ) : filteredUploads.length === 0 ? (
                   <p className="text-muted-foreground">No uploads match "{uploadsSearch}"</p>
                 ) : (
-                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-
-                    {filteredUploads.map((upload) => (
-                      <ProfileResourceCard
-                        key={upload.id}
-                        resource={upload}
-                        currentUserId={user?.id}
-                        onPreview={() => setPreviewResource(upload)}
-                        onDownload={() => handleDownloadResource(upload)}
-                        onEdit={() => handleEditResource(upload)}
-                        onDelete={() => setDeletingResourceId(upload.id)}
+                  <>
+                    <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {uploadsPagination.pageItems.map((upload: any) => (
+                        <ProfileResourceCard
+                          key={upload.id}
+                          resource={upload}
+                          currentUserId={user?.id}
+                          onPreview={() => setPreviewResource(upload)}
+                          onDownload={() => handleDownloadResource(upload)}
+                          onEdit={() => handleEditResource(upload)}
+                          onDelete={() => setDeletingResourceId(upload.id)}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-4">
+                      <PaginationControls
+                        page={uploadsPagination.page}
+                        totalPages={uploadsPagination.totalPages}
+                        onPageChange={uploadsPagination.setPage}
+                        totalItems={uploadsPagination.total}
+                        pageSize={PUBLIC_PAGE_SIZE}
                       />
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 )}
+
               </CardContent>
             </Card>
           </TabsContent>

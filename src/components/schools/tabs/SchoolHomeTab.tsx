@@ -121,7 +121,7 @@ const SchoolHomeTab = ({
     () => administration.filter((a: any) => (a.category || 'leadership') === 'leadership'),
     [administration]
   );
-  const ADMIN_LIMIT = isMobile ? 4 : 9;
+  const ADMIN_LIMIT = isMobile ? 4 : 6;
   const visibleAdmins = leadership.slice(0, ADMIN_LIMIT);
   const hiddenAdmins = leadership.slice(ADMIN_LIMIT);
 
@@ -334,7 +334,7 @@ const SchoolHomeTab = ({
                     playsInline
                     preload="metadata"
                     controlsList="nodownload"
-                    poster={school.cover_image_url || undefined}
+                    poster={(school as any).intro_video_thumbnail_url || school.cover_image_url || undefined}
                     className="w-full h-full object-contain bg-black"
                   />
                 ) : (
