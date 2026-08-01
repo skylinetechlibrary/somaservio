@@ -17,6 +17,7 @@ const Schools = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasSchool, setHasSchool] = useState(false);
+  const [mySchoolIds, setMySchoolIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<SchoolFilters>({
     search: '',
     category: 'all',
@@ -26,16 +27,28 @@ const Schools = () => {
 
   const { schools, loading } = useSchools(filters);
 
+  // Own school(s) appear first for quick access
+  const orderedSchools = useMemo(() => {
+    if (mySchoolIds.length === 0) return schools;
+    const mine = schools.filter((s) => mySchoolIds.includes(s.id));
+    const others = schools.filter((s) => !mySchoolIds.includes(s.id));
+    return [...mine, ...others];
+  }, [schools, mySchoolIds]);
+
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setIsAuthenticated(!!user);
       if (user) {
-        const { count } = await supabase
+        const { data } = await supabase
           .from('schools')
-          .select('*', { count: 'exact', head: true })
+          .select('id')
           .eq('owner_id', user.id);
-        setHasSchool((count || 0) > 0);
+        setMySchoolIds((data || []).map((s: any) => s.id));
+        setHasSchool((data?.length || 0) > 0);
+      } else {
+        setMySchoolIds([]);
+        setHasSchool(false);
       }
     };
     checkAuth();
@@ -46,6 +59,7 @@ const Schools = () => {
 
     return () => subscription.unsubscribe();
   }, []);
+
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
