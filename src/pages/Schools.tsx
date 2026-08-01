@@ -132,7 +132,7 @@ const Schools = () => {
       <section className="py-6">
         <div className="container mx-auto px-4">
           <h2 className="text-xl font-bold mb-4">All Schools</h2>
-          <SchoolsList schools={schools} loading={loading} />
+          <SchoolsList schools={orderedSchools} loading={loading} />
         </div>
       </section>
 
