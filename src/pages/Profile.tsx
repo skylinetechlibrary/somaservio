@@ -481,6 +481,12 @@ const Profile = () => {
     );
   }, [uploads, uploadsSearch]);
 
+  const uploadsPagination = usePagination(filteredUploads, {
+    pageSize: PUBLIC_PAGE_SIZE,
+    resetKey: `${uploadsSearch}:${filteredUploads.length}`,
+  });
+
+
   const filteredDownloads = useMemo(() => {
     const q = downloadsSearch.trim().toLowerCase();
     if (!q) return downloads;
