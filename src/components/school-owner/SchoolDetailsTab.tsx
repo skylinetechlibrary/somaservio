@@ -129,6 +129,59 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
     }
   };
 
+  const handleIntroThumbUpload = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Thumbnail must be under 10MB');
+      return;
+    }
+    setUploadingThumb(true);
+    const oldPath = introThumbPath;
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${school.id}/intro-thumb-${Date.now()}-${safe}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_thumbnail_url: publicUrl, intro_video_thumbnail_path: path } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroThumbUrl(publicUrl);
+      setIntroThumbPath(path);
+      if (oldPath && oldPath !== path) deleteFromR2('school-media', oldPath).catch(() => {});
+      toast.success('Video thumbnail updated');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to upload thumbnail');
+    } finally {
+      setUploadingThumb(false);
+    }
+  };
+
+  const handleRemoveIntroThumb = async () => {
+    if (!introThumbUrl) return;
+    if (!confirm('Remove the video thumbnail?')) return;
+    const oldPath = introThumbPath;
+    try {
+      const { error } = await supabase
+        .from('schools')
+        .update({ intro_video_thumbnail_url: null, intro_video_thumbnail_path: null } as any)
+        .eq('id', school.id);
+      if (error) throw error;
+      setIntroThumbUrl(null);
+      setIntroThumbPath(null);
+      if (oldPath) deleteFromR2('school-media', oldPath).catch(() => {});
+      toast.success('Thumbnail removed');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to remove thumbnail');
+    }
+  };
+
+
   const handleRemoveIntroVideo = async () => {
     if (!introVideoUrl) return;
     if (!confirm('Remove the introduction video?')) return;
