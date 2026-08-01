@@ -121,7 +121,7 @@ const SchoolHomeTab = ({
     () => administration.filter((a: any) => (a.category || 'leadership') === 'leadership'),
     [administration]
   );
-  const ADMIN_LIMIT = isMobile ? 4 : 9;
+  const ADMIN_LIMIT = isMobile ? 4 : 6;
   const visibleAdmins = leadership.slice(0, ADMIN_LIMIT);
   const hiddenAdmins = leadership.slice(ADMIN_LIMIT);
 
