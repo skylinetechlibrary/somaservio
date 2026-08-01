@@ -676,6 +676,56 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
                 <span className="text-xs text-muted-foreground">MP4, WebM, MOV · up to 500MB</span>
               </Label>
             )}
+
+            {/* Video Thumbnail */}
+            <div className="pt-2 border-t space-y-2">
+              <Label>Video Thumbnail</Label>
+              <p className="text-xs text-muted-foreground">
+                Shown as the cover image before the introduction video plays. Landscape (16:9) works best.
+              </p>
+              <div className="flex items-center gap-3 flex-wrap">
+                {introThumbUrl ? (
+                  <img src={introThumbUrl} alt="Intro video thumbnail" className="h-24 w-40 rounded-lg object-cover border" />
+                ) : (
+                  <div className="h-24 w-40 rounded-lg border-2 border-dashed flex items-center justify-center text-muted-foreground">
+                    <ImageIcon className="h-6 w-6" />
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Label
+                    htmlFor="intro-thumb-upload"
+                    className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border cursor-pointer text-sm hover:bg-muted ${uploadingThumb ? 'opacity-60 pointer-events-none' : ''}`}
+                  >
+                    {uploadingThumb ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    {uploadingThumb ? 'Uploading…' : introThumbUrl ? 'Replace thumbnail' : 'Upload thumbnail'}
+                  </Label>
+                  {introThumbUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoveIntroThumb}
+                      disabled={uploadingThumb}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" /> Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <input
+                id="intro-thumb-upload"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleIntroThumbUpload(f);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+
             <input
               id="intro-video-replace"
               type="file"
