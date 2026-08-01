@@ -1081,21 +1081,32 @@ const Profile = () => {
                 ) : filteredUploads.length === 0 ? (
                   <p className="text-muted-foreground">No uploads match "{uploadsSearch}"</p>
                 ) : (
-                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-
-                    {filteredUploads.map((upload) => (
-                      <ProfileResourceCard
-                        key={upload.id}
-                        resource={upload}
-                        currentUserId={user?.id}
-                        onPreview={() => setPreviewResource(upload)}
-                        onDownload={() => handleDownloadResource(upload)}
-                        onEdit={() => handleEditResource(upload)}
-                        onDelete={() => setDeletingResourceId(upload.id)}
+                  <>
+                    <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {uploadsPagination.pageItems.map((upload: any) => (
+                        <ProfileResourceCard
+                          key={upload.id}
+                          resource={upload}
+                          currentUserId={user?.id}
+                          onPreview={() => setPreviewResource(upload)}
+                          onDownload={() => handleDownloadResource(upload)}
+                          onEdit={() => handleEditResource(upload)}
+                          onDelete={() => setDeletingResourceId(upload.id)}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-4">
+                      <PaginationControls
+                        page={uploadsPagination.page}
+                        totalPages={uploadsPagination.totalPages}
+                        onPageChange={uploadsPagination.setPage}
+                        totalItems={uploadsPagination.total}
+                        pageSize={PUBLIC_PAGE_SIZE}
                       />
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 )}
+
               </CardContent>
             </Card>
           </TabsContent>
