@@ -395,18 +395,30 @@ const UserProfile = () => {
                 ) : filteredUploads.length === 0 ? (
                   <p className="text-muted-foreground">No resources match "{searchQuery}"</p>
                 ) : (
-                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                    {filteredUploads.map((resource) => (
-                      <ProfileResourceCard
-                        key={resource.id}
-                        resource={resource}
-                        currentUserId={currentUser?.id}
-                        onPreview={() => setSelectedResource(resource)}
-                        onDownload={() => handleDownload(resource)}
+                  <>
+                    <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {uploadsPagination.pageItems.map((resource: any) => (
+                        <ProfileResourceCard
+                          key={resource.id}
+                          resource={resource}
+                          currentUserId={currentUser?.id}
+                          onPreview={() => setSelectedResource(resource)}
+                          onDownload={() => handleDownload(resource)}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-4">
+                      <PaginationControls
+                        page={uploadsPagination.page}
+                        totalPages={uploadsPagination.totalPages}
+                        onPageChange={uploadsPagination.setPage}
+                        totalItems={uploadsPagination.total}
+                        pageSize={PUBLIC_PAGE_SIZE}
                       />
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 )}
+
               </CardContent>
             </Card>
             {selectedResource && (
