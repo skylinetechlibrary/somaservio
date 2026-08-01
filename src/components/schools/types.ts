@@ -39,6 +39,9 @@ export interface School {
   gender_type?: string | null;
   intro_video_url?: string | null;
   intro_video_path?: string | null;
+  intro_video_thumbnail_url?: string | null;
+  intro_video_thumbnail_path?: string | null;
+
 }
 
 export const BOARDING_TYPES = [
