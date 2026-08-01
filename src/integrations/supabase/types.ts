@@ -4448,6 +4448,8 @@ export type Database = {
           id: string
           instagram: string | null
           intro_video_path: string | null
+          intro_video_thumbnail_path: string | null
+          intro_video_thumbnail_url: string | null
           intro_video_url: string | null
           is_active: boolean | null
           is_verified: boolean | null
@@ -4507,6 +4509,8 @@ export type Database = {
           id?: string
           instagram?: string | null
           intro_video_path?: string | null
+          intro_video_thumbnail_path?: string | null
+          intro_video_thumbnail_url?: string | null
           intro_video_url?: string | null
           is_active?: boolean | null
           is_verified?: boolean | null
@@ -4566,6 +4570,8 @@ export type Database = {
           id?: string
           instagram?: string | null
           intro_video_path?: string | null
+          intro_video_thumbnail_path?: string | null
+          intro_video_thumbnail_url?: string | null
           intro_video_url?: string | null
           is_active?: boolean | null
           is_verified?: boolean | null
