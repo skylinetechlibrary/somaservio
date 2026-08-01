@@ -160,6 +160,13 @@ const UserProfile = () => {
     );
   }, [uploads, searchQuery]);
 
+  const uploadsPagination = usePagination(filteredUploads, {
+    pageSize: PUBLIC_PAGE_SIZE,
+    resetKey: `${searchQuery}:${filteredUploads.length}`,
+  });
+
+
+
   const handleDownload = async (resource: any) => {
     if (!currentUser) {
       toast.error("Please login to download resources");
