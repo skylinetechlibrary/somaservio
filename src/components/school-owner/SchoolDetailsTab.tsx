@@ -27,6 +27,10 @@ export const SchoolDetailsTab = ({ school, onUpdate }: SchoolDetailsTabProps) =>
   const [uploadingImage, setUploadingImage] = useState<'logo' | 'cover' | null>(null);
   const [introVideoUrl, setIntroVideoUrl] = useState<string | null>(school.intro_video_url ?? null);
   const [introVideoPath, setIntroVideoPath] = useState<string | null>(school.intro_video_path ?? null);
+  const [introThumbUrl, setIntroThumbUrl] = useState<string | null>((school as any).intro_video_thumbnail_url ?? null);
+  const [introThumbPath, setIntroThumbPath] = useState<string | null>((school as any).intro_video_thumbnail_path ?? null);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+
   const [formData, setFormData] = useState({
     name: school.name || '',
     motto: school.motto || '',
