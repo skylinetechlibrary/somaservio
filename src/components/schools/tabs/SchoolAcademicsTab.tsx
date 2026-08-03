@@ -387,34 +387,32 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                     <tr className="text-muted-foreground">
                       <th className="text-left font-medium py-2 px-1">Year</th>
                       <th className="text-left font-medium py-2 px-1">No. of Candidates</th>
-                      <th colSpan={5} className="text-center font-medium py-2 px-1 border-b">Division Performance</th>
+                      <th colSpan={activeCols.length} className="text-center font-medium py-2 px-1 border-b">
+                        {isSecondaryLevel(unebLevel) ? 'Grade Performance' : 'Division Performance'}
+                      </th>
                       <th className="text-right font-medium py-2 px-1">Pass Rate (%)</th>
                     </tr>
                     <tr className="text-muted-foreground text-[10px]">
                       <th></th>
                       <th></th>
-                      <th className="font-medium py-1 px-1">Div I (%)</th>
-                      <th className="font-medium py-1 px-1">Div II (%)</th>
-                      <th className="font-medium py-1 px-1">Div III (%)</th>
-                      <th className="font-medium py-1 px-1">Div IV (%)</th>
-                      <th className="font-medium py-1 px-1">U (%)</th>
+                      {activeCols.map(c => (
+                        <th key={c.key} className="font-medium py-1 px-1">{c.label}</th>
+                      ))}
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     {unebRows.length === 0 && (
-                      <tr><td colSpan={8} className="py-4 text-center text-muted-foreground">No records for this level yet.</td></tr>
+                      <tr><td colSpan={activeCols.length + 3} className="py-4 text-center text-muted-foreground">No records for this level yet.</td></tr>
                     )}
-                    {unebRows.slice(0, 5).map((r) => (
-                      <tr key={r.year} className="border-t border-border/50">
+                    {unebRows.slice(0, 5).map((r: any) => (
+                      <tr key={r.id || r.year} className="border-t border-border/50">
                         <td className="py-2 px-1 font-semibold">{r.year}</td>
                         <td className="py-2 px-1">{r.candidates}</td>
-                        <td className="py-2 px-1 text-center">{r.d1}%</td>
-                        <td className="py-2 px-1 text-center">{r.d2}%</td>
-                        <td className="py-2 px-1 text-center">{r.d3}%</td>
-                        <td className="py-2 px-1 text-center">{r.d4}%</td>
-                        <td className="py-2 px-1 text-center">{r.u}%</td>
-                        <td className="py-2 px-1 text-right font-semibold text-emerald-600">{r.pass}%</td>
+                        {activeCols.map(c => (
+                          <td key={c.key} className="py-2 px-1 text-center">{r[c.key] ?? 0}%</td>
+                        ))}
+                        <td className="py-2 px-1 text-right font-semibold text-emerald-600">{Number(r.pass_rate) || 0}%</td>
                       </tr>
                     ))}
                   </tbody>
