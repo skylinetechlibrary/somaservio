@@ -521,7 +521,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </div>
               <ul className="space-y-3">
                 {dbMemos.length === 0 && <li className="text-xs text-muted-foreground">No memos yet.</li>}
-                {dbMemos.slice(0, 3).map((m: any) => (
+                {dbMemos.slice(0, 4).map((m: any) => (
                   <li key={m.id} className="flex items-start gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
@@ -531,9 +531,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                View all memos <ArrowRight className="h-3 w-3" />
-              </button>
+              {dbMemos.length > 4 && (
+                <button onClick={() => setShowAllMemos(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                  View more <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
             </CardContent>
           </Card>
 
