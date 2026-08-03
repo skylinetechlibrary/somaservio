@@ -169,9 +169,18 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const unebLevels = school.category === 'primary' ? ['P.7']
     : school.category === 'secondary' ? ['S.4', 'S.6']
     : ['P.7', 'S.4', 'S.6'];
-  const unebRows = dbUneb.filter((r: any) => r.level === unebLevel).map((r: any) => ({
-    year: r.year, candidates: r.candidates, d1: r.div1, d2: r.div2, d3: r.div3, d4: r.div4, u: r.div_u, pass: Number(r.pass_rate) || 0,
-  }));
+
+  // Default the Performance filter to a level that actually has records
+  // (S.4 preferred over S.6 for secondary schools).
+  useEffect(() => {
+    if (!dbUneb.length) return;
+    const available = unebLevels.filter(l => dbUneb.some((r: any) => r.level === l));
+    if (!available.length) return;
+    if (!available.includes(unebLevel)) setUnebLevel(available[0]);
+  }, [dbUneb]);
+
+  const activeCols = gradeColumnsFor(unebLevel);
+  const unebRows = dbUneb.filter((r: any) => r.level === unebLevel);
   const requirements: string[] = dbRequirements.map((r: any) => r.name);
   const facilities: string[] = dbFacilities.map((f: any) => f.name);
   const downloads = dbDownloads;
