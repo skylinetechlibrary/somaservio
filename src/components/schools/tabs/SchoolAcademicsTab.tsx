@@ -119,7 +119,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showApproach, setShowApproach] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
-  const [unebLevel, setUnebLevel] = useState<string>('P.7');
+  const [unebLevel, setUnebLevel] = useState<string>(school.category === 'secondary' ? 'S.4' : 'P.7');
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
 
   const handleContact = () => {
@@ -138,6 +138,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showAllRequirements, setShowAllRequirements] = useState(false);
   const [showAllDownloads, setShowAllDownloads] = useState(false);
   const [showAllUneb, setShowAllUneb] = useState(false);
+  const [showAllMemos, setShowAllMemos] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any>(null);
 
 
