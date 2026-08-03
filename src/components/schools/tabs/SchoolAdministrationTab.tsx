@@ -500,10 +500,10 @@ const ContactCard = ({ icon: Icon, title, subtitle, href, external, accent = 'bg
     href={href}
     target={external ? '_blank' : undefined}
     rel="noopener noreferrer"
-    className="group flex items-center gap-3 p-4 rounded-xl border bg-card shadow-sm hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5 transition"
+    className="group flex items-center gap-2.5 sm:gap-3 p-3 sm:p-4 rounded-xl border bg-card shadow-sm hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5 transition"
   >
-    <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${accent}`}>
-      <Icon className="h-5 w-5" />
+    <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ${accent}`}>
+      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
     </div>
     <div className="min-w-0 flex-1 text-left">
       <div className="text-sm font-semibold truncate group-hover:text-primary transition">{title}</div>
