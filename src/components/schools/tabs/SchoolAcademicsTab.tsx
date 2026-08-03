@@ -902,6 +902,25 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
         </DialogContent>
       </Dialog>
 
+      {/* View All Memos */}
+      <Dialog open={showAllMemos} onOpenChange={setShowAllMemos}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Memo Board</DialogTitle></DialogHeader>
+          <ul className="space-y-2">
+            {dbMemos.map((m: any) => (
+              <li key={m.id} className="flex items-start gap-2 text-sm p-2 rounded border">
+                <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="font-medium leading-tight">{m.title}</div>
+                  {m.content && <div className="text-xs text-muted-foreground mt-0.5 line-clamp-3">{m.content}</div>}
+                  <div className="text-xs text-muted-foreground mt-0.5">{new Date(m.event_date || m.created_at).toLocaleDateString()}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
       {/* Download Preview */}
       <Dialog open={!!previewDoc} onOpenChange={(o) => !o && setPreviewDoc(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
