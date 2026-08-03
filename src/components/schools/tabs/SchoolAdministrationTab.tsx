@@ -61,7 +61,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
   const visibleLeaders = leadership.slice(0, leaderLimit);
 
   const contactCards = (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
       {school.phone && (
         <ContactCard icon={MessageCircle} title="Send Message" subtitle="We'll get back to you" href={`sms:${school.phone}`} accent="bg-blue-500/10 text-blue-600" />
       )}
