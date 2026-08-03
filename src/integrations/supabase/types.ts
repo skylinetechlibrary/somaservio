@@ -4303,6 +4303,12 @@ export type Database = {
           div2: number
           div3: number
           div4: number
+          grade_a: number
+          grade_b: number
+          grade_c: number
+          grade_d: number
+          grade_e: number
+          grade_f: number
           id: string
           level: string
           pass_rate: number | null
@@ -4319,6 +4325,12 @@ export type Database = {
           div2?: number
           div3?: number
           div4?: number
+          grade_a?: number
+          grade_b?: number
+          grade_c?: number
+          grade_d?: number
+          grade_e?: number
+          grade_f?: number
           id?: string
           level: string
           pass_rate?: number | null
@@ -4335,6 +4347,12 @@ export type Database = {
           div2?: number
           div3?: number
           div4?: number
+          grade_a?: number
+          grade_b?: number
+          grade_c?: number
+          grade_d?: number
+          grade_e?: number
+          grade_f?: number
           id?: string
           level?: string
           pass_rate?: number | null

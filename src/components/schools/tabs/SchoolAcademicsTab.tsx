@@ -90,11 +90,36 @@ const FACILITY_ICONS: Record<string, any> = {
   'Dining Hall': Utensils,
 };
 
+/** Primary levels (P.7) use UNEB divisions; secondary levels (S.4 / S.6) use letter grades. */
+export const isSecondaryLevel = (level?: string | null) =>
+  String(level || '').trim().toUpperCase().startsWith('S');
+
+const DIVISION_COLUMNS = [
+  { key: 'div1', label: 'Div I (%)', short: 'D1' },
+  { key: 'div2', label: 'Div II (%)', short: 'D2' },
+  { key: 'div3', label: 'Div III (%)', short: 'D3' },
+  { key: 'div4', label: 'Div IV (%)', short: 'D4' },
+  { key: 'div_u', label: 'U (%)', short: 'U' },
+];
+
+const GRADE_COLUMNS = [
+  { key: 'grade_a', label: 'A (%)', short: 'A' },
+  { key: 'grade_b', label: 'B (%)', short: 'B' },
+  { key: 'grade_c', label: 'C (%)', short: 'C' },
+  { key: 'grade_d', label: 'D (%)', short: 'D' },
+  { key: 'grade_e', label: 'E (%)', short: 'E' },
+  { key: 'grade_f', label: 'F (%)', short: 'F' },
+];
+
+const gradeColumnsFor = (level?: string | null) =>
+  isSecondaryLevel(level) ? GRADE_COLUMNS : DIVISION_COLUMNS;
+
+
 const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showApproach, setShowApproach] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showApplyDialog, setShowApplyDialog] = useState(false);
-  const [unebLevel, setUnebLevel] = useState<string>('P.7');
+  const [unebLevel, setUnebLevel] = useState<string>(school.category === 'secondary' ? 'S.4' : 'P.7');
   const [calendarDate, setCalendarDate] = useState<Date | undefined>(new Date());
 
   const handleContact = () => {
@@ -113,6 +138,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showAllRequirements, setShowAllRequirements] = useState(false);
   const [showAllDownloads, setShowAllDownloads] = useState(false);
   const [showAllUneb, setShowAllUneb] = useState(false);
+  const [showAllMemos, setShowAllMemos] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any>(null);
 
 
@@ -169,9 +195,18 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const unebLevels = school.category === 'primary' ? ['P.7']
     : school.category === 'secondary' ? ['S.4', 'S.6']
     : ['P.7', 'S.4', 'S.6'];
-  const unebRows = dbUneb.filter((r: any) => r.level === unebLevel).map((r: any) => ({
-    year: r.year, candidates: r.candidates, d1: r.div1, d2: r.div2, d3: r.div3, d4: r.div4, u: r.div_u, pass: Number(r.pass_rate) || 0,
-  }));
+
+  // Default the Performance filter to a level that actually has records
+  // (S.4 preferred over S.6 for secondary schools).
+  useEffect(() => {
+    if (!dbUneb.length) return;
+    const available = unebLevels.filter(l => dbUneb.some((r: any) => r.level === l));
+    if (!available.length) return;
+    if (!available.includes(unebLevel)) setUnebLevel(available[0]);
+  }, [dbUneb]);
+
+  const activeCols = gradeColumnsFor(unebLevel);
+  const unebRows = dbUneb.filter((r: any) => r.level === unebLevel);
   const requirements: string[] = dbRequirements.map((r: any) => r.name);
   const facilities: string[] = dbFacilities.map((f: any) => f.name);
   const downloads = dbDownloads;
@@ -387,34 +422,32 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                     <tr className="text-muted-foreground">
                       <th className="text-left font-medium py-2 px-1">Year</th>
                       <th className="text-left font-medium py-2 px-1">No. of Candidates</th>
-                      <th colSpan={5} className="text-center font-medium py-2 px-1 border-b">Division Performance</th>
+                      <th colSpan={activeCols.length} className="text-center font-medium py-2 px-1 border-b">
+                        {isSecondaryLevel(unebLevel) ? 'Grade Performance' : 'Division Performance'}
+                      </th>
                       <th className="text-right font-medium py-2 px-1">Pass Rate (%)</th>
                     </tr>
                     <tr className="text-muted-foreground text-[10px]">
                       <th></th>
                       <th></th>
-                      <th className="font-medium py-1 px-1">Div I (%)</th>
-                      <th className="font-medium py-1 px-1">Div II (%)</th>
-                      <th className="font-medium py-1 px-1">Div III (%)</th>
-                      <th className="font-medium py-1 px-1">Div IV (%)</th>
-                      <th className="font-medium py-1 px-1">U (%)</th>
+                      {activeCols.map(c => (
+                        <th key={c.key} className="font-medium py-1 px-1">{c.label}</th>
+                      ))}
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
                     {unebRows.length === 0 && (
-                      <tr><td colSpan={8} className="py-4 text-center text-muted-foreground">No records for this level yet.</td></tr>
+                      <tr><td colSpan={activeCols.length + 3} className="py-4 text-center text-muted-foreground">No records for this level yet.</td></tr>
                     )}
-                    {unebRows.slice(0, 5).map((r) => (
-                      <tr key={r.year} className="border-t border-border/50">
+                    {unebRows.slice(0, 5).map((r: any) => (
+                      <tr key={r.id || r.year} className="border-t border-border/50">
                         <td className="py-2 px-1 font-semibold">{r.year}</td>
                         <td className="py-2 px-1">{r.candidates}</td>
-                        <td className="py-2 px-1 text-center">{r.d1}%</td>
-                        <td className="py-2 px-1 text-center">{r.d2}%</td>
-                        <td className="py-2 px-1 text-center">{r.d3}%</td>
-                        <td className="py-2 px-1 text-center">{r.d4}%</td>
-                        <td className="py-2 px-1 text-center">{r.u}%</td>
-                        <td className="py-2 px-1 text-right font-semibold text-emerald-600">{r.pass}%</td>
+                        {activeCols.map(c => (
+                          <td key={c.key} className="py-2 px-1 text-center">{r[c.key] ?? 0}%</td>
+                        ))}
+                        <td className="py-2 px-1 text-right font-semibold text-emerald-600">{Number(r.pass_rate) || 0}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -465,7 +498,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </div>
               <ul className="space-y-2.5">
                 {facilities.length === 0 && <li className="text-sm text-muted-foreground">No facilities yet.</li>}
-                {facilities.slice(0, 7).map((f) => {
+                {facilities.slice(0, 6).map((f) => {
                   const Icon = FACILITY_ICONS[f] || Home;
                   return (
                     <li key={f} className="flex items-center gap-2 text-sm">
@@ -475,9 +508,9 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </ul>
-              {facilities.length > 7 && (
+              {facilities.length > 6 && (
                 <button onClick={() => setShowAllFacilities(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  See all facilities <ArrowRight className="h-3 w-3" />
+                  View more <ArrowRight className="h-3 w-3" />
                 </button>
               )}
             </CardContent>
@@ -492,7 +525,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </div>
               <ul className="space-y-2.5">
                 {downloads.length === 0 && <li className="text-sm text-muted-foreground">No documents yet.</li>}
-                {downloads.slice(0, 5).map((d: any) => (
+                {downloads.slice(0, 8).map((d: any) => (
                   <li key={d.id}>
                     <button
                       onClick={() => setPreviewDoc(d)}
@@ -504,9 +537,9 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              {downloads.length > 5 && (
+              {downloads.length > 8 && (
                 <button onClick={() => setShowAllDownloads(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View all downloads <ArrowRight className="h-3 w-3" />
+                  View more <ArrowRight className="h-3 w-3" />
                 </button>
               )}
             </CardContent>
@@ -521,7 +554,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </div>
               <ul className="space-y-3">
                 {dbMemos.length === 0 && <li className="text-xs text-muted-foreground">No memos yet.</li>}
-                {dbMemos.slice(0, 3).map((m: any) => (
+                {dbMemos.slice(0, 4).map((m: any) => (
                   <li key={m.id} className="flex items-start gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
@@ -531,9 +564,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                View all memos <ArrowRight className="h-3 w-3" />
-              </button>
+              {dbMemos.length > 4 && (
+                <button onClick={() => setShowAllMemos(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+                  View more <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
             </CardContent>
           </Card>
 
@@ -842,6 +877,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           {unebLevels.map(lvl => {
             const rows = dbUneb.filter((r: any) => r.level === lvl);
             if (!rows.length) return null;
+            const cols = gradeColumnsFor(lvl);
             return (
               <div key={lvl} className="mb-4">
                 <h4 className="font-semibold text-sm mb-2">Level: {lvl}</h4>
@@ -851,7 +887,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                       <tr className="text-muted-foreground border-b">
                         <th className="text-left py-1 px-1">Year</th>
                         <th className="text-left py-1 px-1">Candidates</th>
-                        <th className="py-1 px-1">D1</th><th className="py-1 px-1">D2</th><th className="py-1 px-1">D3</th><th className="py-1 px-1">D4</th><th className="py-1 px-1">U</th>
+                        {cols.map(c => <th key={c.key} className="py-1 px-1">{c.short}</th>)}
                         <th className="text-right py-1 px-1">Pass %</th>
                       </tr>
                     </thead>
@@ -860,11 +896,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                         <tr key={r.id} className="border-t border-border/50">
                           <td className="py-1 px-1 font-semibold">{r.year}</td>
                           <td className="py-1 px-1">{r.candidates}</td>
-                          <td className="py-1 px-1 text-center">{r.div1}%</td>
-                          <td className="py-1 px-1 text-center">{r.div2}%</td>
-                          <td className="py-1 px-1 text-center">{r.div3}%</td>
-                          <td className="py-1 px-1 text-center">{r.div4}%</td>
-                          <td className="py-1 px-1 text-center">{r.div_u}%</td>
+                          {cols.map(c => <td key={c.key} className="py-1 px-1 text-center">{r[c.key] ?? 0}%</td>)}
                           <td className="py-1 px-1 text-right font-semibold text-emerald-600">{Number(r.pass_rate).toFixed(0)}%</td>
                         </tr>
                       ))}
@@ -896,6 +928,25 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                     </div>
                   </div>
                 </button>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+
+      {/* View All Memos */}
+      <Dialog open={showAllMemos} onOpenChange={setShowAllMemos}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Memo Board</DialogTitle></DialogHeader>
+          <ul className="space-y-2">
+            {dbMemos.map((m: any) => (
+              <li key={m.id} className="flex items-start gap-2 text-sm p-2 rounded border">
+                <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="font-medium leading-tight">{m.title}</div>
+                  {m.content && <div className="text-xs text-muted-foreground mt-0.5 line-clamp-3">{m.content}</div>}
+                  <div className="text-xs text-muted-foreground mt-0.5">{new Date(m.event_date || m.created_at).toLocaleDateString()}</div>
+                </div>
               </li>
             ))}
           </ul>

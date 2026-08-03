@@ -193,11 +193,31 @@ const SubjectsSection = ({ schoolId }: Props) => {
 };
 
 // ============ UNEB Results ============
+const DIV_FIELDS = [
+  { key: 'div1', label: 'Div I' },
+  { key: 'div2', label: 'Div II' },
+  { key: 'div3', label: 'Div III' },
+  { key: 'div4', label: 'Div IV' },
+  { key: 'div_u', label: 'U' },
+] as const;
+
+const GRADE_FIELDS = [
+  { key: 'grade_a', label: 'A' },
+  { key: 'grade_b', label: 'B' },
+  { key: 'grade_c', label: 'C' },
+  { key: 'grade_d', label: 'D' },
+  { key: 'grade_e', label: 'E' },
+  { key: 'grade_f', label: 'F' },
+] as const;
+
+export const isSecondaryLevel = (level?: string | null) => String(level || '').toUpperCase().startsWith('S');
+
 const UnebSection = ({ schoolId }: Props) => {
   const { items, save, remove } = useListManager<any>('school_uneb_results', schoolId, 'year');
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<any>({});
-  const openNew = () => { setEdit({ level: 'P.7', year: new Date().getFullYear(), candidates: 0, div1: 0, div2: 0, div3: 0, div4: 0, div_u: 0, pass_rate: 0, remarks: '' }); setOpen(true); };
+  const openNew = () => { setEdit({ level: 'P.7', year: new Date().getFullYear(), candidates: 0, div1: 0, div2: 0, div3: 0, div4: 0, div_u: 0, grade_a: 0, grade_b: 0, grade_c: 0, grade_d: 0, grade_e: 0, grade_f: 0, pass_rate: 0, remarks: '' }); setOpen(true); };
+  const fields = isSecondaryLevel(edit.level) ? GRADE_FIELDS : DIV_FIELDS;
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
@@ -210,7 +230,12 @@ const UnebSection = ({ schoolId }: Props) => {
           <div key={r.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
             <div>
               <div className="font-medium">{r.level} · {r.year} · {r.candidates} candidates</div>
-              <div className="text-xs text-muted-foreground">D1:{r.div1} D2:{r.div2} D3:{r.div3} D4:{r.div4} U:{r.div_u} · Pass {r.pass_rate}%</div>
+              <div className="text-xs text-muted-foreground">
+                {isSecondaryLevel(r.level)
+                  ? GRADE_FIELDS.map(f => `${f.label}:${r[f.key] ?? 0}`).join(' ')
+                  : DIV_FIELDS.map(f => `${f.label}:${r[f.key] ?? 0}`).join(' ')}
+                {' '}· Pass {r.pass_rate}%
+              </div>
             </div>
             <div className="flex gap-1">
               <Button size="icon" variant="ghost" onClick={() => { setEdit(r); setOpen(true); }}><Pencil className="h-4 w-4" /></Button>
@@ -235,9 +260,12 @@ const UnebSection = ({ schoolId }: Props) => {
               <div><Label>Year</Label><Input type="number" value={edit.year ?? ''} onChange={e => setEdit({ ...edit, year: parseInt(e.target.value) || 0 })} /></div>
               <div><Label>Candidates</Label><Input type="number" value={edit.candidates ?? 0} onChange={e => setEdit({ ...edit, candidates: parseInt(e.target.value) || 0 })} /></div>
               <div><Label>Pass Rate (%)</Label><Input type="number" step="0.01" value={edit.pass_rate ?? 0} onChange={e => setEdit({ ...edit, pass_rate: parseFloat(e.target.value) || 0 })} /></div>
-              {(['div1','div2','div3','div4','div_u'] as const).map(k => (
-                <div key={k}><Label>{k.toUpperCase().replace('_',' ')}</Label>
-                  <Input type="number" value={edit[k] ?? 0} onChange={e => setEdit({ ...edit, [k]: parseInt(e.target.value) || 0 })} />
+              <div className="col-span-2 text-xs text-muted-foreground -mb-1">
+                {isSecondaryLevel(edit.level) ? 'Secondary grades (%)' : 'Primary divisions (%)'}
+              </div>
+              {fields.map(f => (
+                <div key={f.key}><Label>{f.label}</Label>
+                  <Input type="number" value={edit[f.key] ?? 0} onChange={e => setEdit({ ...edit, [f.key]: parseInt(e.target.value) || 0 })} />
                 </div>
               ))}
               <div className="col-span-2"><Label>Remarks</Label><Textarea rows={2} value={edit.remarks || ''} onChange={e => setEdit({ ...edit, remarks: e.target.value })} /></div>
