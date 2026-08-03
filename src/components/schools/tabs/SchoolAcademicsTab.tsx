@@ -842,6 +842,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           {unebLevels.map(lvl => {
             const rows = dbUneb.filter((r: any) => r.level === lvl);
             if (!rows.length) return null;
+            const cols = gradeColumnsFor(lvl);
             return (
               <div key={lvl} className="mb-4">
                 <h4 className="font-semibold text-sm mb-2">Level: {lvl}</h4>
@@ -851,7 +852,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                       <tr className="text-muted-foreground border-b">
                         <th className="text-left py-1 px-1">Year</th>
                         <th className="text-left py-1 px-1">Candidates</th>
-                        <th className="py-1 px-1">D1</th><th className="py-1 px-1">D2</th><th className="py-1 px-1">D3</th><th className="py-1 px-1">D4</th><th className="py-1 px-1">U</th>
+                        {cols.map(c => <th key={c.key} className="py-1 px-1">{c.short}</th>)}
                         <th className="text-right py-1 px-1">Pass %</th>
                       </tr>
                     </thead>
@@ -860,11 +861,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                         <tr key={r.id} className="border-t border-border/50">
                           <td className="py-1 px-1 font-semibold">{r.year}</td>
                           <td className="py-1 px-1">{r.candidates}</td>
-                          <td className="py-1 px-1 text-center">{r.div1}%</td>
-                          <td className="py-1 px-1 text-center">{r.div2}%</td>
-                          <td className="py-1 px-1 text-center">{r.div3}%</td>
-                          <td className="py-1 px-1 text-center">{r.div4}%</td>
-                          <td className="py-1 px-1 text-center">{r.div_u}%</td>
+                          {cols.map(c => <td key={c.key} className="py-1 px-1 text-center">{r[c.key] ?? 0}%</td>)}
                           <td className="py-1 px-1 text-right font-semibold text-emerald-600">{Number(r.pass_rate).toFixed(0)}%</td>
                         </tr>
                       ))}
