@@ -90,6 +90,31 @@ const FACILITY_ICONS: Record<string, any> = {
   'Dining Hall': Utensils,
 };
 
+/** Primary levels (P.7) use UNEB divisions; secondary levels (S.4 / S.6) use letter grades. */
+export const isSecondaryLevel = (level?: string | null) =>
+  String(level || '').trim().toUpperCase().startsWith('S');
+
+const DIVISION_COLUMNS = [
+  { key: 'div1', label: 'Div I (%)', short: 'D1' },
+  { key: 'div2', label: 'Div II (%)', short: 'D2' },
+  { key: 'div3', label: 'Div III (%)', short: 'D3' },
+  { key: 'div4', label: 'Div IV (%)', short: 'D4' },
+  { key: 'div_u', label: 'U (%)', short: 'U' },
+];
+
+const GRADE_COLUMNS = [
+  { key: 'grade_a', label: 'A (%)', short: 'A' },
+  { key: 'grade_b', label: 'B (%)', short: 'B' },
+  { key: 'grade_c', label: 'C (%)', short: 'C' },
+  { key: 'grade_d', label: 'D (%)', short: 'D' },
+  { key: 'grade_e', label: 'E (%)', short: 'E' },
+  { key: 'grade_f', label: 'F (%)', short: 'F' },
+];
+
+const gradeColumnsFor = (level?: string | null) =>
+  isSecondaryLevel(level) ? GRADE_COLUMNS : DIVISION_COLUMNS;
+
+
 const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
   const [showApproach, setShowApproach] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
