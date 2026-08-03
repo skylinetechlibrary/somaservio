@@ -492,7 +492,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </div>
               <ul className="space-y-2.5">
                 {downloads.length === 0 && <li className="text-sm text-muted-foreground">No documents yet.</li>}
-                {downloads.slice(0, 5).map((d: any) => (
+                {downloads.slice(0, 8).map((d: any) => (
                   <li key={d.id}>
                     <button
                       onClick={() => setPreviewDoc(d)}
@@ -504,9 +504,9 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              {downloads.length > 5 && (
+              {downloads.length > 8 && (
                 <button onClick={() => setShowAllDownloads(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View all downloads <ArrowRight className="h-3 w-3" />
+                  View more <ArrowRight className="h-3 w-3" />
                 </button>
               )}
             </CardContent>
