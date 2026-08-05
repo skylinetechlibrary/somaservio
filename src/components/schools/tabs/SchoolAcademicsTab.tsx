@@ -236,57 +236,37 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
         <div className="container mx-auto px-3 md:px-4">
           <div className="relative mt-4 md:mt-5 flex flex-col md:flex-row md:items-end md:gap-6">
 
-            {/* Logo */}
-            <div className="mx-auto md:mx-0 w-28 h-28 md:w-36 md:h-36 rounded-2xl bg-background shadow-lg border border-border/60 p-2 shrink-0 flex items-center justify-center overflow-hidden">
-              {school.logo_url ? (
-                <img
-                  src={school.logo_url}
-                  alt={`${school.name} logo`}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <GraduationCap className="w-12 h-12 text-primary" />
-              )}
-            </div>
+            <div className="flex flex-row items-center gap-3 md:gap-6 md:flex-1 min-w-0">
+              {/* Logo */}
+              <div className="w-24 h-24 md:w-36 md:h-36 rounded-2xl bg-background shadow-lg border border-border/60 p-2 shrink-0 flex items-center justify-center overflow-hidden">
+                {school.logo_url ? (
+                  <img
+                    src={school.logo_url}
+                    alt={`${school.name} logo`}
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <GraduationCap className="w-12 h-12 text-primary" />
+                )}
+              </div>
 
-            {/* Title + meta + CTAs */}
-            <div className="flex-1 mt-3 md:mt-0 md:pb-2 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-              <div className="text-center md:text-left min-w-0">
-                <h1 className="text-xl md:text-2xl lg:text-3xl font-bold truncate">
+              {/* Text — total height matches the logo container */}
+              <div className="flex-1 min-w-0 h-24 md:h-36 flex flex-col justify-between py-0.5 text-left">
+                <h1 className="text-base md:text-2xl lg:text-3xl font-bold uppercase leading-tight truncate">
                   {school.name}
                 </h1>
-                <div className="mt-1 flex items-center justify-center md:justify-start gap-1.5 text-sm text-muted-foreground">
-                  <MapPinIcon className="h-4 w-4 text-rose-500" />
+                <div className="flex items-center gap-1.5 text-xs md:text-sm text-muted-foreground leading-tight">
+                  <MapPinIcon className="h-4 w-4 text-rose-500 shrink-0" />
                   <span className="truncate">
                     {school.address || school.district || 'Uganda'}
                   </span>
                 </div>
-                <div className="mt-1.5 flex items-center justify-center md:justify-start gap-2 flex-wrap">
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Star
-                        key={i}
-                        className={`h-4 w-4 ${
-                          i <= Math.round(school.average_rating || 0)
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'text-muted-foreground/40'
-                        }`}
-                      />
-                    ))}
-                    <span className="text-sm font-semibold ml-1">
-                      {(school.average_rating || 0).toFixed(1)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      ({school.ratings_count || 0} reviews)
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-2 flex justify-center md:justify-start">
-                  <Badge variant="secondary" className="bg-primary/10 text-primary border-0 font-medium">
-                    {curriculumLabel}
-                  </Badge>
-                </div>
+                <p className="italic text-xs md:text-sm text-muted-foreground leading-tight truncate">
+                  {school.motto ? `"${school.motto}"` : ''}
+                </p>
               </div>
+            </div>
+
 
               <div className="flex gap-2 md:gap-3 md:shrink-0 mt-2 md:mt-0">
                 <Button className="flex-1 md:flex-none" onClick={() => setShowApplyDialog(true)}>
@@ -298,7 +278,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   Contact School
                 </Button>
               </div>
-            </div>
+
           </div>
         </div>
       </div>

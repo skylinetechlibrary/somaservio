@@ -216,7 +216,7 @@ const SchoolHomeTab = ({
 
         {/* Identity + actions */}
         <div className="container mx-auto px-4 mt-4">
-          <div className="flex flex-col md:flex-row md:items-end gap-4">
+          <div className="flex flex-row items-center gap-3 sm:gap-4 md:items-end">
             {/* Logo */}
             <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-xl bg-white border-4 border-white shadow-xl overflow-hidden shrink-0">
               {school.logo_url ? (
@@ -228,25 +228,21 @@ const SchoolHomeTab = ({
               )}
             </div>
 
-            {/* Text */}
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold uppercase tracking-tight flex items-center gap-2 flex-wrap">
-                <span className="line-clamp-2">{school.name}</span>
+            {/* Text — total height matches the logo container */}
+            <div className="flex-1 min-w-0 h-20 sm:h-24 md:h-32 flex flex-col justify-between py-0.5">
+              <h1 className="text-base sm:text-xl md:text-3xl font-bold uppercase tracking-tight flex items-center gap-2 leading-tight truncate">
+                <span className="truncate">{school.name}</span>
                 {school.is_verified && <VerifiedBadge />}
               </h1>
-              <p className="mt-1 flex items-center gap-1 text-sm sm:text-base text-muted-foreground">
-                <MapPin className="h-4 w-4" />
-                {school.district}{school.address ? `, ${school.address.split(',')[0]}` : ''}
+              <p className="flex items-center gap-1 text-xs sm:text-sm md:text-base text-muted-foreground leading-tight truncate">
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="truncate">{school.district}{school.address ? `, ${school.address.split(',')[0]}` : ''}</span>
               </p>
-              {school.motto && (
-                <p className="mt-1 italic text-sm text-muted-foreground">"{school.motto}"</p>
-              )}
-              <div className="mt-2 flex items-center gap-2">
-                <StarRating rating={school.average_rating || 0} size="sm" />
-                <span className="text-sm font-semibold">{(school.average_rating || 0).toFixed(1)}</span>
-                <span className="text-xs text-muted-foreground">({school.ratings_count || 0} reviews)</span>
-              </div>
+              <p className="italic text-xs sm:text-sm md:text-base text-muted-foreground leading-tight truncate">
+                {school.motto ? `"${school.motto}"` : ''}
+              </p>
             </div>
+
 
             {/* Actions (desktop right-aligned) */}
             <div className="hidden md:flex gap-2 shrink-0 flex-wrap">
