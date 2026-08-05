@@ -273,7 +273,7 @@ const BoardCarousel = ({ members, onOpen }: { members: any[]; onOpen: (m: any) =
   useEffect(() => {
     const update = () => {
       const w = window.innerWidth;
-      setPerView(w < 640 ? 2 : w < 1024 ? 2 : 3);
+      setPerView(w < 640 ? 1 : w < 1024 ? 2 : 3);
     };
     update();
     window.addEventListener('resize', update);
