@@ -278,7 +278,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   Contact School
                 </Button>
               </div>
-            </div>
+
           </div>
         </div>
       </div>
