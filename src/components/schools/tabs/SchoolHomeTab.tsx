@@ -216,7 +216,7 @@ const SchoolHomeTab = ({
 
         {/* Identity + actions */}
         <div className="container mx-auto px-4 mt-4">
-          <div className="flex flex-row items-center gap-3 sm:gap-4 md:items-end">
+          <div className="flex flex-row items-center gap-3 sm:gap-4 md:items-end lg:gap-3 xl:gap-4">
             {/* Logo */}
             <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-xl bg-white border-4 border-white shadow-xl overflow-hidden shrink-0">
               {school.logo_url ? (
@@ -229,20 +229,20 @@ const SchoolHomeTab = ({
             </div>
 
             {/* Text — total height matches the logo container */}
-            <div className="flex-1 min-w-0 h-20 sm:h-24 md:h-32 flex flex-col justify-between py-0.5">
-              <h1 className="text-base sm:text-xl md:text-3xl font-bold uppercase tracking-tight flex items-center gap-2 leading-tight truncate">
-                <span className="truncate">{school.name}</span>
+            <div className="flex-1 min-w-0 h-20 sm:h-24 md:h-32 lg:h-auto lg:min-h-[8rem] xl:h-32 flex flex-col justify-between lg:justify-center lg:gap-1 xl:justify-between xl:gap-0 py-0.5">
+              <h1 className="text-base sm:text-xl md:text-3xl lg:text-2xl xl:text-3xl font-bold uppercase tracking-tight flex items-start gap-2 leading-tight truncate lg:whitespace-normal lg:overflow-visible xl:truncate">
+                <span className="truncate lg:whitespace-normal lg:overflow-visible xl:truncate">{school.name}</span>
                 {school.is_verified && <VerifiedBadge />}
               </h1>
 
-              {/* Location + motto: stacked below md, single line on tablet */}
-              <div className="min-w-0 md:flex md:items-center md:gap-2 lg:block">
-                <p className="flex items-center gap-1 text-xs sm:text-sm md:text-base text-muted-foreground leading-tight truncate">
+              {/* Location + motto: stacked below md, single line on tablet and split-screen desktop */}
+              <div className="min-w-0 md:flex md:items-center md:gap-2 lg:flex lg:items-center lg:gap-2 lg:flex-nowrap xl:block">
+                <p className="flex items-center gap-1 text-xs sm:text-sm md:text-base lg:text-sm xl:text-base text-muted-foreground leading-tight truncate lg:overflow-visible lg:whitespace-nowrap xl:truncate">
                   <MapPin className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{school.district}{school.address ? `, ${school.address.split(',')[0]}` : ''}</span>
+                  <span className="truncate lg:overflow-visible lg:whitespace-nowrap xl:truncate">{school.district}{school.address ? `, ${school.address.split(',')[0]}` : ''}</span>
                 </p>
-                <span className="hidden md:inline lg:hidden text-muted-foreground/50">|</span>
-                <p className="italic text-xs sm:text-sm md:text-base text-muted-foreground leading-tight truncate">
+                <span className="hidden md:inline xl:hidden text-muted-foreground/50">|</span>
+                <p className="italic text-xs sm:text-sm md:text-base lg:text-sm xl:text-base text-muted-foreground leading-tight truncate lg:overflow-visible lg:whitespace-nowrap xl:truncate">
                   {school.motto ? `"${school.motto}"` : ''}
                 </p>
               </div>
@@ -271,24 +271,24 @@ const SchoolHomeTab = ({
             </div>
 
 
-            {/* Actions (desktop right-aligned) */}
-            <div className="hidden lg:flex gap-2 shrink-0 flex-wrap">
-              <Button onClick={onToggleFollow} className="min-w-[120px]">
-                <Users className="h-4 w-4 mr-1.5" />
+            {/* Actions (desktop right-aligned; compact between 1024–1280px) */}
+            <div className="hidden lg:flex gap-1.5 xl:gap-2 shrink-0 flex-nowrap xl:flex-wrap items-center">
+              <Button onClick={onToggleFollow} size="sm" className="px-2.5 text-xs xl:text-sm xl:h-10 xl:px-4 xl:min-w-[120px]">
+                <Users className="h-4 w-4 mr-1 xl:mr-1.5" />
                 {isFollowing ? 'Following' : 'Follow'}
               </Button>
-              <Button variant="secondary" onClick={() => setShowApplyDialog(true)}>
-                <FileText className="h-4 w-4 mr-1.5" />
+              <Button variant="secondary" size="sm" onClick={() => setShowApplyDialog(true)} className="px-2.5 text-xs xl:text-sm xl:h-10 xl:px-4">
+                <FileText className="h-4 w-4 mr-1 xl:mr-1.5" />
                 Apply Now
               </Button>
-              <Button variant="secondary" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white">
-                <MessageCircle className="h-4 w-4 mr-1.5" />
+              <Button variant="secondary" size="sm" onClick={handleContact} className="bg-green-600 hover:bg-green-700 text-white px-2.5 text-xs xl:text-sm xl:h-10 xl:px-4">
+                <MessageCircle className="h-4 w-4 mr-1 xl:mr-1.5" />
                 Contact
               </Button>
-              <Button variant="secondary" size="icon" onClick={handleShare} aria-label="Share">
+              <Button variant="secondary" size="sm" className="px-2 xl:h-10 xl:w-10 xl:px-0" onClick={handleShare} aria-label="Share">
                 <Share2 className="h-4 w-4" />
               </Button>
-              <Button variant="secondary" size="icon" onClick={onToggleSave} aria-label="Save">
+              <Button variant="secondary" size="sm" className="px-2 xl:h-10 xl:w-10 xl:px-0" onClick={onToggleSave} aria-label="Save">
                 <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
               </Button>
             </div>
