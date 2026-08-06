@@ -154,7 +154,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
     }
     setLoading(true);
     setError(null);
+    try {
       // Verify the object actually exists (R2 or legacy Supabase Storage)
+
       // BEFORE requesting any URL. Signed URLs are generated even for missing
       // objects, so skipping this check surfaces raw 404s to PDF.js/iframes.
       const exists = await r2PublicExists("library-resources", resource.file_path);
