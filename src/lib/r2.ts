@@ -103,6 +103,9 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
       urlCache.set(ck, { url: res.url, expiresAt: Date.now() + (expiresIn - CACHE_BUFFER_SEC) * 1000 });
       return res.url;
     }
+    // `key` present means the server actually checked and the object is missing.
+    // Returning "" avoids hitting the public proxy with a guaranteed 404.
+    if (res.exists === false && res.key) return "";
   } catch (_) {
     // fall through
   }
@@ -111,26 +114,31 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
 
 }
 
+
 /** Force a Supabase-signed URL fallback for private buckets during migration. */
 export async function getR2OrSignedUrl(bucket: R2Bucket, path: string, expiresIn = 3600): Promise<string> {
   if (!path) return "";
   const ck = cacheKey(bucket, path);
   const cached = urlCache.get(ck);
   if (cached && cached.expiresAt > Date.now()) return cached.url;
+  let missing = false;
   try {
     const res = await presign("download", bucket, path, expiresIn);
     if (res.exists && res.url) {
       urlCache.set(ck, { url: res.url, expiresAt: Date.now() + (expiresIn - CACHE_BUFFER_SEC) * 1000 });
       return res.url;
     }
+    if (res.exists === false && res.key) missing = true;
   } catch (_) { /* fall through */ }
   // Try Supabase signed URL (legacy/private files); finally fall back to R2 proxy.
   try {
     const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
     if (data?.signedUrl) return data.signedUrl;
   } catch (_) { /* ignore */ }
+  if (missing) return "";
   return r2PublicUrl(bucket, path);
 }
+
 
 /**
  * Delete an object from R2 (best-effort) AND from Supabase Storage legacy bucket.
