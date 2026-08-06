@@ -416,6 +416,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
           </Badge>
           {shareInline}
           {shareDropdown}
+          <Button variant="ghost" size="icon" onClick={() => setPanelOpen(true)} className="h-8 w-8 lg:hidden" title="AI Assistant & resources">
+            <PanelRightOpen className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={onDownload} className="h-8 w-8" title="Download">
             <Download className="h-4 w-4" />
           </Button>
