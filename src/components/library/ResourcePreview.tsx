@@ -62,7 +62,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
   const [flipping, setFlipping] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const isMobile = useIsMobile();
-  const playFlipSound = usePageFlipSound();
+  const [panelOpen, setPanelOpen] = useState(false);
 
 
   const [shareOpen, setShareOpen] = useState(false);
