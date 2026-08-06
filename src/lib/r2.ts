@@ -103,6 +103,9 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
       urlCache.set(ck, { url: res.url, expiresAt: Date.now() + (expiresIn - CACHE_BUFFER_SEC) * 1000 });
       return res.url;
     }
+    // `key` present means the server actually checked and the object is missing.
+    // Returning "" avoids hitting the public proxy with a guaranteed 404.
+    if (res.exists === false && res.key) return "";
   } catch (_) {
     // fall through
   }
@@ -110,6 +113,7 @@ export async function getR2Url(bucket: R2Bucket, path: string, expiresIn = 3600)
   return r2PublicUrl(bucket, path);
 
 }
+
 
 /** Force a Supabase-signed URL fallback for private buckets during migration. */
 export async function getR2OrSignedUrl(bucket: R2Bucket, path: string, expiresIn = 3600): Promise<string> {
