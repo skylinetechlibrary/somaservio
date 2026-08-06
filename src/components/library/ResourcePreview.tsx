@@ -11,7 +11,9 @@ import PdfBookViewer from "@/components/library/pdf/PdfBookViewer";
 import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
 import { trackView } from "@/lib/tracker";
-import ResourceMetaSections from "@/components/library/ResourceMetaSections";
+import ResourceSidePanel from "@/components/library/preview/ResourceSidePanel";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { PanelRightOpen } from "lucide-react";
 
 
 // WhatsApp brand glyph
@@ -60,6 +62,8 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
   const [soundEnabled, setSoundEnabled] = useState(true);
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
+  const [panelOpen, setPanelOpen] = useState(false);
+
 
 
   const [shareOpen, setShareOpen] = useState(false);
@@ -411,6 +415,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
           </Badge>
           {shareInline}
           {shareDropdown}
+          <Button variant="ghost" size="icon" onClick={() => setPanelOpen(true)} className="h-8 w-8 lg:hidden" title="AI Assistant & resources">
+            <PanelRightOpen className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={onDownload} className="h-8 w-8" title="Download">
             <Download className="h-4 w-4" />
           </Button>
@@ -421,9 +428,10 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
       </div>
 
 
-      {/* Single non-scrollable page area */}
+      {/* Workspace: document (left) + context panel (right) */}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
       <div
-        className="relative flex-1 min-h-0 overflow-hidden touch-pan-y"
+        className="relative flex-1 min-h-0 overflow-hidden touch-pan-y lg:w-[68%]"
         onTouchStart={(e) => {
           if (!isMobile || !showPager) return;
           const t = e.touches[0];
@@ -477,12 +485,27 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: Res
         )}
       </div>
 
-      <ResourceMetaSections
-        resourceId={resource.id}
-        sourceType={resource.source_type}
-        sourceName={resource.source_name}
-        onSelectRelated={onSelectRelated}
-      />
+        <aside className="hidden lg:flex lg:w-[32%] lg:min-w-[320px] lg:max-w-[420px] border-l border-border/60 min-h-0">
+          <div className="w-full h-full">
+            <ResourceSidePanel
+              resource={resource as any}
+              currentPage={currentPage}
+              onSelectRelated={onSelectRelated}
+            />
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile / tablet slide-over panel */}
+      <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
+        <SheetContent side="bottom" className="lg:hidden p-0 h-[80vh] z-[70]">
+          <ResourceSidePanel
+            resource={resource as any}
+            currentPage={currentPage}
+            onSelectRelated={(id) => { setPanelOpen(false); onSelectRelated?.(id); }}
+          />
+        </SheetContent>
+      </Sheet>
 
     </div>
   );
