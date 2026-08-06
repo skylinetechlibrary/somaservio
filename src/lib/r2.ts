@@ -121,20 +121,24 @@ export async function getR2OrSignedUrl(bucket: R2Bucket, path: string, expiresIn
   const ck = cacheKey(bucket, path);
   const cached = urlCache.get(ck);
   if (cached && cached.expiresAt > Date.now()) return cached.url;
+  let missing = false;
   try {
     const res = await presign("download", bucket, path, expiresIn);
     if (res.exists && res.url) {
       urlCache.set(ck, { url: res.url, expiresAt: Date.now() + (expiresIn - CACHE_BUFFER_SEC) * 1000 });
       return res.url;
     }
+    if (res.exists === false && res.key) missing = true;
   } catch (_) { /* fall through */ }
   // Try Supabase signed URL (legacy/private files); finally fall back to R2 proxy.
   try {
     const { data } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
     if (data?.signedUrl) return data.signedUrl;
   } catch (_) { /* ignore */ }
+  if (missing) return "";
   return r2PublicUrl(bucket, path);
 }
+
 
 /**
  * Delete an object from R2 (best-effort) AND from Supabase Storage legacy bucket.
