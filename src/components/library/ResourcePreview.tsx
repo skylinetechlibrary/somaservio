@@ -12,6 +12,9 @@ import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
 import { trackView } from "@/lib/tracker";
 import ResourceMetaSections from "@/components/library/ResourceMetaSections";
+import ResourceSidePanel from "@/components/library/preview/ResourceSidePanel";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { PanelRightOpen } from "lucide-react";
 
 
 // WhatsApp brand glyph
