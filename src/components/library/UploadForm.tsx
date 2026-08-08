@@ -22,6 +22,8 @@ import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 import ResourceSourcePicker, { type ResourceSource } from "@/components/library/ResourceSourcePicker";
 import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from "@/components/library/ResourceAttachmentsEditor";
 import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/components/library/RelatedResourcesPicker";
+import PublishAsSelector from "@/components/publish/PublishAsSelector";
+
 
 
 interface UploadFormProps {
