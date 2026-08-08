@@ -136,6 +136,48 @@ export default function MySchools() {
               </CardContent>
             </Card>
 
+            {enrollments.length > 0 && (
+              <Card>
+                <CardHeader><CardTitle className="text-base">My enrollments</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  {enrollments.map((e) => (
+                    <div key={e.enrollment_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{e.school_name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {[e.class_name, e.level, e.stream, e.learner_uid].filter(Boolean).join(' · ') ||
+                            (e.status === 'pending_request' ? 'Awaiting school approval' : 'No class assigned yet')}
+                        </p>
+                        {e.rejection_reason && (
+                          <p className="truncate text-xs text-destructive">{e.rejection_reason}</p>
+                        )}
+                      </div>
+                      <Badge variant={badgeVariant(e.status)} className="text-[10px] capitalize">
+                        {e.status.replace('_', ' ')}
+                      </Badge>
+                      {e.school_slug && (
+                        <Button asChild size="sm" variant="ghost">
+                          <Link to={`/schools/${e.school_slug}`}>View</Link>
+                        </Button>
+                      )}
+                      {['active', 'suspended'].includes(e.status) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={working === e.enrollment_id}
+                          onClick={() => leaveSchool(e.enrollment_id)}
+                        >
+                          Leave
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+
+
             <Card>
               <CardHeader><CardTitle className="text-base">Current schools</CardTitle></CardHeader>
               <CardContent className="space-y-3">
