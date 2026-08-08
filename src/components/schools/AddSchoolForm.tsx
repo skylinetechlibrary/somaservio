@@ -159,7 +159,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       // before approval. Never override an existing level (they may have
       // been using SOMA at a different level already).
       try {
-        const derivedLevel = levelFields.education_level ?? 'primary';
+        const derivedLevel = formData.education_level || 'primary';
         const { data: existingProfile } = await supabase
           .from('profiles')
           .select('education_level')
