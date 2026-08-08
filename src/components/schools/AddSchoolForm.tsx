@@ -38,7 +38,7 @@ export const legacyCategoryForLevel = (level: string): 'nursery' | 'primary' | '
 };
 
 interface AddSchoolFormProps {
-  onSuccess?: () => void;
+  onSuccess?: (schoolName: string) => void;
 }
 
 const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
@@ -178,10 +178,10 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
         console.warn('Could not sync education level from school category:', levelErr);
       }
 
-      toast.success('School submitted for review! You\'ll be notified once approved.');
       if (onSuccess) {
-        onSuccess();
+        onSuccess(formData.name);
       } else {
+        toast.success('School submitted for review! You\'ll be notified once approved.');
         navigate('/profile');
       }
     } catch (err: any) {
