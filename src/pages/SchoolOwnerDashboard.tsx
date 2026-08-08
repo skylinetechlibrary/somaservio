@@ -55,8 +55,37 @@ const SchoolOwnerDashboard = () => {
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   
   
-  const { schools, loading, refetch } = useMySchools();
+  const { schools: allSchools, loading: schoolsLoading, refetch } = useMySchools();
   const ownerStatus = useSchoolOwnerStatus();
+
+  // Backend-verified access: authenticated + owner/admin membership + active
+  // membership + school.status = approved (public.can_manage_school).
+  const [authorizedIds, setAuthorizedIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (schoolsLoading) return;
+    const verify = async () => {
+      const candidates = allSchools.filter((s: any) => s.status === 'approved');
+      if (candidates.length === 0) {
+        if (active) setAuthorizedIds([]);
+        return;
+      }
+      const results = await Promise.all(
+        candidates.map(async (s: any) => {
+          const { data } = await supabase.rpc('can_manage_school' as any, { _school_id: s.id });
+          return data === true ? s.id : null;
+        })
+      );
+      if (active) setAuthorizedIds(results.filter(Boolean) as string[]);
+    };
+    void verify();
+    return () => { active = false; };
+  }, [allSchools, schoolsLoading]);
+
+  const schools = authorizedIds ? allSchools.filter((s) => authorizedIds.includes(s.id)) : [];
+  const loading = schoolsLoading || authorizedIds === null;
+
 
   useEffect(() => {
     if (loading || schools.length > 0) return;
@@ -143,9 +172,15 @@ const SchoolOwnerDashboard = () => {
             </h2>
             <p className="text-muted-foreground mb-6">
               {isRejected
-                ? `"${pending.name}" was reviewed and could not be approved at this time. Please contact support for details.`
+                ? `"${pending.name}" was reviewed and could not be approved at this time.`
                 : `Your school information for "${pending.name}" is currently under review. Please wait for approval before accessing your School Dashboard.`}
             </p>
+            {isRejected && (pending as any).rejection_reason && (
+              <div className="w-full mb-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-left">
+                <p className="text-xs font-semibold text-destructive mb-1">Reason from the review team</p>
+                <p className="text-sm text-foreground">{(pending as any).rejection_reason}</p>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground mb-6">
               In the meantime you can continue using SOMA KONNECT as a normal user. Uploads will unlock once your school is approved.
             </p>

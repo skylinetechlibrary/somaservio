@@ -23,25 +23,40 @@ import AddSchoolForm from "@/components/schools/AddSchoolForm";
  */
 const RegisterSchool = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [submittedSchool, setSubmittedSchool] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // If the user is already authenticated (e.g. returning from Google
   // OAuth or already signed in), jump straight to Step 2.
   useEffect(() => {
     let active = true;
+
+    // Flags the signed-in account as a school-owner account (role = school_admin).
+    // Needed for the Google pathway where signup metadata can't be supplied.
+    const enterStepTwo = async () => {
+      try {
+        await supabase.rpc("claim_school_admin_role" as any);
+        try { localStorage.removeItem("soma_pending_school_owner"); } catch {}
+      } catch (e) {
+        console.warn("Could not claim school owner role:", e);
+      }
+      if (active) setStep((prev) => (prev === 3 ? 3 : 2));
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
-      if (session?.user) setStep(2);
+      if (session?.user) void enterStepTwo();
       setCheckingSession(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session?.user) setStep(2);
+      if (session?.user) setTimeout(() => void enterStepTwo(), 0);
     });
     return () => {
       active = false;
@@ -49,9 +64,11 @@ const RegisterSchool = () => {
     };
   }, []);
 
+
   const handleGoogleSignUp = async () => {
     setLoading(true);
     try {
+      try { localStorage.setItem("soma_pending_school_owner", "1"); } catch {}
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -68,13 +85,17 @@ const RegisterSchool = () => {
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { first_name: fullName, last_name: "" },
+          data: { first_name: fullName, last_name: "", account_type: "school_owner" },
           emailRedirectTo: `${window.location.origin}/register-school`,
         },
       });
@@ -92,10 +113,12 @@ const RegisterSchool = () => {
     }
   };
 
-  const handleSchoolSubmitted = () => {
-    toast.success("School submitted for review. We'll notify you once it's approved.");
-    navigate("/profile");
+  const handleSchoolSubmitted = (schoolName: string) => {
+    setSubmittedSchool(schoolName);
+    setStep(3);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
 
   if (checkingSession) {
     return (
@@ -140,7 +163,7 @@ const RegisterSchool = () => {
               <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2">
                 <Building2 className="h-6 w-6" />
               </div>
-              <CardTitle>Create your school owner account</CardTitle>
+              <CardTitle>Create School Owner Account</CardTitle>
               <CardDescription>
                 Use your school email so we can link communications to your institution.
               </CardDescription>
@@ -152,18 +175,39 @@ const RegisterSchool = () => {
                   <Input id="reg-full" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="reg-email">School Email</Label>
+                  <Label htmlFor="reg-email">Email</Label>
                   <Input id="reg-email" type="email" placeholder="admin@school.ac.ug" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-pass">Password</Label>
                   <Input id="reg-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-pass2">Confirm Password</Label>
+                  <Input id="reg-pass2" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} />
+                </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? "Creating…" : "Create Account & Continue"}
                 </Button>
                 <GoogleAuthButton onClick={handleGoogleSignUp} loading={loading} label="Continue with Google" />
               </form>
+            </CardContent>
+          </Card>
+        )}
+
+        {step === 3 && (
+          <Card className="max-w-xl mx-auto shadow-elegant">
+            <CardContent className="py-10 text-center space-y-4">
+              <div className="mx-auto h-14 w-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                <CheckCircle2 className="h-7 w-7" />
+              </div>
+              <h2 className="text-xl font-semibold">Submission received</h2>
+              <p className="text-muted-foreground">
+                Your school registration for <span className="font-medium text-foreground">{submittedSchool}</span> has
+                been received and is currently under review. Please kindly wait for approval to access your School
+                Dashboard.
+              </p>
+              <Button onClick={() => navigate("/profile")}>Go to My Profile</Button>
             </CardContent>
           </Card>
         )}

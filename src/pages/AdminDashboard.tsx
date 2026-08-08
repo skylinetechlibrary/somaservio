@@ -35,6 +35,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, ADMIN_PAGE_SIZE } from "@/hooks/usePagination";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -166,6 +168,7 @@ const AdminDashboard = () => {
   const [serviceProviders, setServiceProviders] = useState<ServiceProvider[]>([]);
   const [schoolItems, setSchoolItems] = useState<SchoolItem[]>([]);
   const [selectedSchoolReview, setSelectedSchoolReview] = useState<SchoolItem | null>(null);
+  const [rejectDialog, setRejectDialog] = useState<{ id: string; name: string; reason: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | null;
@@ -298,10 +301,26 @@ const AdminDashboard = () => {
     }
   };
 
-  const updateSchoolStatus = async (schoolId: string, status: string, isActive: boolean) => {
+  const formatEducationLevel = (level?: string | null, levels?: string[] | null) => {
+    const value = level || (levels && levels.length ? levels[0] : null);
+    if (!value) return "—";
+    return value.replace(/_/g, " ");
+  };
+
+  const formatOperatingCategory = (value?: string | null) => {
+    if (!value) return "—";
+    if (value === "day_boarding") return "Day & Boarding";
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  };
+
+  const updateSchoolStatus = async (schoolId: string, status: string, isActive: boolean, rejectionReason?: string) => {
+    const payload: Record<string, any> = { status, is_active: isActive };
+    if (status === "rejected") payload.rejection_reason = rejectionReason || null;
+    if (status === "approved") payload.rejection_reason = null;
+
     const { error } = await supabase
       .from("schools")
-      .update({ status, is_active: isActive })
+      .update(payload)
       .eq("id", schoolId);
 
     if (error) {
@@ -313,12 +332,24 @@ const AdminDashboard = () => {
       return;
     }
 
+    // Membership state (school_members.status) is kept in sync by the
+    // sync_owner_membership_on_school_status trigger; re-read to confirm.
+    const { data: membership } = await supabase
+      .from("school_members")
+      .select("status")
+      .eq("school_id", schoolId)
+      .eq("role", "owner")
+      .maybeSingle();
+
     toast({
       title: "Success",
-      description: `School ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.`,
+      description: `School ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.${
+        membership ? ` Owner membership is now ${membership.status}.` : ""
+      }`,
     });
     await loadSchools();
   };
+
 
   const toggleSchoolVerification = async (schoolId: string, currentStatus: boolean) => {
     const { error } = await supabase
@@ -900,8 +931,13 @@ const AdminDashboard = () => {
                     <TableRow>
                       <TableHead>School Name</TableHead>
                       <TableHead>Owner</TableHead>
+                      <TableHead>Owner Email</TableHead>
+                      <TableHead>School Email</TableHead>
+                      <TableHead>Education Level</TableHead>
+                      <TableHead>Category</TableHead>
                       <TableHead>District</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Submitted</TableHead>
                       <TableHead>Verified</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
@@ -911,6 +947,10 @@ const AdminDashboard = () => {
                       <TableRow key={school.id}>
                         <TableCell className="font-medium">{school.name}</TableCell>
                         <TableCell>{school.owner_name || "Unknown"}</TableCell>
+                        <TableCell className="text-xs break-all">{(school as any).owner_email || "—"}</TableCell>
+                        <TableCell className="text-xs break-all">{school.email || "—"}</TableCell>
+                        <TableCell className="capitalize">{formatEducationLevel((school as any).education_level, (school as any).education_levels)}</TableCell>
+                        <TableCell>{formatOperatingCategory((school as any).operating_category)}</TableCell>
                         <TableCell>{school.district}</TableCell>
                         <TableCell>
                           <Badge 
@@ -923,6 +963,7 @@ const AdminDashboard = () => {
                             {school.status}
                           </Badge>
                         </TableCell>
+                        <TableCell className="whitespace-nowrap text-xs">{formatDate(school.created_at)}</TableCell>
                         <TableCell>
                           <Button
                             size="sm"
@@ -961,7 +1002,7 @@ const AdminDashboard = () => {
                                 <Button
                                   size="sm"
                                   variant="destructive"
-                                  onClick={() => updateSchoolStatus(school.id, 'rejected', false)}
+                                  onClick={() => setRejectDialog({ id: school.id, name: school.name, reason: "" })}
                                 >
                                   <XCircle className="h-3 w-3 mr-1" />
                                   Reject
@@ -1008,7 +1049,7 @@ const AdminDashboard = () => {
                     ))}
                     {schoolItems.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center text-muted-foreground">
+                        <TableCell colSpan={11} className="text-center text-muted-foreground">
                           No schools yet
                         </TableCell>
                       </TableRow>
@@ -1511,7 +1552,7 @@ const AdminDashboard = () => {
                   <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
                     {selectedSchoolReview.status === "pending" && (
                       <>
-                        <Button variant="destructive" onClick={async () => { await updateSchoolStatus(selectedSchoolReview.id, "rejected", false); setSelectedSchoolReview(null); }}>
+                        <Button variant="destructive" onClick={() => { setRejectDialog({ id: selectedSchoolReview.id, name: selectedSchoolReview.name, reason: "" }); setSelectedSchoolReview(null); }}>
                           <XCircle className="h-4 w-4 mr-1" /> Reject
                         </Button>
                         <Button onClick={async () => { await updateSchoolStatus(selectedSchoolReview.id, "approved", true); setSelectedSchoolReview(null); }}>
@@ -1530,6 +1571,39 @@ const AdminDashboard = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Reject school with a reason */}
+        <Dialog open={!!rejectDialog} onOpenChange={(open) => !open && setRejectDialog(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Reject {rejectDialog?.name}</DialogTitle>
+              <DialogDescription>
+                Share a short reason. The school owner will see it on their dashboard so they can fix and resubmit.
+              </DialogDescription>
+            </DialogHeader>
+            <Textarea
+              placeholder="e.g. Logo is unclear and the district does not match the address."
+              value={rejectDialog?.reason || ""}
+              onChange={(e) => setRejectDialog((prev) => (prev ? { ...prev, reason: e.target.value } : prev))}
+              rows={4}
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRejectDialog(null)}>Cancel</Button>
+              <Button
+                variant="destructive"
+                disabled={!rejectDialog?.reason.trim()}
+                onClick={async () => {
+                  if (!rejectDialog) return;
+                  await updateSchoolStatus(rejectDialog.id, "rejected", false, rejectDialog.reason.trim());
+                  setRejectDialog(null);
+                }}
+              >
+                Reject School
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
       </div>
     </div>
   );

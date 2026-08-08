@@ -10,11 +10,35 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Upload } from 'lucide-react';
-import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
-import { deriveSchoolLevelFields } from '@/lib/school-level';
+import { CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
+
+/** Education levels supported by SOMA for schools (authoritative level). */
+export const SCHOOL_EDUCATION_LEVELS = [
+  { value: 'early_years', label: 'Early Years' },
+  { value: 'primary', label: 'Primary' },
+  { value: 'secondary', label: 'Secondary' },
+  { value: 'university', label: 'University' },
+] as const;
+
+/** Operating category of the school — NOT the education level. */
+export const SCHOOL_OPERATING_CATEGORIES = [
+  { value: 'day', label: 'Day' },
+  { value: 'boarding', label: 'Boarding' },
+  { value: 'day_boarding', label: 'Day & Boarding' },
+] as const;
+
+/** Legacy `schools.category` enum kept in sync with the education level. */
+export const legacyCategoryForLevel = (level: string): 'nursery' | 'primary' | 'secondary' | 'mixed' => {
+  switch (level) {
+    case 'early_years': return 'nursery';
+    case 'primary': return 'primary';
+    case 'secondary': return 'secondary';
+    default: return 'mixed';
+  }
+};
 
 interface AddSchoolFormProps {
-  onSuccess?: () => void;
+  onSuccess?: (schoolName: string) => void;
 }
 
 const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
@@ -22,7 +46,8 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
-    category: '',
+    education_level: '',
+    operating_category: '',
     district: '',
     curriculum: '',
     motto: '',
@@ -39,6 +64,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
     instagram: '',
     youtube: '',
     whatsapp: '',
+    intro_video_url: '',
   });
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -68,7 +94,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       return;
     }
 
-    if (!formData.name || !formData.category || !formData.district || !formData.curriculum) {
+    if (!formData.name || !formData.education_level || !formData.operating_category || !formData.district || !formData.curriculum) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -92,7 +118,6 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       }
 
       const slug = generateSlug(formData.name);
-      const levelFields = deriveSchoolLevelFields(formData.category);
 
       const { error } = await supabase
         .from('schools')
@@ -100,11 +125,14 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           owner_id: user.id,
           slug,
           name: formData.name,
-          category: formData.category as any,
+          // Legacy enum kept in sync so existing level-isolation logic keeps working
+          category: legacyCategoryForLevel(formData.education_level) as any,
+          operating_category: formData.operating_category,
           district: formData.district,
           curriculum: formData.curriculum as any,
-          education_level: levelFields.education_level,
-          education_levels: levelFields.education_levels,
+          education_level: formData.education_level,
+          education_levels: [formData.education_level],
+
           motto: formData.motto || null,
           description: formData.description || null,
           about: formData.about || null,
@@ -119,6 +147,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           instagram: formData.instagram || null,
           youtube: formData.youtube || null,
           whatsapp: formData.whatsapp || null,
+          intro_video_url: formData.intro_video_url || null,
           logo_url: logoUrl,
           cover_image_url: coverUrl,
           status: 'pending',
@@ -132,7 +161,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       // before approval. Never override an existing level (they may have
       // been using SOMA at a different level already).
       try {
-        const derivedLevel = levelFields.education_level ?? 'primary';
+        const derivedLevel = formData.education_level || 'primary';
         const { data: existingProfile } = await supabase
           .from('profiles')
           .select('education_level')
@@ -149,10 +178,10 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
         console.warn('Could not sync education level from school category:', levelErr);
       }
 
-      toast.success('School submitted for review! You\'ll be notified once approved.');
       if (onSuccess) {
-        onSuccess();
+        onSuccess(formData.name);
       } else {
+        toast.success('School submitted for review! You\'ll be notified once approved.');
         navigate('/profile');
       }
     } catch (err: any) {
@@ -186,15 +215,31 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Category *</Label>
-              <Select value={formData.category} onValueChange={(v) => handleChange('category', v)}>
+              <Label>Education Level *</Label>
+              <Select value={formData.education_level} onValueChange={(v) => handleChange('education_level', v)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder="Select education level" />
                 </SelectTrigger>
                 <SelectContent>
-                  {SCHOOL_CATEGORIES.map((cat) => (
+                  {SCHOOL_EDUCATION_LEVELS.map((lvl) => (
+                    <SelectItem key={lvl.value} value={lvl.value}>
+                      {lvl.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>School Category *</Label>
+              <Select value={formData.operating_category} onValueChange={(v) => handleChange('operating_category', v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Day / Boarding" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCHOOL_OPERATING_CATEGORIES.map((cat) => (
                     <SelectItem key={cat.value} value={cat.value}>
                       {cat.label}
                     </SelectItem>
@@ -202,6 +247,10 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
 
             <div className="space-y-2">
               <Label>District *</Label>
@@ -256,6 +305,17 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
               rows={3}
             />
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="intro_video_url">Introduction Video (link)</Label>
+            <Input
+              id="intro_video_url"
+              value={formData.intro_video_url}
+              onChange={(e) => handleChange('intro_video_url', e.target.value)}
+              placeholder="https://youtube.com/watch?v=..."
+            />
+          </div>
+
         </CardContent>
       </Card>
 
@@ -466,10 +526,10 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
         {loading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Adding School...
+            Submitting…
           </>
         ) : (
-          'Add School'
+          'Submit School for Review'
         )}
       </Button>
     </form>

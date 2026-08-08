@@ -4523,6 +4523,7 @@ export type Database = {
           owner_id: string
           phone: string | null
           postal_address: string | null
+          rejection_reason: string | null
           school_code: string | null
           slug: string
           status: string
@@ -4585,6 +4586,7 @@ export type Database = {
           owner_id: string
           phone?: string | null
           postal_address?: string | null
+          rejection_reason?: string | null
           school_code?: string | null
           slug: string
           status?: string
@@ -4647,6 +4649,7 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           postal_address?: string | null
+          rejection_reason?: string | null
           school_code?: string | null
           slug?: string
           status?: string
@@ -5530,11 +5533,13 @@ export type Database = {
         Args: { _resource_id: string; _user_id: string }
         Returns: boolean
       }
+      can_manage_school: { Args: { _school_id: string }; Returns: boolean }
       can_message_user: { Args: { target_user_id: string }; Returns: boolean }
       can_publish_after_school_approval: {
         Args: { _user_id: string }
         Returns: boolean
       }
+      claim_school_admin_role: { Args: never; Returns: boolean }
       current_user_level: { Args: never; Returns: string }
       generate_learner_uid: {
         Args: { school_code_param: string }
