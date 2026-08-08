@@ -55,6 +55,20 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
         navigate("/auth", { replace: true });
         return;
       }
+      // Suspended accounts are signed out immediately
+      const { data: profileRow } = await supabase
+        .from("profiles")
+        .select("is_suspended")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if ((profileRow as any)?.is_suspended) {
+        await supabase.auth.signOut();
+        toast.error("Your account has been suspended. Please contact support.");
+        navigate("/auth", { replace: true });
+        return;
+      }
+
 
       // If no specific role required, just authenticated is enough
       if (!requiredRole) {
