@@ -36,19 +36,33 @@ const RegisterSchool = () => {
   // OAuth or already signed in), jump straight to Step 2.
   useEffect(() => {
     let active = true;
+
+    // Flags the signed-in account as a school-owner account (role = school_admin).
+    // Needed for the Google pathway where signup metadata can't be supplied.
+    const enterStepTwo = async () => {
+      try {
+        await supabase.rpc("claim_school_admin_role" as any);
+        try { localStorage.removeItem("soma_pending_school_owner"); } catch {}
+      } catch (e) {
+        console.warn("Could not claim school owner role:", e);
+      }
+      if (active) setStep(2);
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
-      if (session?.user) setStep(2);
+      if (session?.user) void enterStepTwo();
       setCheckingSession(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session?.user) setStep(2);
+      if (session?.user) setTimeout(() => void enterStepTwo(), 0);
     });
     return () => {
       active = false;
       subscription.unsubscribe();
     };
   }, []);
+
 
   const handleGoogleSignUp = async () => {
     setLoading(true);
