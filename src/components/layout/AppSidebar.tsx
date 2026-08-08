@@ -110,6 +110,9 @@ export const AppSidebar = () => {
   ];
 
   const secondary: NavItem[] = [];
+  if (isAuthenticated) {
+    secondary.push({ to: "/my-schools", label: "My Schools", icon: School });
+  }
   if (dashboardPath && (isLearner || isTeacher)) {
     secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
   }

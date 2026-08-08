@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { TeacherInvitations } from '@/components/school-owner/TeacherInvitations';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -451,6 +452,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
   return (
     <div className="container mx-auto space-y-4 px-4 py-6">
+      <TeacherInvitations schoolId={schoolId} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">Teachers ({teachers.length})</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>

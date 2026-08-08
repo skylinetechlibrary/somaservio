@@ -38,6 +38,8 @@ import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
 import SchoolAccess from "./pages/SchoolAccess";
 import RegisterSchool from "./pages/RegisterSchool";
+import AcceptInvitation from "./pages/AcceptInvitation";
+import MySchools from "./pages/MySchools";
 
 // Heavy / rarely-visited routes — code-split for faster first paint
 // Retry dynamic imports — handles stale chunk hashes after a redeploy
@@ -175,6 +177,8 @@ const App = () => (
               <Route path="/schools/:slug" element={<SchoolProfile />} />
               <Route path="/school-dashboard" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
+              <Route path="/invite/:token" element={<AcceptInvitation />} />
+              <Route path="/my-schools" element={<ProtectedRoute><MySchools /></ProtectedRoute>} />
               <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
               <Route path="/services" element={<Services />} />
               <Route path="/services/:slug" element={<ServiceProfile />} />

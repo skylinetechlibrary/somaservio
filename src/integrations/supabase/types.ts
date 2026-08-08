@@ -5554,6 +5554,26 @@ export type Database = {
         Args: { school_code_param: string }
         Returns: string
       }
+      get_invitation_by_token: {
+        Args: { _token: string }
+        Returns: {
+          department: string
+          email: string
+          expires_at: string
+          first_name: string
+          invitation_id: string
+          invited_by_name: string
+          last_name: string
+          role: string
+          role_title: string
+          school_district: string
+          school_id: string
+          school_logo_url: string
+          school_name: string
+          status: string
+          subjects: Json
+        }[]
+      }
       get_job_seeker_phone: {
         Args: { target_user_id: string }
         Returns: string
@@ -5592,6 +5612,23 @@ export type Database = {
       increment_viewer_count: {
         Args: { session_id: string }
         Returns: undefined
+      }
+      invite_teacher_to_school: {
+        Args: {
+          _department?: string
+          _email?: string
+          _first_name?: string
+          _last_name?: string
+          _phone?: string
+          _role_title?: string
+          _school_id: string
+          _subjects?: string[]
+          _user_id?: string
+        }
+        Returns: {
+          invitation_id: string
+          token: string
+        }[]
       }
       is_active_school_teacher: {
         Args: { _school_id: string; _user_id: string }
@@ -5637,6 +5674,37 @@ export type Database = {
           word_count: number
         }[]
       }
+      my_school_employments: {
+        Args: never
+        Returns: {
+          department: string
+          employment_id: string
+          ended_at: string
+          role_title: string
+          school_id: string
+          school_logo_url: string
+          school_name: string
+          school_slug: string
+          started_at: string
+          status: string
+          subjects: string[]
+        }[]
+      }
+      my_school_invitations: {
+        Args: never
+        Returns: {
+          department: string
+          expires_at: string
+          invitation_id: string
+          role_title: string
+          school_district: string
+          school_id: string
+          school_logo_url: string
+          school_name: string
+          subjects: Json
+          token: string
+        }[]
+      }
       refresh_dm_pair_key: {
         Args: { _conversation_id: string }
         Returns: undefined
@@ -5645,10 +5713,31 @@ export type Database = {
         Args: { a: number[]; b: number[] }
         Returns: number
       }
+      respond_to_invitation: {
+        Args: { _accept: boolean; _token: string }
+        Returns: string
+      }
       school_education_level: { Args: { _school_id: string }; Returns: string }
       school_member_role: {
         Args: { _school_id: string; _user_id: string }
         Returns: string
+      }
+      search_soma_users: {
+        Args: { _q: string; _school_id: string }
+        Returns: {
+          account_type: string
+          already_employed: boolean
+          avatar_url: string
+          email: string
+          first_name: string
+          last_name: string
+          phone: string
+          user_id: string
+        }[]
+      }
+      set_teacher_employment_status: {
+        Args: { _employment_id: string; _status: string }
+        Returns: undefined
       }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
