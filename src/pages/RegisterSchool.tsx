@@ -112,10 +112,12 @@ const RegisterSchool = () => {
     }
   };
 
-  const handleSchoolSubmitted = () => {
-    toast.success("School submitted for review. We'll notify you once it's approved.");
-    navigate("/profile");
+  const handleSchoolSubmitted = (schoolName: string) => {
+    setSubmittedSchool(schoolName);
+    setStep(3);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
 
   if (checkingSession) {
     return (
