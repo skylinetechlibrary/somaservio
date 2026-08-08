@@ -213,15 +213,31 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Category *</Label>
-              <Select value={formData.category} onValueChange={(v) => handleChange('category', v)}>
+              <Label>Education Level *</Label>
+              <Select value={formData.education_level} onValueChange={(v) => handleChange('education_level', v)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
+                  <SelectValue placeholder="Select education level" />
                 </SelectTrigger>
                 <SelectContent>
-                  {SCHOOL_CATEGORIES.map((cat) => (
+                  {SCHOOL_EDUCATION_LEVELS.map((lvl) => (
+                    <SelectItem key={lvl.value} value={lvl.value}>
+                      {lvl.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>School Category *</Label>
+              <Select value={formData.operating_category} onValueChange={(v) => handleChange('operating_category', v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Day / Boarding" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCHOOL_OPERATING_CATEGORIES.map((cat) => (
                     <SelectItem key={cat.value} value={cat.value}>
                       {cat.label}
                     </SelectItem>
@@ -229,6 +245,10 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
 
             <div className="space-y-2">
               <Label>District *</Label>
