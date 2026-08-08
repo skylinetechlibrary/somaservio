@@ -427,6 +427,7 @@ const AdminDashboard = () => {
       id: profile.id,
       email: profile.email || "N/A",
       is_verified: profile.is_verified || false,
+      is_suspended: profile.is_suspended || false,
       profiles: {
         first_name: profile.first_name,
         last_name: profile.last_name,
