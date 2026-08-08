@@ -644,11 +644,37 @@ const AdminDashboard = () => {
     await loadUsers();
   };
 
+  const toggleUserSuspension = async (userId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        is_suspended: !currentStatus,
+        suspended_at: !currentStatus ? new Date().toISOString() : null,
+      } as any)
+      .eq("id", userId);
+
+    if (error) {
+      toast({ title: "Error", description: "Failed to update suspension status.", variant: "destructive" });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `User ${!currentStatus ? "suspended" : "reinstated"} successfully.`,
+    });
+    await loadUsers();
+  };
+
   const handleDelete = async () => {
     if (!deleteDialog.type || !deleteDialog.id) return;
 
     let error;
-    if (deleteDialog.type === "resource") {
+    if (deleteDialog.type === "user") {
+      const { data, error: fnError } = await supabase.functions.invoke("admin-delete-user", {
+        body: { userId: deleteDialog.id },
+      });
+      error = fnError || ((data as any)?.error ? { message: (data as any).error } : null);
+    } else if (deleteDialog.type === "resource") {
       ({ error } = await supabase.from("resources").delete().eq("id", deleteDialog.id));
     } else if (deleteDialog.type === "video") {
       ({ error } = await supabase.from("videos").delete().eq("id", deleteDialog.id));
