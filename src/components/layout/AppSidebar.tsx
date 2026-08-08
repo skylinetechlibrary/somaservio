@@ -203,6 +203,8 @@ export const AppSidebar = () => {
                 <Upload className="h-4 w-4" />
                 {!collapsed && <span>Upload</span>}
               </Button>
+              )}
+
             </SidebarGroupContent>
           </SidebarGroup>
         )}
