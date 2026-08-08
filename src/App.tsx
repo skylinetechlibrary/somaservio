@@ -38,6 +38,8 @@ import Onboarding from "./pages/Onboarding";
 import LearnerLogin from "./pages/LearnerLogin";
 import SchoolAccess from "./pages/SchoolAccess";
 import RegisterSchool from "./pages/RegisterSchool";
+import AcceptInvitation from "./pages/AcceptInvitation";
+import MySchools from "./pages/MySchools";
 
 // Heavy / rarely-visited routes — code-split for faster first paint
 // Retry dynamic imports — handles stale chunk hashes after a redeploy
