@@ -45,6 +45,7 @@ interface User {
   id: string;
   email: string;
   is_verified: boolean;
+  is_suspended: boolean;
   profiles: {
     first_name: string;
     last_name: string;
