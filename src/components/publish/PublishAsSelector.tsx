@@ -1,0 +1,65 @@
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { School, User } from "lucide-react";
+import { usePublishTargets } from "@/hooks/usePublishTargets";
+import { cn } from "@/lib/utils";
+
+interface PublishAsSelectorProps {
+  /** null = My Profile (personal) */
+  value: string | null;
+  onChange: (schoolId: string | null) => void;
+  className?: string;
+  disabled?: boolean;
+}
+
+/**
+ * "Publish As" selector. Rendered only when the user has at least one active
+ * authorized school relationship — solo creators never see it.
+ */
+const PublishAsSelector = ({ value, onChange, className, disabled }: PublishAsSelectorProps) => {
+  const { targets, hasSchoolTargets, loading } = usePublishTargets();
+
+  if (loading || !hasSchoolTargets) return null;
+
+  return (
+    <div className={cn("space-y-2", className)}>
+      <Label>Publish As *</Label>
+      <RadioGroup
+        value={value ?? "personal"}
+        onValueChange={(v) => onChange(v === "personal" ? null : v)}
+        className="grid gap-2 sm:grid-cols-2"
+        disabled={disabled}
+      >
+        {targets.map((t) => {
+          const id = t.schoolId ?? "personal";
+          const selected = (value ?? "personal") === id;
+          return (
+            <label
+              key={id}
+              htmlFor={`publish-as-${id}`}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-lg border p-3 transition-colors",
+                selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+              )}
+            >
+              <RadioGroupItem value={id} id={`publish-as-${id}`} />
+              {t.schoolId ? (
+                <School className="h-4 w-4 shrink-0 text-muted-foreground" />
+              ) : (
+                <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+              )}
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.name}</span>
+            </label>
+          );
+        })}
+      </RadioGroup>
+      <p className="text-xs text-muted-foreground">
+        {value
+          ? "This content will appear on the school page. You stay recorded as the uploader."
+          : "This content stays on your personal profile and is never transferred to a school."}
+      </p>
+    </div>
+  );
+};
+
+export default PublishAsSelector;
