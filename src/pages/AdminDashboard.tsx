@@ -1486,7 +1486,9 @@ const AdminDashboard = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will permanently delete "{deleteDialog.title}". This action cannot be undone.
+                {deleteDialog.type === "user"
+                  ? `This will permanently delete the account of "${deleteDialog.title}" and all their interactions (comments, likes, messages, follows). Their uploaded resources and videos will be kept. This action cannot be undone.`
+                  : `This will permanently delete "${deleteDialog.title}". This action cannot be undone.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
