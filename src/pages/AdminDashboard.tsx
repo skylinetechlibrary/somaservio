@@ -172,7 +172,7 @@ const AdminDashboard = () => {
   const [rejectDialog, setRejectDialog] = useState<{ id: string; name: string; reason: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | null;
+    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | "user" | null;
     id: string | null;
     title: string;
   }>({ open: false, type: null, id: null, title: "" });
