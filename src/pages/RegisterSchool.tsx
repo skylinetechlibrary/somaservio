@@ -30,6 +30,7 @@ const RegisterSchool = () => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // If the user is already authenticated (e.g. returning from Google
   // OAuth or already signed in), jump straight to Step 2.
@@ -52,6 +53,7 @@ const RegisterSchool = () => {
   const handleGoogleSignUp = async () => {
     setLoading(true);
     try {
+      try { localStorage.setItem("soma_pending_school_owner", "1"); } catch {}
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -68,13 +70,17 @@ const RegisterSchool = () => {
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { first_name: fullName, last_name: "" },
+          data: { first_name: fullName, last_name: "", account_type: "school_owner" },
           emailRedirectTo: `${window.location.origin}/register-school`,
         },
       });
