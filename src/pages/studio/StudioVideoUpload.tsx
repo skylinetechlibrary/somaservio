@@ -550,6 +550,12 @@ export default function StudioVideoUpload() {
         <div>
           <h1 className="text-2xl font-bold">Upload video</h1>
           <p className="text-sm text-muted-foreground">
+            Publishing to:{" "}
+            <span className="font-medium text-foreground">
+              {publishSchoolId ? (publishTargets.find(t => t.schoolId === publishSchoolId)?.name ?? channel?.name) : "My Profile"}
+            </span>
+          </p>
+
             Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
           </p>
         </div>
