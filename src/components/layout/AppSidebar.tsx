@@ -42,6 +42,8 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
+import { useLearnerAccount } from "@/hooks/useLearnerAccount";
+
 import somaLogo from "@/assets/soma-logo-new.png";
 
 type NavItem = {
@@ -61,6 +63,8 @@ export const AppSidebar = () => {
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath } = useSchoolMembership();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
+  const { canUpload } = useLearnerAccount();
+
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
@@ -187,7 +191,9 @@ export const AppSidebar = () => {
                 <Radio className="h-4 w-4" />
                 {!collapsed && <span>Go Live</span>}
               </Button>
+              {canUpload && (
               <Button
+
                 onClick={() => { if (requireApproval()) navigate("/library?upload=1"); }}
                 variant="secondary"
                 className={cn("w-full", collapsed && "px-0")}
@@ -197,6 +203,8 @@ export const AppSidebar = () => {
                 <Upload className="h-4 w-4" />
                 {!collapsed && <span>Upload</span>}
               </Button>
+              )}
+
             </SidebarGroupContent>
           </SidebarGroup>
         )}

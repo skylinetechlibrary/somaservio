@@ -11,6 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
 import type { ClassLevel } from '@/lib/constants';
+import { LearnerRequestsAndInvites } from '@/components/school-owner/LearnerRequestsAndInvites';
+
 
 interface Learner {
   id: string;
@@ -183,7 +185,9 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
+      <LearnerRequestsAndInvites schoolId={schoolId} onChanged={fetchData} />
       <div className="flex items-center justify-between flex-wrap gap-2">
+
         <h2 className="text-lg font-bold">Learners ({learners.length})</h2>
         <Dialog open={showAdd} onOpenChange={setShowAdd}>
           <DialogTrigger asChild>

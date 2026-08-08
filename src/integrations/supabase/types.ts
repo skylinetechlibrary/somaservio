@@ -1633,6 +1633,33 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_capabilities: {
+        Row: {
+          capability: string
+          created_at: string
+          granted_by: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          capability: string
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          capability?: string
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       platform_communications: {
         Row: {
           created_at: string
@@ -3551,55 +3578,82 @@ export type Database = {
       school_learners: {
         Row: {
           application_id: string | null
+          approved_at: string | null
+          approved_by: string | null
           auth_user_id: string | null
           class_id: string | null
           class_name: string | null
           created_at: string
+          ended_at: string | null
           enrollment_type: string
           full_name: string
           gender: string | null
           id: string
-          learner_uid: string
+          invitation_id: string | null
+          learner_uid: string | null
+          level: string | null
           parent_contact: string | null
+          rejection_reason: string | null
+          request_note: string | null
+          requested_at: string | null
           school_id: string
           secret_code: string
           status: string
+          stream: string | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
           application_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           auth_user_id?: string | null
           class_id?: string | null
           class_name?: string | null
           created_at?: string
+          ended_at?: string | null
           enrollment_type?: string
           full_name: string
           gender?: string | null
           id?: string
-          learner_uid: string
+          invitation_id?: string | null
+          learner_uid?: string | null
+          level?: string | null
           parent_contact?: string | null
+          rejection_reason?: string | null
+          request_note?: string | null
+          requested_at?: string | null
           school_id: string
           secret_code: string
           status?: string
+          stream?: string | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           application_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           auth_user_id?: string | null
           class_id?: string | null
           class_name?: string | null
           created_at?: string
+          ended_at?: string | null
           enrollment_type?: string
           full_name?: string
           gender?: string | null
           id?: string
-          learner_uid?: string
+          invitation_id?: string | null
+          learner_uid?: string | null
+          level?: string | null
           parent_contact?: string | null
+          rejection_reason?: string | null
+          request_note?: string | null
+          requested_at?: string | null
           school_id?: string
           secret_code?: string
           status?: string
+          stream?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -5543,6 +5597,11 @@ export type Database = {
         Returns: boolean
       }
       can_publish_for_school: { Args: { _school_id: string }; Returns: boolean }
+      can_request_to_join_school: {
+        Args: { _school_id: string }
+        Returns: boolean
+      }
+      can_upload_content: { Args: { _user_id: string }; Returns: boolean }
       claim_school_admin_role: { Args: never; Returns: boolean }
       current_user_level: { Args: never; Returns: string }
       generate_learner_uid: {
@@ -5613,6 +5672,24 @@ export type Database = {
         Args: { session_id: string }
         Returns: undefined
       }
+      invite_learner_to_school: {
+        Args: {
+          _class_id?: string
+          _class_name?: string
+          _email?: string
+          _first_name?: string
+          _last_name?: string
+          _level?: string
+          _phone?: string
+          _school_id: string
+          _stream?: string
+          _user_id?: string
+        }
+        Returns: {
+          invitation_id: string
+          token: string
+        }[]
+      }
       invite_teacher_to_school: {
         Args: {
           _department?: string
@@ -5638,6 +5715,7 @@ export type Database = {
         Args: { provider_uuid: string; user_uuid: string }
         Returns: boolean
       }
+      is_learner_account: { Args: { _user_id: string }; Returns: boolean }
       is_school_member: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
@@ -5690,6 +5768,25 @@ export type Database = {
           subjects: string[]
         }[]
       }
+      my_school_enrollments: {
+        Args: never
+        Returns: {
+          approved_at: string
+          class_name: string
+          ended_at: string
+          enrollment_id: string
+          learner_uid: string
+          level: string
+          rejection_reason: string
+          requested_at: string
+          school_id: string
+          school_logo_url: string
+          school_name: string
+          school_slug: string
+          status: string
+          stream: string
+        }[]
+      }
       my_school_invitations: {
         Args: never
         Returns: {
@@ -5709,6 +5806,10 @@ export type Database = {
         Args: { _conversation_id: string }
         Returns: undefined
       }
+      request_to_join_school: {
+        Args: { _class_name?: string; _note?: string; _school_id: string }
+        Returns: string
+      }
       resource_chunk_cosine_similarity: {
         Args: { a: number[]; b: number[] }
         Returns: number
@@ -5717,10 +5818,50 @@ export type Database = {
         Args: { _accept: boolean; _token: string }
         Returns: string
       }
+      respond_to_join_request: {
+        Args: {
+          _approve: boolean
+          _class_id?: string
+          _class_name?: string
+          _enrollment_id: string
+          _level?: string
+          _reason?: string
+          _stream?: string
+        }
+        Returns: string
+      }
       school_education_level: { Args: { _school_id: string }; Returns: string }
+      school_join_requests: {
+        Args: { _school_id: string }
+        Returns: {
+          avatar_url: string
+          class_name: string
+          email: string
+          enrollment_id: string
+          full_name: string
+          phone: string
+          request_note: string
+          requested_at: string
+          user_id: string
+        }[]
+      }
       school_member_role: {
         Args: { _school_id: string; _user_id: string }
         Returns: string
+      }
+      search_soma_learners: {
+        Args: { _q: string; _school_id: string }
+        Returns: {
+          account_type: string
+          already_enrolled: boolean
+          avatar_url: string
+          email: string
+          first_name: string
+          last_name: string
+          learner_uid: string
+          phone: string
+          user_id: string
+        }[]
       }
       search_soma_users: {
         Args: { _q: string; _school_id: string }
@@ -5734,6 +5875,10 @@ export type Database = {
           phone: string
           user_id: string
         }[]
+      }
+      set_learner_enrollment_status: {
+        Args: { _enrollment_id: string; _status: string }
+        Returns: undefined
       }
       set_teacher_employment_status: {
         Args: { _employment_id: string; _status: string }

@@ -34,28 +34,49 @@ type Employment = {
   ended_at: string | null;
 };
 
+type Enrollment = {
+  enrollment_id: string;
+  school_id: string;
+  school_name: string;
+  school_slug: string | null;
+  school_logo_url: string | null;
+  status: string;
+  learner_uid: string | null;
+  class_name: string | null;
+  level: string | null;
+  stream: string | null;
+  requested_at: string | null;
+  approved_at: string | null;
+  ended_at: string | null;
+  rejection_reason: string | null;
+};
+
 const badgeVariant = (status: string) =>
   status === 'active' ? 'default' : status === 'suspended' ? 'secondary' : 'outline';
 
 export default function MySchools() {
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [employments, setEmployments] = useState<Employment[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, emp] = await Promise.all([
+    const [inv, emp, enr] = await Promise.all([
       (supabase as any).rpc('my_school_invitations'),
       (supabase as any).rpc('my_school_employments'),
+      (supabase as any).rpc('my_school_enrollments'),
     ]);
     setInvitations((inv.data || []) as Invitation[]);
     setEmployments((emp.data || []) as Employment[]);
+    setEnrollments((enr.data || []) as Enrollment[]);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
 
   const respond = async (token: string, accept: boolean) => {
     setWorking(token);
@@ -68,6 +89,22 @@ export default function MySchools() {
     toast.success(accept ? 'Invitation accepted' : 'Invitation rejected');
     void load();
   };
+
+  const leaveSchool = async (enrollmentId: string) => {
+    setWorking(enrollmentId);
+    const { error } = await (supabase as any).rpc('set_learner_enrollment_status', {
+      _enrollment_id: enrollmentId,
+      _status: 'left',
+    });
+    setWorking(null);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('You left the school. Your SOMA account is unchanged.');
+    void load();
+  };
+
 
   const active = employments.filter((e) => ['active', 'suspended', 'pending', 'pending_invite'].includes(e.status));
   const history = employments.filter((e) => !['active', 'suspended', 'pending', 'pending_invite'].includes(e.status));
@@ -114,6 +151,48 @@ export default function MySchools() {
                 ))}
               </CardContent>
             </Card>
+
+            {enrollments.length > 0 && (
+              <Card>
+                <CardHeader><CardTitle className="text-base">My enrollments</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  {enrollments.map((e) => (
+                    <div key={e.enrollment_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{e.school_name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {[e.class_name, e.level, e.stream, e.learner_uid].filter(Boolean).join(' · ') ||
+                            (e.status === 'pending_request' ? 'Awaiting school approval' : 'No class assigned yet')}
+                        </p>
+                        {e.rejection_reason && (
+                          <p className="truncate text-xs text-destructive">{e.rejection_reason}</p>
+                        )}
+                      </div>
+                      <Badge variant={badgeVariant(e.status)} className="text-[10px] capitalize">
+                        {e.status.replace('_', ' ')}
+                      </Badge>
+                      {e.school_slug && (
+                        <Button asChild size="sm" variant="ghost">
+                          <Link to={`/schools/${e.school_slug}`}>View</Link>
+                        </Button>
+                      )}
+                      {['active', 'suspended'].includes(e.status) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={working === e.enrollment_id}
+                          onClick={() => leaveSchool(e.enrollment_id)}
+                        >
+                          Leave
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+
 
             <Card>
               <CardHeader><CardTitle className="text-base">Current schools</CardTitle></CardHeader>
