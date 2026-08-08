@@ -250,6 +250,8 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         toast({ title: "Resource updated", description: `${title} has been updated.` });
       } else {
         payload.uploader_id = user.id;
+        payload.owner_user_id = user.id;
+
         const { data: inserted, error } = await supabase.from('resources').insert(payload).select('id').single();
         if (error) {
           if (filePath) await deleteFromR2('library-resources', filePath);
