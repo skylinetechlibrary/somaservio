@@ -35,6 +35,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, ADMIN_PAGE_SIZE } from "@/hooks/usePagination";
 import OptimizedImage from "@/components/OptimizedImage";
