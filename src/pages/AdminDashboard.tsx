@@ -298,10 +298,14 @@ const AdminDashboard = () => {
     }
   };
 
-  const updateSchoolStatus = async (schoolId: string, status: string, isActive: boolean) => {
+  const updateSchoolStatus = async (schoolId: string, status: string, isActive: boolean, rejectionReason?: string) => {
+    const payload: Record<string, any> = { status, is_active: isActive };
+    if (status === "rejected") payload.rejection_reason = rejectionReason || null;
+    if (status === "approved") payload.rejection_reason = null;
+
     const { error } = await supabase
       .from("schools")
-      .update({ status, is_active: isActive })
+      .update(payload)
       .eq("id", schoolId);
 
     if (error) {
@@ -313,12 +317,24 @@ const AdminDashboard = () => {
       return;
     }
 
+    // Membership state (school_members.status) is kept in sync by the
+    // sync_owner_membership_on_school_status trigger; re-read to confirm.
+    const { data: membership } = await supabase
+      .from("school_members")
+      .select("status")
+      .eq("school_id", schoolId)
+      .eq("role", "owner")
+      .maybeSingle();
+
     toast({
       title: "Success",
-      description: `School ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.`,
+      description: `School ${status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'suspended'} successfully.${
+        membership ? ` Owner membership is now ${membership.status}.` : ""
+      }`,
     });
     await loadSchools();
   };
+
 
   const toggleSchoolVerification = async (schoolId: string, currentStatus: boolean) => {
     const { error } = await supabase
