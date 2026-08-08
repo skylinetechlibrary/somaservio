@@ -5539,6 +5539,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      can_publish_for_school: { Args: { _school_id: string }; Returns: boolean }
       claim_school_admin_role: { Args: never; Returns: boolean }
       current_user_level: { Args: never; Returns: string }
       generate_learner_uid: {
@@ -5641,6 +5642,7 @@ export type Database = {
         Args: { a: number[]; b: number[] }
         Returns: number
       }
+      school_education_level: { Args: { _school_id: string }; Returns: string }
       school_member_role: {
         Args: { _school_id: string; _user_id: string }
         Returns: string
