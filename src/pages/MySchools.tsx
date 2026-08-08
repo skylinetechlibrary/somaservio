@@ -86,6 +86,9 @@ export default function MySchools() {
       toast.error(error.message);
       return;
     }
+    toast.success(accept ? 'Invitation accepted' : 'Invitation rejected');
+    void load();
+  };
 
   const leaveSchool = async (enrollmentId: string) => {
     setWorking(enrollmentId);
@@ -102,9 +105,6 @@ export default function MySchools() {
     void load();
   };
 
-    toast.success(accept ? 'Invitation accepted' : 'Invitation rejected');
-    void load();
-  };
 
   const active = employments.filter((e) => ['active', 'suspended', 'pending', 'pending_invite'].includes(e.status));
   const history = employments.filter((e) => !['active', 'suspended', 'pending', 'pending_invite'].includes(e.status));
