@@ -223,6 +223,10 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!signupRole) {
+      toast.error("Please select what you are registering as");
+      return;
+    }
     if (!signupLevel) {
       toast.error("Please select your education level");
       return;
@@ -237,6 +241,8 @@ const Auth = () => {
             first_name: firstName,
             last_name: lastName,
             education_level: signupLevel,
+            // Normal roles only — never "school_owner" from this form.
+            account_type: signupRole,
           },
           emailRedirectTo: `${window.location.origin}/library`,
         },
@@ -244,10 +250,10 @@ const Auth = () => {
       if (error) throw error;
 
       if (data.user) {
-        // Update profile with education_level
+        // Update profile with education_level + signup role
         await supabase
           .from("profiles")
-          .update({ education_level: signupLevel } as any)
+          .update({ education_level: signupLevel, account_type: signupRole } as any)
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         wipeLevelScopedCache();
