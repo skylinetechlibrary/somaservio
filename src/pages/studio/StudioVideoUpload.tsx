@@ -399,8 +399,10 @@ export default function StudioVideoUpload() {
     const statusVal = isDraft ? "draft" : scheduleMode === "scheduled" ? "scheduled" : "published";
     const publishedAt = statusVal === "published" ? new Date().toISOString() : null;
 
-    // Bind to school if publishing under a school channel
-    const schoolBinding = (channel?.type === "school" || channel?.type === "teacher") ? scopeSchoolId : null;
+    // Publish-As target (explicit selection wins; falls back to the studio channel).
+    // The database independently re-validates membership + school approval.
+    const schoolBinding = publishSchoolId ?? ((channel?.type === "school" || channel?.type === "teacher") ? scopeSchoolId : null);
+
 
     const tagsArr = tags.split(",").map(s => s.trim()).filter(Boolean);
 
