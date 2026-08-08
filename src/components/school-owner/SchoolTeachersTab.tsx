@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { TeacherInvitations } from '@/components/school-owner/TeacherInvitations';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
