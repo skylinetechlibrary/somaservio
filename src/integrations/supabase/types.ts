@@ -2491,6 +2491,7 @@ export type Database = {
           id: string
           like_count: number | null
           owner_user_id: string | null
+          ownership_type: string | null
           paper_category: string | null
           preview_count: number | null
           published_as: string
@@ -2532,6 +2533,7 @@ export type Database = {
           id?: string
           like_count?: number | null
           owner_user_id?: string | null
+          ownership_type?: string | null
           paper_category?: string | null
           preview_count?: number | null
           published_as?: string
@@ -2573,6 +2575,7 @@ export type Database = {
           id?: string
           like_count?: number | null
           owner_user_id?: string | null
+          ownership_type?: string | null
           paper_category?: string | null
           preview_count?: number | null
           published_as?: string
@@ -3785,6 +3788,44 @@ export type Database = {
           },
         ]
       }
+      school_members: {
+        Row: {
+          created_at: string
+          id: string
+          role: string
+          school_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: string
+          school_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: string
+          school_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_members_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_quiz_attempts: {
         Row: {
           answers: Json
@@ -4478,6 +4519,7 @@ export type Database = {
           motto: string | null
           name: string
           office_hours: string | null
+          operating_category: string | null
           owner_id: string
           phone: string | null
           postal_address: string | null
@@ -4539,6 +4581,7 @@ export type Database = {
           motto?: string | null
           name: string
           office_hours?: string | null
+          operating_category?: string | null
           owner_id: string
           phone?: string | null
           postal_address?: string | null
@@ -4600,6 +4643,7 @@ export type Database = {
           motto?: string | null
           name?: string
           office_hours?: string | null
+          operating_category?: string | null
           owner_id?: string
           phone?: string | null
           postal_address?: string | null
@@ -5195,6 +5239,7 @@ export type Database = {
           notify_followers: boolean
           original_filename: string | null
           owner_user_id: string | null
+          ownership_type: string | null
           pinned: boolean
           processing_status: string | null
           published_as: string
@@ -5254,6 +5299,7 @@ export type Database = {
           notify_followers?: boolean
           original_filename?: string | null
           owner_user_id?: string | null
+          ownership_type?: string | null
           pinned?: boolean
           processing_status?: string | null
           published_as?: string
@@ -5313,6 +5359,7 @@ export type Database = {
           notify_followers?: boolean
           original_filename?: string | null
           owner_user_id?: string | null
+          ownership_type?: string | null
           pinned?: boolean
           processing_status?: string | null
           published_as?: string
@@ -5545,7 +5592,15 @@ export type Database = {
         Args: { provider_uuid: string; user_uuid: string }
         Returns: boolean
       }
+      is_school_member: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_school_owner: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_school_owner_member: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
       }
@@ -5580,6 +5635,10 @@ export type Database = {
       resource_chunk_cosine_similarity: {
         Args: { a: number[]; b: number[] }
         Returns: number
+      }
+      school_member_role: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: string
       }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
