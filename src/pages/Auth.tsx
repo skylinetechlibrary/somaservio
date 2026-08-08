@@ -38,6 +38,9 @@ const Auth = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
+  // Normal SOMA signup roles. These never create schools — the separate
+  // "Register School" flow is the only path to a school_admin account.
+  const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
   // State for prompting existing users who lack education_level
   const [showLevelPicker, setShowLevelPicker] = useState(false);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
@@ -381,6 +384,24 @@ const Auth = () => {
                       onChange={(e) => setSignupEmail(e.target.value)}
                       required
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-role">I am registering as</Label>
+                    <Select value={signupRole} onValueChange={(v) => setSignupRole(v as typeof signupRole)}>
+                      <SelectTrigger id="signup-role">
+                        <SelectValue placeholder="Select your role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="teacher">Teacher</SelectItem>
+                        <SelectItem value="learner">Learner / Student</SelectItem>
+                        <SelectItem value="creator">Independent Creator</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[11px] text-muted-foreground">
+                      Registering a school? Use the Register School button below — normal accounts cannot create schools.
+                    </p>
                   </div>
 
                   <div className="space-y-2">
