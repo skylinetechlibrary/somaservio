@@ -191,7 +191,9 @@ export const AppSidebar = () => {
                 <Radio className="h-4 w-4" />
                 {!collapsed && <span>Go Live</span>}
               </Button>
+              {canUpload && (
               <Button
+
                 onClick={() => { if (requireApproval()) navigate("/library?upload=1"); }}
                 variant="secondary"
                 className={cn("w-full", collapsed && "px-0")}
