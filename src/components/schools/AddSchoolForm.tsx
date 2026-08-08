@@ -117,7 +117,6 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       }
 
       const slug = generateSlug(formData.name);
-      const levelFields = deriveSchoolLevelFields(formData.category);
 
       const { error } = await supabase
         .from('schools')
@@ -125,11 +124,14 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           owner_id: user.id,
           slug,
           name: formData.name,
-          category: formData.category as any,
+          // Legacy enum kept in sync so existing level-isolation logic keeps working
+          category: legacyCategoryForLevel(formData.education_level) as any,
+          operating_category: formData.operating_category,
           district: formData.district,
           curriculum: formData.curriculum as any,
-          education_level: levelFields.education_level,
-          education_levels: levelFields.education_levels,
+          education_level: formData.education_level,
+          education_levels: [formData.education_level],
+
           motto: formData.motto || null,
           description: formData.description || null,
           about: formData.about || null,
