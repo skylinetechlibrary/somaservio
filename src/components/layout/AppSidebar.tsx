@@ -63,6 +63,8 @@ export const AppSidebar = () => {
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath } = useSchoolMembership();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
+  const { canUpload } = useLearnerAccount();
+
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isProvider, setIsProvider] = useState(false);
