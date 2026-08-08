@@ -70,8 +70,28 @@ serve(async (req) => {
     // Everything else (profile, roles, interactions) cascades from auth.users.
     const { error: deleteErr } = await admin.auth.admin.deleteUser(targetUserId);
     if (deleteErr) {
-      console.error("admin-delete-user delete failed:", deleteErr.message);
-      return json({ error: deleteErr.message }, 400);
+      const detail =
+        deleteErr.message ||
+        (deleteErr as unknown as { error_description?: string })?.error_description ||
+        `${deleteErr.name ?? "AuthError"} (status ${(deleteErr as unknown as { status?: number })?.status ?? "unknown"})`;
+      console.error("admin-delete-user delete failed:", detail, JSON.stringify(deleteErr));
+
+      // Fallback: some projects block the Auth admin API; delete the row directly.
+      const res = await fetch(`${supabaseUrl}/rest/v1/rpc/admin_hard_delete_user`, {
+        method: "POST",
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ _user_id: targetUserId }),
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        console.error("admin-delete-user fallback failed:", text);
+        return json({ error: detail || text || "Delete failed" }, 400);
+      }
+      return json({ success: true });
     }
 
     return json({ success: true });
