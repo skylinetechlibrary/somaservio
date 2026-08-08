@@ -303,6 +303,17 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
               rows={3}
             />
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="intro_video_url">Introduction Video (link)</Label>
+            <Input
+              id="intro_video_url"
+              value={formData.intro_video_url}
+              onChange={(e) => handleChange('intro_video_url', e.target.value)}
+              placeholder="https://youtube.com/watch?v=..."
+            />
+          </div>
+
         </CardContent>
       </Card>
 
