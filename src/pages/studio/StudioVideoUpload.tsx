@@ -73,6 +73,8 @@ export default function StudioVideoUpload() {
   const goBack = () => navigate(returnTo);
   const qc = useQueryClient();
   const { channel, scopeSchoolId } = useStudioChannel();
+  const { targets: publishTargets } = usePublishTargets();
+
   const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
     (channel?.type === "school" || channel?.type === "teacher") ? (scopeSchoolId ?? null) : null
   );
