@@ -568,6 +568,12 @@ export default function StudioVideoUpload() {
           </Button>
         )}
       </div>
+      <PublishAsSelector
+        value={publishSchoolId}
+        onChange={setPublishSchoolId}
+        className="mb-5 rounded-xl border border-border bg-card p-4"
+      />
+
       <div className="mb-5"><Stepper /></div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,340px] gap-5">
