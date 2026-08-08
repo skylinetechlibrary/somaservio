@@ -24,6 +24,9 @@ import {
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { useSyllabusSubjects } from "@/hooks/useSyllabus";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
+import { usePublishTargets } from "@/hooks/usePublishTargets";
+import PublishAsSelector from "@/components/publish/PublishAsSelector";
+
 import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
@@ -73,6 +76,12 @@ export default function StudioVideoUpload() {
   const goBack = () => navigate(returnTo);
   const qc = useQueryClient();
   const { channel, scopeSchoolId } = useStudioChannel();
+  const { targets: publishTargets } = usePublishTargets();
+
+  const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
+    (channel?.type === "school" || channel?.type === "teacher") ? (scopeSchoolId ?? null) : null
+  );
+
   const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();
 
   if (isBlockedByPendingSchool) {
@@ -399,8 +408,10 @@ export default function StudioVideoUpload() {
     const statusVal = isDraft ? "draft" : scheduleMode === "scheduled" ? "scheduled" : "published";
     const publishedAt = statusVal === "published" ? new Date().toISOString() : null;
 
-    // Bind to school if publishing under a school channel
-    const schoolBinding = (channel?.type === "school" || channel?.type === "teacher") ? scopeSchoolId : null;
+    // Publish-As target (explicit selection wins; falls back to the studio channel).
+    // The database independently re-validates membership + school approval.
+    const schoolBinding = publishSchoolId ?? ((channel?.type === "school" || channel?.type === "teacher") ? scopeSchoolId : null);
+
 
     const tagsArr = tags.split(",").map(s => s.trim()).filter(Boolean);
 
@@ -435,6 +446,10 @@ export default function StudioVideoUpload() {
       published_at: publishedAt,
       related_video_ids: relatedIds,
       school_id: schoolBinding,
+      published_school_id: schoolBinding,
+      published_as: schoolBinding ? "school" : "personal",
+      owner_user_id: user?.id ?? null,
+
       copyright_acknowledged_at: new Date().toISOString(),
       processing_status: "ready",
     };
@@ -540,15 +555,25 @@ export default function StudioVideoUpload() {
         <div>
           <h1 className="text-2xl font-bold">Upload video</h1>
           <p className="text-sm text-muted-foreground">
-            Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
+            Publishing to:{" "}
+            <span className="font-medium text-foreground">
+              {publishSchoolId ? (publishTargets.find(t => t.schoolId === publishSchoolId)?.name ?? channel?.name) : "My Profile"}
+            </span>
           </p>
         </div>
+
         {returnTo !== "/studio/videos" && (
           <Button asChild variant="outline" size="sm">
             <Link to={returnTo}><ChevronLeft className="h-4 w-4 mr-1" />Back to Dashboard</Link>
           </Button>
         )}
       </div>
+      <PublishAsSelector
+        value={publishSchoolId}
+        onChange={setPublishSchoolId}
+        className="mb-5 rounded-xl border border-border bg-card p-4"
+      />
+
       <div className="mb-5"><Stepper /></div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,340px] gap-5">

@@ -22,6 +22,8 @@ import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 import ResourceSourcePicker, { type ResourceSource } from "@/components/library/ResourceSourcePicker";
 import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from "@/components/library/ResourceAttachmentsEditor";
 import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/components/library/RelatedResourcesPicker";
+import PublishAsSelector from "@/components/publish/PublishAsSelector";
+
 
 
 interface UploadFormProps {
@@ -39,6 +41,10 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
 
   const [educationLevel, setEducationLevel] = useState<EducationLevel | ''>('');
   const [sourceName, setSourceName] = useState('');
+  const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
+    editingResource?.published_school_id ?? null
+  );
+
   const [title, setTitle] = useState(editingResource?.title || '');
   const [resourceType, setResourceType] = useState<ResourceType | ''>(editingResource?.resource_type || '');
   const [resourceTypeOptions, setResourceTypeOptions] = useState<{ id: string; name: string }[]>(
@@ -223,7 +229,11 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         exam_board_id: examBoardId,
         status: 'approved',
         paper_category: resourceType === 'past_papers' ? paperCategory : null,
+        // Publish-As: where the content is published. Uploader identity is kept separate.
+        published_school_id: publishSchoolId,
+        published_as: publishSchoolId ? 'school' : 'personal',
       };
+
 
 
       let savedId: string | undefined = editingResource?.id;
@@ -240,6 +250,8 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         toast({ title: "Resource updated", description: `${title} has been updated.` });
       } else {
         payload.uploader_id = user.id;
+        payload.owner_user_id = user.id;
+
         const { data: inserted, error } = await supabase.from('resources').insert(payload).select('id').single();
         if (error) {
           if (filePath) await deleteFromR2('library-resources', filePath);
@@ -286,6 +298,8 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-5">
+            <PublishAsSelector value={publishSchoolId} onChange={setPublishSchoolId} disabled={uploading} />
+
             <div className="space-y-2">
               <Label>Education Level</Label>
               <Input value={EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name || ''} disabled className="bg-muted cursor-not-allowed" />
