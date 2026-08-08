@@ -45,6 +45,7 @@ interface User {
   id: string;
   email: string;
   is_verified: boolean;
+  is_suspended: boolean;
   profiles: {
     first_name: string;
     last_name: string;
@@ -171,7 +172,7 @@ const AdminDashboard = () => {
   const [rejectDialog, setRejectDialog] = useState<{ id: string; name: string; reason: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | null;
+    type: "resource" | "video" | "job" | "examBoard" | "exam" | "provider" | "school" | "user" | null;
     id: string | null;
     title: string;
   }>({ open: false, type: null, id: null, title: "" });
@@ -399,7 +400,7 @@ const AdminDashboard = () => {
     // First get all profiles
     const { data: profiles, error: profileError } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, email, is_verified")
+      .select("id, first_name, last_name, email, is_verified, is_suspended")
       .order("first_name");
 
     if (profileError) {
@@ -426,6 +427,7 @@ const AdminDashboard = () => {
       id: profile.id,
       email: profile.email || "N/A",
       is_verified: profile.is_verified || false,
+      is_suspended: profile.is_suspended || false,
       profiles: {
         first_name: profile.first_name,
         last_name: profile.last_name,
@@ -642,11 +644,37 @@ const AdminDashboard = () => {
     await loadUsers();
   };
 
+  const toggleUserSuspension = async (userId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        is_suspended: !currentStatus,
+        suspended_at: !currentStatus ? new Date().toISOString() : null,
+      } as any)
+      .eq("id", userId);
+
+    if (error) {
+      toast({ title: "Error", description: "Failed to update suspension status.", variant: "destructive" });
+      return;
+    }
+
+    toast({
+      title: "Success",
+      description: `User ${!currentStatus ? "suspended" : "reinstated"} successfully.`,
+    });
+    await loadUsers();
+  };
+
   const handleDelete = async () => {
     if (!deleteDialog.type || !deleteDialog.id) return;
 
     let error;
-    if (deleteDialog.type === "resource") {
+    if (deleteDialog.type === "user") {
+      const { data, error: fnError } = await supabase.functions.invoke("admin-delete-user", {
+        body: { userId: deleteDialog.id },
+      });
+      error = fnError || ((data as any)?.error ? { message: (data as any).error } : null);
+    } else if (deleteDialog.type === "resource") {
       ({ error } = await supabase.from("resources").delete().eq("id", deleteDialog.id));
     } else if (deleteDialog.type === "video") {
       ({ error } = await supabase.from("videos").delete().eq("id", deleteDialog.id));
@@ -1074,12 +1102,14 @@ const AdminDashboard = () => {
                       <TableHead>Email</TableHead>
                       <TableHead>Roles</TableHead>
                       <TableHead>Verified</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {usersPg.pageItems.map((user) => {
                       const hasExamBoard = user.user_roles.some((r) => r.role === "exam_board");
+                      const fullName = `${user.profiles.first_name || ""} ${user.profiles.last_name || ""}`.trim() || user.email;
                       return (
                         <TableRow key={user.id}>
                           <TableCell>
@@ -1097,24 +1127,61 @@ const AdminDashboard = () => {
                             </Button>
                           </TableCell>
                           <TableCell>
-                            <Button
-                              size="sm"
-                              variant={hasExamBoard ? "outline" : "default"}
-                              onClick={() => toggleExamBoardRole(user.id, user.user_roles)}
-                              className={hasExamBoard ? "bg-green-600 hover:bg-green-700 text-white border-green-600" : ""}
-                            >
-                              {hasExamBoard ? (
-                                <>
-                                  <BadgeCheck className="mr-2 h-4 w-4" />
-                                  Assigned Exam Board
-                                </>
-                              ) : (
-                                <>
-                                  <UserPlus className="mr-2 h-4 w-4" />
-                                  Assign Exam Board
-                                </>
-                              )}
-                            </Button>
+                            {user.is_suspended ? (
+                              <Badge variant="destructive">Suspended</Badge>
+                            ) : (
+                              <Badge variant="secondary">Active</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                size="sm"
+                                variant={hasExamBoard ? "outline" : "default"}
+                                onClick={() => toggleExamBoardRole(user.id, user.user_roles)}
+                                className={hasExamBoard ? "group bg-green-600 hover:bg-green-700 text-white border-green-600" : ""}
+                              >
+                                {hasExamBoard ? (
+                                  <>
+                                    <BadgeCheck className="mr-2 h-4 w-4" />
+                                    <span className="group-hover:hidden">Assigned</span>
+                                    <span className="hidden group-hover:inline">Unassign</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserPlus className="mr-2 h-4 w-4" />
+                                    Assign Exam Board
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => toggleUserSuspension(user.id, user.is_suspended)}
+                              >
+                                {user.is_suspended ? (
+                                  <>
+                                    <CheckCircle className="mr-2 h-4 w-4" />
+                                    Unsuspend
+                                  </>
+                                ) : (
+                                  <>
+                                    <Pause className="mr-2 h-4 w-4" />
+                                    Suspend
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() =>
+                                  setDeleteDialog({ open: true, type: "user", id: user.id, title: fullName })
+                                }
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -1419,7 +1486,9 @@ const AdminDashboard = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will permanently delete "{deleteDialog.title}". This action cannot be undone.
+                {deleteDialog.type === "user"
+                  ? `This will permanently delete the account of "${deleteDialog.title}" and all their interactions (comments, likes, messages, follows). Their uploaded resources and videos will be kept. This action cannot be undone.`
+                  : `This will permanently delete "${deleteDialog.title}". This action cannot be undone.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

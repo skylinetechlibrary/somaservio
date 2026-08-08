@@ -1721,6 +1721,7 @@ export type Database = {
           first_name: string
           id: string
           instagram: string | null
+          is_suspended: boolean
           is_verified: boolean | null
           last_name: string
           linkedin: string | null
@@ -1728,6 +1729,7 @@ export type Database = {
           school_or_workplace: string | null
           social_links: Json | null
           subject: string | null
+          suspended_at: string | null
           teaching_experience: string | null
           theme_preference: string | null
           tiktok: string | null
@@ -1749,6 +1751,7 @@ export type Database = {
           first_name: string
           id: string
           instagram?: string | null
+          is_suspended?: boolean
           is_verified?: boolean | null
           last_name: string
           linkedin?: string | null
@@ -1756,6 +1759,7 @@ export type Database = {
           school_or_workplace?: string | null
           social_links?: Json | null
           subject?: string | null
+          suspended_at?: string | null
           teaching_experience?: string | null
           theme_preference?: string | null
           tiktok?: string | null
@@ -1777,6 +1781,7 @@ export type Database = {
           first_name?: string
           id?: string
           instagram?: string | null
+          is_suspended?: boolean
           is_verified?: boolean | null
           last_name?: string
           linkedin?: string | null
@@ -1784,6 +1789,7 @@ export type Database = {
           school_or_workplace?: string | null
           social_links?: Json | null
           subject?: string | null
+          suspended_at?: string | null
           teaching_experience?: string | null
           theme_preference?: string | null
           tiktok?: string | null
