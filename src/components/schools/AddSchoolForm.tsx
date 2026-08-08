@@ -93,7 +93,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       return;
     }
 
-    if (!formData.name || !formData.category || !formData.district || !formData.curriculum) {
+    if (!formData.name || !formData.education_level || !formData.operating_category || !formData.district || !formData.curriculum) {
       toast.error('Please fill in all required fields');
       return;
     }
