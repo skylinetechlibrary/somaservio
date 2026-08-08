@@ -441,6 +441,10 @@ export default function StudioVideoUpload() {
       published_at: publishedAt,
       related_video_ids: relatedIds,
       school_id: schoolBinding,
+      published_school_id: schoolBinding,
+      published_as: schoolBinding ? "school" : "personal",
+      owner_user_id: user?.id ?? null,
+
       copyright_acknowledged_at: new Date().toISOString(),
       processing_status: "ready",
     };
