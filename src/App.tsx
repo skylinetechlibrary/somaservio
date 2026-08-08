@@ -177,6 +177,8 @@ const App = () => (
               <Route path="/schools/:slug" element={<SchoolProfile />} />
               <Route path="/school-dashboard" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
+              <Route path="/invite/:token" element={<AcceptInvitation />} />
+              <Route path="/my-schools" element={<ProtectedRoute><MySchools /></ProtectedRoute>} />
               <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
               <Route path="/services" element={<Services />} />
               <Route path="/services/:slug" element={<ServiceProfile />} />
