@@ -55,8 +55,37 @@ const SchoolOwnerDashboard = () => {
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   
   
-  const { schools, loading, refetch } = useMySchools();
+  const { schools: allSchools, loading: schoolsLoading, refetch } = useMySchools();
   const ownerStatus = useSchoolOwnerStatus();
+
+  // Backend-verified access: authenticated + owner/admin membership + active
+  // membership + school.status = approved (public.can_manage_school).
+  const [authorizedIds, setAuthorizedIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (schoolsLoading) return;
+    const verify = async () => {
+      const candidates = allSchools.filter((s: any) => s.status === 'approved');
+      if (candidates.length === 0) {
+        if (active) setAuthorizedIds([]);
+        return;
+      }
+      const results = await Promise.all(
+        candidates.map(async (s: any) => {
+          const { data } = await supabase.rpc('can_manage_school' as any, { _school_id: s.id });
+          return data === true ? s.id : null;
+        })
+      );
+      if (active) setAuthorizedIds(results.filter(Boolean) as string[]);
+    };
+    void verify();
+    return () => { active = false; };
+  }, [allSchools, schoolsLoading]);
+
+  const schools = authorizedIds ? allSchools.filter((s) => authorizedIds.includes(s.id)) : [];
+  const loading = schoolsLoading || authorizedIds === null;
+
 
   useEffect(() => {
     if (loading || schools.length > 0) return;
