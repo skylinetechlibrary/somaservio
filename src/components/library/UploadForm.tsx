@@ -41,6 +41,10 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
 
   const [educationLevel, setEducationLevel] = useState<EducationLevel | ''>('');
   const [sourceName, setSourceName] = useState('');
+  const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
+    editingResource?.published_school_id ?? null
+  );
+
   const [title, setTitle] = useState(editingResource?.title || '');
   const [resourceType, setResourceType] = useState<ResourceType | ''>(editingResource?.resource_type || '');
   const [resourceTypeOptions, setResourceTypeOptions] = useState<{ id: string; name: string }[]>(
