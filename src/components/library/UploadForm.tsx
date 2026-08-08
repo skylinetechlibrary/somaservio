@@ -229,7 +229,11 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         exam_board_id: examBoardId,
         status: 'approved',
         paper_category: resourceType === 'past_papers' ? paperCategory : null,
+        // Publish-As: where the content is published. Uploader identity is kept separate.
+        published_school_id: publishSchoolId,
+        published_as: publishSchoolId ? 'school' : 'personal',
       };
+
 
 
       let savedId: string | undefined = editingResource?.id;
