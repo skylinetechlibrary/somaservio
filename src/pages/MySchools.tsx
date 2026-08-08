@@ -86,6 +86,22 @@ export default function MySchools() {
       toast.error(error.message);
       return;
     }
+
+  const leaveSchool = async (enrollmentId: string) => {
+    setWorking(enrollmentId);
+    const { error } = await (supabase as any).rpc('set_learner_enrollment_status', {
+      _enrollment_id: enrollmentId,
+      _status: 'left',
+    });
+    setWorking(null);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('You left the school. Your SOMA account is unchanged.');
+    void load();
+  };
+
     toast.success(accept ? 'Invitation accepted' : 'Invitation rejected');
     void load();
   };
