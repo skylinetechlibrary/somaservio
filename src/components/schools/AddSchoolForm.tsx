@@ -64,6 +64,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
     instagram: '',
     youtube: '',
     whatsapp: '',
+    intro_video_url: '',
   });
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -146,6 +147,7 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           instagram: formData.instagram || null,
           youtube: formData.youtube || null,
           whatsapp: formData.whatsapp || null,
+          intro_video_url: formData.intro_video_url || null,
           logo_url: logoUrl,
           cover_image_url: coverUrl,
           status: 'pending',
