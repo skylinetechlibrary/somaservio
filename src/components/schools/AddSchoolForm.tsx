@@ -10,8 +10,32 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Upload } from 'lucide-react';
-import { SCHOOL_CATEGORIES, CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
-import { deriveSchoolLevelFields } from '@/lib/school-level';
+import { CURRICULUM_TYPES, UGANDA_DISTRICTS } from './types';
+
+/** Education levels supported by SOMA for schools (authoritative level). */
+export const SCHOOL_EDUCATION_LEVELS = [
+  { value: 'early_years', label: 'Early Years' },
+  { value: 'primary', label: 'Primary' },
+  { value: 'secondary', label: 'Secondary' },
+  { value: 'university', label: 'University' },
+] as const;
+
+/** Operating category of the school — NOT the education level. */
+export const SCHOOL_OPERATING_CATEGORIES = [
+  { value: 'day', label: 'Day' },
+  { value: 'boarding', label: 'Boarding' },
+  { value: 'day_boarding', label: 'Day & Boarding' },
+] as const;
+
+/** Legacy `schools.category` enum kept in sync with the education level. */
+export const legacyCategoryForLevel = (level: string): 'nursery' | 'primary' | 'secondary' | 'mixed' => {
+  switch (level) {
+    case 'early_years': return 'nursery';
+    case 'primary': return 'primary';
+    case 'secondary': return 'secondary';
+    default: return 'mixed';
+  }
+};
 
 interface AddSchoolFormProps {
   onSuccess?: () => void;
@@ -22,7 +46,8 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
-    category: '',
+    education_level: '',
+    operating_category: '',
     district: '',
     curriculum: '',
     motto: '',
