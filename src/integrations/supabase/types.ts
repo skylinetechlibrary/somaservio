@@ -1109,7 +1109,7 @@ export type Database = {
       }
       live_blocked_users: {
         Row: {
-          blocked_by: string
+          blocked_by: string | null
           blocked_feature: string
           created_at: string | null
           id: string
@@ -1118,7 +1118,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          blocked_by: string
+          blocked_by?: string | null
           blocked_feature: string
           created_at?: string | null
           id?: string
@@ -1127,7 +1127,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          blocked_by?: string
+          blocked_by?: string | null
           blocked_feature?: string
           created_at?: string | null
           id?: string
