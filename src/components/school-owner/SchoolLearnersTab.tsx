@@ -11,6 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
 import type { ClassLevel } from '@/lib/constants';
+import { LearnerRequestsAndInvites } from '@/components/school-owner/LearnerRequestsAndInvites';
+
 
 interface Learner {
   id: string;
