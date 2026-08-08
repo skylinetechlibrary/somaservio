@@ -89,7 +89,14 @@ serve(async (req) => {
       if (!res.ok) {
         const text = await res.text();
         console.error("admin-delete-user fallback failed:", text);
-        return json({ error: detail || text || "Delete failed" }, 400);
+        let fallbackDetail = text;
+        try {
+          const parsed = JSON.parse(text) as { message?: string; error?: string };
+          fallbackDetail = parsed.message || parsed.error || text;
+        } catch {
+          // Preserve the raw response when it is not JSON.
+        }
+        return json({ error: fallbackDetail || detail || "Delete failed" }, 400);
       }
       return json({ success: true });
     }
