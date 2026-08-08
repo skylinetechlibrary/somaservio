@@ -555,10 +555,8 @@ export default function StudioVideoUpload() {
               {publishSchoolId ? (publishTargets.find(t => t.schoolId === publishSchoolId)?.name ?? channel?.name) : "My Profile"}
             </span>
           </p>
-
-            Publishing to: <span className="font-medium text-foreground">{channel?.name ?? "My Channel"}</span>
-          </p>
         </div>
+
         {returnTo !== "/studio/videos" && (
           <Button asChild variant="outline" size="sm">
             <Link to={returnTo}><ChevronLeft className="h-4 w-4 mr-1" />Back to Dashboard</Link>
