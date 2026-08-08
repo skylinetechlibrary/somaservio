@@ -400,7 +400,7 @@ const AdminDashboard = () => {
     // First get all profiles
     const { data: profiles, error: profileError } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, email, is_verified")
+      .select("id, first_name, last_name, email, is_verified, is_suspended")
       .order("first_name");
 
     if (profileError) {
