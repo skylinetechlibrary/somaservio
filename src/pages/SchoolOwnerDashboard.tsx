@@ -172,9 +172,15 @@ const SchoolOwnerDashboard = () => {
             </h2>
             <p className="text-muted-foreground mb-6">
               {isRejected
-                ? `"${pending.name}" was reviewed and could not be approved at this time. Please contact support for details.`
+                ? `"${pending.name}" was reviewed and could not be approved at this time.`
                 : `Your school information for "${pending.name}" is currently under review. Please wait for approval before accessing your School Dashboard.`}
             </p>
+            {isRejected && (pending as any).rejection_reason && (
+              <div className="w-full mb-6 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-left">
+                <p className="text-xs font-semibold text-destructive mb-1">Reason from the review team</p>
+                <p className="text-sm text-foreground">{(pending as any).rejection_reason}</p>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground mb-6">
               In the meantime you can continue using SOMA KONNECT as a normal user. Uploads will unlock once your school is approved.
             </p>

@@ -7,6 +7,7 @@ interface OwnedSchoolLite {
   slug: string | null;
   status: string;
   category: string | null;
+  rejection_reason?: string | null;
 }
 
 interface SchoolOwnerStatus {
@@ -51,7 +52,7 @@ export const useSchoolOwnerStatus = (): SchoolOwnerStatus => {
       }
       const { data } = await supabase
         .from("schools")
-        .select("id, name, slug, status, category")
+        .select("id, name, slug, status, category, rejection_reason")
         .eq("owner_id", uid);
       if (!active) return;
       const schools = (data ?? []) as OwnedSchoolLite[];
