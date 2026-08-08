@@ -298,6 +298,8 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-5">
+            <PublishAsSelector value={publishSchoolId} onChange={setPublishSchoolId} disabled={uploading} />
+
             <div className="space-y-2">
               <Label>Education Level</Label>
               <Input value={EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name || ''} disabled className="bg-muted cursor-not-allowed" />
