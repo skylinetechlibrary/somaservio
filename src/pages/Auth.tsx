@@ -38,6 +38,9 @@ const Auth = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
+  // Normal SOMA signup roles. These never create schools — the separate
+  // "Register School" flow is the only path to a school_admin account.
+  const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
   // State for prompting existing users who lack education_level
   const [showLevelPicker, setShowLevelPicker] = useState(false);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
@@ -220,6 +223,10 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!signupRole) {
+      toast.error("Please select what you are registering as");
+      return;
+    }
     if (!signupLevel) {
       toast.error("Please select your education level");
       return;
@@ -234,6 +241,8 @@ const Auth = () => {
             first_name: firstName,
             last_name: lastName,
             education_level: signupLevel,
+            // Normal roles only — never "school_owner" from this form.
+            account_type: signupRole,
           },
           emailRedirectTo: `${window.location.origin}/library`,
         },
@@ -241,10 +250,10 @@ const Auth = () => {
       if (error) throw error;
 
       if (data.user) {
-        // Update profile with education_level
+        // Update profile with education_level + signup role
         await supabase
           .from("profiles")
-          .update({ education_level: signupLevel } as any)
+          .update({ education_level: signupLevel, account_type: signupRole } as any)
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         wipeLevelScopedCache();
@@ -381,6 +390,24 @@ const Auth = () => {
                       onChange={(e) => setSignupEmail(e.target.value)}
                       required
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-role">I am registering as</Label>
+                    <Select value={signupRole} onValueChange={(v) => setSignupRole(v as typeof signupRole)}>
+                      <SelectTrigger id="signup-role">
+                        <SelectValue placeholder="Select your role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="teacher">Teacher</SelectItem>
+                        <SelectItem value="learner">Learner / Student</SelectItem>
+                        <SelectItem value="creator">Independent Creator</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[11px] text-muted-foreground">
+                      Registering a school? Use the Register School button below — normal accounts cannot create schools.
+                    </p>
                   </div>
 
                   <div className="space-y-2">
