@@ -24,6 +24,9 @@ import {
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { useSyllabusSubjects } from "@/hooks/useSyllabus";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
+import { usePublishTargets } from "@/hooks/usePublishTargets";
+import PublishAsSelector from "@/components/publish/PublishAsSelector";
+
 import { CLASS_LEVELS_BY_EDUCATION, EDUCATION_LEVELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useSchoolOwnerStatus } from "@/hooks/useSchoolOwnerStatus";
