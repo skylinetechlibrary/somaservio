@@ -1569,6 +1569,39 @@ const AdminDashboard = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Reject school with a reason */}
+        <Dialog open={!!rejectDialog} onOpenChange={(open) => !open && setRejectDialog(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Reject {rejectDialog?.name}</DialogTitle>
+              <DialogDescription>
+                Share a short reason. The school owner will see it on their dashboard so they can fix and resubmit.
+              </DialogDescription>
+            </DialogHeader>
+            <Textarea
+              placeholder="e.g. Logo is unclear and the district does not match the address."
+              value={rejectDialog?.reason || ""}
+              onChange={(e) => setRejectDialog((prev) => (prev ? { ...prev, reason: e.target.value } : prev))}
+              rows={4}
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRejectDialog(null)}>Cancel</Button>
+              <Button
+                variant="destructive"
+                disabled={!rejectDialog?.reason.trim()}
+                onClick={async () => {
+                  if (!rejectDialog) return;
+                  await updateSchoolStatus(rejectDialog.id, "rejected", false, rejectDialog.reason.trim());
+                  setRejectDialog(null);
+                }}
+              >
+                Reject School
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
       </div>
     </div>
   );
