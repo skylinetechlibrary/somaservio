@@ -27,15 +27,18 @@ serve(async (req) => {
 
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
-
-    const caller = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData, error: userErr } = await caller.auth.getUser();
-    const callerId = userData?.user?.id;
-    if (userErr || !callerId) return json({ error: "Unauthorized" }, 401);
+    const token = authHeader.replace("Bearer ", "").trim();
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
+
+    // Verify the caller's JWT with the service client (works with signing keys).
+    const { data: userData, error: userErr } = await admin.auth.getUser(token);
+    const callerId = userData?.user?.id;
+    if (userErr || !callerId) {
+      console.error("admin-delete-user auth failed:", userErr?.message);
+      return json({ error: "Unauthorized" }, 401);
+    }
+
 
     const { data: isAdmin } = await admin.rpc("has_role", {
       _user_id: callerId,
