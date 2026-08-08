@@ -310,7 +310,13 @@ const SchoolHomeTab = ({
               <Share2 className="h-4 w-4" />
             </Button>
           </div>
+
+          {/* Learner join request — only rendered for eligible learner accounts */}
+          <div className="mt-3 flex justify-center md:justify-start">
+            <RequestToJoinButton schoolId={school.id} schoolName={school.name} className="w-full sm:w-auto" />
+          </div>
         </div>
+
 
         {/* Stats row */}
         <div className="container mx-auto px-4 mt-4 relative z-10">
