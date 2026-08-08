@@ -42,6 +42,8 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
+import { useLearnerAccount } from "@/hooks/useLearnerAccount";
+
 import somaLogo from "@/assets/soma-logo-new.png";
 
 type NavItem = {
