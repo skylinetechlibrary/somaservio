@@ -34,28 +34,49 @@ type Employment = {
   ended_at: string | null;
 };
 
+type Enrollment = {
+  enrollment_id: string;
+  school_id: string;
+  school_name: string;
+  school_slug: string | null;
+  school_logo_url: string | null;
+  status: string;
+  learner_uid: string | null;
+  class_name: string | null;
+  level: string | null;
+  stream: string | null;
+  requested_at: string | null;
+  approved_at: string | null;
+  ended_at: string | null;
+  rejection_reason: string | null;
+};
+
 const badgeVariant = (status: string) =>
   status === 'active' ? 'default' : status === 'suspended' ? 'secondary' : 'outline';
 
 export default function MySchools() {
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [employments, setEmployments] = useState<Employment[]>([]);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, emp] = await Promise.all([
+    const [inv, emp, enr] = await Promise.all([
       (supabase as any).rpc('my_school_invitations'),
       (supabase as any).rpc('my_school_employments'),
+      (supabase as any).rpc('my_school_enrollments'),
     ]);
     setInvitations((inv.data || []) as Invitation[]);
     setEmployments((emp.data || []) as Employment[]);
+    setEnrollments((enr.data || []) as Enrollment[]);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
 
   const respond = async (token: string, accept: boolean) => {
     setWorking(token);
