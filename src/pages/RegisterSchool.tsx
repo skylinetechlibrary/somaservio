@@ -23,7 +23,8 @@ import AddSchoolForm from "@/components/schools/AddSchoolForm";
  */
 const RegisterSchool = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [submittedSchool, setSubmittedSchool] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
@@ -46,7 +47,7 @@ const RegisterSchool = () => {
       } catch (e) {
         console.warn("Could not claim school owner role:", e);
       }
-      if (active) setStep(2);
+      if (active) setStep((prev) => (prev === 3 ? 3 : 2));
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -162,7 +163,7 @@ const RegisterSchool = () => {
               <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2">
                 <Building2 className="h-6 w-6" />
               </div>
-              <CardTitle>Create your school owner account</CardTitle>
+              <CardTitle>Create School Owner Account</CardTitle>
               <CardDescription>
                 Use your school email so we can link communications to your institution.
               </CardDescription>
@@ -174,18 +175,39 @@ const RegisterSchool = () => {
                   <Input id="reg-full" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="reg-email">School Email</Label>
+                  <Label htmlFor="reg-email">Email</Label>
                   <Input id="reg-email" type="email" placeholder="admin@school.ac.ug" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reg-pass">Password</Label>
                   <Input id="reg-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reg-pass2">Confirm Password</Label>
+                  <Input id="reg-pass2" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} />
+                </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? "Creating…" : "Create Account & Continue"}
                 </Button>
                 <GoogleAuthButton onClick={handleGoogleSignUp} loading={loading} label="Continue with Google" />
               </form>
+            </CardContent>
+          </Card>
+        )}
+
+        {step === 3 && (
+          <Card className="max-w-xl mx-auto shadow-elegant">
+            <CardContent className="py-10 text-center space-y-4">
+              <div className="mx-auto h-14 w-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                <CheckCircle2 className="h-7 w-7" />
+              </div>
+              <h2 className="text-xl font-semibold">Submission received</h2>
+              <p className="text-muted-foreground">
+                Your school registration for <span className="font-medium text-foreground">{submittedSchool}</span> has
+                been received and is currently under review. Please kindly wait for approval to access your School
+                Dashboard.
+              </p>
+              <Button onClick={() => navigate("/profile")}>Go to My Profile</Button>
             </CardContent>
           </Card>
         )}
