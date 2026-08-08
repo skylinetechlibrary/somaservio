@@ -231,7 +231,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         paper_category: resourceType === 'past_papers' ? paperCategory : null,
         // Publish-As: where the content is published. Uploader identity is kept separate.
         published_school_id: publishSchoolId,
-        published_as: publishSchoolId ? 'school' : 'personal',
+        published_as: publishSchoolId ? 'school' : 'user',
       };
 
 
