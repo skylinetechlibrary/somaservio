@@ -470,7 +470,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Creating account…" : "Sign Up"}
                   </Button>
-                  <GoogleAuthButton onClick={handleGoogleSignIn} loading={loading} label="Sign up with Google" />
+                  <GoogleAuthButton onClick={() => handleGoogleSignIn("signup")} loading={loading} label="Sign up with Google" />
                 </form>
               </TabsContent>
             </Tabs>
