@@ -61,7 +61,7 @@ export const AppSidebar = () => {
   const navigate = useNavigate();
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
-  const { isLearner, isTeacher, hasOwnedSchool, dashboardPath } = useSchoolMembership();
+  const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools } = useSchoolMembership();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const { canUpload } = useLearnerAccount();
 
