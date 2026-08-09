@@ -34,26 +34,31 @@ export const useSchoolMembership = (): SchoolMembership => {
         return;
       }
 
-      const [learnerRes, teacherRes, ownerRes] = await Promise.all([
+      const [learnerRes, teacherRes, employmentRes, ownerRes] = await Promise.all([
         // Learners may be linked via auth_user_id (learner-auth edge function) or user_id
         supabase.from("school_learners").select("id").or(`auth_user_id.eq.${userId},user_id.eq.${userId}`).limit(1).maybeSingle(),
         supabase.from("school_teachers").select("id").eq("user_id", userId).limit(1).maybeSingle(),
+        supabase.from("school_teacher_employments").select("id").eq("user_id", userId).in("status", ["active", "suspended"]).limit(1).maybeSingle(),
         // Include pending/rejected schools so owners still see "My School"
         // (clicking it lands them on the Under Review screen).
         supabase.from("schools").select("id").eq("owner_id", userId).limit(1).maybeSingle(),
       ]);
 
       if (!active) return;
-      const isLearner = !!learnerRes.data;
-      const isTeacher = !!teacherRes.data;
+      const hasOwnedSchool = !!ownerRes.data;
+      // A school owner (school_admin) is never treated as a teacher or learner —
+      // their workspace is the School Dashboard, not the staff/learner dashboards.
+      const isLearner = !hasOwnedSchool && !!learnerRes.data;
+      const isTeacher = !hasOwnedSchool && (!!teacherRes.data || !!employmentRes.data);
       const dashboardPath = isTeacher ? "/teacher-dashboard" : isLearner ? "/learner-portal" : null;
       setState({
         loading: false,
         isLearner,
         isTeacher,
-        hasOwnedSchool: !!ownerRes.data,
+        hasOwnedSchool,
         dashboardPath,
       });
+
     };
 
     void check();
