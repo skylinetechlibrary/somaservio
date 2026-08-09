@@ -90,6 +90,12 @@ export default function MySchools() {
     void load();
   };
 
+  /** Switch the Studio workspace to this school and open it. */
+  const openWorkspace = (employmentId: string) => {
+    try { localStorage.setItem('soma_studio_active_channel_id', `teacher:emp:${employmentId}`); } catch {}
+    navigate('/studio');
+  };
+
   const leaveSchool = async (enrollmentId: string) => {
     setWorking(enrollmentId);
     const { error } = await (supabase as any).rpc('set_learner_enrollment_status', {
