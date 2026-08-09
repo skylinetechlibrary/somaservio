@@ -152,19 +152,28 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   };
 
   const sendInvite = async () => {
-    const email = selected?.email || inviteEmail.trim();
-    if (!selected && !email) {
+    const useExisting = mode === 'existing';
+    if (useExisting && !selected) {
+      toast.error('Search and select an existing SOMA user first');
+      return;
+    }
+    if (useExisting && selected?.account_type === 'learner') {
+      toast.error('This account is registered as a learner and cannot be invited as a teacher');
+      return;
+    }
+    const email = useExisting ? selected?.email ?? null : inviteEmail.trim() || null;
+    if (!useExisting && !email) {
       toast.error('Enter an email address for the invitation');
       return;
     }
     setSending(true);
     const { data, error } = await (supabase as any).rpc('invite_teacher_to_school', {
       _school_id: schoolId,
-      _user_id: selected?.user_id ?? null,
-      _email: email || null,
-      _phone: phone || selected?.phone || null,
-      _first_name: selected?.first_name || firstName || null,
-      _last_name: selected?.last_name || lastName || null,
+      _user_id: useExisting ? selected?.user_id ?? null : null,
+      _email: email,
+      _phone: (useExisting ? selected?.phone : phone) || null,
+      _first_name: (useExisting ? selected?.first_name : firstName) || null,
+      _last_name: (useExisting ? selected?.last_name : lastName) || null,
       _role_title: roleTitle || null,
       _department: department || null,
       _subjects: null,
@@ -176,7 +185,9 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     }
     const token = data?.[0]?.token;
     const link = `${window.location.origin}/invite/${token}`;
+    // Dialog stays open so the owner can share the single-use link right away.
     setLastLink(link);
+    setLastEmail(email);
     toast.success('Invitation created');
     setSelected(null);
     setQuery('');
