@@ -112,9 +112,6 @@ const Auth = () => {
       } catch (e) {
         console.warn("Profile auto-sync skipped:", e);
       }
-      } catch (e) {
-        console.warn("Profile auto-sync skipped:", e);
-      }
 
       if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
         await supabase.auth.signOut({ scope: "local" });
