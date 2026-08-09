@@ -114,11 +114,12 @@ export const AppSidebar = () => {
   ];
 
   const secondary: NavItem[] = [];
-  // "My Schools" is the learner/teacher membership workspace — school owners
-  // (school_admin) manage their institution from "My School" instead.
-  if (isAuthenticated && !hasOwnedSchool && (isLearner || isTeacher)) {
+  // "My Schools" is the teacher/learner workspace — always visible for those
+  // roles (even before they join a school). Owners use "My School" instead.
+  if (isAuthenticated && canAccessMySchools) {
     secondary.push({ to: "/my-schools", label: "My Schools", icon: School });
   }
+
   if (dashboardPath && (isLearner || isTeacher)) {
     secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
   }
