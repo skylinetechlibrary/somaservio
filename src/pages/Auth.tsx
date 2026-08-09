@@ -186,9 +186,19 @@ const Auth = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
+    if (mode === "signup" && !signupRole) {
+      toast.error("Select what you are registering as before continuing with Google");
+      return;
+    }
     setLoading(true);
     try {
+      if (mode === "signup") {
+        try {
+          localStorage.setItem("soma_pending_account_type", signupRole);
+          if (signupLevel) localStorage.setItem("soma_pending_education_level", signupLevel);
+        } catch {}
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
