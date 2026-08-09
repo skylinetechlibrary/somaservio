@@ -61,7 +61,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type")
         .eq("id", user.id)
         .single();
 
@@ -87,8 +87,27 @@ const Auth = () => {
         if (!profile?.avatar_url && googleAvatar) updates.avatar_url = googleAvatar;
         if (!profile?.email && user.email) updates.email = user.email;
 
+        // Role chosen before the Google redirect — persist it once.
+        let pendingRole: string | null = null;
+        let pendingLevel: string | null = null;
+        try {
+          pendingRole = localStorage.getItem("soma_pending_account_type");
+          pendingLevel = localStorage.getItem("soma_pending_education_level");
+        } catch {}
+        if (!(profile as any)?.account_type && pendingRole) updates.account_type = pendingRole;
+        if (!profile?.education_level && pendingLevel) updates.education_level = pendingLevel;
+
         if (Object.keys(updates).length > 0) {
           await supabase.from("profiles").update(updates).eq("id", user.id);
+        }
+        try {
+          localStorage.removeItem("soma_pending_account_type");
+          localStorage.removeItem("soma_pending_education_level");
+        } catch {}
+        if (updates.education_level) {
+          try { localStorage.setItem("soma_education_level", updates.education_level); } catch {}
+          doRedirect(user.id);
+          return;
         }
       } catch (e) {
         console.warn("Profile auto-sync skipped:", e);
@@ -186,9 +205,19 @@ const Auth = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
+    if (mode === "signup" && !signupRole) {
+      toast.error("Select what you are registering as before continuing with Google");
+      return;
+    }
     setLoading(true);
     try {
+      if (mode === "signup") {
+        try {
+          localStorage.setItem("soma_pending_account_type", signupRole);
+          if (signupLevel) localStorage.setItem("soma_pending_education_level", signupLevel);
+        } catch {}
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -351,7 +380,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Signing in…" : "Login"}
                   </Button>
-                  <GoogleAuthButton onClick={handleGoogleSignIn} loading={loading} label="Continue with Google" />
+                  <GoogleAuthButton onClick={() => handleGoogleSignIn("login")} loading={loading} label="Continue with Google" />
                 </form>
               </TabsContent>
 
@@ -441,7 +470,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Creating account…" : "Sign Up"}
                   </Button>
-                  <GoogleAuthButton onClick={handleGoogleSignIn} loading={loading} label="Sign up with Google" />
+                  <GoogleAuthButton onClick={() => handleGoogleSignIn("signup")} loading={loading} label="Sign up with Google" />
                 </form>
               </TabsContent>
             </Tabs>

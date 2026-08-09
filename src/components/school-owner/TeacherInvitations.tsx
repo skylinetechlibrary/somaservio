@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 
 interface Props {
@@ -75,6 +76,8 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState(false);
   const [lastLink, setLastLink] = useState<string | null>(null);
+  const [lastEmail, setLastEmail] = useState<string | null>(null);
+  const [mode, setMode] = useState<'existing' | 'new'>('existing');
 
   const [employments, setEmployments] = useState<Employment[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FoundUser>>({});
@@ -149,19 +152,28 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   };
 
   const sendInvite = async () => {
-    const email = selected?.email || inviteEmail.trim();
-    if (!selected && !email) {
+    const useExisting = mode === 'existing';
+    if (useExisting && !selected) {
+      toast.error('Search and select an existing SOMA user first');
+      return;
+    }
+    if (useExisting && selected?.account_type === 'learner') {
+      toast.error('This account is registered as a learner and cannot be invited as a teacher');
+      return;
+    }
+    const email = useExisting ? selected?.email ?? null : inviteEmail.trim() || null;
+    if (!useExisting && !email) {
       toast.error('Enter an email address for the invitation');
       return;
     }
     setSending(true);
     const { data, error } = await (supabase as any).rpc('invite_teacher_to_school', {
       _school_id: schoolId,
-      _user_id: selected?.user_id ?? null,
-      _email: email || null,
-      _phone: phone || selected?.phone || null,
-      _first_name: selected?.first_name || firstName || null,
-      _last_name: selected?.last_name || lastName || null,
+      _user_id: useExisting ? selected?.user_id ?? null : null,
+      _email: email,
+      _phone: (useExisting ? selected?.phone : phone) || null,
+      _first_name: (useExisting ? selected?.first_name : firstName) || null,
+      _last_name: (useExisting ? selected?.last_name : lastName) || null,
       _role_title: roleTitle || null,
       _department: department || null,
       _subjects: null,
@@ -173,7 +185,9 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     }
     const token = data?.[0]?.token;
     const link = `${window.location.origin}/invite/${token}`;
+    // Dialog stays open so the owner can share the single-use link right away.
     setLastLink(link);
+    setLastEmail(email);
     toast.success('Invitation created');
     setSelected(null);
     setQuery('');
@@ -228,55 +242,68 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
               <DialogTitle>Invite a teacher</DialogTitle>
             </DialogHeader>
 
-            <div className="space-y-4">
-              <div>
-                <Label>Search existing SOMA users</Label>
-                <div className="mt-1 flex gap-2">
-                  <Input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Name, email or phone"
-                    onKeyDown={(e) => e.key === 'Enter' && runSearch()}
-                  />
-                  <Button type="button" onClick={runSearch} disabled={searching}>
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Existing accounts are reused — a teacher never gets a second account, and the school never sees their password.
-                </p>
-              </div>
+            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'existing' | 'new'); setSelected(null); setLastLink(null); }}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="existing">Existing SOMA user</TabsTrigger>
+                <TabsTrigger value="new">New user</TabsTrigger>
+              </TabsList>
 
-              {results.length > 0 && (
-                <div className="space-y-2">
-                  {results.map((u) => (
-                    <button
-                      key={u.user_id}
-                      type="button"
-                      onClick={() => !u.already_employed && setSelected(u)}
-                      className={`flex w-full items-center gap-3 rounded-md border p-2 text-left ${
-                        selected?.user_id === u.user_id ? 'border-primary bg-accent' : 'border-border'
-                      } ${u.already_employed ? 'opacity-60' : ''}`}
-                    >
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={u.avatar_url ?? undefined} />
-                        <AvatarFallback>{(u.first_name ?? '?').charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{nameOf(u)}</p>
-                        <p className="truncate text-xs text-muted-foreground">{u.email}</p>
-                      </div>
-                      {u.already_employed ? (
-                        <Badge variant="secondary" className="text-[10px]">Already at school</Badge>
-                      ) : (
-                        <UserCheck className="h-4 w-4 text-primary" />
-                      )}
-                    </button>
-                  ))}
+              <TabsContent value="existing" className="space-y-4 pt-3">
+                <div>
+                  <Label>Search existing SOMA users</Label>
+                  <div className="mt-1 flex gap-2">
+                    <Input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Name, email or phone"
+                      onKeyDown={(e) => e.key === 'Enter' && runSearch()}
+                    />
+                    <Button type="button" onClick={runSearch} disabled={searching}>
+                      <Search className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Existing accounts are reused — a teacher never gets a second account, and the school never sees their password.
+                  </p>
                 </div>
-              )}
 
-              {!selected && (
+                {results.length > 0 && (
+                  <div className="space-y-2">
+                    {results.map((u) => {
+                      const isLearnerAccount = u.account_type === 'learner';
+                      const blocked = u.already_employed || isLearnerAccount;
+                      return (
+                        <button
+                          key={u.user_id}
+                          type="button"
+                          onClick={() => !blocked && setSelected(u)}
+                          className={`flex w-full items-center gap-3 rounded-md border p-2 text-left ${
+                            selected?.user_id === u.user_id ? 'border-primary bg-accent' : 'border-border'
+                          } ${blocked ? 'opacity-60' : ''}`}
+                        >
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={u.avatar_url ?? undefined} />
+                            <AvatarFallback>{(u.first_name ?? '?').charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">{nameOf(u)}</p>
+                            <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                          </div>
+                          {u.already_employed ? (
+                            <Badge variant="secondary" className="text-[10px]">Already at school</Badge>
+                          ) : isLearnerAccount ? (
+                            <Badge variant="outline" className="text-[10px]">Learner account</Badge>
+                          ) : (
+                            <UserCheck className="h-4 w-4 text-primary" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="new" className="space-y-3 pt-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <Label>Invite by email (no account yet)</Label>
@@ -295,8 +322,13 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                     <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
                   </div>
                 </div>
-              )}
+                <p className="text-[11px] text-muted-foreground">
+                  They create their own SOMA account when they open the invitation link — you never set their password.
+                </p>
+              </TabsContent>
+            </Tabs>
 
+            <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Proposed role</Label>
@@ -322,6 +354,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
 
               {lastLink && (
                 <div className="rounded-md border border-border p-3">
+                  <p className="mb-1 text-xs font-semibold">Invitation ready — share it</p>
                   <p className="mb-2 text-xs text-muted-foreground break-all">{lastLink}</p>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(lastLink); toast.success('Link copied'); }}>
@@ -330,13 +363,17 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                     <Button size="sm" variant="outline" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(lastLink)}`, '_blank')}>
                       <MessageCircle className="mr-1 h-3.5 w-3.5" />WhatsApp
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => window.open(`mailto:?body=${encodeURIComponent(lastLink)}`, '_blank')}>
+                    <Button size="sm" variant="outline" onClick={() => window.open(`mailto:${lastEmail ?? ''}?subject=${encodeURIComponent('SOMA Konnect school invitation')}&body=${encodeURIComponent(lastLink)}`, '_blank')}>
                       <Mail className="mr-1 h-3.5 w-3.5" />Email
                     </Button>
                   </div>
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    This link works once — it expires as soon as it is accepted or declined.
+                  </p>
                 </div>
               )}
             </div>
+
           </DialogContent>
         </Dialog>
       </CardHeader>

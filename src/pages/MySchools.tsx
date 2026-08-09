@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import Navigation from '@/components/Navigation';
 import { Button } from '@/components/ui/button';
@@ -60,6 +60,7 @@ export default function MySchools() {
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     const [inv, emp, enr] = await Promise.all([
@@ -88,6 +89,12 @@ export default function MySchools() {
     }
     toast.success(accept ? 'Invitation accepted' : 'Invitation rejected');
     void load();
+  };
+
+  /** Switch the Studio workspace to this school and open it. */
+  const openWorkspace = (employmentId: string) => {
+    try { localStorage.setItem('soma_studio_active_channel_id', `teacher:emp:${employmentId}`); } catch {}
+    navigate('/studio');
   };
 
   const leaveSchool = async (enrollmentId: string) => {
@@ -217,8 +224,12 @@ export default function MySchools() {
                         <Link to={`/schools/${e.school_slug}`}>View</Link>
                       </Button>
                     )}
+                    {e.status === 'active' && (
+                      <Button size="sm" onClick={() => openWorkspace(e.employment_id)}>Open</Button>
+                    )}
                   </div>
                 ))}
+
               </CardContent>
             </Card>
 

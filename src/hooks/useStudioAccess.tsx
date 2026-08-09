@@ -35,11 +35,16 @@ export function useStudioAccess() {
         avatar: user.user_metadata?.avatar_url ?? null,
       }];
 
-      const [schoolsRes, providerRes, examRes, teacherRes, videosRes, resourcesRes] = await Promise.all([
+      const [schoolsRes, providerRes, examRes, teacherRes, employmentRes, videosRes, resourcesRes] = await Promise.all([
         supabase.from("schools").select("id,name,logo_url,status").eq("owner_id", user.id),
         supabase.from("service_providers").select("id,business_name,logo_url,status").eq("user_id", user.id),
         supabase.from("exam_boards").select("id,board_name,logo_url").eq("user_id", user.id),
         supabase.from("school_teachers").select("id,school_id,schools:schools!school_teachers_school_id_fkey(id,name,logo_url,status)").eq("user_id", user.id),
+        supabase
+          .from("school_teacher_employments")
+          .select("id,school_id,schools:school_id(id,name,logo_url,status)")
+          .eq("user_id", user.id)
+          .eq("status", "active"),
         supabase.from("videos").select("id", { count: "exact", head: true }).eq("user_id", user.id),
         supabase.from("resources").select("id", { count: "exact", head: true }).or(`uploader_id.eq.${user.id},uploaded_by_user_id.eq.${user.id}`),
       ]);
@@ -57,10 +62,17 @@ export function useStudioAccess() {
         if (out.some((c) => c.type === "school" && c.refId === sch.id)) return;
         out.push({ id: `teacher:${t.id}`, type: "teacher", name: `Teacher · ${sch.name}`, refId: user.id, schoolId: sch.id, avatar: sch.logo_url });
       });
+      // SOMA teacher accounts employed through an invitation get the same workspace.
+      (employmentRes.data || []).forEach((e: any) => {
+        const sch = e.schools;
+        if (!sch || sch.status !== "approved") return;
+        if (out.some((c) => (c.type === "school" && c.refId === sch.id) || (c.type === "teacher" && c.schoolId === sch.id))) return;
+        out.push({ id: `teacher:emp:${e.id}`, type: "teacher", name: `Teacher · ${sch.name}`, refId: user.id, schoolId: sch.id, avatar: sch.logo_url });
+      });
 
       const isAdmin = role === "admin";
       const isExam = role === "exam_board";
-      const isTeacher = (teacherRes.data || []).length > 0;
+      const isTeacher = (teacherRes.data || []).length > 0 || (employmentRes.data || []).length > 0;
       const hasContent = (videosRes.count || 0) > 0 || (resourcesRes.count || 0) > 0;
       const ok = isAdmin || isExam || isTeacher || hasContent || out.length > 1;
 
