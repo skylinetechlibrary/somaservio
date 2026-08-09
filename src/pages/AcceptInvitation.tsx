@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { EDUCATION_LEVELS } from '@/lib/constants';
 import { toast } from 'sonner';
 import Navigation from '@/components/Navigation';
 
@@ -34,13 +38,25 @@ export default function AcceptInvitation() {
   const [signedIn, setSignedIn] = useState(false);
   const [working, setWorking] = useState(false);
 
+  // Account-completion form (for invited people without a SOMA account yet)
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [level, setLevel] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
   useEffect(() => {
     const load = async () => {
       const [{ data }, session] = await Promise.all([
         (supabase as any).rpc('get_invitation_by_token', { _token: token }),
         supabase.auth.getSession(),
       ]);
-      setInvitation((data?.[0] as Invitation) ?? null);
+      const inv = (data?.[0] as Invitation) ?? null;
+      setInvitation(inv);
+      setFirstName(inv?.first_name ?? '');
+      setLastName(inv?.last_name ?? '');
+      setEmail(inv?.email ?? '');
       setSignedIn(!!session.data.session?.user);
       setLoading(false);
     };
@@ -49,23 +65,87 @@ export default function AcceptInvitation() {
     return () => subscription.unsubscribe();
   }, [token]);
 
-  const respond = async (accept: boolean) => {
-    setWorking(true);
+  const acceptNow = async () => {
     const { data, error } = await (supabase as any).rpc('respond_to_invitation', {
       _token: token,
-      _accept: accept,
+      _accept: true,
     });
-    setWorking(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    if (data === 'accepted') {
-      toast.success('Invitation accepted — you are now part of this school');
-      navigate('/my-schools');
-    } else {
+    if (error) throw new Error(error.message);
+    return data as string;
+  };
+
+  const respond = async (accept: boolean) => {
+    setWorking(true);
+    if (!accept) {
+      const { error } = await (supabase as any).rpc('respond_to_invitation', { _token: token, _accept: false });
+      setWorking(false);
+      if (error) return toast.error(error.message);
       toast.success('Invitation rejected');
       setInvitation((prev) => (prev ? { ...prev, status: 'declined' } : prev));
+      return;
+    }
+    try {
+      await acceptNow();
+      toast.success('Invitation accepted — you are now part of this school');
+      navigate('/my-schools');
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  /** Invited person creates their OWN password, then the membership is created. */
+  const handleCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invitation) return;
+    if (password.length < 6) return toast.error('Password must be at least 6 characters');
+    if (password !== confirmPassword) return toast.error('Passwords do not match');
+    if (!level) return toast.error('Please select your education level');
+
+    setWorking(true);
+    try {
+      const accountType = invitation.role === 'learner' ? 'learner' : 'teacher';
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+            education_level: level,
+            account_type: accountType,
+          },
+          emailRedirectTo: `${window.location.origin}/invite/${token}`,
+        },
+      });
+      if (error) throw error;
+
+      if (!data.session) {
+        toast.success('Account created! Verify your email, then reopen this invitation link to join the school.');
+        return;
+      }
+
+      if (data.user) {
+        await supabase
+          .from('profiles')
+          .update({ education_level: level, account_type: accountType } as any)
+          .eq('id', data.user.id);
+        try { localStorage.setItem('soma_education_level', level); } catch {}
+      }
+
+      await acceptNow();
+      toast.success(`Account created — welcome to ${invitation.school_name}`);
+      navigate('/my-schools');
+    } catch (err: any) {
+      const msg = String(err?.message || 'Could not complete your account');
+      if (/already registered|already exists/i.test(msg)) {
+        toast.error('This email already has a SOMA account. Please sign in to accept the invitation.');
+      } else {
+        toast.error(msg);
+      }
+    } finally {
+      setWorking(false);
     }
   };
 
@@ -98,12 +178,13 @@ export default function AcceptInvitation() {
               )}
               <CardTitle className="text-xl">{invitation.school_name}</CardTitle>
               <p className="text-sm text-muted-foreground">
-                {invitation.school_district ? `${invitation.school_district} · ` : ''}invites you to join as a teacher
+                {invitation.school_district ? `${invitation.school_district} · ` : ''}invites you to join as a{' '}
+                {invitation.role === 'learner' ? 'learner' : 'teacher'}
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1 rounded-lg border border-border p-3 text-sm">
-                <p><span className="text-muted-foreground">Proposed role: </span>{invitation.role_title || 'Teacher'}</p>
+                <p><span className="text-muted-foreground">Proposed role: </span>{invitation.role_title || (invitation.role === 'learner' ? 'Learner' : 'Teacher')}</p>
                 {invitation.department && (
                   <p><span className="text-muted-foreground">Department: </span>{invitation.department}</p>
                 )}
@@ -126,16 +207,70 @@ export default function AcceptInvitation() {
                   <Button className="flex-1" variant="outline" onClick={() => respond(false)} disabled={working}>Reject</Button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    Sign in or create your own SOMA account to respond. You choose your own password — the school never sees it.
-                  </p>
-                  <Button className="w-full" onClick={goToAuth}>Sign in / Create account</Button>
-                </div>
+                <form onSubmit={handleCreateAccount} className="space-y-3">
+                  <div>
+                    <h3 className="text-base font-semibold">Complete Your SOMA Account</h3>
+                    <p className="text-xs text-muted-foreground">
+                      You choose your own password — the school never sees it.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="inv-first">First Name</Label>
+                      <Input id="inv-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="inv-last">Last Name</Label>
+                      <Input id="inv-last" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="inv-email">Email</Label>
+                    <Input
+                      id="inv-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      readOnly={!!invitation.email}
+                      className={invitation.email ? 'bg-muted' : undefined}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Education Level</Label>
+                    <Select value={level} onValueChange={setLevel}>
+                      <SelectTrigger><SelectValue placeholder="Select your level" /></SelectTrigger>
+                      <SelectContent>
+                        {EDUCATION_LEVELS.map((l: any) => (
+                          <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="inv-pass">Password</Label>
+                    <Input id="inv-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="inv-pass2">Confirm Password</Label>
+                    <Input id="inv-pass2" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} />
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={working}>
+                    {working ? 'Creating account…' : 'Create Account & Join School'}
+                  </Button>
+                  <button type="button" onClick={goToAuth} className="w-full text-xs text-muted-foreground underline">
+                    Already have a SOMA account? Sign in to accept
+                  </button>
+                </form>
               )}
 
               <p className="text-[11px] text-muted-foreground">
-                Accepting only adds an employment relationship. Your profile, followers and personal content stay yours.
+                Accepting only adds a school relationship. Your profile, followers and personal content stay yours.
               </p>
             </CardContent>
           </Card>
