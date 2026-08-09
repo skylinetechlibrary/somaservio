@@ -6,8 +6,12 @@ interface SchoolMembership {
   isLearner: boolean;
   isTeacher: boolean;
   hasOwnedSchool: boolean;
+  accountType: string | null;
+  /** Teachers and learners always get the "My Schools" workspace, even with no membership yet. */
+  canAccessMySchools: boolean;
   dashboardPath: string | null; // For learner/teacher: their personal dashboard
 }
+
 
 /**
  * Detects the current user's school-related roles.
