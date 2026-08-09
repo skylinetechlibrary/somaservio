@@ -380,7 +380,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Signing in…" : "Login"}
                   </Button>
-                  <GoogleAuthButton onClick={handleGoogleSignIn} loading={loading} label="Continue with Google" />
+                  <GoogleAuthButton onClick={() => handleGoogleSignIn("login")} loading={loading} label="Continue with Google" />
                 </form>
               </TabsContent>
 
