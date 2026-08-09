@@ -114,7 +114,9 @@ export const AppSidebar = () => {
   ];
 
   const secondary: NavItem[] = [];
-  if (isAuthenticated) {
+  // "My Schools" is the learner/teacher membership workspace — school owners
+  // (school_admin) manage their institution from "My School" instead.
+  if (isAuthenticated && !hasOwnedSchool && (isLearner || isTeacher)) {
     secondary.push({ to: "/my-schools", label: "My Schools", icon: School });
   }
   if (dashboardPath && (isLearner || isTeacher)) {
