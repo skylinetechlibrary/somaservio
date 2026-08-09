@@ -217,8 +217,12 @@ export default function MySchools() {
                         <Link to={`/schools/${e.school_slug}`}>View</Link>
                       </Button>
                     )}
+                    {e.status === 'active' && (
+                      <Button size="sm" onClick={() => openWorkspace(e.employment_id)}>Open</Button>
+                    )}
                   </div>
                 ))}
+
               </CardContent>
             </Card>
 
