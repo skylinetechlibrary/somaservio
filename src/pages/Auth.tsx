@@ -61,7 +61,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type")
         .eq("id", user.id)
         .single();
 
@@ -87,9 +87,31 @@ const Auth = () => {
         if (!profile?.avatar_url && googleAvatar) updates.avatar_url = googleAvatar;
         if (!profile?.email && user.email) updates.email = user.email;
 
+        // Role chosen before the Google redirect — persist it once.
+        let pendingRole: string | null = null;
+        let pendingLevel: string | null = null;
+        try {
+          pendingRole = localStorage.getItem("soma_pending_account_type");
+          pendingLevel = localStorage.getItem("soma_pending_education_level");
+        } catch {}
+        if (!(profile as any)?.account_type && pendingRole) updates.account_type = pendingRole;
+        if (!profile?.education_level && pendingLevel) updates.education_level = pendingLevel;
+
         if (Object.keys(updates).length > 0) {
           await supabase.from("profiles").update(updates).eq("id", user.id);
         }
+        try {
+          localStorage.removeItem("soma_pending_account_type");
+          localStorage.removeItem("soma_pending_education_level");
+        } catch {}
+        if (updates.education_level) {
+          try { localStorage.setItem("soma_education_level", updates.education_level); } catch {}
+          doRedirect(user.id);
+          return;
+        }
+      } catch (e) {
+        console.warn("Profile auto-sync skipped:", e);
+      }
       } catch (e) {
         console.warn("Profile auto-sync skipped:", e);
       }
