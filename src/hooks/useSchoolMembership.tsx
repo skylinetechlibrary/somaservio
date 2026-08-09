@@ -25,6 +25,8 @@ export const useSchoolMembership = (): SchoolMembership => {
     isLearner: false,
     isTeacher: false,
     hasOwnedSchool: false,
+    accountType: null,
+    canAccessMySchools: false,
     dashboardPath: null,
   });
 
@@ -34,11 +36,11 @@ export const useSchoolMembership = (): SchoolMembership => {
     const check = async (knownUserId?: string) => {
       const userId = knownUserId ?? (await supabase.auth.getSession()).data.session?.user?.id;
       if (!userId) {
-        if (active) setState({ loading: false, isLearner: false, isTeacher: false, hasOwnedSchool: false, dashboardPath: null });
+        if (active) setState({ loading: false, isLearner: false, isTeacher: false, hasOwnedSchool: false, accountType: null, canAccessMySchools: false, dashboardPath: null });
         return;
       }
 
-      const [learnerRes, teacherRes, employmentRes, ownerRes] = await Promise.all([
+      const [learnerRes, teacherRes, employmentRes, ownerRes, profileRes] = await Promise.all([
         // Learners may be linked via auth_user_id (learner-auth edge function) or user_id
         supabase.from("school_learners").select("id").or(`auth_user_id.eq.${userId},user_id.eq.${userId}`).limit(1).maybeSingle(),
         supabase.from("school_teachers").select("id").eq("user_id", userId).limit(1).maybeSingle(),
@@ -46,22 +48,31 @@ export const useSchoolMembership = (): SchoolMembership => {
         // Include pending/rejected schools so owners still see "My School"
         // (clicking it lands them on the Under Review screen).
         supabase.from("schools").select("id").eq("owner_id", userId).limit(1).maybeSingle(),
+        (supabase as any).from("profiles").select("account_type").eq("id", userId).maybeSingle(),
       ]);
 
       if (!active) return;
       const hasOwnedSchool = !!ownerRes.data;
+      const accountType: string | null = (profileRes as any)?.data?.account_type ?? null;
       // A school owner (school_admin) is never treated as a teacher or learner —
       // their workspace is the School Dashboard, not the staff/learner dashboards.
       const isLearner = !hasOwnedSchool && !!learnerRes.data;
       const isTeacher = !hasOwnedSchool && (!!teacherRes.data || !!employmentRes.data);
       const dashboardPath = isTeacher ? "/teacher-dashboard" : isLearner ? "/learner-portal" : null;
+      // Teachers and learners always keep the My Schools workspace, even before
+      // they belong to any school (so they can request to join / accept invites).
+      const canAccessMySchools =
+        !hasOwnedSchool && (isLearner || isTeacher || accountType === "teacher" || accountType === "learner");
       setState({
         loading: false,
         isLearner,
         isTeacher,
         hasOwnedSchool,
+        accountType,
+        canAccessMySchools,
         dashboardPath,
       });
+
 
     };
 
