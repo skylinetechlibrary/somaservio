@@ -76,6 +76,8 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState(false);
   const [lastLink, setLastLink] = useState<string | null>(null);
+  const [lastEmail, setLastEmail] = useState<string | null>(null);
+  const [mode, setMode] = useState<'existing' | 'new'>('existing');
 
   const [employments, setEmployments] = useState<Employment[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FoundUser>>({});
