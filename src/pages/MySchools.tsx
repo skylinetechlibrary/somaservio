@@ -196,6 +196,9 @@ export default function MySchools() {
                           Leave
                         </Button>
                       )}
+                      {e.status === 'active' && (
+                        <Button size="sm" onClick={() => openLearnerDashboard(e.school_id)}>Open</Button>
+                      )}
                     </div>
                   ))}
                 </CardContent>
