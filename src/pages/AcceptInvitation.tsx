@@ -7,8 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EDUCATION_LEVELS } from '@/lib/constants';
+import { invitationUrl } from '@/lib/site-url';
 import { toast } from 'sonner';
 import Navigation from '@/components/Navigation';
 
@@ -28,6 +28,10 @@ type Invitation = {
   school_logo_url: string | null;
   school_district: string | null;
   invited_by_name: string | null;
+  /** SOMA KONNECT account role determined by the invitation (never user-chosen). */
+  account_role: string | null;
+  /** Education level inherited from the inviter (never user-chosen). */
+  education_level: string | null;
 };
 
 export default function AcceptInvitation() {
@@ -42,7 +46,6 @@ export default function AcceptInvitation() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [level, setLevel] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -85,6 +88,7 @@ export default function AcceptInvitation() {
       return;
     }
     try {
+      await (supabase as any).rpc('apply_invitation_identity', { _token: token });
       await acceptNow();
       toast.success('Invitation accepted — you are now part of this school');
       navigate('/my-schools');
@@ -101,11 +105,12 @@ export default function AcceptInvitation() {
     if (!invitation) return;
     if (password.length < 6) return toast.error('Password must be at least 6 characters');
     if (password !== confirmPassword) return toast.error('Passwords do not match');
-    if (!level) return toast.error('Please select your education level');
 
     setWorking(true);
     try {
-      const accountType = invitation.role === 'learner' ? 'learner' : 'teacher';
+      // Role + level come from the invitation record only.
+      const accountType = invitation.account_role ?? (invitation.role === 'learner' ? 'learner' : 'teacher');
+      const level = invitation.education_level ?? undefined;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -116,7 +121,7 @@ export default function AcceptInvitation() {
             education_level: level,
             account_type: accountType,
           },
-          emailRedirectTo: `${window.location.origin}/invite/${token}`,
+          emailRedirectTo: invitationUrl(token),
         },
       });
       if (error) throw error;
@@ -126,12 +131,11 @@ export default function AcceptInvitation() {
         return;
       }
 
-      if (data.user) {
-        await supabase
-          .from('profiles')
-          .update({ education_level: level, account_type: accountType } as any)
-          .eq('id', data.user.id);
-        try { localStorage.setItem('soma_education_level', level); } catch {}
+      // The backend derives role + level from the invitation itself.
+      const { data: applied } = await (supabase as any).rpc('apply_invitation_identity', { _token: token });
+      const resolvedLevel = (applied?.education_level as string | undefined) ?? level;
+      if (resolvedLevel) {
+        try { localStorage.setItem('soma_education_level', resolvedLevel); } catch {}
       }
 
       await acceptNow();
@@ -239,16 +243,24 @@ export default function AcceptInvitation() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label>Education Level</Label>
-                    <Select value={level} onValueChange={setLevel}>
-                      <SelectTrigger><SelectValue placeholder="Select your level" /></SelectTrigger>
-                      <SelectContent>
-                        {EDUCATION_LEVELS.map((l: any) => (
-                          <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+                    <p>
+                      <span className="text-muted-foreground">You have been invited as: </span>
+                      <span className="font-medium capitalize">
+                        {invitation.account_role ?? (invitation.role === 'learner' ? 'Learner' : 'Teacher')}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">Education level: </span>
+                      <span className="font-medium">
+                        {EDUCATION_LEVELS.find((l: any) => l.id === invitation.education_level)?.name
+                          ?? invitation.education_level
+                          ?? 'Set by your school'}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      These are set by your invitation and cannot be changed here.
+                    </p>
                   </div>
 
                   <div className="space-y-1.5">
