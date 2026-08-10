@@ -161,19 +161,16 @@ const Auth = () => {
       if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        setPendingUserId(null);
-        setShowLevelPicker(false);
         return;
       }
 
-      if (!profile?.education_level) {
-        setRedirecting(false);
-        setPendingUserId(userId);
-        setShowLevelPicker(true);
-        return;
+      // Education level always comes from registration — never re-asked here.
+      if (profile?.education_level) {
+        try { localStorage.setItem("soma_education_level", profile.education_level); } catch {}
       }
 
       doRedirect(user.id);
+
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
