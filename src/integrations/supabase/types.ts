@@ -5588,6 +5588,7 @@ export type Database = {
     }
     Functions: {
       admin_hard_delete_user: { Args: { _user_id: string }; Returns: undefined }
+      apply_invitation_identity: { Args: { _token: string }; Returns: Json }
       auto_publish_scheduled_videos: { Args: never; Returns: undefined }
       can_access_resource_index: {
         Args: { _resource_id: string }
@@ -5623,7 +5624,9 @@ export type Database = {
       get_invitation_by_token: {
         Args: { _token: string }
         Returns: {
+          account_role: string
           department: string
+          education_level: string
           email: string
           expires_at: string
           first_name: string
