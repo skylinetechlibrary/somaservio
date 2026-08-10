@@ -104,15 +104,25 @@ const LearnerPortal = () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { navigate("/learner-login"); return; }
 
-    const { data: learnerData } = await supabase
+    // Membership is resolved server-side: the row must belong to this auth user
+    // AND (when opening a specific school) to that school.
+    let learnerQuery = supabase
       .from("school_learners")
       .select("id, full_name, class_name, class_id, school_id, learner_uid")
       .eq("auth_user_id", user.id)
-      .eq("status", "active")
-      .single();
+      .eq("status", "active");
 
-    if (!learnerData) { toast.error("No active learner account found"); navigate("/"); return; }
+    if (requestedSchoolId) learnerQuery = learnerQuery.eq("school_id", requestedSchoolId);
+
+    const { data: learnerData } = await learnerQuery.limit(1).maybeSingle();
+
+    if (!learnerData) {
+      toast.error(requestedSchoolId ? "You are not an active learner at this school" : "No active learner account found");
+      navigate(requestedSchoolId ? "/my-schools" : "/");
+      return;
+    }
     setLearner(learnerData as LearnerInfo);
+
 
     const [schoolRes, resourcesRes, liveRes, quizzesRes, attemptsRes] = await Promise.all([
       supabase.from("schools").select("id, name, school_code, logo_url").eq("id", learnerData.school_id).single(),
