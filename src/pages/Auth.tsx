@@ -266,10 +266,15 @@ const Auth = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedLogin = loginEmail.trim().toLowerCase();
+    if (!normalizedLogin || !EMAIL_RE.test(normalizedLogin)) {
+      showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
+      return;
+    }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
+        email: normalizedLogin,
         password: loginPassword,
       });
       if (error) throw error;
@@ -294,8 +299,11 @@ const Auth = () => {
     }
     setLoading(true);
     try {
+      const email = await validateEmail(signupEmail, { checkDuplicate: true });
+      if (!email) return;
+
       const { data, error } = await supabase.auth.signUp({
-        email: signupEmail,
+        email,
         password: signupPassword,
         options: {
           data: {
@@ -308,7 +316,16 @@ const Auth = () => {
           emailRedirectTo: `${window.location.origin}/library`,
         },
       });
-      if (error) throw error;
+      if (error) {
+        if (/already registered|already exists|User already/i.test(error.message)) {
+          showAlert(
+            "Email Already Exists",
+            "This email address is already registered. Please use another email address.",
+          );
+          return;
+        }
+        throw error;
+      }
 
       if (data.user) {
         // Update profile with education_level + signup role
@@ -326,6 +343,7 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
 
 
 
