@@ -72,6 +72,8 @@ interface LiveSession {
 
 const LearnerPortal = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedSchoolId = searchParams.get("school_id");
   const [learner, setLearner] = useState<LearnerInfo | null>(null);
   const [school, setSchool] = useState<SchoolInfo | null>(null);
   const [resources, setResources] = useState<SchoolResource[]>([]);
