@@ -1,0 +1,2 @@
+ALTER TABLE public.school_members DROP CONSTRAINT IF EXISTS school_members_role_check;
+ALTER TABLE public.school_members ADD CONSTRAINT school_members_role_check CHECK (role = ANY (ARRAY['owner'::text,'administrator'::text,'teacher'::text,'staff'::text,'learner'::text]));
