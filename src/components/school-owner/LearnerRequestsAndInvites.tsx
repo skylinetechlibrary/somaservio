@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { invitationUrl } from "@/lib/site-url";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -158,7 +159,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
       return;
     }
     const token = (data as any[])?.[0]?.token;
-    const link = `${window.location.origin}/invite/${token}`;
+    const link = invitationUrl(token);
     setInviteLink(link);
     toast.success("Invitation created");
     onChanged?.();

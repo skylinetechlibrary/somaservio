@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { invitationUrl } from "@/lib/site-url";
 import { Link2, Mail, MessageCircle, Plus, Search, UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -184,7 +185,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       return;
     }
     const token = data?.[0]?.token;
-    const link = `${window.location.origin}/invite/${token}`;
+    const link = invitationUrl(token);
     // Dialog stays open so the owner can share the single-use link right away.
     setLastLink(link);
     setLastEmail(email);
@@ -210,7 +211,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   };
 
   const shareLink = (token: string, channel: 'copy' | 'whatsapp' | 'email', email?: string | null) => {
-    const link = `${window.location.origin}/invite/${token}`;
+    const link = invitationUrl(token);
     if (channel === 'copy') {
       void navigator.clipboard.writeText(link);
       toast.success('Invitation link copied');
