@@ -275,6 +275,19 @@ const RegisterSchool = () => {
           </div>
         )}
       </main>
+
+      <AlertDialog open={!!alertInfo}>
+        <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertInfo?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{alertInfo?.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setAlertInfo(null)}>Close</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </div>
   );
 };
