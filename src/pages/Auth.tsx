@@ -99,9 +99,8 @@ const Auth = () => {
       if (userError || !user || user.id !== userId) {
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        setPendingUserId(null);
-        setShowLevelPicker(false);
         return;
+
       }
 
       // Check if user has education_level set, and backfill profile from OAuth metadata
