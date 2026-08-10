@@ -15,8 +15,19 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
 import type { EducationLevel } from "@/lib/constants";
-import EducationLevelPicker from "@/components/EducationLevelPicker";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/;
+
 
 const Auth = () => {
   const navigate = useNavigate();
