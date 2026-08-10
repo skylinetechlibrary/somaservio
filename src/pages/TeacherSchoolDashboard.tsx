@@ -270,7 +270,7 @@ const TeacherSchoolDashboard = () => {
     };
 
     void loadContext();
-  }, [navigate]);
+  }, [navigate, requestedSchoolId]);
 
   useEffect(() => {
     if (!context) {
