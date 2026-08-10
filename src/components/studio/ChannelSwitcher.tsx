@@ -13,7 +13,7 @@ const ICONS = {
 export function ChannelSwitcher() {
   const { channel, channels, setChannel } = useStudioChannel();
   if (!channel) return null;
-  const Icon = ICONS[channel.type];
+  const Icon = ICONS[channel.type] ?? User;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -27,7 +27,7 @@ export function ChannelSwitcher() {
         <DropdownMenuLabel>Switch channel</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {channels.map((c) => {
-          const I = ICONS[c.type];
+          const I = ICONS[c.type] ?? User;
           return (
             <DropdownMenuItem key={c.id} onClick={() => setChannel(c)} className="gap-2">
               <I className="h-4 w-4" />
