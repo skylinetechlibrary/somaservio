@@ -10,6 +10,16 @@ import { ArrowLeft, Building2, CheckCircle2, Loader2 } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AddSchoolForm from "@/components/schools/AddSchoolForm";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 /**
  * Two-step School Registration flow:
