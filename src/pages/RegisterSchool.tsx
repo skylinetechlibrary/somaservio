@@ -10,6 +10,16 @@ import { ArrowLeft, Building2, CheckCircle2, Loader2 } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AddSchoolForm from "@/components/schools/AddSchoolForm";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 /**
  * Two-step School Registration flow:
@@ -32,6 +42,8 @@ const RegisterSchool = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
+
 
   // If the user is already authenticated (e.g. returning from Google
   // OAuth or already signed in), jump straight to Step 2.
@@ -89,17 +101,57 @@ const RegisterSchool = () => {
       toast.error("Passwords do not match");
       return;
     }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/.test(normalizedEmail)) {
+      setAlertInfo({
+        title: "Invalid Email Address",
+        message: "Please enter a valid email address to continue or login.",
+      });
+      return;
+    }
     setLoading(true);
     try {
+      try {
+        const { data: check } = await supabase.functions.invoke("check-email", {
+          body: { email: normalizedEmail },
+        });
+        if (check?.valid === false) {
+          setAlertInfo({
+            title: "Invalid Email Address",
+            message: "Please enter a valid email address to continue or login.",
+          });
+          return;
+        }
+        if (check?.exists) {
+          setAlertInfo({
+            title: "Email Already Exists",
+            message: "This email address is already registered. Please use another email address.",
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn("Email precheck skipped:", err);
+      }
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: normalizedEmail,
         password,
         options: {
           data: { first_name: fullName, last_name: "", account_type: "school_owner" },
           emailRedirectTo: `${window.location.origin}/register-school`,
         },
       });
-      if (error) throw error;
+      if (error) {
+        if (/already registered|already exists|User already/i.test(error.message)) {
+          setAlertInfo({
+            title: "Email Already Exists",
+            message: "This email address is already registered. Please use another email address.",
+          });
+          return;
+        }
+        throw error;
+      }
+
       if (data.session) {
         toast.success("Account created. Now add your school.");
         setStep(2);
@@ -223,6 +275,19 @@ const RegisterSchool = () => {
           </div>
         )}
       </main>
+
+      <AlertDialog open={!!alertInfo}>
+        <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertInfo?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{alertInfo?.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setAlertInfo(null)}>Close</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </div>
   );
 };

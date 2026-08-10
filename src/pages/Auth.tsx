@@ -15,8 +15,19 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
 import type { EducationLevel } from "@/lib/constants";
-import EducationLevelPicker from "@/components/EducationLevelPicker";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/;
+
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -41,10 +52,45 @@ const Auth = () => {
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
-  // State for prompting existing users who lack education_level
-  const [showLevelPicker, setShowLevelPicker] = useState(false);
-  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
+  // Blocking (manually dismissed) alert dialog
+  const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
+
+  const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
+
+  /** Frontend + server-side email validation and duplicate check. */
+  const validateEmail = async (
+    raw: string,
+    opts: { checkDuplicate: boolean },
+  ): Promise<string | null> => {
+    const normalized = raw.trim().toLowerCase();
+    if (!normalized || !EMAIL_RE.test(normalized)) {
+      showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
+      return null;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke("check-email", {
+        body: { email: normalized },
+      });
+      if (error) throw error;
+      if (data?.valid === false) {
+        showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
+        return null;
+      }
+      if (opts.checkDuplicate && data?.exists) {
+        showAlert(
+          "Email Already Exists",
+          "This email address is already registered. Please use another email address.",
+        );
+        return null;
+      }
+    } catch (e) {
+      // Server check unavailable — frontend validation already passed.
+      console.warn("Email precheck skipped:", e);
+    }
+    return normalized;
+  };
+
 
   useEffect(() => {
     const checkUserAndRedirect = async (userId: string) => {
@@ -53,9 +99,8 @@ const Auth = () => {
       if (userError || !user || user.id !== userId) {
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        setPendingUserId(null);
-        setShowLevelPicker(false);
         return;
+
       }
 
       // Check if user has education_level set, and backfill profile from OAuth metadata
@@ -116,19 +161,16 @@ const Auth = () => {
       if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        setPendingUserId(null);
-        setShowLevelPicker(false);
         return;
       }
 
-      if (!profile?.education_level) {
-        setRedirecting(false);
-        setPendingUserId(userId);
-        setShowLevelPicker(true);
-        return;
+      // Education level always comes from registration — never re-asked here.
+      if (profile?.education_level) {
+        try { localStorage.setItem("soma_education_level", profile.education_level); } catch {}
       }
 
       doRedirect(user.id);
+
     };
 
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -176,48 +218,38 @@ const Auth = () => {
     }
   };
 
-  const handleLevelSelected = async (level: EducationLevel) => {
-    if (!pendingUserId) return;
-    setLoading(true);
-    try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user || user.id !== pendingUserId) {
-        await supabase.auth.signOut({ scope: "local" });
-        setPendingUserId(null);
-        setShowLevelPicker(false);
-        toast.error("Session expired. Please login again.");
+  const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
+    if (mode === "signup") {
+      const missingRole = !signupRole;
+      const missingLevel = !signupLevel;
+      if (missingRole && missingLevel) {
+        showAlert(
+          "Registration Information Required",
+          "Please select your role and education level before continuing with Google signup.",
+        );
         return;
       }
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({ education_level: level } as any)
-        .eq("id", user.id);
-      if (error) throw error;
-      try { localStorage.setItem("soma_education_level", level); } catch {}
-      wipeLevelScopedCache();
-      setShowLevelPicker(false);
-      doRedirect(user.id);
-    } catch (error: any) {
-      toast.error("Failed to save education level");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
-    if (mode === "signup" && !signupRole) {
-      toast.error("Select what you are registering as before continuing with Google");
-      return;
+      if (missingRole) {
+        showAlert("Role Required", "Please select your role before continuing with Google signup.");
+        return;
+      }
+      if (missingLevel) {
+        showAlert(
+          "Education Level Required",
+          "Please select your education level before continuing with Google signup.",
+        );
+        return;
+      }
     }
     setLoading(true);
     try {
       if (mode === "signup") {
         try {
           localStorage.setItem("soma_pending_account_type", signupRole);
-          if (signupLevel) localStorage.setItem("soma_pending_education_level", signupLevel);
+          localStorage.setItem("soma_pending_education_level", signupLevel);
         } catch {}
       }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -234,10 +266,15 @@ const Auth = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalizedLogin = loginEmail.trim().toLowerCase();
+    if (!normalizedLogin || !EMAIL_RE.test(normalizedLogin)) {
+      showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
+      return;
+    }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
+        email: normalizedLogin,
         password: loginPassword,
       });
       if (error) throw error;
@@ -262,8 +299,11 @@ const Auth = () => {
     }
     setLoading(true);
     try {
+      const email = await validateEmail(signupEmail, { checkDuplicate: true });
+      if (!email) return;
+
       const { data, error } = await supabase.auth.signUp({
-        email: signupEmail,
+        email,
         password: signupPassword,
         options: {
           data: {
@@ -276,7 +316,16 @@ const Auth = () => {
           emailRedirectTo: `${window.location.origin}/library`,
         },
       });
-      if (error) throw error;
+      if (error) {
+        if (/already registered|already exists|User already/i.test(error.message)) {
+          showAlert(
+            "Email Already Exists",
+            "This email address is already registered. Please use another email address.",
+          );
+          return;
+        }
+        throw error;
+      }
 
       if (data.user) {
         // Update profile with education_level + signup role
@@ -295,21 +344,9 @@ const Auth = () => {
     }
   };
 
-  if (showLevelPicker) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="bg-card border-b border-border p-4 shadow-sm">
-          <div className="container mx-auto flex items-center gap-3">
-            <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-card rounded-full border border-border shadow-sm" />
-            <h1 className="font-bold text-foreground text-xl">Welcome to SOMA</h1>
-          </div>
-        </header>
-        <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
-          <EducationLevelPicker onSelect={handleLevelSelected} loading={loading} />
-        </main>
-      </div>
-    );
-  }
+
+
+
 
   if (redirecting) {
     return (
@@ -498,6 +535,19 @@ const Auth = () => {
           </CardContent>
         </Card>
       </main>
+
+      <AlertDialog open={!!alertInfo}>
+        <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertInfo?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{alertInfo?.message}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setAlertInfo(null)}>Close</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </div>
   );
 };
