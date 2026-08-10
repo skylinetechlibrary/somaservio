@@ -91,10 +91,13 @@ export default function MySchools() {
     void load();
   };
 
-  /** Switch the Studio workspace to this school and open it. */
-  const openWorkspace = (employmentId: string) => {
-    try { localStorage.setItem('soma_studio_active_channel_id', `teacher:emp:${employmentId}`); } catch {}
-    navigate('/studio');
+  /** Open the dashboard matching this user's role in the selected school. */
+  const openTeacherDashboard = (schoolId: string) => {
+    navigate(`/teacher-dashboard?school_id=${encodeURIComponent(schoolId)}`);
+  };
+
+  const openLearnerDashboard = (schoolId: string) => {
+    navigate(`/learner-portal?school_id=${encodeURIComponent(schoolId)}`);
   };
 
   const leaveSchool = async (enrollmentId: string) => {
