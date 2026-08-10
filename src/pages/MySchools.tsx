@@ -228,7 +228,7 @@ export default function MySchools() {
                       </Button>
                     )}
                     {e.status === 'active' && (
-                      <Button size="sm" onClick={() => openWorkspace(e.employment_id)}>Open</Button>
+                      <Button size="sm" onClick={() => openTeacherDashboard(e.school_id)}>Open</Button>
                     )}
                   </div>
                 ))}
