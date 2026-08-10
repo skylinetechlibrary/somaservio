@@ -164,6 +164,8 @@ const getAllowedSubjectsForClass = (classId: string, teacherSubjects: string[]) 
 
 const TeacherSchoolDashboard = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedSchoolId = searchParams.get('school_id');
   const [loading, setLoading] = useState(true);
   const [context, setContext] = useState<TeacherSessionContext | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
