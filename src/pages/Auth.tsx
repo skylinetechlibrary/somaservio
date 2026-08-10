@@ -222,48 +222,38 @@ const Auth = () => {
     }
   };
 
-  const handleLevelSelected = async (level: EducationLevel) => {
-    if (!pendingUserId) return;
-    setLoading(true);
-    try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user || user.id !== pendingUserId) {
-        await supabase.auth.signOut({ scope: "local" });
-        setPendingUserId(null);
-        setShowLevelPicker(false);
-        toast.error("Session expired. Please login again.");
+  const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
+    if (mode === "signup") {
+      const missingRole = !signupRole;
+      const missingLevel = !signupLevel;
+      if (missingRole && missingLevel) {
+        showAlert(
+          "Registration Information Required",
+          "Please select your role and education level before continuing with Google signup.",
+        );
         return;
       }
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({ education_level: level } as any)
-        .eq("id", user.id);
-      if (error) throw error;
-      try { localStorage.setItem("soma_education_level", level); } catch {}
-      wipeLevelScopedCache();
-      setShowLevelPicker(false);
-      doRedirect(user.id);
-    } catch (error: any) {
-      toast.error("Failed to save education level");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
-    if (mode === "signup" && !signupRole) {
-      toast.error("Select what you are registering as before continuing with Google");
-      return;
+      if (missingRole) {
+        showAlert("Role Required", "Please select your role before continuing with Google signup.");
+        return;
+      }
+      if (missingLevel) {
+        showAlert(
+          "Education Level Required",
+          "Please select your education level before continuing with Google signup.",
+        );
+        return;
+      }
     }
     setLoading(true);
     try {
       if (mode === "signup") {
         try {
           localStorage.setItem("soma_pending_account_type", signupRole);
-          if (signupLevel) localStorage.setItem("soma_pending_education_level", signupLevel);
+          localStorage.setItem("soma_pending_education_level", signupLevel);
         } catch {}
       }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
