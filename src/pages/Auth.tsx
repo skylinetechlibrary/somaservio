@@ -52,10 +52,45 @@ const Auth = () => {
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
-  // State for prompting existing users who lack education_level
-  const [showLevelPicker, setShowLevelPicker] = useState(false);
-  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
+  // Blocking (manually dismissed) alert dialog
+  const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
+
+  const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
+
+  /** Frontend + server-side email validation and duplicate check. */
+  const validateEmail = async (
+    raw: string,
+    opts: { checkDuplicate: boolean },
+  ): Promise<string | null> => {
+    const normalized = raw.trim().toLowerCase();
+    if (!normalized || !EMAIL_RE.test(normalized)) {
+      showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
+      return null;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke("check-email", {
+        body: { email: normalized },
+      });
+      if (error) throw error;
+      if (data?.valid === false) {
+        showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
+        return null;
+      }
+      if (opts.checkDuplicate && data?.exists) {
+        showAlert(
+          "Email Already Exists",
+          "This email address is already registered. Please use another email address.",
+        );
+        return null;
+      }
+    } catch (e) {
+      // Server check unavailable — frontend validation already passed.
+      console.warn("Email precheck skipped:", e);
+    }
+    return normalized;
+  };
+
 
   useEffect(() => {
     const checkUserAndRedirect = async (userId: string) => {
