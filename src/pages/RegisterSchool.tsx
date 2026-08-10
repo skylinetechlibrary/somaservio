@@ -89,17 +89,57 @@ const RegisterSchool = () => {
       toast.error("Passwords do not match");
       return;
     }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/.test(normalizedEmail)) {
+      setAlertInfo({
+        title: "Invalid Email Address",
+        message: "Please enter a valid email address to continue or login.",
+      });
+      return;
+    }
     setLoading(true);
     try {
+      try {
+        const { data: check } = await supabase.functions.invoke("check-email", {
+          body: { email: normalizedEmail },
+        });
+        if (check?.valid === false) {
+          setAlertInfo({
+            title: "Invalid Email Address",
+            message: "Please enter a valid email address to continue or login.",
+          });
+          return;
+        }
+        if (check?.exists) {
+          setAlertInfo({
+            title: "Email Already Exists",
+            message: "This email address is already registered. Please use another email address.",
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn("Email precheck skipped:", err);
+      }
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: normalizedEmail,
         password,
         options: {
           data: { first_name: fullName, last_name: "", account_type: "school_owner" },
           emailRedirectTo: `${window.location.origin}/register-school`,
         },
       });
-      if (error) throw error;
+      if (error) {
+        if (/already registered|already exists|User already/i.test(error.message)) {
+          setAlertInfo({
+            title: "Email Already Exists",
+            message: "This email address is already registered. Please use another email address.",
+          });
+          return;
+        }
+        throw error;
+      }
+
       if (data.session) {
         toast.success("Account created. Now add your school.");
         setStep(2);
