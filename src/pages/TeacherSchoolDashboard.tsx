@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
 
   BookOpen,
@@ -164,6 +164,8 @@ const getAllowedSubjectsForClass = (classId: string, teacherSubjects: string[]) 
 
 const TeacherSchoolDashboard = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedSchoolId = searchParams.get('school_id');
   const [loading, setLoading] = useState(true);
   const [context, setContext] = useState<TeacherSessionContext | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
@@ -202,30 +204,30 @@ const TeacherSchoolDashboard = () => {
         }
 
         const storedContext = localStorage.getItem('teacher_session_context');
-        if (!storedContext) {
+        let parsedContext: TeacherSessionContext | null = null;
+        if (storedContext) {
+          try { parsedContext = JSON.parse(storedContext) as TeacherSessionContext; } catch { parsedContext = null; }
+        }
+
+        // A school_id in the URL (e.g. from "My Schools → Open") wins over any
+        // cached context, and is always verified server-side below.
+        const targetSchoolId = requestedSchoolId || parsedContext?.school?.id || null;
+
+        if (!targetSchoolId) {
           toast.error('Please sign in again to load your school dashboard.');
           navigate('/school-access', { replace: true });
           return;
         }
 
-        const parsedContext = JSON.parse(storedContext) as TeacherSessionContext;
-        if (!parsedContext?.school?.id || !parsedContext?.teacher?.school_id || parsedContext.teacher.school_id !== parsedContext.school.id) {
-          localStorage.removeItem('teacher_session_context');
-          localStorage.removeItem('teacher_active_school');
-          toast.error('This teacher is not assigned to a school. Contact your administrator.');
-          navigate('/school-access', { replace: true });
-          return;
-        }
-
-        let nextContext: TeacherSessionContext = {
-          ...parsedContext,
-          teacher: normalizeTeacher(parsedContext.teacher),
-        };
+        let nextContext: TeacherSessionContext | null =
+          parsedContext && parsedContext.school?.id === targetSchoolId
+            ? { ...parsedContext, teacher: normalizeTeacher(parsedContext.teacher) }
+            : null;
 
         const { data: freshContext, error: freshContextError } = await supabase.functions.invoke('learner-auth', {
           body: {
             action: 'teacher_context',
-            school_id: parsedContext.school.id,
+            school_id: targetSchoolId,
           },
         });
 
@@ -236,15 +238,22 @@ const TeacherSchoolDashboard = () => {
           };
         } else if (freshContextError || freshContext?.error) {
           console.error('Failed to refresh teacher context', freshContextError || freshContext?.error);
+          if (requestedSchoolId) {
+            // Server rejected the membership check for the requested school.
+            toast.error('You are not an active teacher at this school.');
+            navigate('/my-schools', { replace: true });
+            return;
+          }
         }
 
-        if (!nextContext.teacher.school_id || nextContext.teacher.school_id !== nextContext.school.id) {
+        if (!nextContext?.teacher?.school_id || nextContext.teacher.school_id !== nextContext.school.id) {
           localStorage.removeItem('teacher_session_context');
           localStorage.removeItem('teacher_active_school');
           toast.error('This teacher is not assigned to a school. Contact your administrator.');
-          navigate('/school-access', { replace: true });
+          navigate(requestedSchoolId ? '/my-schools' : '/school-access', { replace: true });
           return;
         }
+
 
         localStorage.setItem('teacher_session_context', JSON.stringify(nextContext));
         localStorage.setItem('teacher_active_school', JSON.stringify(nextContext.school));
@@ -261,7 +270,7 @@ const TeacherSchoolDashboard = () => {
     };
 
     void loadContext();
-  }, [navigate]);
+  }, [navigate, requestedSchoolId]);
 
   useEffect(() => {
     if (!context) {

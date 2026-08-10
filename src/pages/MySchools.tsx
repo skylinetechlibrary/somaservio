@@ -91,10 +91,13 @@ export default function MySchools() {
     void load();
   };
 
-  /** Switch the Studio workspace to this school and open it. */
-  const openWorkspace = (employmentId: string) => {
-    try { localStorage.setItem('soma_studio_active_channel_id', `teacher:emp:${employmentId}`); } catch {}
-    navigate('/studio');
+  /** Open the dashboard matching this user's role in the selected school. */
+  const openTeacherDashboard = (schoolId: string) => {
+    navigate(`/teacher-dashboard?school_id=${encodeURIComponent(schoolId)}`);
+  };
+
+  const openLearnerDashboard = (schoolId: string) => {
+    navigate(`/learner-portal?school_id=${encodeURIComponent(schoolId)}`);
   };
 
   const leaveSchool = async (enrollmentId: string) => {
@@ -193,6 +196,9 @@ export default function MySchools() {
                           Leave
                         </Button>
                       )}
+                      {e.status === 'active' && (
+                        <Button size="sm" onClick={() => openLearnerDashboard(e.school_id)}>Open</Button>
+                      )}
                     </div>
                   ))}
                 </CardContent>
@@ -225,7 +231,7 @@ export default function MySchools() {
                       </Button>
                     )}
                     {e.status === 'active' && (
-                      <Button size="sm" onClick={() => openWorkspace(e.employment_id)}>Open</Button>
+                      <Button size="sm" onClick={() => openTeacherDashboard(e.school_id)}>Open</Button>
                     )}
                   </div>
                 ))}
