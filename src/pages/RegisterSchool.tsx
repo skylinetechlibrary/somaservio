@@ -32,6 +32,8 @@ const RegisterSchool = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
+
 
   // If the user is already authenticated (e.g. returning from Google
   // OAuth or already signed in), jump straight to Step 2.
