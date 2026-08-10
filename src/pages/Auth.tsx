@@ -341,21 +341,8 @@ const Auth = () => {
     }
   };
 
-  if (showLevelPicker) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="bg-card border-b border-border p-4 shadow-sm">
-          <div className="container mx-auto flex items-center gap-3">
-            <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-card rounded-full border border-border shadow-sm" />
-            <h1 className="font-bold text-foreground text-xl">Welcome to SOMA</h1>
-          </div>
-        </header>
-        <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
-          <EducationLevelPicker onSelect={handleLevelSelected} loading={loading} />
-        </main>
-      </div>
-    );
-  }
+
+
 
   if (redirecting) {
     return (
