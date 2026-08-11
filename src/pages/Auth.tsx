@@ -620,14 +620,8 @@ const Auth = () => {
               <p className="text-[11px] text-muted-foreground text-center">
                 Creates a separate school owner account — your personal learner or teacher account stays untouched.
               </p>
+            </div>
 
-              <p className="text-sm text-muted-foreground text-center pt-2">Are you a school learner or teacher?</p>
-              <Link to="/school-access">
-                <Button variant="outline" className="w-full gap-2">
-                  <GraduationCap className="h-4 w-4" />
-                  School Access (Learner / Teacher)
-                </Button>
-              </Link>
             </div>
           </CardContent>
         </Card>
