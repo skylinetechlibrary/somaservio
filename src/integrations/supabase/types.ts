@@ -482,6 +482,48 @@ export type Database = {
           },
         ]
       }
+      email_verifications: {
+        Row: {
+          attempt_count: number
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          last_sent_at: string
+          updated_at: string
+          used_at: string | null
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          attempt_count?: number
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          last_sent_at?: string
+          updated_at?: string
+          used_at?: string | null
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          attempt_count?: number
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          last_sent_at?: string
+          updated_at?: string
+          used_at?: string | null
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       exam_boards: {
         Row: {
           board_name: string
