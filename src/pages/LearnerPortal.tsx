@@ -104,7 +104,7 @@ const LearnerPortal = () => {
 
   const loadPortalData = async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { navigate("/learner-login"); return; }
+    if (!user) { navigate("/auth"); return; }
 
     // Membership is resolved server-side: the row must belong to this auth user
     // AND (when opening a specific school) to that school.
@@ -148,7 +148,7 @@ const LearnerPortal = () => {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    navigate("/learner-login");
+    navigate("/auth");
   };
 
   const startQuiz = (quiz: Quiz) => {

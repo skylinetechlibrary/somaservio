@@ -4,12 +4,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, GraduationCap, Building2 } from "lucide-react";
+import { ArrowLeft, Building2 } from "lucide-react";
+
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
@@ -60,8 +70,39 @@ const Auth = () => {
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
   // Set when a login attempt is blocked because the email is not verified yet.
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  // Forgot-password dialog state
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSending, setForgotSending] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
+
+  /**
+   * Sends a Supabase Auth recovery email. The response is intentionally
+   * identical whether or not the address belongs to an account.
+   */
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalized = forgotEmail.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalized)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    setForgotSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error && !/user not found/i.test(error.message)) throw error;
+      setForgotSent(true);
+    } catch (err: any) {
+      toast.error(err?.message || "Could not send the reset email. Please try again.");
+    } finally {
+      setForgotSending(false);
+    }
+  };
+
 
   /** Frontend + server-side email validation and duplicate check. */
   const validateEmail = async (
@@ -461,15 +502,29 @@ const Auth = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Password</Label>
-                    <Input
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="login-password">Password</Label>
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-primary hover:underline"
+                        onClick={() => {
+                          setForgotEmail(loginEmail);
+                          setForgotSent(false);
+                          setForgotOpen(true);
+                        }}
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+                    <PasswordInput
                       id="login-password"
-                      type="password"
+                      autoComplete="current-password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       required
                     />
                   </div>
+
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Signing in…" : "Login"}
                   </Button>
@@ -550,15 +605,16 @@ const Auth = () => {
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
-                    <Input
+                    <PasswordInput
                       id="signup-password"
-                      type="password"
+                      autoComplete="new-password"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
                       required
                       minLength={6}
                     />
                   </div>
+
 
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Creating account…" : "Sign Up"}
@@ -579,15 +635,8 @@ const Auth = () => {
               <p className="text-[11px] text-muted-foreground text-center">
                 Creates a separate school owner account — your personal learner or teacher account stays untouched.
               </p>
-
-              <p className="text-sm text-muted-foreground text-center pt-2">Are you a school learner or teacher?</p>
-              <Link to="/school-access">
-                <Button variant="outline" className="w-full gap-2">
-                  <GraduationCap className="h-4 w-4" />
-                  School Access (Learner / Teacher)
-                </Button>
-              </Link>
             </div>
+
           </CardContent>
         </Card>
       </main>
@@ -623,8 +672,46 @@ const Auth = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{forgotSent ? "Check your email" : "Reset your password"}</DialogTitle>
+            <DialogDescription>
+              {forgotSent
+                ? "If an account exists for that email address, we've sent a secure password reset link. The link expires shortly — check your spam folder if you don't see it."
+                : "Enter the email address linked to your SOMA KONNECT account and we'll send you a secure reset link."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {forgotSent ? (
+            <DialogFooter>
+              <Button className="w-full" onClick={() => setForgotOpen(false)}>
+                Back to Login
+              </Button>
+            </DialogFooter>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="forgot-email">Email</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={forgotSending}>
+                {forgotSending ? "Sending…" : "Send Reset Link"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
     </div>
+
   );
 };
 

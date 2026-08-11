@@ -555,10 +555,10 @@ const SchoolHomeTab = ({
                     variant="outline"
                     size="sm"
                     className="w-full mt-2"
-                    onClick={() => navigate('/school-access')}
+                    onClick={() => navigate('/auth')}
                   >
                     <KeyRound className="h-4 w-4 mr-1.5" />
-                    School Login
+                    Login
                   </Button>
                 )}
               </div>
