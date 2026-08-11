@@ -17,6 +17,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 // Eager-loaded lightweight routes (instant nav, small bundles)
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
 import JobSeekers from "./pages/JobSeekers";
