@@ -672,8 +672,46 @@ const Auth = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{forgotSent ? "Check your email" : "Reset your password"}</DialogTitle>
+            <DialogDescription>
+              {forgotSent
+                ? "If an account exists for that email address, we've sent a secure password reset link. The link expires shortly — check your spam folder if you don't see it."
+                : "Enter the email address linked to your SOMA KONNECT account and we'll send you a secure reset link."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {forgotSent ? (
+            <DialogFooter>
+              <Button className="w-full" onClick={() => setForgotOpen(false)}>
+                Back to Login
+              </Button>
+            </DialogFooter>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="forgot-email">Email</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={forgotSending}>
+                {forgotSending ? "Sending…" : "Send Reset Link"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
     </div>
+
   );
 };
 
