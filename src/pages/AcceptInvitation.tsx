@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -345,11 +346,11 @@ export default function AcceptInvitation() {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="inv-pass">Password</Label>
-                    <Input id="inv-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+                    <PasswordInput id="inv-pass" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="inv-pass2">Confirm Password</Label>
-                    <Input id="inv-pass2" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />
+                    <PasswordInput id="inv-pass2" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />
                   </div>
 
                   <Button type="submit" className="w-full" disabled={working}>

@@ -36,8 +36,7 @@ import Services from "./pages/Services";
 import ServiceProfile from "./pages/ServiceProfile";
 import ServiceDetail from "./pages/ServiceDetail";
 import Onboarding from "./pages/Onboarding";
-import LearnerLogin from "./pages/LearnerLogin";
-import SchoolAccess from "./pages/SchoolAccess";
+import ResetPassword from "./pages/ResetPassword";
 import RegisterSchool from "./pages/RegisterSchool";
 import AcceptInvitation from "./pages/AcceptInvitation";
 import MySchools from "./pages/MySchools";
@@ -183,14 +182,15 @@ const App = () => (
               <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/invite/:token" element={<AcceptInvitation />} />
               <Route path="/invite" element={<AcceptInvitation />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/my-schools" element={<ProtectedRoute><MySchools /></ProtectedRoute>} />
               <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
               <Route path="/services" element={<Services />} />
               <Route path="/services/:slug" element={<ServiceProfile />} />
               <Route path="/services/product/:productId" element={<ServiceDetail />} />
               <Route path="/provider-dashboard" element={<ProtectedRoute><ProviderDashboard /></ProtectedRoute>} />
-              <Route path="/school-access" element={<SchoolAccess />} />
-              <Route path="/learner-login" element={<SchoolAccess />} />
+              <Route path="/school-access" element={<Navigate to="/auth" replace />} />
+              <Route path="/learner-login" element={<Navigate to="/auth" replace />} />
               <Route path="/learner-portal" element={<ProtectedRoute><LearnerPortal /></ProtectedRoute>} />
               <Route path="/anthems" element={<Anthems />} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>

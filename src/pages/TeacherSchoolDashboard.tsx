@@ -199,7 +199,7 @@ const TeacherSchoolDashboard = () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
-          navigate('/school-access', { replace: true });
+          navigate('/auth', { replace: true });
           return;
         }
 
@@ -215,7 +215,7 @@ const TeacherSchoolDashboard = () => {
 
         if (!targetSchoolId) {
           toast.error('Please sign in again to load your school dashboard.');
-          navigate('/school-access', { replace: true });
+          navigate('/auth', { replace: true });
           return;
         }
 
@@ -250,7 +250,7 @@ const TeacherSchoolDashboard = () => {
           localStorage.removeItem('teacher_session_context');
           localStorage.removeItem('teacher_active_school');
           toast.error('This teacher is not assigned to a school. Contact your administrator.');
-          navigate(requestedSchoolId ? '/my-schools' : '/school-access', { replace: true });
+          navigate(requestedSchoolId ? '/my-schools' : '/auth', { replace: true });
           return;
         }
 
@@ -263,7 +263,7 @@ const TeacherSchoolDashboard = () => {
         localStorage.removeItem('teacher_session_context');
         localStorage.removeItem('teacher_active_school');
         toast.error('Unable to load dashboard. Please sign in again.');
-        navigate('/school-access', { replace: true });
+        navigate('/auth', { replace: true });
       } finally {
         setLoading(false);
       }

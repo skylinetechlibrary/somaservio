@@ -26,7 +26,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
   // A few routes own their full viewport (live, auth flows). Render
   // them outside the shell to avoid double chrome.
-  const bareRoutes = ["/auth", "/onboarding", "/learner-login", "/school-access"];
+  const bareRoutes = ["/auth", "/onboarding", "/reset-password"];
   const isBare =
     bareRoutes.includes(location.pathname) ||
     location.pathname.startsWith("/host-live") ||
