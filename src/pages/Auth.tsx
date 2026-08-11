@@ -622,7 +622,6 @@ const Auth = () => {
               </p>
             </div>
 
-            </div>
           </CardContent>
         </Card>
       </main>
