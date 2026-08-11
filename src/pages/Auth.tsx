@@ -16,6 +16,7 @@ import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
 import {
   AlertDialog,
   AlertDialogAction,
