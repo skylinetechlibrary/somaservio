@@ -300,7 +300,16 @@ const Auth = () => {
         email: normalizedLogin,
         password: loginPassword,
       });
-      if (error) throw error;
+      if (error) {
+        // Unverified accounts are never allowed in — the server is the source of truth.
+        if (/email not confirmed|not confirmed|email_not_confirmed/i.test(error.message)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          setPendingVerificationEmail(normalizedLogin);
+          setUnverifiedEmail(normalizedLogin);
+          return;
+        }
+        throw error;
+      }
       setRedirecting(true);
       toast.success("Logged in successfully!");
     } catch (error: any) {
@@ -308,6 +317,14 @@ const Auth = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Sends a fresh code and moves to the dedicated verification screen. */
+  const goToVerification = async (email: string, resend: boolean) => {
+    setPendingVerificationEmail(email);
+    if (resend) await sendVerificationCode(email);
+    setUnverifiedEmail(null);
+    navigate(`/verify-email?email=${encodeURIComponent(email)}`);
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -358,14 +375,21 @@ const Auth = () => {
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         wipeLevelScopedCache();
-        toast.success("Account created successfully! Please check your email to verify.");
       }
+
+      // The account stays UNVERIFIED until the emailed 6-digit code is entered.
+      if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      await sendVerificationCode(email);
+      setPendingVerificationEmail(email);
+      toast.success("Account created. We sent a 6-digit verification code to your email.");
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
       toast.error(error.message || "Failed to sign up");
     } finally {
       setLoading(false);
     }
   };
+
 
 
 
