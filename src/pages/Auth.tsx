@@ -16,6 +16,7 @@ import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,6 +58,8 @@ const Auth = () => {
   const [redirecting, setRedirecting] = useState(false);
   // Blocking (manually dismissed) alert dialog
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
+  // Set when a login attempt is blocked because the email is not verified yet.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
 
@@ -109,9 +112,15 @@ const Auth = () => {
       // registration: keep it on the login page instead of bouncing it back to
       // a protected page (that bounce is what looked like a "refresh loop").
       if (!user.email_confirmed_at && !(user as any).confirmed_at) {
+        const pending = (user.email ?? "").trim().toLowerCase();
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        toast.error("Please confirm your email address, then log in.");
+        if (pending) {
+          setPendingVerificationEmail(pending);
+          setUnverifiedEmail(pending);
+        } else {
+          toast.error("Please verify your email address, then log in.");
+        }
         return;
       }
 
@@ -300,7 +309,16 @@ const Auth = () => {
         email: normalizedLogin,
         password: loginPassword,
       });
-      if (error) throw error;
+      if (error) {
+        // Unverified accounts are never allowed in — the server is the source of truth.
+        if (/email not confirmed|not confirmed|email_not_confirmed/i.test(error.message)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          setPendingVerificationEmail(normalizedLogin);
+          setUnverifiedEmail(normalizedLogin);
+          return;
+        }
+        throw error;
+      }
       setRedirecting(true);
       toast.success("Logged in successfully!");
     } catch (error: any) {
@@ -308,6 +326,14 @@ const Auth = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  /** Sends a fresh code and moves to the dedicated verification screen. */
+  const goToVerification = async (email: string, resend: boolean) => {
+    setPendingVerificationEmail(email);
+    if (resend) await sendVerificationCode(email);
+    setUnverifiedEmail(null);
+    navigate(`/verify-email?email=${encodeURIComponent(email)}`);
   };
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -358,14 +384,21 @@ const Auth = () => {
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         wipeLevelScopedCache();
-        toast.success("Account created successfully! Please check your email to verify.");
       }
+
+      // The account stays UNVERIFIED until the emailed 6-digit code is entered.
+      if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      await sendVerificationCode(email);
+      setPendingVerificationEmail(email);
+      toast.success("Account created. We sent a 6-digit verification code to your email.");
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
       toast.error(error.message || "Failed to sign up");
     } finally {
       setLoading(false);
     }
   };
+
 
 
 
@@ -570,6 +603,26 @@ const Auth = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={!!unverifiedEmail}>
+        <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Email Verification Required</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your email address has not been verified yet. Please verify your email before logging in.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => unverifiedEmail && goToVerification(unverifiedEmail, true)}>
+              Resend Code
+            </Button>
+            <AlertDialogAction onClick={() => unverifiedEmail && goToVerification(unverifiedEmail, false)}>
+              Verify Email
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
 
     </div>
   );

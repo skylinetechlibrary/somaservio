@@ -46,3 +46,6 @@ verify_jwt = false
 
 [functions.admin-list-users]
 verify_jwt = false
+
+[functions.email-verification]
+verify_jwt = false

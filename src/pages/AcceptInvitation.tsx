@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EDUCATION_LEVELS } from '@/lib/constants';
 import { invitationUrl } from '@/lib/site-url';
+import { sendVerificationCode, setPendingVerificationEmail } from '@/lib/email-verification';
 import { setRedirectAfterLogin } from '@/hooks/useRoutepersistence';
 import { toast } from 'sonner';
 import Navigation from '@/components/Navigation';
@@ -142,12 +143,16 @@ export default function AcceptInvitation() {
       if (error) throw error;
 
       if (!data.session) {
-        // Email confirmation required: keep the school relationship pending and
-        // send the user to login. The password is never stored anywhere.
+        // Email confirmation required: the invitation stays pending (role +
+        // education level are preserved server-side) while the invitee enters
+        // the 6-digit code we email them. The password is never stored anywhere.
         setRedirectAfterLogin(`/invite/${token}`);
+        const target = email.trim().toLowerCase();
+        setPendingVerificationEmail(target);
+        await sendVerificationCode(target);
         setStage('done');
-        toast.success('Registration complete! Please confirm your email, then log in.');
-        setTimeout(() => navigate(`/login?email=${encodeURIComponent(email.trim())}`, { replace: true }), 1200);
+        toast.success('Registration complete! Enter the verification code we emailed you.');
+        setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
         return;
       }
 
@@ -187,9 +192,12 @@ export default function AcceptInvitation() {
 
         if (/email not confirmed/i.test(signInError.message)) {
           setRedirectAfterLogin(`/invite/${token}`);
-          await supabase.auth.resend({ type: 'signup', email: email.trim() });
+          const target = email.trim().toLowerCase();
+          setPendingVerificationEmail(target);
+          await sendVerificationCode(target);
           setStage('done');
-          toast.success('Your account already exists. We re-sent the confirmation email — confirm it, then log in.');
+          toast.success('Your account already exists. We sent a new verification code to your email.');
+          setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
           return;
         }
 
