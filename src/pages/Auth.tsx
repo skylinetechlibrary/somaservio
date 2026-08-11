@@ -70,8 +70,39 @@ const Auth = () => {
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
   // Set when a login attempt is blocked because the email is not verified yet.
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  // Forgot-password dialog state
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSending, setForgotSending] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
+
+  /**
+   * Sends a Supabase Auth recovery email. The response is intentionally
+   * identical whether or not the address belongs to an account.
+   */
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalized = forgotEmail.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalized)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    setForgotSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalized, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error && !/user not found/i.test(error.message)) throw error;
+      setForgotSent(true);
+    } catch (err: any) {
+      toast.error(err?.message || "Could not send the reset email. Please try again.");
+    } finally {
+      setForgotSending(false);
+    }
+  };
+
 
   /** Frontend + server-side email validation and duplicate check. */
   const validateEmail = async (
