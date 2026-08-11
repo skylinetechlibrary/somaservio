@@ -26,8 +26,10 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
         if (session?.user) {
           void checkAuthorization(active, session.user.id);
         } else {
+          // Signed out (or session lost): never keep showing a protected page.
           setIsAuthorized(false);
           setIsLoading(false);
+          navigate("/login", { replace: true });
         }
       }, 0);
     });
@@ -52,7 +54,7 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
         const fullPath = location.pathname + location.search + location.hash;
         setRedirectAfterLogin(fullPath);
         toast.error("Please login to access this page");
-        navigate("/auth", { replace: true });
+        navigate("/login", { replace: true });
         return;
       }
       // Suspended accounts are signed out immediately
@@ -65,7 +67,7 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
       if ((profileRow as any)?.is_suspended) {
         await supabase.auth.signOut();
         toast.error("Your account has been suspended. Please contact support.");
-        navigate("/auth", { replace: true });
+        navigate("/login", { replace: true });
         return;
       }
 

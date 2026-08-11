@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,13 +34,20 @@ type Invitation = {
   education_level: string | null;
 };
 
+const EXPIRED_MESSAGE =
+  'This invitation has expired or has already been used. Please request a new invitation.';
+
 export default function AcceptInvitation() {
-  const { token = '' } = useParams();
+  const { token: tokenParam = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const token = tokenParam || searchParams.get('token') || '';
   const navigate = useNavigate();
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
   const [working, setWorking] = useState(false);
+  /** Stage 1 = invitation modal, Stage 2 = complete registration / set password. */
+  const [stage, setStage] = useState<'invitation' | 'register' | 'done'>('invitation');
 
   // Account-completion form (for invited people without a SOMA account yet)
   const [firstName, setFirstName] = useState('');
@@ -77,16 +84,23 @@ export default function AcceptInvitation() {
     return data as string;
   };
 
-  const respond = async (accept: boolean) => {
+  /** Reject works for signed-in AND not-yet-registered invitees (validated server-side). */
+  const reject = async () => {
     setWorking(true);
-    if (!accept) {
-      const { error } = await (supabase as any).rpc('respond_to_invitation', { _token: token, _accept: false });
-      setWorking(false);
-      if (error) return toast.error(error.message);
-      toast.success('Invitation rejected');
-      setInvitation((prev) => (prev ? { ...prev, status: 'declined' } : prev));
-      return;
-    }
+    const rpc = signedIn
+      ? (supabase as any).rpc('respond_to_invitation', { _token: token, _accept: false })
+      : (supabase as any).rpc('decline_invitation_by_token', { _token: token });
+    const { error } = await rpc;
+    setWorking(false);
+    if (error) return toast.error(error.message);
+    toast.success('Invitation rejected');
+    setInvitation((prev) => (prev ? { ...prev, status: 'declined' } : prev));
+    navigate('/login', { replace: true });
+  };
+
+  /** Signed-in user accepting: membership is created immediately, server-side. */
+  const acceptAsSignedInUser = async () => {
+    setWorking(true);
     try {
       await (supabase as any).rpc('apply_invitation_identity', { _token: token });
       await acceptNow();
@@ -103,7 +117,7 @@ export default function AcceptInvitation() {
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invitation) return;
-    if (password.length < 6) return toast.error('Password must be at least 6 characters');
+    if (password.length < 8) return toast.error('Password must be at least 8 characters');
     if (password !== confirmPassword) return toast.error('Passwords do not match');
 
     setWorking(true);
@@ -127,7 +141,14 @@ export default function AcceptInvitation() {
       if (error) throw error;
 
       if (!data.session) {
-        toast.success('Account created! Verify your email, then reopen this invitation link to join the school.');
+        // Email confirmation required: keep the school relationship pending and
+        // send the user to login. The password is never stored anywhere.
+        try {
+          localStorage.setItem('post_login_redirect', `/invite/${token}`);
+        } catch {}
+        setStage('done');
+        toast.success('Registration complete! Please confirm your email, then log in.');
+        setTimeout(() => navigate(`/login?email=${encodeURIComponent(email.trim())}`, { replace: true }), 1200);
         return;
       }
 
@@ -154,9 +175,12 @@ export default function AcceptInvitation() {
   };
 
   const goToAuth = () => {
-    localStorage.setItem('post_login_redirect', `/invite/${token}`);
-    navigate('/auth');
+    try { localStorage.setItem('post_login_redirect', `/invite/${token}`); } catch {}
+    navigate(`/login${invitation?.email ? `?email=${encodeURIComponent(invitation.email)}` : ''}`);
   };
+
+  const roleLabel = invitation?.role === 'learner' ? 'Learner' : 'Teacher';
+  const isUsable = invitation?.status === 'pending';
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -183,12 +207,12 @@ export default function AcceptInvitation() {
               <CardTitle className="text-xl">{invitation.school_name}</CardTitle>
               <p className="text-sm text-muted-foreground">
                 {invitation.school_district ? `${invitation.school_district} · ` : ''}invites you to join as a{' '}
-                {invitation.role === 'learner' ? 'learner' : 'teacher'}
+                {roleLabel.toLowerCase()}
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1 rounded-lg border border-border p-3 text-sm">
-                <p><span className="text-muted-foreground">Proposed role: </span>{invitation.role_title || (invitation.role === 'learner' ? 'Learner' : 'Teacher')}</p>
+                <p><span className="text-muted-foreground">Proposed role: </span>{invitation.role_title || roleLabel}</p>
                 {invitation.department && (
                   <p><span className="text-muted-foreground">Department: </span>{invitation.department}</p>
                 )}
@@ -203,17 +227,35 @@ export default function AcceptInvitation() {
                 </p>
               </div>
 
-              {invitation.status !== 'pending' ? (
-                <Badge variant="secondary" className="capitalize">{invitation.status}</Badge>
+              {!isUsable ? (
+                <div className="space-y-2">
+                  <Badge variant="secondary" className="capitalize">{invitation.status}</Badge>
+                  <p className="text-sm text-muted-foreground">{EXPIRED_MESSAGE}</p>
+                </div>
+              ) : stage === 'done' ? (
+                <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
+                  Registration complete! A confirmation link has been sent to your email. Please confirm
+                  your email, then log in.
+                </div>
               ) : signedIn ? (
                 <div className="flex gap-2">
-                  <Button className="flex-1" onClick={() => respond(true)} disabled={working}>Accept</Button>
-                  <Button className="flex-1" variant="outline" onClick={() => respond(false)} disabled={working}>Reject</Button>
+                  <Button className="flex-1" onClick={acceptAsSignedInUser} disabled={working}>Accept</Button>
+                  <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>Reject</Button>
+                </div>
+              ) : stage === 'invitation' ? (
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Button className="flex-1" onClick={() => setStage('register')} disabled={working}>Accept</Button>
+                    <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>Reject</Button>
+                  </div>
+                  <button type="button" onClick={goToAuth} className="w-full text-xs text-muted-foreground underline">
+                    Already have a SOMA account? Sign in to accept
+                  </button>
                 </div>
               ) : (
                 <form onSubmit={handleCreateAccount} className="space-y-3">
                   <div>
-                    <h3 className="text-base font-semibold">Complete Your SOMA Account</h3>
+                    <h3 className="text-base font-semibold">Complete Registration</h3>
                     <p className="text-xs text-muted-foreground">
                       You choose your own password — the school never sees it.
                     </p>
@@ -247,7 +289,7 @@ export default function AcceptInvitation() {
                     <p>
                       <span className="text-muted-foreground">You have been invited as: </span>
                       <span className="font-medium capitalize">
-                        {invitation.account_role ?? (invitation.role === 'learner' ? 'Learner' : 'Teacher')}
+                        {invitation.account_role ?? roleLabel}
                       </span>
                     </p>
                     <p>
@@ -265,18 +307,18 @@ export default function AcceptInvitation() {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="inv-pass">Password</Label>
-                    <Input id="inv-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                    <Input id="inv-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="inv-pass2">Confirm Password</Label>
-                    <Input id="inv-pass2" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} />
+                    <Input id="inv-pass2" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />
                   </div>
 
                   <Button type="submit" className="w-full" disabled={working}>
-                    {working ? 'Creating account…' : 'Create Account & Join School'}
+                    {working ? 'Creating account…' : 'Create Account'}
                   </Button>
-                  <button type="button" onClick={goToAuth} className="w-full text-xs text-muted-foreground underline">
-                    Already have a SOMA account? Sign in to accept
+                  <button type="button" onClick={() => setStage('invitation')} className="w-full text-xs text-muted-foreground underline">
+                    Back
                   </button>
                 </form>
               )}

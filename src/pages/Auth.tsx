@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,9 @@ const Auth = () => {
       window.localStorage.removeItem("soma_rq_cache_v1");
     } catch {}
   };
-  const [loginEmail, setLoginEmail] = useState("");
+  const [searchParams] = useSearchParams();
+  // Email may be prefilled (e.g. after invitation signup). The password never is.
+  const [loginEmail, setLoginEmail] = useState(searchParams.get("email")?.trim().toLowerCase() ?? "");
   const [loginPassword, setLoginPassword] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
