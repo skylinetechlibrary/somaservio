@@ -152,6 +152,8 @@ const App = () => (
               <Route path="/library" element={<Library />} />
              <Route path="/auth" element={<Auth />} />
              <Route path="/login" element={<Auth />} />
+             <Route path="/verify-email" element={<VerifyEmail />} />
+
              <Route path="/register-school" element={<RegisterSchool />} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/jobs" element={<Jobs />} />
