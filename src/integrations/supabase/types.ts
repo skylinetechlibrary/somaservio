@@ -5611,6 +5611,10 @@ export type Database = {
       }
       can_upload_content: { Args: { _user_id: string }; Returns: boolean }
       claim_school_admin_role: { Args: never; Returns: boolean }
+      claim_signup_identity: {
+        Args: { _account_type: string; _education_level?: string }
+        Returns: undefined
+      }
       current_user_level: { Args: never; Returns: string }
       decline_invitation_by_token: { Args: { _token: string }; Returns: string }
       generate_learner_uid: {
