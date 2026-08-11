@@ -151,8 +151,17 @@ const Auth = () => {
           pendingRole = localStorage.getItem("soma_pending_account_type");
           pendingLevel = localStorage.getItem("soma_pending_education_level");
         } catch {}
-        if (!(profile as any)?.account_type && pendingRole) updates.account_type = pendingRole;
-        if (!profile?.education_level && pendingLevel) updates.education_level = pendingLevel;
+        // account_type / education_level are protected by a DB trigger that
+        // silently reverts direct client updates — persist them via the RPC.
+        const needsRole = !(profile as any)?.account_type && !!pendingRole;
+        const needsLevel = !profile?.education_level && !!pendingLevel;
+        if (needsRole || needsLevel) {
+          const { error: claimError } = await (supabase as any).rpc("claim_signup_identity", {
+            _account_type: pendingRole,
+            _education_level: pendingLevel,
+          });
+          if (claimError) console.warn("Signup identity claim failed:", claimError);
+        }
 
         if (Object.keys(updates).length > 0) {
           await supabase.from("profiles").update(updates).eq("id", user.id);
@@ -161,11 +170,13 @@ const Auth = () => {
           localStorage.removeItem("soma_pending_account_type");
           localStorage.removeItem("soma_pending_education_level");
         } catch {}
-        if (updates.education_level) {
-          try { localStorage.setItem("soma_education_level", updates.education_level); } catch {}
+        if (needsLevel && pendingLevel) {
+          try { localStorage.setItem("soma_education_level", pendingLevel); } catch {}
+          wipeLevelScopedCache();
           doRedirect(user.id);
           return;
         }
+
       } catch (e) {
         console.warn("Profile auto-sync skipped:", e);
       }
