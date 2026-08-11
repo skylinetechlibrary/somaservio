@@ -502,15 +502,29 @@ const Auth = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Password</Label>
-                    <Input
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="login-password">Password</Label>
+                      <button
+                        type="button"
+                        className="text-xs font-medium text-primary hover:underline"
+                        onClick={() => {
+                          setForgotEmail(loginEmail);
+                          setForgotSent(false);
+                          setForgotOpen(true);
+                        }}
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+                    <PasswordInput
                       id="login-password"
-                      type="password"
+                      autoComplete="current-password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       required
                     />
                   </div>
+
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Signing in…" : "Login"}
                   </Button>
