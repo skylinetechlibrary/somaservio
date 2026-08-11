@@ -58,6 +58,8 @@ const Auth = () => {
   const [redirecting, setRedirecting] = useState(false);
   // Blocking (manually dismissed) alert dialog
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
+  // Set when a login attempt is blocked because the email is not verified yet.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
 
