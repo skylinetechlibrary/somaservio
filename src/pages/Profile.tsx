@@ -428,7 +428,7 @@ const Profile = () => {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    navigate("/");
+    navigate("/login", { replace: true });
   };
 
   const handleDownloadResource = async (resource: any) => {
