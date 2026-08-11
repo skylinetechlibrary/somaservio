@@ -44,16 +44,26 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
     try {
       setIsLoading(true);
       const { data: { user }, error: userError } = knownUserId
-        ? { data: { user: { id: knownUserId } }, error: null }
+        ? await supabase.auth.getUser()
         : await supabase.auth.getUser();
       const userId = user?.id;
-      
+
       if (userError || !userId) {
         await supabase.auth.signOut({ scope: "local" });
         // Store intended destination before redirecting to auth
         const fullPath = location.pathname + location.search + location.hash;
         setRedirectAfterLogin(fullPath);
         toast.error("Please login to access this page");
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      // Accepting an invitation is NOT authentication: an account that never
+      // confirmed its email may never enter a protected page.
+      if (!user.email_confirmed_at && !(user as any).confirmed_at) {
+        await supabase.auth.signOut({ scope: "local" });
+        setRedirectAfterLogin(location.pathname + location.search + location.hash);
+        toast.error("Please confirm your email to finish registering, then log in.");
         navigate("/login", { replace: true });
         return;
       }

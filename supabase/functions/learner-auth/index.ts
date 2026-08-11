@@ -599,6 +599,28 @@ Deno.serve(async (req) => {
         ? authUser.user_metadata.teacher_id
         : null;
 
+      // An account that never completed email confirmation is NOT authenticated
+      // enough for a protected dashboard.
+      if (!authUser.email_confirmed_at && !authUser.confirmed_at) {
+        return authFailure("Please confirm your email address to finish registering.");
+      }
+
+      // A school owner is never converted into an invited teacher account.
+      const { data: ownedSchool } = await supabase
+        .from("schools")
+        .select("id")
+        .eq("id", schoolId)
+        .eq("owner_id", authUser.id)
+        .maybeSingle();
+
+      if (ownedSchool) {
+        return jsonResponse({
+          success: false,
+          is_owner: true,
+          error: "You own this school — use the School Dashboard.",
+        });
+      }
+
       let teacherQuery = supabase
         .from("school_teachers")
         .select("*")
@@ -629,11 +651,65 @@ Deno.serve(async (req) => {
         return authFailure("Unable to load teacher information.");
       }
 
+      // Invited teachers live in school_teacher_employments / school_members —
+      // the same records the School → Teachers page reads. Use them as the
+      // authoritative membership check instead of requiring a school_teachers row.
+      if (!teacher) {
+        const [{ data: employment }, { data: member }, { data: profile }] = await Promise.all([
+          supabase
+            .from("school_teacher_employments")
+            .select("*")
+            .eq("school_id", schoolId)
+            .eq("user_id", authUser.id)
+            .eq("status", "active")
+            .maybeSingle(),
+          supabase
+            .from("school_members")
+            .select("role, status")
+            .eq("school_id", schoolId)
+            .eq("user_id", authUser.id)
+            .maybeSingle(),
+          supabase
+            .from("profiles")
+            .select("first_name, last_name, email")
+            .eq("id", authUser.id)
+            .maybeSingle(),
+        ]);
+
+        const memberIsStaff = !!member &&
+          (member.status ? member.status === "active" : true) &&
+          ["teacher", "staff", "school_admin", "admin", "owner"].includes(
+            (member.role || "").toLowerCase(),
+          );
+
+        if (employment || memberIsStaff) {
+          const fullName = [profile?.first_name, profile?.last_name]
+            .filter(Boolean)
+            .join(" ")
+            .trim();
+
+          teacher = {
+            id: employment?.id ?? `member:${authUser.id}`,
+            full_name: fullName || profile?.email || authUser.email || "Teacher",
+            school_id: schoolId,
+            teacher_uid: null,
+            class_ids: [],
+            class_names: [],
+            subjects: employment?.subjects ?? [],
+            user_id: authUser.id,
+          };
+        }
+      }
+
       if (!teacher) {
         return authFailure("This teacher is not assigned to a school. Contact your administrator.");
       }
 
-      if (!teacher.user_id) {
+      if (teacher.status && teacher.status !== "active") {
+        return authFailure("Your teaching account at this school is not active.");
+      }
+
+      if (!teacher.user_id && !String(teacher.id).startsWith("member:")) {
         const { error: syncError } = await supabase
           .from("school_teachers")
           .update({ user_id: authUser.id })
