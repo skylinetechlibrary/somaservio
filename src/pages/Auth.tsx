@@ -112,9 +112,15 @@ const Auth = () => {
       // registration: keep it on the login page instead of bouncing it back to
       // a protected page (that bounce is what looked like a "refresh loop").
       if (!user.email_confirmed_at && !(user as any).confirmed_at) {
+        const pending = (user.email ?? "").trim().toLowerCase();
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        toast.error("Please confirm your email address, then log in.");
+        if (pending) {
+          setPendingVerificationEmail(pending);
+          setUnverifiedEmail(pending);
+        } else {
+          toast.error("Please verify your email address, then log in.");
+        }
         return;
       }
 
