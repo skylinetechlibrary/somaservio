@@ -127,26 +127,6 @@ export const SchoolSettingsTab = ({ school }: Props) => {
         </CardContent>
       </Card>
 
-      {/* Access Portal Link */}
-      <Card>
-        <CardHeader>
-          <CardTitle>School Access Portal</CardTitle>
-          <CardDescription>Direct link for learners and teachers to log in</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 bg-muted px-3 py-2 rounded-md text-sm break-all">
-              {window.location.origin}/school-access
-            </code>
-            <Button variant="outline" size="sm" onClick={() => {
-              navigator.clipboard.writeText(`${window.location.origin}/school-access`);
-              toast.success('Link copied!');
-            }}>
-              <Copy className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 };
