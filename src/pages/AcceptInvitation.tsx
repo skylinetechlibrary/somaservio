@@ -192,9 +192,12 @@ export default function AcceptInvitation() {
 
         if (/email not confirmed/i.test(signInError.message)) {
           setRedirectAfterLogin(`/invite/${token}`);
-          await supabase.auth.resend({ type: 'signup', email: email.trim() });
+          const target = email.trim().toLowerCase();
+          setPendingVerificationEmail(target);
+          await sendVerificationCode(target);
           setStage('done');
-          toast.success('Your account already exists. We re-sent the confirmation email — confirm it, then log in.');
+          toast.success('Your account already exists. We sent a new verification code to your email.');
+          setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
           return;
         }
 
