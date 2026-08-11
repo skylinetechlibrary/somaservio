@@ -43,3 +43,6 @@ verify_jwt = false
 
 [functions.check-email]
 verify_jwt = false
+
+[functions.admin-list-users]
+verify_jwt = false

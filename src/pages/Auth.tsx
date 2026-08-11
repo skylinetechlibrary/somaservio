@@ -105,12 +105,22 @@ const Auth = () => {
 
       }
 
+      // An account that never confirmed its email is NOT a completed
+      // registration: keep it on the login page instead of bouncing it back to
+      // a protected page (that bounce is what looked like a "refresh loop").
+      if (!user.email_confirmed_at && !(user as any).confirmed_at) {
+        await supabase.auth.signOut({ scope: "local" });
+        setRedirecting(false);
+        toast.error("Please confirm your email address, then log in.");
+        return;
+      }
+
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
         .select("education_level, first_name, last_name, avatar_url, email, account_type")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
       // Auto-sync Google/OAuth metadata into profile (only fill missing fields)
       try {

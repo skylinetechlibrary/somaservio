@@ -85,7 +85,7 @@ export const UserMenu = () => {
 
   if (!profile) {
     return (
-      <Link to="/auth">
+      <Link to="/login">
         <Button variant="secondary" size="sm">
           Login
         </Button>

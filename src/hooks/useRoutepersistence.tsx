@@ -25,7 +25,10 @@ export const setRedirectAfterLogin = (path: string) => {
 };
 
 export const getRedirectAfterLogin = (): string | null => {
-  const path = localStorage.getItem(REDIRECT_KEY);
+  // `post_login_redirect` is the legacy key used by the invitation flow.
+  const path =
+    localStorage.getItem(REDIRECT_KEY) || localStorage.getItem("post_login_redirect");
   localStorage.removeItem(REDIRECT_KEY);
+  localStorage.removeItem("post_login_redirect");
   return path;
 };

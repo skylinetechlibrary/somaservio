@@ -46,6 +46,11 @@ interface User {
   email: string;
   is_verified: boolean;
   is_suspended: boolean;
+  /** invitation_pending | invitation_expired | registration_incomplete | email_confirmation_pending | active | suspended | rejected | orphaned_profile */
+  account_state?: string;
+  has_auth_user?: boolean;
+  has_profile?: boolean;
+  invitation_status?: string | null;
   profiles: {
     first_name: string;
     last_name: string;
@@ -397,7 +402,16 @@ const AdminDashboard = () => {
   };
 
   const loadUsers = async () => {
-    // First get all profiles
+    // Auth users are the source of truth: profiles alone hide invited accounts
+    // and accounts stuck mid-registration.
+    const { data: listed, error: listError } = await supabase.functions.invoke("admin-list-users");
+
+    if (!listError && Array.isArray(listed?.users)) {
+      setUsers(listed.users as User[]);
+      return;
+    }
+    console.error("Falling back to profiles listing:", listError);
+
     const { data: profiles, error: profileError } = await supabase
       .from("profiles")
       .select("id, first_name, last_name, email, is_verified, is_suspended")
@@ -428,6 +442,7 @@ const AdminDashboard = () => {
       email: profile.email || "N/A",
       is_verified: profile.is_verified || false,
       is_suspended: profile.is_suspended || false,
+      account_state: "active",
       profiles: {
         first_name: profile.first_name,
         last_name: profile.last_name,
@@ -1110,6 +1125,24 @@ const AdminDashboard = () => {
                     {usersPg.pageItems.map((user) => {
                       const hasExamBoard = user.user_roles.some((r) => r.role === "exam_board");
                       const fullName = `${user.profiles.first_name || ""} ${user.profiles.last_name || ""}`.trim() || user.email;
+                      const state = user.is_suspended ? "suspended" : (user.account_state || "active");
+                      const isInviteOnly = user.id.startsWith("invite:");
+                      const stateLabel: Record<string, string> = {
+                        active: "Active",
+                        suspended: "Suspended",
+                        rejected: "Rejected",
+                        invitation_pending: "Invitation pending",
+                        invitation_expired: "Invitation expired",
+                        registration_incomplete: "Registration incomplete",
+                        email_confirmation_pending: "Email confirmation pending",
+                        orphaned_profile: "Orphaned profile",
+                      };
+                      const stateVariant =
+                        state === "active"
+                          ? "secondary"
+                          : state === "suspended" || state === "rejected" || state === "orphaned_profile"
+                          ? "destructive"
+                          : "outline";
                       return (
                         <TableRow key={user.id}>
                           <TableCell>
@@ -1121,23 +1154,21 @@ const AdminDashboard = () => {
                             <Button
                               size="sm"
                               variant={user.is_verified ? "default" : "outline"}
+                              disabled={isInviteOnly}
                               onClick={() => toggleUserVerification(user.id, user.is_verified)}
                             >
                               {user.is_verified ? "Verified ✓" : "Not Verified"}
                             </Button>
                           </TableCell>
                           <TableCell>
-                            {user.is_suspended ? (
-                              <Badge variant="destructive">Suspended</Badge>
-                            ) : (
-                              <Badge variant="secondary">Active</Badge>
-                            )}
+                            <Badge variant={stateVariant as any}>{stateLabel[state] || state}</Badge>
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-wrap items-center gap-2">
                               <Button
                                 size="sm"
                                 variant={hasExamBoard ? "outline" : "default"}
+                                disabled={isInviteOnly}
                                 onClick={() => toggleExamBoardRole(user.id, user.user_roles)}
                                 className={hasExamBoard ? "group bg-green-600 hover:bg-green-700 text-white border-green-600" : ""}
                               >
@@ -1157,6 +1188,7 @@ const AdminDashboard = () => {
                               <Button
                                 size="sm"
                                 variant="outline"
+                                disabled={isInviteOnly}
                                 onClick={() => toggleUserSuspension(user.id, user.is_suspended)}
                               >
                                 {user.is_suspended ? (
@@ -1174,6 +1206,7 @@ const AdminDashboard = () => {
                               <Button
                                 size="sm"
                                 variant="destructive"
+                                disabled={isInviteOnly}
                                 onClick={() =>
                                   setDeleteDialog({ open: true, type: "user", id: user.id, title: fullName })
                                 }

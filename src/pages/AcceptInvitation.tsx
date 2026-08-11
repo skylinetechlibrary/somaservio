@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EDUCATION_LEVELS } from '@/lib/constants';
 import { invitationUrl } from '@/lib/site-url';
+import { setRedirectAfterLogin } from '@/hooks/useRoutepersistence';
 import { toast } from 'sonner';
 import Navigation from '@/components/Navigation';
 
@@ -143,9 +144,7 @@ export default function AcceptInvitation() {
       if (!data.session) {
         // Email confirmation required: keep the school relationship pending and
         // send the user to login. The password is never stored anywhere.
-        try {
-          localStorage.setItem('post_login_redirect', `/invite/${token}`);
-        } catch {}
+        setRedirectAfterLogin(`/invite/${token}`);
         setStage('done');
         toast.success('Registration complete! Please confirm your email, then log in.');
         setTimeout(() => navigate(`/login?email=${encodeURIComponent(email.trim())}`, { replace: true }), 1200);
@@ -164,8 +163,39 @@ export default function AcceptInvitation() {
       navigate('/my-schools');
     } catch (err: any) {
       const msg = String(err?.message || 'Could not complete your account');
-      if (/already registered|already exists/i.test(msg)) {
-        toast.error('This email already has a SOMA account. Please sign in to accept the invitation.');
+      if (/already registered|already exists|User already/i.test(msg)) {
+        // An incomplete Auth account already exists for this invitation.
+        // Continue THAT account instead of creating a duplicate: try the
+        // password the user just typed, otherwise guide them to recovery.
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+        if (!signInError) {
+          try {
+            await (supabase as any).rpc('apply_invitation_identity', { _token: token });
+            await acceptNow();
+          } catch (applyErr: any) {
+            toast.error(applyErr.message);
+            return;
+          }
+          toast.success(`Welcome back — you are now part of ${invitation.school_name}`);
+          navigate('/my-schools');
+          return;
+        }
+
+        if (/email not confirmed/i.test(signInError.message)) {
+          setRedirectAfterLogin(`/invite/${token}`);
+          await supabase.auth.resend({ type: 'signup', email: email.trim() });
+          setStage('done');
+          toast.success('Your account already exists. We re-sent the confirmation email — confirm it, then log in.');
+          return;
+        }
+
+        setRedirectAfterLogin(`/invite/${token}`);
+        toast.error('An account already exists for this email. Please sign in (or reset your password) to accept.');
+        navigate(`/login?email=${encodeURIComponent(email.trim())}`);
       } else {
         toast.error(msg);
       }
@@ -175,7 +205,7 @@ export default function AcceptInvitation() {
   };
 
   const goToAuth = () => {
-    try { localStorage.setItem('post_login_redirect', `/invite/${token}`); } catch {}
+    setRedirectAfterLogin(`/invite/${token}`);
     navigate(`/login${invitation?.email ? `?email=${encodeURIComponent(invitation.email)}` : ''}`);
   };
 
