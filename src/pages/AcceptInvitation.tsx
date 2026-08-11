@@ -142,12 +142,16 @@ export default function AcceptInvitation() {
       if (error) throw error;
 
       if (!data.session) {
-        // Email confirmation required: keep the school relationship pending and
-        // send the user to login. The password is never stored anywhere.
+        // Email confirmation required: the invitation stays pending (role +
+        // education level are preserved server-side) while the invitee enters
+        // the 6-digit code we email them. The password is never stored anywhere.
         setRedirectAfterLogin(`/invite/${token}`);
+        const target = email.trim().toLowerCase();
+        setPendingVerificationEmail(target);
+        await sendVerificationCode(target);
         setStage('done');
-        toast.success('Registration complete! Please confirm your email, then log in.');
-        setTimeout(() => navigate(`/login?email=${encodeURIComponent(email.trim())}`, { replace: true }), 1200);
+        toast.success('Registration complete! Enter the verification code we emailed you.');
+        setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
         return;
       }
 
