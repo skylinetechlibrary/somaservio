@@ -598,6 +598,26 @@ const Auth = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      <AlertDialog open={!!unverifiedEmail}>
+        <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Email Verification Required</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your email address has not been verified yet. Please verify your email before logging in.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => unverifiedEmail && goToVerification(unverifiedEmail, true)}>
+              Resend Code
+            </Button>
+            <AlertDialogAction onClick={() => unverifiedEmail && goToVerification(unverifiedEmail, false)}>
+              Verify Email
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+
     </div>
   );
 };
