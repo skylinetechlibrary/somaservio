@@ -68,9 +68,11 @@ export const UserMenu = () => {
   const handleLogout = async () => {
     localStorage.removeItem('teacher_active_school');
     localStorage.removeItem('teacher_session_context');
+    localStorage.removeItem('soma_education_level');
+    localStorage.removeItem('post_login_redirect');
     setProfile(null);
     await supabase.auth.signOut();
-    navigate('/');
+    navigate('/login', { replace: true });
   };
 
   if (loading) {
