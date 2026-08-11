@@ -26,8 +26,10 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
         if (session?.user) {
           void checkAuthorization(active, session.user.id);
         } else {
+          // Signed out (or session lost): never keep showing a protected page.
           setIsAuthorized(false);
           setIsLoading(false);
+          navigate("/login", { replace: true });
         }
       }, 0);
     });
