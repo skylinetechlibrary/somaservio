@@ -205,12 +205,17 @@ export default function AcceptInvitation() {
           setRedirectAfterLogin(`/invite/${token}`);
           const target = email.trim().toLowerCase();
           setPendingVerificationEmail(target);
-          await sendVerificationCode(target);
+          const res = await sendVerificationCode(target);
           setStage('done');
-          toast.success('Your account already exists. We sent a new verification code to your email.');
+          if (res.ok) {
+            toast.success('Your account already exists. We sent a new verification code to your email.');
+          } else {
+            toast.error('We could not send the verification code. Please resend it on the next screen.');
+          }
           setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
           return;
         }
+
 
         setRedirectAfterLogin(`/invite/${token}`);
         toast.error('An account already exists for this email. Please sign in (or reset your password) to accept.');
