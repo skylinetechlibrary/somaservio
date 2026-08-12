@@ -125,8 +125,15 @@ Deno.serve(async (req) => {
     }
 
     const client = admin();
-    const user = await findUserByEmail(client, email);
+    // A freshly created (invited) account can lag a moment behind in the admin
+    // listing — retry briefly so the very first send after signup still works.
+    let user = await findUserByEmail(client, email);
+    for (let i = 0; !user && i < 3; i++) {
+      await new Promise((r) => setTimeout(r, 600));
+      user = await findUserByEmail(client, email);
+    }
     if (!user) return json({ ok: false, reason: "user_not_found" }, 404);
+
 
     const alreadyVerified = !!(user.email_confirmed_at ?? (user as any).confirmed_at);
 
