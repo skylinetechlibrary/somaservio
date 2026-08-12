@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
-import { useSchoolContentScope, useUploaderNames } from "@/hooks/useSchoolContentScope";
+import { useSchoolContentScope, useUploaderNames, type ContentScope } from "@/hooks/useSchoolContentScope";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
