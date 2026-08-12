@@ -150,12 +150,22 @@ export default function AcceptInvitation() {
         setRedirectAfterLogin(`/invite/${token}`);
         const target = email.trim().toLowerCase();
         setPendingVerificationEmail(target);
-        await sendVerificationCode(target);
+        const res = await sendVerificationCode(target);
         setStage('done');
-        toast.success('Registration complete! Enter the verification code we emailed you.');
-        setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
+        if (res.ok) {
+          toast.success('Registration complete! Enter the verification code we emailed you.');
+          setTimeout(() => navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true }), 800);
+        } else {
+          toast.error(
+            res.reason === 'rate_limited'
+              ? 'Too many codes requested. Please wait a while and resend.'
+              : 'Your account was created, but the verification email could not be sent. Please resend it.',
+          );
+          navigate(`/verify-email?email=${encodeURIComponent(target)}`, { replace: true });
+        }
         return;
       }
+
 
       // The backend derives role + level from the invitation itself.
       const { data: applied } = await (supabase as any).rpc('apply_invitation_identity', { _token: token });
