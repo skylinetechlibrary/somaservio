@@ -74,33 +74,43 @@ const emailHtml = (code: string) => `
   <p style="color:#6b7280;font-size:13px">— SOMA KONNECT</p>
 </div>`;
 
-const sendEmail = async (to: string, code: string): Promise<boolean> => {
+/**
+ * Sends through Resend using the verified SOMA KONNECT sender only.
+ * There is no test/dev fallback sender: a fallback such as onboarding@resend.dev
+ * only delivers to the Resend account owner, so invited users never receive it
+ * while the API still reports success.
+ */
+const sendEmail = async (
+  to: string,
+  code: string,
+): Promise<{ ok: boolean; status?: number; detail?: string }> => {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) {
     console.error("RESEND_API_KEY missing — cannot send verification email");
-    return false;
+    return { ok: false, detail: "resend_not_configured" };
   }
-  const payload = (from: string) => ({
-    from,
-    to: [to],
-    subject: "Verify your SOMA KONNECT account",
-    html: emailHtml(code),
+
+  const from = Deno.env.get("RESEND_FROM") ?? "SOMA KONNECT <noreply@somakonnect.com>";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: "Verify your SOMA KONNECT account",
+      html: emailHtml(code),
+    }),
   });
 
-  const post = async (from: string) => {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(payload(from)),
-    });
-    if (!res.ok) console.error("Resend send failed", res.status, await res.text());
-    return res.ok;
-  };
-
-  const preferred = Deno.env.get("RESEND_FROM") ?? "SOMA KONNECT <noreply@somakonnect.com>";
-  if (await post(preferred)) return true;
-  return await post("SOMA KONNECT <onboarding@resend.dev>");
+  const text = await res.text();
+  if (!res.ok) {
+    console.error("Resend send failed", res.status, text);
+    return { ok: false, status: res.status, detail: text.slice(0, 500) };
+  }
+  console.log("Verification email accepted by Resend for", to, text.slice(0, 200));
+  return { ok: true };
 };
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
