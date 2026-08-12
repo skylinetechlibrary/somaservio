@@ -20,9 +20,13 @@ export default function StudioResources() {
     scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
   } = useSchoolContentScope();
 
-  // Scope tabs only apply on the personal channel — school/teacher channels are
-  // already pinned to one school.
-  const showScopeTabs = channel?.type === "personal" && hasSchoolTargets;
+  // Teacher channels are pinned to one school, but teachers still need to reach
+  // their own personal (My Profile) uploads from the Studio.
+  const isTeacherChannel = channel?.type === "teacher";
+  const [teacherScope, setTeacherScope] = useState<ContentScope>("mine");
+  const effScope: ContentScope = isTeacherChannel ? teacherScope : scope;
+  const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
+  const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
 
   const { data: schoolOwnerId } = useQuery({
     queryKey: ["studio-school-owner", channel?.id],
@@ -34,18 +38,18 @@ export default function StudioResources() {
   });
 
   const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? scopeKey : "channel"],
+    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
     enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
     queryFn: async () => {
       let qb: any = supabase.from("resources").select("*");
       if (channel?.type === "school") {
         // Everything published under this school, no matter which teacher uploaded it.
         qb = qb.eq("published_school_id", channel.refId!);
-      } else if (channel?.type === "teacher") {
+      } else if (isTeacherChannel && effScope === "schools") {
         qb = qb
-          .eq("published_school_id", channel.schoolId!)
+          .eq("published_school_id", channel!.schoolId!)
           .or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
-      } else if (showScopeTabs && scope === "schools") {
+      } else if (!isTeacherChannel && showScopeTabs && effScope === "schools") {
         if (!schoolIds.length) return [];
         qb = qb
           .in("published_school_id", schoolIds)
@@ -59,6 +63,7 @@ export default function StudioResources() {
       return data ?? [];
     },
   });
+
 
   const uploaderNames = useUploaderNames(
     resources.map((r: any) => r.uploader_id ?? r.uploaded_by_user_id),
