@@ -171,6 +171,7 @@ const TeacherSchoolDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [learners, setLearners] = useState<LearnerRecord[]>([]);
   const [resources, setResources] = useState<ResourceRecord[]>([]);
+  const [personalResources, setPersonalResources] = useState<ResourceRecord[]>([]);
   const [liveSessions, setLiveSessions] = useState<LiveSessionRecord[]>([]);
   const [selectedClass, setSelectedClass] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
