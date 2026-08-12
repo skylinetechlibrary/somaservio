@@ -178,23 +178,35 @@ Deno.serve(async (req) => {
 
       const code = generateCode();
       const code_hash = await hashCode(code, user.id);
-      const { error: insertError } = await client.from("email_verifications").insert({
-        user_id: user.id,
-        email,
-        code_hash,
-        expires_at: new Date(now + CODE_TTL_MS).toISOString(),
-        last_sent_at: new Date(now).toISOString(),
-      });
+      const { data: inserted, error: insertError } = await client
+        .from("email_verifications")
+        .insert({
+          user_id: user.id,
+          email,
+          code_hash,
+          expires_at: new Date(now + CODE_TTL_MS).toISOString(),
+          last_sent_at: new Date(now).toISOString(),
+        })
+        .select("id")
+        .maybeSingle();
       if (insertError) {
         console.error("verification insert failed", insertError);
         return json({ ok: false, reason: "server_error" }, 500);
       }
 
+      // The code is only "sent" once Resend accepts the request. On failure the
+      // record is discarded so the user is not blocked by the resend cooldown.
       const sent = await sendEmail(email, code);
-      if (!sent) return json({ ok: false, reason: "email_failed" }, 502);
+      if (!sent.ok) {
+        if (inserted?.id) {
+          await client.from("email_verifications").delete().eq("id", inserted.id);
+        }
+        return json({ ok: false, reason: "email_failed", detail: sent.detail }, 502);
+      }
 
       return json({ ok: true, sent: true, expires_in: CODE_TTL_MS / 1000 });
     }
+
 
     if (action === "verify") {
       const code = String(body?.code ?? "").trim();
