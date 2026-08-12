@@ -174,7 +174,15 @@ export default function StudioVideos() {
     if (!selected.length) return;
     try {
       if (action === "delete") {
-        const { error } = await supabase.from("videos").update({ deleted: true }).in("id", selected);
+        const deletable = selected.filter((id) => canDelete(videos.find((v: any) => v.id === id)));
+        if (!deletable.length) {
+          toast.error("Only school administrators can delete school-owned videos");
+          return;
+        }
+        if (deletable.length < selected.length) {
+          toast.info("School-owned videos were skipped — only school administrators can delete them");
+        }
+        const { error } = await supabase.from("videos").update({ deleted: true }).in("id", deletable);
         if (error) throw error;
       } else {
         const newStatus = action === "publish" ? "published" : action === "hide" ? "hidden" : "archived";
