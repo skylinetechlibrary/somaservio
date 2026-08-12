@@ -319,6 +319,14 @@ export default function StudioVideos() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="font-medium text-foreground line-clamp-2">{v.title || "Untitled"}</div>
+                          {schoolIdOf(v) && (
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                              <Badge variant="secondary" className="text-[10px]">
+                                {schoolNameById[schoolIdOf(v)!] ?? "School"}
+                              </Badge>
+                              <span>By: {uploaderNames[v.user_id] || "—"}</span>
+                            </div>
+                          )}
                           {v.description && (
                             <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{v.description}</div>
                           )}
