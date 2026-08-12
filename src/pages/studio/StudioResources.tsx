@@ -1,17 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
+import { useSchoolContentScope, useUploaderNames } from "@/hooks/useSchoolContentScope";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "react-router-dom";
 import { FileText, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
 
 export default function StudioResources() {
   const { channel } = useStudioChannel();
   const ownerId = channel?.refId;
+
+  const {
+    scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
+  } = useSchoolContentScope();
+
+  // Scope tabs only apply on the personal channel — school/teacher channels are
+  // already pinned to one school.
+  const showScopeTabs = channel?.type === "personal" && hasSchoolTargets;
 
   const { data: schoolOwnerId } = useQuery({
     queryKey: ["studio-school-owner", channel?.id],
@@ -23,23 +34,39 @@ export default function StudioResources() {
   });
 
   const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId],
+    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? scopeKey : "channel"],
     enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
     queryFn: async () => {
       let qb: any = supabase.from("resources").select("*");
       if (channel?.type === "school") {
-        qb = qb.or(`uploader_id.eq.${schoolOwnerId},uploaded_by_user_id.eq.${schoolOwnerId}`);
+        // Everything published under this school, no matter which teacher uploaded it.
+        qb = qb.eq("published_school_id", channel.refId!);
+      } else if (channel?.type === "teacher") {
+        qb = qb
+          .eq("published_school_id", channel.schoolId!)
+          .or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      } else if (showScopeTabs && scope === "schools") {
+        if (!schoolIds.length) return [];
+        qb = qb
+          .in("published_school_id", schoolIds)
+          .or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
       } else {
-        qb = qb.or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+        qb = qb
+          .is("published_school_id", null)
+          .or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
       }
       const { data } = await qb.order("created_at", { ascending: false });
       return data ?? [];
     },
   });
 
+  const uploaderNames = useUploaderNames(
+    resources.map((r: any) => r.uploader_id ?? r.uploaded_by_user_id),
+  );
+
   const { page, setPage, totalPages, pageItems, total } = usePagination(resources, {
     pageSize: MANAGEMENT_PAGE_SIZE,
-    resetKey: `${channel?.id}:${resources.length}`,
+    resetKey: `${channel?.id}:${scopeKey}:${resources.length}`,
   });
 
   return (
@@ -51,6 +78,35 @@ export default function StudioResources() {
         </div>
         <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload resource</Link></Button>
       </div>
+
+      {showScopeTabs && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border p-1">
+            <button
+              type="button"
+              onClick={() => setScope("mine")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >My resources</button>
+            <button
+              type="button"
+              onClick={() => setScope("schools")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >All school resources</button>
+          </div>
+          {scope === "schools" && (
+            <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+              <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All schools</SelectItem>
+                {schools.map((s) => (
+                  <SelectItem key={s.schoolId} value={s.schoolId}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {resources.length === 0 && (
           <Card className="p-10 col-span-full text-center">
@@ -60,19 +116,29 @@ export default function StudioResources() {
             <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
           </Card>
         )}
-        {pageItems.map((r: any) => (
-          <Card key={r.id} className="p-4">
-            <div className="font-medium truncate">{r.title}</div>
-            <div className="text-xs text-muted-foreground mt-1">{r.resource_type} · {r.subject ?? "—"}</div>
-            <div className="flex items-center justify-between mt-3 text-xs">
-              <Badge variant="secondary">{r.status ?? "published"}</Badge>
-              <span className="text-muted-foreground">{r.preview_count ?? 0} previews</span>
-            </div>
-          </Card>
-        ))}
+        {pageItems.map((r: any) => {
+          const uploaderId = r.uploader_id ?? r.uploaded_by_user_id;
+          return (
+            <Card key={r.id} className="p-4">
+              <div className="font-medium truncate">{r.title}</div>
+              <div className="text-xs text-muted-foreground mt-1">{r.resource_type} · {r.subject ?? "—"}</div>
+              {r.published_school_id && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <Badge variant="secondary" className="text-[10px]">
+                    {schoolNameById[r.published_school_id] ?? "School"}
+                  </Badge>
+                  <span>By: {uploaderNames[uploaderId] || "—"}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between mt-3 text-xs">
+                <Badge variant="secondary">{r.status ?? "published"}</Badge>
+                <span className="text-muted-foreground">{r.preview_count ?? 0} previews</span>
+              </div>
+            </Card>
+          );
+        })}
       </div>
       <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={MANAGEMENT_PAGE_SIZE} />
     </div>
   );
 }
-
