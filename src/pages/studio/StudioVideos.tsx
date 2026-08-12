@@ -350,10 +350,12 @@ export default function StudioVideos() {
                                 <DropdownMenuItem onClick={() => supabase.from("videos").update({ status: "archived" }).eq("id", v.id).then(() => { qc.invalidateQueries({ queryKey: ["studio-videos-list"] }); toast.success("Archived"); })}>
                                   <Archive className="h-4 w-4 mr-2" />Archive
                                 </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}>
-                                  <Trash2 className="h-4 w-4 mr-2" />Delete forever
-                                </DropdownMenuItem>
+                                {canDelete(v) && <DropdownMenuSeparator />}
+                                {canDelete(v) && (
+                                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}>
+                                    <Trash2 className="h-4 w-4 mr-2" />Delete forever
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
