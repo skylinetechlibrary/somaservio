@@ -74,33 +74,43 @@ const emailHtml = (code: string) => `
   <p style="color:#6b7280;font-size:13px">— SOMA KONNECT</p>
 </div>`;
 
-const sendEmail = async (to: string, code: string): Promise<boolean> => {
+/**
+ * Sends through Resend using the verified SOMA KONNECT sender only.
+ * There is no test/dev fallback sender: a fallback such as onboarding@resend.dev
+ * only delivers to the Resend account owner, so invited users never receive it
+ * while the API still reports success.
+ */
+const sendEmail = async (
+  to: string,
+  code: string,
+): Promise<{ ok: boolean; status?: number; detail?: string }> => {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) {
     console.error("RESEND_API_KEY missing — cannot send verification email");
-    return false;
+    return { ok: false, detail: "resend_not_configured" };
   }
-  const payload = (from: string) => ({
-    from,
-    to: [to],
-    subject: "Verify your SOMA KONNECT account",
-    html: emailHtml(code),
+
+  const from = Deno.env.get("RESEND_FROM") ?? "SOMA KONNECT <noreply@somakonnect.com>";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: "Verify your SOMA KONNECT account",
+      html: emailHtml(code),
+    }),
   });
 
-  const post = async (from: string) => {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(payload(from)),
-    });
-    if (!res.ok) console.error("Resend send failed", res.status, await res.text());
-    return res.ok;
-  };
-
-  const preferred = Deno.env.get("RESEND_FROM") ?? "SOMA KONNECT <noreply@somakonnect.com>";
-  if (await post(preferred)) return true;
-  return await post("SOMA KONNECT <onboarding@resend.dev>");
+  const text = await res.text();
+  if (!res.ok) {
+    console.error("Resend send failed", res.status, text);
+    return { ok: false, status: res.status, detail: text.slice(0, 500) };
+  }
+  console.log("Verification email accepted by Resend for", to, text.slice(0, 200));
+  return { ok: true };
 };
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -115,8 +125,15 @@ Deno.serve(async (req) => {
     }
 
     const client = admin();
-    const user = await findUserByEmail(client, email);
+    // A freshly created (invited) account can lag a moment behind in the admin
+    // listing — retry briefly so the very first send after signup still works.
+    let user = await findUserByEmail(client, email);
+    for (let i = 0; !user && i < 3; i++) {
+      await new Promise((r) => setTimeout(r, 600));
+      user = await findUserByEmail(client, email);
+    }
     if (!user) return json({ ok: false, reason: "user_not_found" }, 404);
+
 
     const alreadyVerified = !!(user.email_confirmed_at ?? (user as any).confirmed_at);
 
@@ -161,23 +178,35 @@ Deno.serve(async (req) => {
 
       const code = generateCode();
       const code_hash = await hashCode(code, user.id);
-      const { error: insertError } = await client.from("email_verifications").insert({
-        user_id: user.id,
-        email,
-        code_hash,
-        expires_at: new Date(now + CODE_TTL_MS).toISOString(),
-        last_sent_at: new Date(now).toISOString(),
-      });
+      const { data: inserted, error: insertError } = await client
+        .from("email_verifications")
+        .insert({
+          user_id: user.id,
+          email,
+          code_hash,
+          expires_at: new Date(now + CODE_TTL_MS).toISOString(),
+          last_sent_at: new Date(now).toISOString(),
+        })
+        .select("id")
+        .maybeSingle();
       if (insertError) {
         console.error("verification insert failed", insertError);
         return json({ ok: false, reason: "server_error" }, 500);
       }
 
+      // The code is only "sent" once Resend accepts the request. On failure the
+      // record is discarded so the user is not blocked by the resend cooldown.
       const sent = await sendEmail(email, code);
-      if (!sent) return json({ ok: false, reason: "email_failed" }, 502);
+      if (!sent.ok) {
+        if (inserted?.id) {
+          await client.from("email_verifications").delete().eq("id", inserted.id);
+        }
+        return json({ ok: false, reason: "email_failed", detail: sent.detail }, 502);
+      }
 
       return json({ ok: true, sent: true, expires_in: CODE_TTL_MS / 1000 });
     }
+
 
     if (action === "verify") {
       const code = String(body?.code ?? "").trim();
