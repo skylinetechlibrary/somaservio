@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
-import { useSchoolContentScope, useUploaderNames } from "@/hooks/useSchoolContentScope";
+import { useSchoolContentScope, useUploaderNames, type ContentScope } from "@/hooks/useSchoolContentScope";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,9 +21,13 @@ export default function StudioResources() {
     scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
   } = useSchoolContentScope();
 
-  // Scope tabs only apply on the personal channel — school/teacher channels are
-  // already pinned to one school.
-  const showScopeTabs = channel?.type === "personal" && hasSchoolTargets;
+  // Teacher channels are pinned to one school, but teachers still need to reach
+  // their own personal (My Profile) uploads from the Studio.
+  const isTeacherChannel = channel?.type === "teacher";
+  const [teacherScope, setTeacherScope] = useState<ContentScope>("mine");
+  const effScope: ContentScope = isTeacherChannel ? teacherScope : scope;
+  const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
+  const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
 
   const { data: schoolOwnerId } = useQuery({
     queryKey: ["studio-school-owner", channel?.id],
@@ -34,18 +39,18 @@ export default function StudioResources() {
   });
 
   const { data: resources = [] } = useQuery({
-    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? scopeKey : "channel"],
+    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
     enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
     queryFn: async () => {
       let qb: any = supabase.from("resources").select("*");
       if (channel?.type === "school") {
         // Everything published under this school, no matter which teacher uploaded it.
         qb = qb.eq("published_school_id", channel.refId!);
-      } else if (channel?.type === "teacher") {
+      } else if (isTeacherChannel && effScope === "schools") {
         qb = qb
-          .eq("published_school_id", channel.schoolId!)
+          .eq("published_school_id", channel!.schoolId!)
           .or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
-      } else if (showScopeTabs && scope === "schools") {
+      } else if (!isTeacherChannel && showScopeTabs && effScope === "schools") {
         if (!schoolIds.length) return [];
         qb = qb
           .in("published_school_id", schoolIds)
@@ -59,6 +64,7 @@ export default function StudioResources() {
       return data ?? [];
     },
   });
+
 
   const uploaderNames = useUploaderNames(
     resources.map((r: any) => r.uploader_id ?? r.uploaded_by_user_id),
@@ -84,16 +90,16 @@ export default function StudioResources() {
           <div className="inline-flex rounded-lg border p-1">
             <button
               type="button"
-              onClick={() => setScope("mine")}
-              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              onClick={() => setEffScope("mine")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", effScope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
             >My resources</button>
             <button
               type="button"
-              onClick={() => setScope("schools")}
-              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              onClick={() => setEffScope("schools")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", effScope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
             >All school resources</button>
           </div>
-          {scope === "schools" && (
+          {effScope === "schools" && !isTeacherChannel && (
             <Select value={schoolFilter} onValueChange={setSchoolFilter}>
               <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -106,6 +112,7 @@ export default function StudioResources() {
           )}
         </div>
       )}
+
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {resources.length === 0 && (

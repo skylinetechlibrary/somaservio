@@ -92,20 +92,24 @@ export default function StudioVideos() {
     scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
   } = useSchoolContentScope();
 
-  // Scope tabs only make sense on the personal channel — the school / teacher
-  // channels are already pinned to a single school.
-  const showScopeTabs = channel?.type === "personal" && hasSchoolTargets;
+  // Teacher channels are pinned to one school, but teachers still need access
+  // to their own personal (My Profile) uploads from the Studio.
+  const isTeacherChannel = channel?.type === "teacher";
+  const [teacherScope, setTeacherScope] = useState<"mine" | "schools">("mine");
+  const effScope = isTeacherChannel ? teacherScope : scope;
+  const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
+  const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
 
   const { data: videos = [], isLoading } = useQuery({
-    queryKey: ["studio-videos-list", channel?.id, showScopeTabs ? scopeKey : "channel"],
+    queryKey: ["studio-videos-list", channel?.id, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
     enabled: !!channel?.refId,
     queryFn: async () => {
       let qb: any = supabase
         .from("videos")
         .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,comments_count,created_at,processing_status,school_id,published_school_id,user_id,deleted,duration_seconds,copyright_acknowledged_at,is_draft,allow_comments,category");
       if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
-      else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
-      else if (showScopeTabs && scope === "schools") {
+      else if (isTeacherChannel && effScope === "schools") qb = qb.eq("school_id", channel!.schoolId!).eq("user_id", channel!.refId!);
+      else if (!isTeacherChannel && showScopeTabs && effScope === "schools") {
         if (!schoolIds.length) return [];
         qb = qb.eq("user_id", channel!.refId!).in("school_id", schoolIds);
       } else {
@@ -117,6 +121,7 @@ export default function StudioVideos() {
       return data ?? [];
     },
   });
+
 
   const uploaderNames = useUploaderNames(videos.map((v: any) => v.user_id));
   const schoolIdOf = (v: any): string | null => v.school_id ?? v.published_school_id ?? null;
@@ -239,16 +244,16 @@ export default function StudioVideos() {
           <div className="inline-flex rounded-lg border p-1">
             <button
               type="button"
-              onClick={() => setScope("mine")}
-              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              onClick={() => setEffScope("mine")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", effScope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
             >My videos</button>
             <button
               type="button"
-              onClick={() => setScope("schools")}
-              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              onClick={() => setEffScope("schools")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", effScope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
             >All school videos</button>
           </div>
-          {scope === "schools" && (
+          {effScope === "schools" && !isTeacherChannel && (
             <Select value={schoolFilter} onValueChange={setSchoolFilter}>
               <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -260,6 +265,7 @@ export default function StudioVideos() {
             </Select>
           )}
         </div>
+
       )}
 
       {/* Toolbar */}

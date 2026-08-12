@@ -171,6 +171,7 @@ const TeacherSchoolDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [learners, setLearners] = useState<LearnerRecord[]>([]);
   const [resources, setResources] = useState<ResourceRecord[]>([]);
+  const [personalResources, setPersonalResources] = useState<ResourceRecord[]>([]);
   const [liveSessions, setLiveSessions] = useState<LiveSessionRecord[]>([]);
   const [selectedClass, setSelectedClass] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -312,20 +313,47 @@ const TeacherSchoolDashboard = () => {
       return;
     }
 
-    const { data, error } = await supabase
-      .from('school_resources')
-      .select('id, title, subject, class_name, resource_type')
-      .eq('school_id', context.school.id)
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const { data: { user } } = await supabase.auth.getUser();
 
-    if (error) {
-      console.error('Failed to load resources', error);
-      return;
+    const [schoolRes, personalRes] = await Promise.all([
+      supabase
+        .from('school_resources')
+        .select('id, title, subject, class_name, resource_type')
+        .eq('school_id', context.school.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      user
+        ? supabase
+            .from('resources')
+            .select('id, title, subject, class_level, resource_type, created_at')
+            .is('published_school_id', null)
+            .or(`uploader_id.eq.${user.id},uploaded_by_user_id.eq.${user.id}`)
+            .order('created_at', { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: [], error: null } as any),
+    ]);
+
+    if (schoolRes.error) {
+      console.error('Failed to load resources', schoolRes.error);
+    } else {
+      setResources((schoolRes.data as ResourceRecord[]) || []);
     }
 
-    setResources((data as ResourceRecord[]) || []);
+    if (personalRes.error) {
+      console.error('Failed to load personal resources', personalRes.error);
+    } else {
+      setPersonalResources(
+        ((personalRes.data as any[]) || []).map((r) => ({
+          id: r.id,
+          title: r.title,
+          subject: r.subject ?? null,
+          class_name: r.class_level ?? null,
+          resource_type: r.resource_type,
+        })),
+      );
+    }
   };
+
 
   const loadLiveSessions = async () => {
     if (!context) {
@@ -958,7 +986,34 @@ const TeacherSchoolDashboard = () => {
                 ))}
               </div>
             )}
+
+            <div className="flex items-center justify-between pt-2">
+              <h3 className="text-sm font-medium text-muted-foreground">My Personal Resources</h3>
+              <Link to="/studio/resources" className="text-xs text-primary hover:underline">Open in Studio</Link>
+            </div>
+            {personalResources.length === 0 ? (
+              <Card>
+                <CardContent className="py-6 text-center text-muted-foreground">
+                  <p className="text-sm">You have not uploaded any personal resources yet.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-2">
+                {personalResources.map((resource) => (
+                  <Card key={resource.id} className="p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{resource.title}</p>
+                        <p className="text-xs text-muted-foreground">{resource.subject || '—'} • {resource.class_name || '—'}</p>
+                      </div>
+                      <Badge variant="secondary" className="shrink-0 text-xs">{resource.resource_type}</Badge>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
+
 
           <TabsContent value="live" className="mt-4 space-y-4">
             <div className="flex items-center justify-between">
