@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invitationUrl } from "@/lib/site-url";
+import { sendInvitationEmail } from "@/lib/invitation-email";
 import { Link2, Mail, MessageCircle, Plus, Search, UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -78,6 +79,8 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [open, setOpen] = useState(false);
   const [lastLink, setLastLink] = useState<string | null>(null);
   const [lastEmail, setLastEmail] = useState<string | null>(null);
+  const [lastToken, setLastToken] = useState<string | null>(null);
+  const [emailing, setEmailing] = useState(false);
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
 
   const [employments, setEmployments] = useState<Employment[]>([]);
@@ -188,6 +191,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     const link = invitationUrl(token);
     // Dialog stays open so the owner can share the single-use link right away.
     setLastLink(link);
+    setLastToken(token);
     setLastEmail(email);
     toast.success('Invitation created');
     setSelected(null);
@@ -210,6 +214,24 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     void load();
   };
 
+  /** Sends the invitation email directly through SOMA KONNECT (Resend). */
+  const emailInvitation = async (token: string, email: string | null) => {
+    const target = (email ?? '').trim();
+    if (!target) {
+      toast.error('No email address for this invitation');
+      return;
+    }
+    setEmailing(true);
+    try {
+      await sendInvitationEmail(token, target);
+      toast.success(`Invitation emailed to ${target}`);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setEmailing(false);
+    }
+  };
+
   const shareLink = (token: string, channel: 'copy' | 'whatsapp' | 'email', email?: string | null) => {
     const link = invitationUrl(token);
     if (channel === 'copy') {
@@ -218,10 +240,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     } else if (channel === 'whatsapp') {
       window.open(`https://wa.me/?text=${encodeURIComponent(`You have been invited to join our school on SOMA Konnect: ${link}`)}`, '_blank');
     } else {
-      window.open(
-        `mailto:${email ?? ''}?subject=${encodeURIComponent('SOMA Konnect school invitation')}&body=${encodeURIComponent(`Accept your invitation here: ${link}`)}`,
-        '_blank',
-      );
+      void emailInvitation(token, email ?? null);
     }
   };
 
@@ -364,7 +383,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                     <Button size="sm" variant="outline" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(lastLink)}`, '_blank')}>
                       <MessageCircle className="mr-1 h-3.5 w-3.5" />WhatsApp
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => window.open(`mailto:${lastEmail ?? ''}?subject=${encodeURIComponent('SOMA Konnect school invitation')}&body=${encodeURIComponent(lastLink)}`, '_blank')}>
+                    <Button size="sm" variant="outline" disabled={emailing || !lastToken} onClick={() => void emailInvitation(lastToken as string, lastEmail)}>
                       <Mail className="mr-1 h-3.5 w-3.5" />Email
                     </Button>
                   </div>

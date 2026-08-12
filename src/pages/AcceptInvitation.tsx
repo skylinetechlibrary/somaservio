@@ -13,7 +13,7 @@ import { invitationUrl } from '@/lib/site-url';
 import { sendVerificationCode, setPendingVerificationEmail } from '@/lib/email-verification';
 import { setRedirectAfterLogin } from '@/hooks/useRoutepersistence';
 import { toast } from 'sonner';
-import Navigation from '@/components/Navigation';
+import { X, Check, UserRound, Building2, Mail, CalendarDays, ShieldCheck } from 'lucide-react';
 
 type Invitation = {
   invitation_id: string;
@@ -220,50 +220,75 @@ export default function AcceptInvitation() {
 
   const roleLabel = invitation?.role === 'learner' ? 'Learner' : 'Teacher';
   const isUsable = invitation?.status === 'pending';
+  const isRegistering = stage === 'register';
+
+  const InfoRow = ({ icon: Icon, label, value }: { icon: any; label: string; value: string }) => (
+    <p className="flex items-center gap-2 text-[13px]">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
+      <span className="text-muted-foreground">{label}:</span>
+      <span className="font-semibold text-foreground break-all">{value}</span>
+    </p>
+  );
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <Navigation />
-      <div className="container mx-auto max-w-lg px-4 py-8">
+    // Focused modal workflow: the app stays visible behind a dimmed, blurred
+    // overlay but nothing behind it can be clicked or focused.
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-background/70 backdrop-blur-sm">
+      <div className="flex min-h-full items-center justify-center p-4">
         {loading ? (
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full max-w-lg rounded-2xl" />
         ) : !invitation ? (
-          <Card>
+          <Card className="w-full max-w-lg rounded-2xl shadow-2xl">
             <CardContent className="p-8 text-center text-sm text-muted-foreground">
               This invitation link is not valid.
             </CardContent>
           </Card>
         ) : (
-          <Card>
-            <CardHeader className="items-center text-center">
+          <Card className="relative w-full max-w-lg rounded-2xl border-border/60 shadow-2xl">
+            <button
+              type="button"
+              aria-label="Close invitation"
+              onClick={() => navigate('/', { replace: true })}
+              className="absolute right-3 top-3 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <CardHeader className={isRegistering ? 'flex-row items-center gap-3 space-y-0 pb-3 text-left' : 'items-center pb-3 text-center'}>
               {invitation.school_logo_url && (
                 <img
                   src={invitation.school_logo_url}
                   alt={`${invitation.school_name} logo`}
-                  className="mx-auto h-20 w-20 rounded-xl object-contain"
+                  className={isRegistering ? 'h-12 w-12 rounded-full object-contain' : 'mx-auto h-16 w-16 rounded-full object-contain'}
                 />
               )}
-              <CardTitle className="text-xl">{invitation.school_name}</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {invitation.school_district ? `${invitation.school_district} · ` : ''}invites you to join as a{' '}
-                {roleLabel.toLowerCase()}
-              </p>
+              <div className={isRegistering ? 'min-w-0' : ''}>
+                <CardTitle className={isRegistering ? 'text-lg' : 'text-2xl'}>{invitation.school_name}</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  {invitation.school_district ? `${invitation.school_district} · ` : ''}invites you to join as a{' '}
+                  {roleLabel.toLowerCase()}
+                </p>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1 rounded-lg border border-border p-3 text-sm">
-                <p><span className="text-muted-foreground">Proposed role: </span>{invitation.role_title || roleLabel}</p>
+              <div className="space-y-1.5 rounded-xl bg-muted/50 p-3">
+                <InfoRow icon={UserRound} label="Proposed role" value={invitation.role_title || roleLabel} />
                 {invitation.department && (
-                  <p><span className="text-muted-foreground">Department: </span>{invitation.department}</p>
+                  <InfoRow icon={Building2} label="Department" value={invitation.department} />
                 )}
                 {invitation.invited_by_name && (
-                  <p><span className="text-muted-foreground">Invited by: </span>{invitation.invited_by_name}</p>
+                  <InfoRow icon={UserRound} label="Invited by" value={invitation.invited_by_name} />
                 )}
-                {invitation.email && (
-                  <p><span className="text-muted-foreground">Sent to: </span>{invitation.email}</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Expires {new Date(invitation.expires_at).toLocaleDateString()}
-                </p>
+                {invitation.email && <InfoRow icon={Mail} label="Sent to" value={invitation.email} />}
+                <InfoRow
+                  icon={CalendarDays}
+                  label="Expires"
+                  value={new Date(invitation.expires_at).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                />
               </div>
 
               {!isUsable ? (
@@ -282,15 +307,21 @@ export default function AcceptInvitation() {
                   <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>Reject</Button>
                 </div>
               ) : stage === 'invitation' ? (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <Button className="flex-1" onClick={() => setStage('register')} disabled={working}>Accept</Button>
-                    <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>Reject</Button>
+                <div className="space-y-3">
+                  <div className="flex gap-3">
+                    <Button className="flex-1" onClick={() => setStage('register')} disabled={working}>
+                      <Check className="mr-1.5 h-4 w-4" /> Accept invitation
+                    </Button>
+                    <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>
+                      <X className="mr-1.5 h-4 w-4" /> Reject
+                    </Button>
                   </div>
-                  <button type="button" onClick={goToAuth} className="w-full text-xs text-muted-foreground underline">
-                    Already have a SOMA account? Sign in to accept
+                  <p className="text-center text-xs text-muted-foreground">or</p>
+                  <button type="button" onClick={goToAuth} className="w-full text-xs font-medium text-primary hover:underline">
+                    Already have a SOMA account? Sign in to accept →
                   </button>
                 </div>
+
               ) : (
                 <form onSubmit={handleCreateAccount} className="space-y-3">
                   <div>
@@ -362,9 +393,11 @@ export default function AcceptInvitation() {
                 </form>
               )}
 
-              <p className="text-[11px] text-muted-foreground">
-                Accepting only adds a school relationship. Your profile, followers and personal content stay yours.
-              </p>
+              <div className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-[11px] text-muted-foreground">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <span>Accepting only adds a school relationship. Your profile, followers and personal content stay yours.</span>
+              </div>
+
             </CardContent>
           </Card>
         )}

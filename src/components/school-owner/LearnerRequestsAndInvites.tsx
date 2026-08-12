@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invitationUrl } from "@/lib/site-url";
+import { sendInvitationEmail } from "@/lib/invitation-email";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,6 +83,8 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   const [inviteLevel, setInviteLevel] = useState("");
   const [inviteStream, setInviteStream] = useState("");
   const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [emailing, setEmailing] = useState(false);
   const [sending, setSending] = useState(false);
 
   const loadRequests = useCallback(async () => {
@@ -160,6 +163,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     }
     const token = (data as any[])?.[0]?.token;
     const link = invitationUrl(token);
+    setInviteToken(token);
     setInviteLink(link);
     toast.success("Invitation created");
     onChanged?.();
@@ -170,6 +174,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     setResults([]);
     setQuery("");
     setEmail("");
+    setInviteToken(null);
     setPhone("");
     setFirstName("");
     setLastName("");
@@ -321,13 +326,20 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() =>
-                    window.open(
-                      `mailto:${email || selected?.email || ""}?subject=${encodeURIComponent(
-                        `Invitation to join ${schoolName}`,
-                      )}&body=${encodeURIComponent(`Accept your invitation here: ${inviteLink}`)}`,
-                    )
-                  }
+                  disabled={emailing || !inviteToken}
+                  onClick={async () => {
+                    const target = (email || selected?.email || "").trim();
+                    if (!target) return toast.error("No email address for this invitation");
+                    setEmailing(true);
+                    try {
+                      await sendInvitationEmail(inviteToken as string, target);
+                      toast.success(`Invitation emailed to ${target}`);
+                    } catch (err: any) {
+                      toast.error(err.message);
+                    } finally {
+                      setEmailing(false);
+                    }
+                  }}
                 >
                   <Mail className="h-4 w-4 mr-1.5" /> Email
                 </Button>
