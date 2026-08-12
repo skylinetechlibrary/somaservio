@@ -429,10 +429,15 @@ const Auth = () => {
 
       // The account stays UNVERIFIED until the emailed 6-digit code is entered.
       if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-      await sendVerificationCode(email);
+      const sendRes = await sendVerificationCode(email);
       setPendingVerificationEmail(email);
-      toast.success("Account created. We sent a 6-digit verification code to your email.");
+      if (sendRes.ok) {
+        toast.success("Account created. We sent a 6-digit verification code to your email.");
+      } else {
+        toast.error("Account created, but we could not send the verification code. Please resend it.");
+      }
       navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+
     } catch (error: any) {
       toast.error(error.message || "Failed to sign up");
     } finally {
