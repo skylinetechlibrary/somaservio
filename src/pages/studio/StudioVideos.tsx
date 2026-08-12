@@ -27,6 +27,7 @@ import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
+import { useSchoolContentScope, useUploaderNames } from "@/hooks/useSchoolContentScope";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
@@ -87,21 +88,43 @@ export default function StudioVideos() {
     return () => clearInterval(id);
   }, []);
 
+  const {
+    scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
+  } = useSchoolContentScope();
+
+  // Scope tabs only make sense on the personal channel — the school / teacher
+  // channels are already pinned to a single school.
+  const showScopeTabs = channel?.type === "personal" && hasSchoolTargets;
+
   const { data: videos = [], isLoading } = useQuery({
-    queryKey: ["studio-videos-list", channel?.id],
+    queryKey: ["studio-videos-list", channel?.id, showScopeTabs ? scopeKey : "channel"],
     enabled: !!channel?.refId,
     queryFn: async () => {
       let qb: any = supabase
         .from("videos")
-        .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,comments_count,created_at,processing_status,school_id,user_id,deleted,duration_seconds,copyright_acknowledged_at,is_draft,allow_comments,category");
+        .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,comments_count,created_at,processing_status,school_id,published_school_id,user_id,deleted,duration_seconds,copyright_acknowledged_at,is_draft,allow_comments,category");
       if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
       else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
-      else qb = qb.eq("user_id", channel!.refId!);
+      else if (showScopeTabs && scope === "schools") {
+        if (!schoolIds.length) return [];
+        qb = qb.eq("user_id", channel!.refId!).in("school_id", schoolIds);
+      } else {
+        // Personal content only — school-owned uploads live on the school channel.
+        qb = qb.eq("user_id", channel!.refId!).is("school_id", null).is("published_school_id", null);
+      }
       const { data, error } = await qb.eq("deleted", false).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
   });
+
+  const uploaderNames = useUploaderNames(videos.map((v: any) => v.user_id));
+  const schoolIdOf = (v: any): string | null => v.school_id ?? v.published_school_id ?? null;
+  /**
+   * Teachers can edit school content and see its analytics, but only school
+   * administrators (the school channel owner) may delete it. Enforced in RLS too.
+   */
+  const canDelete = (v: any) => !schoolIdOf(v) || channel?.type === "school";
 
   const deriveState = (v: any): { key: "published" | "scheduled" | "draft" | "hidden" | "archived"; label: string } => {
     const s = (v.status || "").toLowerCase();
@@ -151,7 +174,15 @@ export default function StudioVideos() {
     if (!selected.length) return;
     try {
       if (action === "delete") {
-        const { error } = await supabase.from("videos").update({ deleted: true }).in("id", selected);
+        const deletable = selected.filter((id) => canDelete(videos.find((v: any) => v.id === id)));
+        if (!deletable.length) {
+          toast.error("Only school administrators can delete school-owned videos");
+          return;
+        }
+        if (deletable.length < selected.length) {
+          toast.info("School-owned videos were skipped — only school administrators can delete them");
+        }
+        const { error } = await supabase.from("videos").update({ deleted: true }).in("id", deletable);
         if (error) throw error;
       } else {
         const newStatus = action === "publish" ? "published" : action === "hide" ? "hidden" : "archived";
@@ -201,6 +232,35 @@ export default function StudioVideos() {
           <Plus className="h-4 w-4 mr-1" />Upload video
         </Button>
       </div>
+
+      {/* Personal vs school scope (only for users authorized by at least one school) */}
+      {showScopeTabs && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border p-1">
+            <button
+              type="button"
+              onClick={() => setScope("mine")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >My videos</button>
+            <button
+              type="button"
+              onClick={() => setScope("schools")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >All school videos</button>
+          </div>
+          {scope === "schools" && (
+            <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+              <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All schools</SelectItem>
+                {schools.map((s) => (
+                  <SelectItem key={s.schoolId} value={s.schoolId}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      )}
 
       {/* Toolbar */}
       <Card className="p-3">
@@ -319,6 +379,14 @@ export default function StudioVideos() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="font-medium text-foreground line-clamp-2">{v.title || "Untitled"}</div>
+                          {schoolIdOf(v) && (
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                              <Badge variant="secondary" className="text-[10px]">
+                                {schoolNameById[schoolIdOf(v)!] ?? "School"}
+                              </Badge>
+                              <span>By: {uploaderNames[v.user_id] || "—"}</span>
+                            </div>
+                          )}
                           {v.description && (
                             <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{v.description}</div>
                           )}
@@ -350,10 +418,12 @@ export default function StudioVideos() {
                                 <DropdownMenuItem onClick={() => supabase.from("videos").update({ status: "archived" }).eq("id", v.id).then(() => { qc.invalidateQueries({ queryKey: ["studio-videos-list"] }); toast.success("Archived"); })}>
                                   <Archive className="h-4 w-4 mr-2" />Archive
                                 </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}>
-                                  <Trash2 className="h-4 w-4 mr-2" />Delete forever
-                                </DropdownMenuItem>
+                                {canDelete(v) && <DropdownMenuSeparator />}
+                                {canDelete(v) && (
+                                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}>
+                                    <Trash2 className="h-4 w-4 mr-2" />Delete forever
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
@@ -447,8 +517,10 @@ export default function StudioVideos() {
                     <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
+                    {canDelete(v) && <DropdownMenuSeparator />}
+                    {canDelete(v) && (
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

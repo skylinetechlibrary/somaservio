@@ -92,11 +92,13 @@ const UserProfile = () => {
   };
 
   const fetchUploads = async (id: string) => {
+    // School-owned uploads belong to the school page, never a public user profile.
     const { data } = await supabase
       .from("resources")
       .select("*")
       .eq("uploader_id", id)
       .eq("status", "approved")
+      .is("published_school_id", null)
       .order("created_at", { ascending: false });
 
     setUploads(data || []);
@@ -110,6 +112,8 @@ const UserProfile = () => {
       .eq("user_id", id)
       .eq("deleted", false)
       .eq("is_draft", false)
+      .is("school_id", null)
+      .is("published_school_id", null)
       .neq("status", "scheduled")
       .neq("visibility", "private")
       .or(`scheduled_at.is.null,scheduled_at.lte.${nowIso}`)
