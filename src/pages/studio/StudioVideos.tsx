@@ -87,21 +87,43 @@ export default function StudioVideos() {
     return () => clearInterval(id);
   }, []);
 
+  const {
+    scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
+  } = useSchoolContentScope();
+
+  // Scope tabs only make sense on the personal channel — the school / teacher
+  // channels are already pinned to a single school.
+  const showScopeTabs = channel?.type === "personal" && hasSchoolTargets;
+
   const { data: videos = [], isLoading } = useQuery({
-    queryKey: ["studio-videos-list", channel?.id],
+    queryKey: ["studio-videos-list", channel?.id, showScopeTabs ? scopeKey : "channel"],
     enabled: !!channel?.refId,
     queryFn: async () => {
       let qb: any = supabase
         .from("videos")
-        .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,comments_count,created_at,processing_status,school_id,user_id,deleted,duration_seconds,copyright_acknowledged_at,is_draft,allow_comments,category");
+        .select("id,title,description,thumbnail_url,status,visibility,scheduled_at,published_at,views_count,likes_count,comments_count,created_at,processing_status,school_id,published_school_id,user_id,deleted,duration_seconds,copyright_acknowledged_at,is_draft,allow_comments,category");
       if (channel?.type === "school") qb = qb.eq("school_id", channel.refId!);
       else if (channel?.type === "teacher") qb = qb.eq("school_id", channel.schoolId!).eq("user_id", channel.refId!);
-      else qb = qb.eq("user_id", channel!.refId!);
+      else if (showScopeTabs && scope === "schools") {
+        if (!schoolIds.length) return [];
+        qb = qb.eq("user_id", channel!.refId!).in("school_id", schoolIds);
+      } else {
+        // Personal content only — school-owned uploads live on the school channel.
+        qb = qb.eq("user_id", channel!.refId!).is("school_id", null).is("published_school_id", null);
+      }
       const { data, error } = await qb.eq("deleted", false).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
   });
+
+  const uploaderNames = useUploaderNames(videos.map((v: any) => v.user_id));
+  const schoolIdOf = (v: any): string | null => v.school_id ?? v.published_school_id ?? null;
+  /**
+   * Teachers can edit school content and see its analytics, but only school
+   * administrators (the school channel owner) may delete it. Enforced in RLS too.
+   */
+  const canDelete = (v: any) => !schoolIdOf(v) || channel?.type === "school";
 
   const deriveState = (v: any): { key: "published" | "scheduled" | "draft" | "hidden" | "archived"; label: string } => {
     const s = (v.status || "").toLowerCase();
