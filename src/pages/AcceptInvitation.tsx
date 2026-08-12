@@ -393,9 +393,11 @@ export default function AcceptInvitation() {
                 </form>
               )}
 
-              <p className="text-[11px] text-muted-foreground">
-                Accepting only adds a school relationship. Your profile, followers and personal content stay yours.
-              </p>
+              <div className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-[11px] text-muted-foreground">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <span>Accepting only adds a school relationship. Your profile, followers and personal content stay yours.</span>
+              </div>
+
             </CardContent>
           </Card>
         )}
