@@ -307,15 +307,21 @@ export default function AcceptInvitation() {
                   <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>Reject</Button>
                 </div>
               ) : stage === 'invitation' ? (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <Button className="flex-1" onClick={() => setStage('register')} disabled={working}>Accept</Button>
-                    <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>Reject</Button>
+                <div className="space-y-3">
+                  <div className="flex gap-3">
+                    <Button className="flex-1" onClick={() => setStage('register')} disabled={working}>
+                      <Check className="mr-1.5 h-4 w-4" /> Accept invitation
+                    </Button>
+                    <Button className="flex-1" variant="outline" onClick={reject} disabled={working}>
+                      <X className="mr-1.5 h-4 w-4" /> Reject
+                    </Button>
                   </div>
-                  <button type="button" onClick={goToAuth} className="w-full text-xs text-muted-foreground underline">
-                    Already have a SOMA account? Sign in to accept
+                  <p className="text-center text-xs text-muted-foreground">or</p>
+                  <button type="button" onClick={goToAuth} className="w-full text-xs font-medium text-primary hover:underline">
+                    Already have a SOMA account? Sign in to accept →
                   </button>
                 </div>
+
               ) : (
                 <form onSubmit={handleCreateAccount} className="space-y-3">
                   <div>
