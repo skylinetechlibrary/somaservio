@@ -447,8 +447,10 @@ export default function StudioVideos() {
                     <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
+                    {canDelete(v) && <DropdownMenuSeparator />}
+                    {canDelete(v) && (
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deleteOne(v.id)}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
