@@ -49,3 +49,6 @@ verify_jwt = false
 
 [functions.email-verification]
 verify_jwt = false
+
+[functions.send-invitation-email]
+verify_jwt = true
