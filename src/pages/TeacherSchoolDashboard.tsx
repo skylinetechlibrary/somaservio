@@ -312,20 +312,47 @@ const TeacherSchoolDashboard = () => {
       return;
     }
 
-    const { data, error } = await supabase
-      .from('school_resources')
-      .select('id, title, subject, class_name, resource_type')
-      .eq('school_id', context.school.id)
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const { data: { user } } = await supabase.auth.getUser();
 
-    if (error) {
-      console.error('Failed to load resources', error);
-      return;
+    const [schoolRes, personalRes] = await Promise.all([
+      supabase
+        .from('school_resources')
+        .select('id, title, subject, class_name, resource_type')
+        .eq('school_id', context.school.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      user
+        ? supabase
+            .from('resources')
+            .select('id, title, subject, class_level, resource_type, created_at')
+            .is('published_school_id', null)
+            .or(`uploader_id.eq.${user.id},uploaded_by_user_id.eq.${user.id}`)
+            .order('created_at', { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: [], error: null } as any),
+    ]);
+
+    if (schoolRes.error) {
+      console.error('Failed to load resources', schoolRes.error);
+    } else {
+      setResources((schoolRes.data as ResourceRecord[]) || []);
     }
 
-    setResources((data as ResourceRecord[]) || []);
+    if (personalRes.error) {
+      console.error('Failed to load personal resources', personalRes.error);
+    } else {
+      setPersonalResources(
+        ((personalRes.data as any[]) || []).map((r) => ({
+          id: r.id,
+          title: r.title,
+          subject: r.subject ?? null,
+          class_name: r.class_level ?? null,
+          resource_type: r.resource_type,
+        })),
+      );
+    }
   };
+
 
   const loadLiveSessions = async () => {
     if (!context) {
