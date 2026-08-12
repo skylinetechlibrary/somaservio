@@ -190,10 +190,13 @@ const Profile = () => {
   };
 
   const fetchUploads = async (userId: string) => {
+    // Personal profile only ever shows personal content. Anything published on
+    // behalf of a school lives on that school's page, not here.
     const { data, error } = await supabase
       .from("resources")
       .select("*")
       .eq("uploader_id", userId)
+      .is("published_school_id", null)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -208,6 +211,8 @@ const Profile = () => {
       .from("videos")
       .select("*")
       .eq("user_id", userId)
+      .is("school_id", null)
+      .is("published_school_id", null)
       .order("created_at", { ascending: false });
 
     if (error) {
