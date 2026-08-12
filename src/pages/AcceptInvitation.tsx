@@ -13,7 +13,7 @@ import { invitationUrl } from '@/lib/site-url';
 import { sendVerificationCode, setPendingVerificationEmail } from '@/lib/email-verification';
 import { setRedirectAfterLogin } from '@/hooks/useRoutepersistence';
 import { toast } from 'sonner';
-import { X, UserRound, Building2, Mail, CalendarDays, ShieldCheck } from 'lucide-react';
+import { X, Check, UserRound, Building2, Mail, CalendarDays, ShieldCheck } from 'lucide-react';
 
 type Invitation = {
   invitation_id: string;
