@@ -202,6 +202,35 @@ export default function StudioVideos() {
         </Button>
       </div>
 
+      {/* Personal vs school scope (only for users authorized by at least one school) */}
+      {showScopeTabs && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border p-1">
+            <button
+              type="button"
+              onClick={() => setScope("mine")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >My videos</button>
+            <button
+              type="button"
+              onClick={() => setScope("schools")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+            >All school videos</button>
+          </div>
+          {scope === "schools" && (
+            <Select value={schoolFilter} onValueChange={setSchoolFilter}>
+              <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All schools</SelectItem>
+                {schools.map((s) => (
+                  <SelectItem key={s.schoolId} value={s.schoolId}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      )}
+
       {/* Toolbar */}
       <Card className="p-3">
         <div className="flex flex-wrap items-center gap-2">
