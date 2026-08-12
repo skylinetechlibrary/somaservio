@@ -90,16 +90,16 @@ export default function StudioResources() {
           <div className="inline-flex rounded-lg border p-1">
             <button
               type="button"
-              onClick={() => setScope("mine")}
-              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              onClick={() => setEffScope("mine")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", effScope === "mine" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
             >My resources</button>
             <button
               type="button"
-              onClick={() => setScope("schools")}
-              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", scope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+              onClick={() => setEffScope("schools")}
+              className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", effScope === "schools" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
             >All school resources</button>
           </div>
-          {scope === "schools" && (
+          {effScope === "schools" && !isTeacherChannel && (
             <Select value={schoolFilter} onValueChange={setSchoolFilter}>
               <SelectTrigger className="h-9 w-[220px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -112,6 +112,7 @@ export default function StudioResources() {
           )}
         </div>
       )}
+
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {resources.length === 0 && (
