@@ -986,7 +986,34 @@ const TeacherSchoolDashboard = () => {
                 ))}
               </div>
             )}
+
+            <div className="flex items-center justify-between pt-2">
+              <h3 className="text-sm font-medium text-muted-foreground">My Personal Resources</h3>
+              <Link to="/studio/resources" className="text-xs text-primary hover:underline">Open in Studio</Link>
+            </div>
+            {personalResources.length === 0 ? (
+              <Card>
+                <CardContent className="py-6 text-center text-muted-foreground">
+                  <p className="text-sm">You have not uploaded any personal resources yet.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-2">
+                {personalResources.map((resource) => (
+                  <Card key={resource.id} className="p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{resource.title}</p>
+                        <p className="text-xs text-muted-foreground">{resource.subject || '—'} • {resource.class_name || '—'}</p>
+                      </div>
+                      <Badge variant="secondary" className="shrink-0 text-xs">{resource.resource_type}</Badge>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
+
 
           <TabsContent value="live" className="mt-4 space-y-4">
             <div className="flex items-center justify-between">
