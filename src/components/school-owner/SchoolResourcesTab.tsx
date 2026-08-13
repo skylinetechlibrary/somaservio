@@ -102,9 +102,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
 
   const selectedClass = classes.find(c => c.id === form.class_id) || null;
   const classStreams = (selectedClass?.streams || []).filter(Boolean);
-  const availableSubjects = selectedClass && selectedClass.subject_ids && selectedClass.subject_ids.length > 0
-    ? subjects.filter(s => selectedClass.subject_ids!.includes(s.id))
-    : subjects;
+  const availableSubjects = selectedClass
+    ? subjects.filter(s => (selectedClass.subject_ids || []).includes(s.id))
+    : [];
+
   const typeLabel = (id: string) => resourceTypes.find(t => t.id === id)?.name || id.replace(/_/g, ' ');
 
   // Library taxonomy classes/subjects (used only for Public Library publishing).
