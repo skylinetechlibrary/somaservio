@@ -109,14 +109,15 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     }
 
 
-    const selectedClass = classes.find(c => c.id === form.class_id);
-    const { error } = await supabase.from('school_resources').insert({
+    const cls = classes.find(c => c.id === form.class_id);
+    const { error } = await (supabase.from('school_resources') as any).insert({
       school_id: schoolId,
       title: form.title.trim(),
       description: form.description.trim() || null,
       subject: form.subject.trim() || null,
       class_id: form.class_id || null,
-      class_name: selectedClass?.name || null,
+      class_name: cls?.name || null,
+      stream: (cls?.streams || []).length > 0 ? form.stream : null,
       resource_type: form.resource_type,
       file_path: filePath,
       file_size: fileSize,
@@ -127,7 +128,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
 
     if (error) { toast.error('Failed to save resource'); setUploading(false); return; }
     toast.success('Resource added');
-    setForm({ title: '', description: '', subject: '', class_id: '', resource_type: 'notes', is_free: true, is_public: false, price: 0 });
+    setForm({ title: '', description: '', subject: '', class_id: '', stream: 'All', resource_type: resourceTypes[0]?.id || '', is_free: true, is_public: false, price: 0 });
     setFile(null);
     setShowAdd(false);
     setUploading(false);
