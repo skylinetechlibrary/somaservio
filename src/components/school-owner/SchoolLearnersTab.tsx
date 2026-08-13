@@ -189,54 +189,8 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
       <div className="flex items-center justify-between flex-wrap gap-2">
 
         <h2 className="text-lg font-bold">Learners ({learners.length})</h2>
-        <Dialog open={showAdd} onOpenChange={setShowAdd}>
-          <DialogTrigger asChild>
-            <Button size="sm"><UserPlus className="h-4 w-4 mr-1" />Register Learner</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Register New Learner</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div>
-                <Label>Full Name *</Label>
-                <Input placeholder="Learner's full name" value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} />
-              </div>
-              <div>
-                <Label>Class *</Label>
-                <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                  <SelectContent>
-                    {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              {selectedClassSubjects.length > 0 && (
-                <div>
-                  <Label className="text-xs text-muted-foreground">Subjects for {selectedClassName}</Label>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {selectedClassSubjects.map(s => (
-                      <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div>
-                <Label>Gender</Label>
-                <Select value={form.gender} onValueChange={v => setForm(p => ({ ...p, gender: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Parent Contact</Label>
-                <Input placeholder="Phone number" value={form.parent_contact} onChange={e => setForm(p => ({ ...p, parent_contact: e.target.value }))} />
-              </div>
-              <Button onClick={addLearner} className="w-full">Register Learner</Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        {/* Manual "Register Learner" removed — learners join through invitations / join requests only. */}
+
       </div>
 
       {/* Edit Learner Dialog */}
