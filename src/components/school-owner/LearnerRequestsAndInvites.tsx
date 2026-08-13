@@ -213,8 +213,10 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   };
 
   const inviteReady = useMemo(
-    () => !!selected || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()),
-    [selected, email],
+    () => (!!selected || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      && (classes.length === 0 || !!inviteClass)
+      && (inviteStreams.length === 0 || !!inviteStream),
+    [selected, email, classes, inviteClass, inviteStreams, inviteStream],
   );
 
   return (
