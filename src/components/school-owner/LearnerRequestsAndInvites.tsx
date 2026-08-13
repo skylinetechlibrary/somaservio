@@ -163,6 +163,15 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
   const sendInvite = async () => {
     setSending(true);
+    if (!selected) {
+      // A brand-new invite must not reuse an email that already has a SOMA account.
+      const { data: check } = await supabase.functions.invoke("check-email", { body: { email: email.trim() } });
+      if ((check as any)?.exists) {
+        setSending(false);
+        toast.error("This email already has a SOMA account — search for it above and invite the existing user.");
+        return;
+      }
+    }
     const { data, error } = await (supabase as any).rpc("invite_learner_to_school", {
       _school_id: schoolId,
       _user_id: selected?.user_id ?? null,
