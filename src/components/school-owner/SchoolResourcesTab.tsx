@@ -295,8 +295,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                       {res.is_public && <Badge variant="outline" className="text-[10px]">Public</Badge>}
                     </div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {res.subject && <span>{res.subject}</span>}
+                      <span>{typeLabel(res.resource_type)}</span>
+                      {res.subject && <span> • {res.subject}</span>}
                       {res.class_name && <span> • {res.class_name}</span>}
+                      {res.stream && res.stream !== 'All' && <span> ({res.stream})</span>}
                       <span> • {res.download_count} downloads</span>
                     </div>
                   </div>
