@@ -623,6 +623,33 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
             <ResourceAttachmentsEditor parentResourceId={editingResource?.id} value={attachments} onChange={setAttachments} />
             <RelatedResourcesPicker currentResourceId={editingResource?.id} value={related} onChange={setRelated} />
 
+            {/* Visibility */}
+            <div className="space-y-3 rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label>Free Resource</Label>
+                  <p className="text-xs text-muted-foreground">Learners can download it at no cost.</p>
+                </div>
+                <Switch checked={isFree} onCheckedChange={setIsFree} />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label>Public — visible to all users</Label>
+                  <p className="text-xs text-muted-foreground">If off, only authorised learners/members can see it.</p>
+                </div>
+                <Switch checked={isPublic} onCheckedChange={setIsPublic} />
+              </div>
+              {publishSchoolId && (
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <Label>Also publish to the Public Library</Label>
+                    <p className="text-xs text-muted-foreground">The school keeps ownership; the resource just becomes discoverable in the Library.</p>
+                  </div>
+                  <Switch checked={publicLibrary} onCheckedChange={setPublicLibrary} />
+                </div>
+              )}
+            </div>
+
 
 
             <div className="flex justify-end gap-3">
