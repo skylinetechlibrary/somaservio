@@ -392,14 +392,68 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
 
             <div className="space-y-2">
               <Label>Education Level</Label>
-              <Input value={EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name || ''} disabled className="bg-muted cursor-not-allowed" />
-              <p className="text-xs text-muted-foreground">Locked to your registered level.</p>
+              <Input value={EDUCATION_LEVELS.find(l => l.id === educationLevel)?.name || schoolLevelName || ''} disabled className="bg-muted cursor-not-allowed" />
+              <p className="text-xs text-muted-foreground">
+                {publishSchoolId ? "Set by the school and cannot be changed." : "Locked to your registered level."}
+              </p>
             </div>
 
-            {/* Classes multi-select */}
+            {/* ---------------- School publishing ---------------- */}
+            {publishSchoolId && (
+              <>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>School Classes *</Label>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs"
+                      onClick={() => {
+                        setSelectedStreams([]);
+                        setSelectedSchoolClassIds(
+                          selectedSchoolClassIds.length === schoolClasses.length ? [] : schoolClasses.map(c => c.id),
+                        );
+                      }}>
+                      {selectedSchoolClassIds.length === schoolClasses.length && schoolClasses.length > 0 ? 'Clear All' : 'Select All Classes'}
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30">
+                    {schoolClasses.length === 0 ? (
+                      <p className="text-xs text-muted-foreground col-span-full">This school has no classes yet. Add classes in the School Dashboard.</p>
+                    ) : schoolClasses.map(cls => (
+                      <label key={cls.id} className="flex items-center gap-2 cursor-pointer text-sm">
+                        <Checkbox checked={selectedSchoolClassIds.includes(cls.id)} onCheckedChange={() => toggleSchoolClass(cls.id)} />
+                        <span>{cls.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {availableStreams.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label>Streams</Label>
+                      <Button type="button" variant="ghost" size="sm" className="h-7 text-xs"
+                        onClick={() => setSelectedStreams(selectedStreams.length === availableStreams.length ? [] : [...availableStreams])}>
+                        {selectedStreams.length === availableStreams.length ? 'Clear All' : 'All Streams'}
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30">
+                      {availableStreams.map(s => (
+                        <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
+                          <Checkbox checked={selectedStreams.includes(s)} onCheckedChange={() => toggleStream(s)} />
+                          <span>{s}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">Leave empty to share with every stream of the selected classes.</p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Library classes multi-select (personal content, or school content also going to the Library) */}
+            {(!publishSchoolId || publicLibrary) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Classes *</Label>
+                <Label>{publishSchoolId ? 'Library Classes' : 'Classes *'}</Label>
                 <Button type="button" variant="ghost" size="sm" onClick={toggleAllClasses} className="h-7 text-xs">
                   {selectedClasses.length === availableClasses.length ? 'Clear All' : 'Select All Classes'}
                 </Button>
@@ -412,6 +466,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                   </label>
                 ))}
               </div>
+              {publishSchoolId && (
+                <p className="text-xs text-muted-foreground">Used for Library filtering. Left empty, we match your school classes automatically.</p>
+              )}
               {selectedClasses.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {selectedClasses.map(id => {
@@ -428,9 +485,10 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                 </div>
               )}
             </div>
+            )}
 
             {/* Subjects multi-select */}
-            {selectedClasses.length > 0 && (
+            {(publishSchoolId ? selectedSchoolClassIds.length > 0 : selectedClasses.length > 0) && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label>Subjects *</Label>
@@ -439,20 +497,27 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                   </Button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
-                  {loadingSubjects ? (
-                    <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>
-                  ) : availableSubjects.length === 0 ? (
-                    <p className="text-xs text-muted-foreground col-span-full">
-                      No syllabus subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.
-                    </p>
-                  ) : (
-                    availableSubjects.map(s => (
+                  {(() => {
+                    const options = publishSchoolId ? schoolSubjectOptions.map(s => s.name) : availableSubjects;
+                    if (!publishSchoolId && loadingSubjects) {
+                      return <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>;
+                    }
+                    if (options.length === 0) {
+                      return (
+                        <p className="text-xs text-muted-foreground col-span-full">
+                          {publishSchoolId
+                            ? 'This school has no subjects configured for the selected class(es) yet.'
+                            : 'No syllabus subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.'}
+                        </p>
+                      );
+                    }
+                    return options.map(s => (
                       <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
                         <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
                         <span>{s}</span>
                       </label>
-                    ))
-                  )}
+                    ));
+                  })()}
                 </div>
                 {(allSubjects || selectedSubjects.length > 0) && (
                   <div className="flex flex-wrap gap-1">
