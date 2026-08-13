@@ -61,11 +61,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterClass, setFilterClass] = useState('all');
-  const [showAdd, setShowAdd] = useState(false);
   const [revealedCodes, setRevealedCodes] = useState<Set<string>>(new Set());
-  const [form, setForm] = useState({
-    full_name: '', class_id: '', gender: '', parent_contact: '',
-  });
 
   // Edit state
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
@@ -73,11 +69,6 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
 
   const availableClasses = getClassLevelsForCategory(schoolCategory);
 
-  // Show subjects for the selected class (informational for learner context)
-  const selectedClassName = availableClasses.find(c => c.id === form.class_id)?.name || null;
-  const selectedClassSubjects = form.class_id && form.class_id in SUBJECTS_BY_CLASS
-    ? [...SUBJECTS_BY_CLASS[form.class_id as ClassLevel]]
-    : [];
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
@@ -90,44 +81,6 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
       .order('created_at', { ascending: false });
     setLearners((data as Learner[]) || []);
     setLoading(false);
-  };
-
-  const addLearner = async () => {
-    if (!form.full_name.trim()) { toast.error('Full name is required'); return; }
-    if (!form.class_id) { toast.error('Please select a class'); return; }
-
-    const { data: uidData } = await supabase.rpc('generate_learner_uid', { school_code_param: schoolCode });
-    const { data: codeData } = await supabase.rpc('generate_secret_code');
-
-    const selectedClass = availableClasses.find(c => c.id === form.class_id);
-    const className = selectedClass?.name || null;
-
-    const { error } = await supabase.from('school_learners').insert({
-      school_id: schoolId,
-      full_name: form.full_name.trim(),
-      learner_uid: uidData,
-      secret_code: codeData,
-      class_id: null, // UUID column - constant IDs are strings, so we use class_name
-      class_name: className,
-      gender: form.gender || null,
-      parent_contact: form.parent_contact.trim() || null,
-      enrollment_type: 'internal',
-    });
-
-    if (error) { toast.error('Failed to add learner'); return; }
-
-    const newLearner = await supabase.from('school_learners')
-      .select('id').eq('learner_uid', uidData).single();
-    if (newLearner.data) {
-      await supabase.functions.invoke('learner-auth', {
-        body: { action: 'register', learner_id: newLearner.data.id },
-      });
-    }
-
-    toast.success('Learner registered successfully');
-    setForm({ full_name: '', class_id: '', gender: '', parent_contact: '' });
-    setShowAdd(false);
-    fetchData();
   };
 
   const openEditDialog = (learner: Learner) => {
