@@ -450,17 +450,28 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-class">Class</Label>
-                  <Input id="inv-class" value={inviteClass} onChange={(e) => setInviteClass(e.target.value)} placeholder="S2" />
+                  <Label>Class</Label>
+                  <Select value={inviteClass} onValueChange={(v) => pickClass(v, "invite")}>
+                    <SelectTrigger><SelectValue placeholder={classes.length ? "Select class" : "No classes yet"} /></SelectTrigger>
+                    <SelectContent>
+                      {classes.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-level">Level</Label>
-                  <Input id="inv-level" value={inviteLevel} onChange={(e) => setInviteLevel(e.target.value)} placeholder="Secondary" />
+                  <Label>Level</Label>
+                  <Input value={inviteLevel} readOnly placeholder="From class" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-stream">Stream</Label>
-                  <Input id="inv-stream" value={inviteStream} onChange={(e) => setInviteStream(e.target.value)} placeholder="West" />
+                  <Label>Stream</Label>
+                  <Select value={inviteStream} onValueChange={setInviteStream} disabled={inviteStreams.length === 0}>
+                    <SelectTrigger><SelectValue placeholder={inviteStreams.length ? "Select stream" : "No streams"} /></SelectTrigger>
+                    <SelectContent>
+                      {inviteStreams.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
+
               </div>
 
               <DialogFooter>
