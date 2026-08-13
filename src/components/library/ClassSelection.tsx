@@ -41,6 +41,7 @@ const ClassSelection = ({ onSelectClass, educationLevel }: ClassSelectionProps) 
       .from('resources')
       .select('class_level')
       .eq('status', 'approved')
+      .eq('public_library', true)
       .in('class_level', classIds);
     
     const counts: Record<string, number> = {};

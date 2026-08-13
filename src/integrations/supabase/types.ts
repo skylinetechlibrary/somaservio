@@ -2567,21 +2567,27 @@ export type Database = {
           file_size: number | null
           file_type: string | null
           id: string
+          is_free: boolean
+          is_public: boolean
           like_count: number | null
           owner_user_id: string | null
           ownership_type: string | null
           paper_category: string | null
           preview_count: number | null
+          price: number
+          public_library: boolean
           published_as: string
           published_school_id: string | null
           rejection_reason: string | null
           resource_type: string
           reviewed_at: string | null
           reviewed_by: string | null
+          school_class_ids: string[]
           source_name: string | null
           source_ref_id: string | null
           source_type: string | null
           status: string | null
+          streams: string[]
           subject: string | null
           subject_id: string | null
           subjects: string[]
@@ -2609,21 +2615,27 @@ export type Database = {
           file_size?: number | null
           file_type?: string | null
           id?: string
+          is_free?: boolean
+          is_public?: boolean
           like_count?: number | null
           owner_user_id?: string | null
           ownership_type?: string | null
           paper_category?: string | null
           preview_count?: number | null
+          price?: number
+          public_library?: boolean
           published_as?: string
           published_school_id?: string | null
           rejection_reason?: string | null
           resource_type: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          school_class_ids?: string[]
           source_name?: string | null
           source_ref_id?: string | null
           source_type?: string | null
           status?: string | null
+          streams?: string[]
           subject?: string | null
           subject_id?: string | null
           subjects?: string[]
@@ -2651,21 +2663,27 @@ export type Database = {
           file_size?: number | null
           file_type?: string | null
           id?: string
+          is_free?: boolean
+          is_public?: boolean
           like_count?: number | null
           owner_user_id?: string | null
           ownership_type?: string | null
           paper_category?: string | null
           preview_count?: number | null
+          price?: number
+          public_library?: boolean
           published_as?: string
           published_school_id?: string | null
           rejection_reason?: string | null
           resource_type?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
+          school_class_ids?: string[]
           source_name?: string | null
           source_ref_id?: string | null
           source_type?: string | null
           status?: string | null
+          streams?: string[]
           subject?: string | null
           subject_id?: string | null
           subjects?: string[]

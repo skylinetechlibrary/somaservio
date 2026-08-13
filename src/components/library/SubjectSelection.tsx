@@ -27,7 +27,8 @@ const SubjectSelection = ({ classLevel, resourceType, onSelectSubject }: Subject
         .from('resources')
         .select('subject')
         .eq('class_level', classLevel)
-        .eq('resource_type', resourceType as any);
+        .eq('resource_type', resourceType as any)
+        .eq('public_library', true);
 
       if (error) throw error;
 

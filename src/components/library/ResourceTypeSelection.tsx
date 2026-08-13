@@ -44,7 +44,8 @@ const ResourceTypeSelection = ({ classLevel, onSelectResourceType }: ResourceTyp
           .select('*', { count: 'exact', head: true })
           .eq('class_level', classLevel)
           .eq('resource_type', rt.id as any)
-          .eq('status', 'approved');
+          .eq('status', 'approved')
+          .eq('public_library', true);
         counts[rt.id] = count || 0;
       })
     );
