@@ -282,18 +282,29 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ap-class">Class</Label>
-              <Input id="ap-class" value={approveClass} onChange={(e) => setApproveClass(e.target.value)} placeholder="P5" />
+              <Label>Class</Label>
+              <Select value={approveClass} onValueChange={(v) => pickClass(v, "approve")}>
+                <SelectTrigger><SelectValue placeholder={classes.length ? "Select class" : "No classes yet"} /></SelectTrigger>
+                <SelectContent>
+                  {classes.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ap-level">Level</Label>
-              <Input id="ap-level" value={approveLevel} onChange={(e) => setApproveLevel(e.target.value)} placeholder="Primary" />
+              <Label>Level</Label>
+              <Input value={approveLevel} readOnly placeholder="From class" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ap-stream">Stream</Label>
-              <Input id="ap-stream" value={approveStream} onChange={(e) => setApproveStream(e.target.value)} placeholder="East" />
+              <Label>Stream</Label>
+              <Select value={approveStream} onValueChange={setApproveStream} disabled={approveStreams.length === 0}>
+                <SelectTrigger><SelectValue placeholder={approveStreams.length ? "Select stream" : "No streams"} /></SelectTrigger>
+                <SelectContent>
+                  {approveStreams.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproving(null)}>Cancel</Button>
             <Button onClick={() => approving && respond(approving, true)} disabled={!!working}>
