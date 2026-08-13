@@ -66,6 +66,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     resource_type: '', is_free: true, is_public: false, price: 0, term: 'all',
   });
   const [publishTo, setPublishTo] = useState<'school' | 'library' | 'all'>('school');
+  const [step, setStep] = useState<1 | 2>(1);
+  const [source, setSource] = useState<ResourceSource>({ source_type: null, source_name: null, source_ref_id: null });
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [related, setRelated] = useState<RelatedRef[]>([]);
   const [schoolCategory, setSchoolCategory] = useState<string>('');
   const [schoolLevel, setSchoolLevel] = useState<string>('');
   const [libClasses, setLibClasses] = useState<string[]>([]);
