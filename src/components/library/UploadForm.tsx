@@ -23,6 +23,8 @@ import ResourceSourcePicker, { type ResourceSource } from "@/components/library/
 import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from "@/components/library/ResourceAttachmentsEditor";
 import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/components/library/RelatedResourcesPicker";
 import PublishAsSelector from "@/components/publish/PublishAsSelector";
+import { Switch } from "@/components/ui/switch";
+import { matchClassLevelId } from "@/lib/school-taxonomy";
 
 
 
@@ -314,6 +316,12 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         // Publish-As: where the content is published. Uploader identity is kept separate.
         published_school_id: publishSchoolId,
         published_as: publishSchoolId ? 'school' : 'user',
+        // School distribution (ignored by the backend for personal content)
+        school_class_ids: publishSchoolId ? selectedSchoolClassIds : [],
+        streams: publishSchoolId ? selectedStreams : [],
+        public_library: publishSchoolId ? publicLibrary : true,
+        is_free: isFree,
+        is_public: isPublic,
       };
 
 
