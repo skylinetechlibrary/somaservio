@@ -192,7 +192,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
       if (!libraryPath) { toast.error('A file is required to publish to the Public Library'); setUploading(false); return; }
       const { data: auth } = await supabase.auth.getUser();
       const uid = auth?.user?.id;
-      const { error } = await (supabase.from('resources') as any).insert({
+      const { data: inserted, error } = await (supabase.from('resources') as any).insert({
         title: form.title.trim(),
         description: form.description.trim() || null,
         education_level: schoolLevel || null,
@@ -211,18 +211,28 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
         published_school_id: schoolId,
         published_as: 'school',
         public_library: true,
-        school_class_ids: form.class_id ? [form.class_id] : [],
-        streams: (cls?.streams || []).length > 0 && form.stream !== 'All' ? [form.stream] : [],
+        source_type: source.source_type,
+        source_name: source.source_name,
+        source_ref_id: source.source_ref_id,
+        school_class_ids: toSchool && form.class_id ? [form.class_id] : [],
+        streams: toSchool && (cls?.streams || []).length > 0 && form.stream !== 'All' ? [form.stream] : [],
         is_free: form.is_free,
-        is_public: form.is_public,
+        is_public: true,
         price: form.is_free ? 0 : form.price,
-      });
+      }).select('id').single();
       if (error) { toast.error(error.message || 'Failed to publish to the Public Library'); setUploading(false); return; }
+      const savedId = (inserted as any)?.id;
+      if (savedId && uid) {
+        try { await persistAttachments(savedId, uid, attachments); } catch (e) { console.warn('attachments persist failed', e); }
+        try { await persistRelations(savedId, related); } catch (e) { console.warn('relations persist failed', e); }
+      }
     }
 
     toast.success(publishTo === 'all' ? 'Resource added to the school and the Public Library' : 'Resource added');
     setForm({ title: '', description: '', subject: '', class_id: '', stream: 'All', resource_type: resourceTypes[0]?.id || '', is_free: true, is_public: false, price: 0, term: 'all' });
-    setLibClasses([]); setLibSubjects([]); setPublishTo('school');
+    setLibClasses([]); setLibSubjects([]); setPublishTo('school'); setStep(1);
+    setSource({ source_type: null, source_name: null, source_ref_id: null });
+    setAttachments([]); setRelated([]);
     setFile(null);
     setShowAdd(false);
     setUploading(false);
