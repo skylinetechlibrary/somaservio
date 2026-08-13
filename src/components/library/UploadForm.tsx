@@ -277,11 +277,27 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         fileSize = selectedFile.size;
       }
 
+      // Library classification. For school publishing we derive it from the
+      // school's own classes unless the uploader picked library classes explicitly.
+      const derivedLibraryClasses = publishSchoolId
+        ? (selectedClasses.length > 0
+            ? selectedClasses
+            : Array.from(new Set(
+                selectedSchoolClasses
+                  .map(c => matchClassLevelId(c.name))
+                  .filter((v): v is string => Boolean(v)),
+              )))
+        : selectedClasses;
+      const fallbackClass = (CLASS_LEVELS_BY_EDUCATION[educationLevel as EducationLevel] || [])[0]?.id;
+      const libraryClasses = derivedLibraryClasses.length > 0
+        ? derivedLibraryClasses
+        : (fallbackClass ? [fallbackClass] : []);
+
       const payload: any = {
         title,
         education_level: educationLevel,
-        class_level: selectedClasses[0], // legacy single value for backward compat
-        class_levels: selectedClasses,
+        class_level: libraryClasses[0], // legacy single value for backward compat
+        class_levels: libraryClasses,
         resource_type: resourceType,
         subject: allSubjects ? 'all' : selectedSubjects[0],
         subjects: allSubjects ? [] : selectedSubjects,
