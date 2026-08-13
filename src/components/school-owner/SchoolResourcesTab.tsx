@@ -314,10 +314,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                     <Label>Title *</Label>
                     <Input placeholder="Resource title" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
                   </div>
-                  <div>
-                    <Label>Description</Label>
-                    <Textarea placeholder="Brief description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
-                  </div>
+
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label>Type</Label>
