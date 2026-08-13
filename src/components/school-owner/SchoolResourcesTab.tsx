@@ -185,26 +185,46 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                 <div>
                   <Label>Type</Label>
                   <Select value={form.resource_type} onValueChange={v => setForm(p => ({ ...p, resource_type: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                     <SelectContent>
-                      {RESOURCE_TYPES.map(t => <SelectItem key={t} value={t}>{t.replace('_', ' ')}</SelectItem>)}
+                      {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>Subject</Label>
-                  <Input placeholder="e.g. Mathematics" value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
+                  <Select value={form.subject} onValueChange={v => setForm(p => ({ ...p, subject: v }))}>
+                    <SelectTrigger><SelectValue placeholder={availableSubjects.length ? 'Select subject' : 'No subjects yet'} /></SelectTrigger>
+                    <SelectContent>
+                      {availableSubjects.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-              <div>
-                <Label>Class</Label>
-                <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                  <SelectContent>
-                    {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label>Class</Label>
+                  <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v, stream: 'All', subject: '' }))}>
+                    <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                    <SelectContent>
+                      {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {classStreams.length > 0 && (
+                  <div>
+                    <Label>Stream</Label>
+                    <Select value={form.stream} onValueChange={v => setForm(p => ({ ...p, stream: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="All">All</SelectItem>
+                        {classStreams.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
+
               <div>
                 <Label>File</Label>
                 <Input type="file" onChange={e => setFile(e.target.files?.[0] || null)} />
