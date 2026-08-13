@@ -57,22 +57,30 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const [file, setFile] = useState<File | null>(null);
   const [form, setForm] = useState({
     title: '', description: '', subject: '', class_id: '', stream: 'All',
-    resource_type: '', is_free: true, is_public: false, price: 0,
+    resource_type: '', is_free: true, is_public: false, price: 0, term: 'all',
   });
+  const [publishTo, setPublishTo] = useState<'school' | 'library' | 'all'>('school');
+  const [schoolCategory, setSchoolCategory] = useState<string>('');
+  const [schoolLevel, setSchoolLevel] = useState<string>('');
+  const [libClasses, setLibClasses] = useState<string[]>([]);
+  const [libSubjects, setLibSubjects] = useState<string[]>([]);
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
   const fetchData = async () => {
     setLoading(true);
-    const [resRes, classesRes, subjectsRes, typesRes] = await Promise.all([
+    const [resRes, classesRes, subjectsRes, typesRes, schoolRes] = await Promise.all([
       supabase.from('school_resources').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
       supabase.from('school_classes').select('id, name, streams, subject_ids').eq('school_id', schoolId).order('name'),
       supabase.from('school_subjects').select('id, name').eq('school_id', schoolId).eq('is_active', true).order('display_order').order('name'),
       (supabase as any).from('resource_types').select('id, name, active, display_order').eq('active', true).order('display_order'),
+      supabase.from('schools').select('category, education_level').eq('id', schoolId).maybeSingle(),
     ]);
     setResources((resRes.data as unknown as Resource[]) || []);
     setClasses((classesRes.data as unknown as SchoolClass[]) || []);
     setSubjects((subjectsRes.data as SchoolSubject[]) || []);
+    setSchoolCategory(((schoolRes.data as any)?.category as string) || '');
+    setSchoolLevel(((schoolRes.data as any)?.education_level as string) || '');
     const types = (typesRes as any)?.data as ResourceTypeOption[] | null;
     const typeOptions = types && types.length > 0
       ? types.map((t: any) => ({ id: t.id, name: t.name }))
@@ -89,46 +97,108 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     : subjects;
   const typeLabel = (id: string) => resourceTypes.find(t => t.id === id)?.name || id.replace(/_/g, ' ');
 
+  // Library taxonomy classes available to this school (used only for Public Library publishing)
+  const libraryClassOptions = getClassLevelsForCategory(schoolCategory);
+  const librarySubjectOptions = subjects.length > 0
+    ? subjects.map(s => s.name)
+    : getSubjectsForClassIds(libClasses);
+
+  const toggleLibClass = (id: string) =>
+    setLibClasses(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const toggleLibSubject = (name: string) =>
+    setLibSubjects(prev => prev.includes(name) ? prev.filter(x => x !== name) : [...prev, name]);
+
   const uploadResource = async () => {
     if (!form.title.trim()) { toast.error('Title is required'); return; }
+    const toLibrary = publishTo === 'library' || publishTo === 'all';
+    const toSchool = publishTo === 'school' || publishTo === 'all';
+    if (toLibrary && (libClasses.length === 0 || libSubjects.length === 0 || !form.resource_type)) {
+      toast.error('Public Library publishing needs at least one class, one subject and a resource type');
+      return;
+    }
     setUploading(true);
 
     let filePath: string | null = null;
     let fileSize: number | null = null;
+    let libraryPath: string | null = null;
 
     if (file) {
       try {
         const ext = file.name.split('.').pop();
-        const path = `${schoolId}/${Date.now()}.${ext}`;
-        await uploadToR2('school-resources', path, file, file.type);
-        filePath = path;
+        const stamp = `${Date.now()}`;
+        if (toSchool) {
+          const path = `${schoolId}/${stamp}.${ext}`;
+          await uploadToR2('school-resources', path, file, file.type);
+          filePath = path;
+        }
+        if (toLibrary) {
+          const path = `resources/${stamp}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          await uploadToR2('library-resources', path, file, file.type);
+          libraryPath = path;
+        }
         fileSize = file.size;
       } catch (err) {
         toast.error('File upload failed'); setUploading(false); return;
       }
     }
 
-
     const cls = classes.find(c => c.id === form.class_id);
-    const { error } = await (supabase.from('school_resources') as any).insert({
-      school_id: schoolId,
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      subject: form.subject.trim() || null,
-      class_id: form.class_id || null,
-      class_name: cls?.name || null,
-      stream: (cls?.streams || []).length > 0 ? form.stream : null,
-      resource_type: form.resource_type,
-      file_path: filePath,
-      file_size: fileSize,
-      is_free: form.is_free,
-      is_public: form.is_public,
-      price: form.is_free ? 0 : form.price,
-    });
 
-    if (error) { toast.error('Failed to save resource'); setUploading(false); return; }
-    toast.success('Resource added');
-    setForm({ title: '', description: '', subject: '', class_id: '', stream: 'All', resource_type: resourceTypes[0]?.id || '', is_free: true, is_public: false, price: 0 });
+    if (toSchool) {
+      const { error } = await (supabase.from('school_resources') as any).insert({
+        school_id: schoolId,
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        subject: form.subject.trim() || null,
+        class_id: form.class_id || null,
+        class_name: cls?.name || null,
+        stream: (cls?.streams || []).length > 0 ? form.stream : null,
+        resource_type: form.resource_type,
+        term: form.term,
+        file_path: filePath,
+        file_size: fileSize,
+        is_free: form.is_free,
+        is_public: form.is_public,
+        price: form.is_free ? 0 : form.price,
+      });
+      if (error) { toast.error('Failed to save school resource'); setUploading(false); return; }
+    }
+
+    if (toLibrary) {
+      if (!libraryPath) { toast.error('A file is required to publish to the Public Library'); setUploading(false); return; }
+      const { data: auth } = await supabase.auth.getUser();
+      const uid = auth?.user?.id;
+      const { error } = await (supabase.from('resources') as any).insert({
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        education_level: schoolLevel || null,
+        class_level: libClasses[0],
+        class_levels: libClasses,
+        subject: libSubjects[0],
+        subjects: libSubjects,
+        resource_type: form.resource_type,
+        term: form.term,
+        file_path: libraryPath,
+        file_type: file?.type || null,
+        file_size: fileSize,
+        status: 'approved',
+        uploader_id: uid,
+        owner_user_id: uid,
+        published_school_id: schoolId,
+        published_as: 'school',
+        public_library: true,
+        school_class_ids: form.class_id ? [form.class_id] : [],
+        streams: (cls?.streams || []).length > 0 && form.stream !== 'All' ? [form.stream] : [],
+        is_free: form.is_free,
+        is_public: form.is_public,
+        price: form.is_free ? 0 : form.price,
+      });
+      if (error) { toast.error(error.message || 'Failed to publish to the Public Library'); setUploading(false); return; }
+    }
+
+    toast.success(publishTo === 'all' ? 'Resource added to the school and the Public Library' : 'Resource added');
+    setForm({ title: '', description: '', subject: '', class_id: '', stream: 'All', resource_type: resourceTypes[0]?.id || '', is_free: true, is_public: false, price: 0, term: 'all' });
+    setLibClasses([]); setLibSubjects([]); setPublishTo('school');
     setFile(null);
     setShowAdd(false);
     setUploading(false);
