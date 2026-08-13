@@ -107,16 +107,30 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     : subjects;
   const typeLabel = (id: string) => resourceTypes.find(t => t.id === id)?.name || id.replace(/_/g, ' ');
 
-  // Library taxonomy classes available to this school (used only for Public Library publishing)
+  // Library taxonomy classes/subjects (used only for Public Library publishing).
+  // Subjects MUST come from the library taxonomy for the selected library classes,
+  // never from the school's own subject list.
   const libraryClassOptions = getClassLevelsForCategory(schoolCategory);
-  const librarySubjectOptions = subjects.length > 0
-    ? subjects.map(s => s.name)
-    : getSubjectsForClassIds(libClasses);
+  const librarySubjectOptions = getSubjectsForClassIds(libClasses);
 
   const toggleLibClass = (id: string) =>
-    setLibClasses(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    setLibClasses(prev => {
+      const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
+      const allowed = getSubjectsForClassIds(next);
+      setLibSubjects(s => s.filter(x => allowed.includes(x)));
+      return next;
+    });
   const toggleLibSubject = (name: string) =>
     setLibSubjects(prev => prev.includes(name) ? prev.filter(x => x !== name) : [...prev, name]);
+
+  const libraryStepComplete = Boolean(
+    form.title.trim() && form.resource_type && file && libClasses.length > 0 && libSubjects.length > 0
+  );
+  const schoolStepComplete = Boolean(form.title.trim() && form.resource_type && form.class_id);
+  const canSubmit = publishTo === 'all'
+    ? libraryStepComplete && schoolStepComplete
+    : publishTo === 'library' ? libraryStepComplete : schoolStepComplete;
+
 
   const uploadResource = async () => {
     if (!form.title.trim()) { toast.error('Title is required'); return; }
