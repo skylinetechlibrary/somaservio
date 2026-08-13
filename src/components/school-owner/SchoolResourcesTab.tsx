@@ -430,7 +430,8 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                 </div>
               )}
 
-              {showShared && (
+              {(showShared || publishTo === 'all') && (
+
                 <>
                   <div className="flex items-center justify-between">
                     <Label>Free Resource</Label>
