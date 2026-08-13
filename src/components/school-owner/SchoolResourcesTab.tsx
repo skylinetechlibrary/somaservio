@@ -131,6 +131,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     ? libraryStepComplete && schoolStepComplete
     : publishTo === 'library' ? libraryStepComplete : schoolStepComplete;
 
+  const showLibrary = publishTo !== 'school' && (publishTo !== 'all' || step === 1);
+  const showSchool = publishTo !== 'library' && (publishTo !== 'all' || step === 2);
+  const showShared = publishTo === 'school' || showLibrary;
+
 
   const uploadResource = async () => {
     if (!form.title.trim()) { toast.error('Title is required'); return; }
