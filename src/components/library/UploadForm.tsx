@@ -45,6 +45,21 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     editingResource?.published_school_id ?? null
   );
 
+  // --- School publishing (only used when a school is selected in "Publish As") ---
+  type SchoolClassRow = { id: string; name: string; streams: string[] | null; subject_ids: string[] | null };
+  const [schoolClasses, setSchoolClasses] = useState<SchoolClassRow[]>([]);
+  const [schoolSubjects, setSchoolSubjects] = useState<{ id: string; name: string }[]>([]);
+  const [schoolLevelName, setSchoolLevelName] = useState<string>('');
+  const [selectedSchoolClassIds, setSelectedSchoolClassIds] = useState<string[]>(
+    editingResource?.school_class_ids ?? []
+  );
+  const [selectedStreams, setSelectedStreams] = useState<string[]>(editingResource?.streams ?? []);
+  const [publicLibrary, setPublicLibrary] = useState<boolean>(
+    editingResource ? editingResource.public_library !== false : true
+  );
+  const [isFree, setIsFree] = useState<boolean>(editingResource?.is_free !== false);
+  const [isPublic, setIsPublic] = useState<boolean>(editingResource?.is_public !== false);
+
   const [title, setTitle] = useState(editingResource?.title || '');
   const [resourceType, setResourceType] = useState<ResourceType | ''>(editingResource?.resource_type || '');
   const [resourceTypeOptions, setResourceTypeOptions] = useState<{ id: string; name: string }[]>(
@@ -150,6 +165,51 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     })();
     return () => { cancelled = true; };
   }, [selectedClasses.join('|')]);
+
+  // Load the school's authoritative academic configuration when publishing for a school
+  useEffect(() => {
+    let cancelled = false;
+    if (!publishSchoolId) {
+      setSchoolClasses([]); setSchoolSubjects([]); setSchoolLevelName('');
+      setSelectedSchoolClassIds([]); setSelectedStreams([]);
+      setPublicLibrary(true);
+      return;
+    }
+    (async () => {
+      const [{ data: school }, { data: classes }, { data: subjects }] = await Promise.all([
+        supabase.from('schools').select('education_level, category').eq('id', publishSchoolId).maybeSingle(),
+        supabase.from('school_classes').select('id, name, streams, subject_ids').eq('school_id', publishSchoolId).order('name'),
+        supabase.from('school_subjects').select('id, name').eq('school_id', publishSchoolId).eq('is_active', true).order('name'),
+      ]);
+      if (cancelled) return;
+      const lvl = (school as any)?.education_level as EducationLevel | null;
+      if (lvl) setEducationLevel(lvl);
+      setSchoolLevelName(
+        EDUCATION_LEVELS.find(l => l.id === (lvl || educationLevel))?.name || 'All levels',
+      );
+      setSchoolClasses(((classes as any[]) || []) as SchoolClassRow[]);
+      setSchoolSubjects(((subjects as any[]) || []).map(s => ({ id: s.id, name: s.name })));
+    })();
+    return () => { cancelled = true; };
+  }, [publishSchoolId]);
+
+  const selectedSchoolClasses = schoolClasses.filter(c => selectedSchoolClassIds.includes(c.id));
+  const availableStreams = Array.from(new Set(
+    selectedSchoolClasses.flatMap(c => (c.streams || []).filter(Boolean)),
+  ));
+  const schoolSubjectOptions = (() => {
+    const ids = Array.from(new Set(selectedSchoolClasses.flatMap(c => c.subject_ids || [])));
+    if (ids.length > 0) return schoolSubjects.filter(s => ids.includes(s.id));
+    return schoolSubjects;
+  })();
+
+  const toggleSchoolClass = (id: string) => {
+    setSelectedSchoolClassIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    setSelectedStreams([]);
+  };
+  const toggleStream = (s: string) => {
+    setSelectedStreams(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
+  };
 
   const toggleClass = (id: string) => {
     setSelectedClasses(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
