@@ -279,7 +279,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
             <div className="space-y-3">
               <div>
                 <Label>Publish To</Label>
-                <Select value={publishTo} onValueChange={v => setPublishTo(v as any)}>
+                <Select value={publishTo} onValueChange={v => { setPublishTo(v as any); setStep(1); }}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="school">School Only</SelectItem>
@@ -291,37 +291,54 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                   The school always stays the owner. Library publishing only makes it discoverable.
                 </p>
               </div>
-              <div>
-                <Label>Title *</Label>
-                <Input placeholder="Resource title" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
-              </div>
-              <div>
-                <Label>Description</Label>
-                <Textarea placeholder="Brief description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label>Type</Label>
-                  <Select value={form.resource_type} onValueChange={v => setForm(p => ({ ...p, resource_type: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                    <SelectContent>
-                      {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Term</Label>
-                  <Select value={form.term} onValueChange={v => setForm(p => ({ ...p, term: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {TERMS.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                      <SelectItem value="all">All Terms</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
 
-              {publishTo !== 'library' && (
+              {publishTo === 'all' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" variant={step === 1 ? 'default' : 'outline'} size="sm" onClick={() => setStep(1)}>
+                    1. Public Library {libraryStepComplete && '✓'}
+                  </Button>
+                  <Button type="button" variant={step === 2 ? 'default' : 'outline'} size="sm"
+                    disabled={!libraryStepComplete} onClick={() => setStep(2)}>
+                    2. School Only {schoolStepComplete && '✓'}
+                  </Button>
+                </div>
+              )}
+
+              {showShared && (
+                <>
+                  <div>
+                    <Label>Title *</Label>
+                    <Input placeholder="Resource title" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label>Description</Label>
+                    <Textarea placeholder="Brief description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label>Type</Label>
+                      <Select value={form.resource_type} onValueChange={v => setForm(p => ({ ...p, resource_type: v }))}>
+                        <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                        <SelectContent>
+                          {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Term</Label>
+                      <Select value={form.term} onValueChange={v => setForm(p => ({ ...p, term: v }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {TERMS.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                          <SelectItem value="all">All Terms</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {showSchool && (
                 <>
                   <div>
                     <Label>Subject</Label>
@@ -334,7 +351,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label>Class</Label>
+                      <Label>Class *</Label>
                       <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v, stream: 'All', subject: '' }))}>
                         <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                         <SelectContent>
@@ -358,7 +375,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                 </>
               )}
 
-              {publishTo !== 'school' && (
+              {showLibrary && (
                 <div className="space-y-3 rounded-lg border p-3">
                   <p className="text-sm font-medium">Public Library classification</p>
                   <div className="space-y-1">
@@ -376,7 +393,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                     <Label className="text-xs">Subjects *</Label>
                     <div className="grid grid-cols-2 gap-2 p-2 rounded-md border bg-muted/30 max-h-40 overflow-y-auto">
                       {librarySubjectOptions.length === 0 ? (
-                        <p className="text-xs text-muted-foreground col-span-full">Select a class or add subjects to your school first.</p>
+                        <p className="text-xs text-muted-foreground col-span-full">Select a library class first to see its subjects.</p>
                       ) : librarySubjectOptions.map(s => (
                         <label key={s} className="flex items-center gap-2 text-sm cursor-pointer">
                           <Checkbox checked={libSubjects.includes(s)} onCheckedChange={() => toggleLibSubject(s)} />
@@ -388,30 +405,61 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                 </div>
               )}
 
-              <div>
-                <Label>File</Label>
-                <Input type="file" onChange={e => setFile(e.target.files?.[0] || null)} />
-              </div>
-              <div className="flex items-center justify-between">
-                <Label>Free Resource</Label>
-                <Switch checked={form.is_free} onCheckedChange={v => setForm(p => ({ ...p, is_free: v, price: v ? 0 : p.price }))} />
-              </div>
-              {!form.is_free && (
+              {showShared && (
                 <div>
-                  <Label>Price (UGX)</Label>
-                  <Input type="number" min={0} value={form.price} onChange={e => setForm(p => ({ ...p, price: Number(e.target.value) }))} />
+                  <Label>File {publishTo !== 'school' && '*'}</Label>
+                  <Input type="file" onChange={e => setFile(e.target.files?.[0] || null)} />
+                  {file && <p className="text-xs text-muted-foreground mt-1">{file.name}</p>}
                 </div>
               )}
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Public (visible to all users)</Label>
-                  <p className="text-xs text-muted-foreground">If off, only registered learners can see it</p>
+
+              {showLibrary && (
+                <div className="space-y-3">
+                  <ResourceSourcePicker value={source} onChange={setSource} />
+                  <ResourceAttachmentsEditor value={attachments} onChange={setAttachments} />
+                  <RelatedResourcesPicker value={related} onChange={setRelated} />
                 </div>
-                <Switch checked={form.is_public} onCheckedChange={v => setForm(p => ({ ...p, is_public: v }))} />
-              </div>
-              <Button onClick={uploadResource} className="w-full" disabled={uploading}>
-                {uploading ? 'Uploading...' : 'Add Resource'}
-              </Button>
+              )}
+
+              {showShared && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <Label>Free Resource</Label>
+                    <Switch checked={form.is_free} onCheckedChange={v => setForm(p => ({ ...p, is_free: v, price: v ? 0 : p.price }))} />
+                  </div>
+                  {!form.is_free && (
+                    <div>
+                      <Label>Price (UGX)</Label>
+                      <Input type="number" min={0} value={form.price} onChange={e => setForm(p => ({ ...p, price: Number(e.target.value) }))} />
+                    </div>
+                  )}
+                </>
+              )}
+
+              {showSchool && (
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Public (visible to all users)</Label>
+                    <p className="text-xs text-muted-foreground">If off, only registered learners can see it</p>
+                  </div>
+                  <Switch checked={form.is_public} onCheckedChange={v => setForm(p => ({ ...p, is_public: v }))} />
+                </div>
+              )}
+
+              {publishTo === 'all' && step === 1 ? (
+                <Button type="button" className="w-full" disabled={!libraryStepComplete} onClick={() => setStep(2)}>
+                  Next: School details
+                </Button>
+              ) : (
+                <div className="flex gap-2">
+                  {publishTo === 'all' && (
+                    <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(1)}>Back</Button>
+                  )}
+                  <Button onClick={uploadResource} className="flex-1" disabled={uploading || !canSubmit}>
+                    {uploading ? 'Uploading...' : 'Add Resource'}
+                  </Button>
+                </div>
+              )}
             </div>
           </DialogContent>
         </Dialog>
