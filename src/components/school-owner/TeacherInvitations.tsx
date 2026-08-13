@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
 import { toast } from 'sonner';
 
 interface Props {
@@ -82,6 +83,16 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [lastToken, setLastToken] = useState<string | null>(null);
   const [emailing, setEmailing] = useState(false);
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
+  const [assignedClasses, setAssignedClasses] = useState<string[]>([]);
+  const [assignedStreams, setAssignedStreams] = useState<string[]>([]);
+  const [assignedSubjects, setAssignedSubjects] = useState<string[]>([]);
+
+  const { classes, streamsFor, subjectsFor } = useSchoolClassOptions(schoolId);
+  const availableStreams = streamsFor(assignedClasses);
+  const availableSubjects = subjectsFor(assignedClasses);
+
+  const toggle = (value: string, list: string[], set: (v: string[]) => void) =>
+    set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
   const [employments, setEmployments] = useState<Employment[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FoundUser>>({});
@@ -171,6 +182,15 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       return;
     }
     setSending(true);
+    if (!useExisting && email) {
+      // Never create a "new user" invitation for an address that already has a SOMA account.
+      const { data: check } = await supabase.functions.invoke('check-email', { body: { email } });
+      if ((check as any)?.exists) {
+        setSending(false);
+        toast.error('This email already has a SOMA account — search for it and invite the existing user.');
+        return;
+      }
+    }
     const { data, error } = await (supabase as any).rpc('invite_teacher_to_school', {
       _school_id: schoolId,
       _user_id: useExisting ? selected?.user_id ?? null : null,
@@ -180,7 +200,9 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       _last_name: (useExisting ? selected?.last_name : lastName) || null,
       _role_title: roleTitle || null,
       _department: department || null,
-      _subjects: null,
+      _subjects: assignedSubjects.length ? assignedSubjects : null,
+      _class_names: assignedClasses.length ? assignedClasses : null,
+      _streams: assignedStreams.length ? assignedStreams : null,
     });
     setSending(false);
     if (error) {
@@ -366,6 +388,65 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                   <Label>Department</Label>
                   <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Sciences" />
                 </div>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <Label>Classes</Label>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {classes.length === 0 && <p className="text-xs text-muted-foreground">No classes created yet.</p>}
+                    {classes.map((c) => (
+                      <Badge
+                        key={c.id}
+                        role="button"
+                        variant={assignedClasses.includes(c.name) ? 'default' : 'outline'}
+                        className="cursor-pointer text-[11px]"
+                        onClick={() => toggle(c.name, assignedClasses, (v) => { setAssignedClasses(v); setAssignedStreams([]); setAssignedSubjects([]); })}
+                      >
+                        {c.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                {availableStreams.length > 0 && (
+                  <div>
+                    <Label>Streams</Label>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {availableStreams.map((s) => (
+                        <Badge
+                          key={s}
+                          role="button"
+                          variant={assignedStreams.includes(s) ? 'default' : 'outline'}
+                          className="cursor-pointer text-[11px]"
+                          onClick={() => toggle(s, assignedStreams, setAssignedStreams)}
+                        >
+                          {s}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {assignedClasses.length > 0 && (
+                  <div>
+                    <Label>Subjects</Label>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {availableSubjects.length === 0 && <p className="text-xs text-muted-foreground">No subjects available for these classes.</p>}
+                      {availableSubjects.map((s) => (
+                        <Badge
+                          key={s.id}
+                          role="button"
+                          variant={assignedSubjects.includes(s.name) ? 'default' : 'outline'}
+                          className="cursor-pointer text-[11px]"
+                          onClick={() => toggle(s.name, assignedSubjects, setAssignedSubjects)}
+                        >
+                          {s.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <Button className="w-full" onClick={sendInvite} disabled={sending}>
