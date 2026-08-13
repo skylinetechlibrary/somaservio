@@ -3389,6 +3389,8 @@ export type Database = {
           name: string
           school_id: string
           stream: string | null
+          streams: string[]
+          subject_ids: string[]
         }
         Insert: {
           created_at?: string
@@ -3398,6 +3400,8 @@ export type Database = {
           name: string
           school_id: string
           stream?: string | null
+          streams?: string[]
+          subject_ids?: string[]
         }
         Update: {
           created_at?: string
@@ -3407,6 +3411,8 @@ export type Database = {
           name?: string
           school_id?: string
           stream?: string | null
+          streams?: string[]
+          subject_ids?: string[]
         }
         Relationships: [
           {
@@ -4160,6 +4166,7 @@ export type Database = {
           price: number | null
           resource_type: string
           school_id: string
+          stream: string | null
           subject: string | null
           teacher_id: string | null
           term: string | null
@@ -4184,6 +4191,7 @@ export type Database = {
           price?: number | null
           resource_type?: string
           school_id: string
+          stream?: string | null
           subject?: string | null
           teacher_id?: string | null
           term?: string | null
@@ -4208,6 +4216,7 @@ export type Database = {
           price?: number | null
           resource_type?: string
           school_id?: string
+          stream?: string | null
           subject?: string | null
           teacher_id?: string | null
           term?: string | null

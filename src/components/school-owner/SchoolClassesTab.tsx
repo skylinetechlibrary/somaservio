@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, BookOpen } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,9 +16,13 @@ interface SchoolClass {
   name: string;
   level: string | null;
   stream: string | null;
+  streams: string[] | null;
+  subject_ids: string[] | null;
   description: string | null;
   created_at: string;
 }
+
+interface SchoolSubject { id: string; name: string; }
 
 interface Props {
   schoolId: string;
@@ -40,7 +45,15 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: '', level: autoLevel, stream: '', description: '' });
+  const [subjects, setSubjects] = useState<SchoolSubject[]>([]);
+  const [form, setForm] = useState({ name: '', level: autoLevel, stream: '', description: '', subject_ids: [] as string[] });
+
+  const toggleSubject = (id: string) => setForm(p => ({
+    ...p,
+    subject_ids: p.subject_ids.includes(id) ? p.subject_ids.filter(s => s !== id) : [...p.subject_ids, id],
+  }));
+
+  const parseStreams = (value: string) => value.split(',').map(s => s.trim()).filter(Boolean);
 
   useEffect(() => {
     setForm(prev => ({ ...prev, level: isMixed ? prev.level : autoLevel }));
@@ -48,7 +61,19 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
 
   useEffect(() => {
     fetchClasses();
+    fetchSubjects();
   }, [schoolId]);
+
+  const fetchSubjects = async () => {
+    const { data } = await supabase
+      .from('school_subjects')
+      .select('id, name')
+      .eq('school_id', schoolId)
+      .eq('is_active', true)
+      .order('display_order')
+      .order('name');
+    setSubjects((data as SchoolSubject[]) || []);
+  };
 
   const fetchClasses = async () => {
     setLoading(true);
@@ -58,22 +83,25 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
       .eq('school_id', schoolId)
       .order('name');
     if (error) { toast.error('Failed to load classes'); }
-    else setClasses(data || []);
+    else setClasses((data as unknown as SchoolClass[]) || []);
     setLoading(false);
   };
 
   const addClass = async () => {
     if (!form.name.trim()) { toast.error('Class name is required'); return; }
-    const { error } = await supabase.from('school_classes').insert({
+    const streams = parseStreams(form.stream);
+    const { error } = await (supabase.from('school_classes') as any).insert({
       school_id: schoolId,
       name: form.name.trim(),
       level: (isMixed ? form.level : autoLevel).trim() || null,
-      stream: form.stream.trim() || null,
+      stream: streams[0] || null,
+      streams,
+      subject_ids: form.subject_ids,
       description: form.description.trim() || null,
     });
     if (error) { toast.error('Failed to add class'); return; }
     toast.success('Class added');
-    setForm({ name: '', level: autoLevel, stream: '', description: '' });
+    setForm({ name: '', level: autoLevel, stream: '', description: '', subject_ids: [] });
     setShowAdd(false);
     fetchClasses();
   };
@@ -116,8 +144,24 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                 )}
               </div>
               <div>
-                <Label>Stream (optional)</Label>
+                <Label>Streams (optional)</Label>
                 <Input placeholder="e.g. East, West, Blue" value={form.stream} onChange={e => setForm(p => ({ ...p, stream: e.target.value }))} />
+                <p className="text-xs text-muted-foreground mt-1">Separate multiple streams with commas.</p>
+              </div>
+              <div>
+                <Label>Subjects taught in this class</Label>
+                {subjects.length === 0 ? (
+                  <p className="text-xs text-muted-foreground mt-1">No subjects yet. Add subjects in the Subjects page first.</p>
+                ) : (
+                  <div className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border p-2 grid grid-cols-2 gap-2">
+                    {subjects.map(s => (
+                      <label key={s.id} className="flex items-center gap-2 text-sm">
+                        <Checkbox checked={form.subject_ids.includes(s.id)} onCheckedChange={() => toggleSubject(s.id)} />
+                        <span className="truncate">{s.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
               <div>
                 <Label>Description</Label>
@@ -152,7 +196,12 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
               </CardHeader>
               <CardContent className="pt-0">
                 {cls.level && <p className="text-xs text-muted-foreground">Level: {cls.level}</p>}
-                {cls.stream && <p className="text-xs text-muted-foreground">Stream: {cls.stream}</p>}
+                {(cls.streams?.length ? cls.streams : cls.stream ? [cls.stream] : []).length > 0 && (
+                  <p className="text-xs text-muted-foreground">Streams: {(cls.streams?.length ? cls.streams : [cls.stream!]).join(', ')}</p>
+                )}
+                {cls.subject_ids && cls.subject_ids.length > 0 && (
+                  <p className="text-xs text-muted-foreground">Subjects: {subjects.filter(s => cls.subject_ids!.includes(s.id)).map(s => s.name).join(', ') || cls.subject_ids.length}</p>
+                )}
                 {cls.description && <p className="text-xs text-muted-foreground mt-1">{cls.description}</p>}
               </CardContent>
             </Card>

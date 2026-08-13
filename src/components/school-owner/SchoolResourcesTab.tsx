@@ -13,7 +13,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2, deleteFromR2, getR2OrSignedUrl } from '@/lib/r2';
 import { toast } from 'sonner';
 
-interface SchoolClass { id: string; name: string; }
+interface SchoolClass { id: string; name: string; streams?: string[] | null; subject_ids?: string[] | null; }
+interface SchoolSubject { id: string; name: string; }
+interface ResourceTypeOption { id: string; name: string; }
 
 interface Resource {
   id: string;
@@ -22,6 +24,7 @@ interface Resource {
   subject: string | null;
   class_id: string | null;
   class_name: string | null;
+  stream: string | null;
   resource_type: string;
   file_path: string | null;
   is_free: boolean;
@@ -33,11 +36,19 @@ interface Resource {
 
 interface Props { schoolId: string; }
 
-const RESOURCE_TYPES = ['notes', 'homework', 'holiday_package', 'exam', 'quiz', 'syllabus', 'other'];
+const FALLBACK_RESOURCE_TYPES: ResourceTypeOption[] = [
+  { id: 'lesson_notes', name: 'Lesson Notes' },
+  { id: 'schemes_of_work', name: 'Schemes of Work' },
+  { id: 'past_papers', name: 'Past Papers' },
+  { id: 'work_books', name: 'Work Books' },
+  { id: 'curriculum', name: 'Curriculum' },
+];
 
 export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [subjects, setSubjects] = useState<SchoolSubject[]>([]);
+  const [resourceTypes, setResourceTypes] = useState<ResourceTypeOption[]>(FALLBACK_RESOURCE_TYPES);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('all');
@@ -45,22 +56,38 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const [uploading, setUploading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [form, setForm] = useState({
-    title: '', description: '', subject: '', class_id: '',
-    resource_type: 'notes', is_free: true, is_public: false, price: 0,
+    title: '', description: '', subject: '', class_id: '', stream: 'All',
+    resource_type: '', is_free: true, is_public: false, price: 0,
   });
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
   const fetchData = async () => {
     setLoading(true);
-    const [resRes, classesRes] = await Promise.all([
+    const [resRes, classesRes, subjectsRes, typesRes] = await Promise.all([
       supabase.from('school_resources').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
-      supabase.from('school_classes').select('id, name').eq('school_id', schoolId).order('name'),
+      supabase.from('school_classes').select('id, name, streams, subject_ids').eq('school_id', schoolId).order('name'),
+      supabase.from('school_subjects').select('id, name').eq('school_id', schoolId).eq('is_active', true).order('display_order').order('name'),
+      (supabase as any).from('resource_types').select('id, name, active, display_order').eq('active', true).order('display_order'),
     ]);
-    setResources((resRes.data as Resource[]) || []);
-    setClasses((classesRes.data as SchoolClass[]) || []);
+    setResources((resRes.data as unknown as Resource[]) || []);
+    setClasses((classesRes.data as unknown as SchoolClass[]) || []);
+    setSubjects((subjectsRes.data as SchoolSubject[]) || []);
+    const types = (typesRes as any)?.data as ResourceTypeOption[] | null;
+    const typeOptions = types && types.length > 0
+      ? types.map((t: any) => ({ id: t.id, name: t.name }))
+      : FALLBACK_RESOURCE_TYPES;
+    setResourceTypes(typeOptions);
+    setForm(p => ({ ...p, resource_type: p.resource_type || typeOptions[0]?.id || '' }));
     setLoading(false);
   };
+
+  const selectedClass = classes.find(c => c.id === form.class_id) || null;
+  const classStreams = (selectedClass?.streams || []).filter(Boolean);
+  const availableSubjects = selectedClass && selectedClass.subject_ids && selectedClass.subject_ids.length > 0
+    ? subjects.filter(s => selectedClass.subject_ids!.includes(s.id))
+    : subjects;
+  const typeLabel = (id: string) => resourceTypes.find(t => t.id === id)?.name || id.replace(/_/g, ' ');
 
   const uploadResource = async () => {
     if (!form.title.trim()) { toast.error('Title is required'); return; }
@@ -82,14 +109,15 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     }
 
 
-    const selectedClass = classes.find(c => c.id === form.class_id);
-    const { error } = await supabase.from('school_resources').insert({
+    const cls = classes.find(c => c.id === form.class_id);
+    const { error } = await (supabase.from('school_resources') as any).insert({
       school_id: schoolId,
       title: form.title.trim(),
       description: form.description.trim() || null,
       subject: form.subject.trim() || null,
       class_id: form.class_id || null,
-      class_name: selectedClass?.name || null,
+      class_name: cls?.name || null,
+      stream: (cls?.streams || []).length > 0 ? form.stream : null,
       resource_type: form.resource_type,
       file_path: filePath,
       file_size: fileSize,
@@ -100,7 +128,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
 
     if (error) { toast.error('Failed to save resource'); setUploading(false); return; }
     toast.success('Resource added');
-    setForm({ title: '', description: '', subject: '', class_id: '', resource_type: 'notes', is_free: true, is_public: false, price: 0 });
+    setForm({ title: '', description: '', subject: '', class_id: '', stream: 'All', resource_type: resourceTypes[0]?.id || '', is_free: true, is_public: false, price: 0 });
     setFile(null);
     setShowAdd(false);
     setUploading(false);
@@ -157,26 +185,46 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                 <div>
                   <Label>Type</Label>
                   <Select value={form.resource_type} onValueChange={v => setForm(p => ({ ...p, resource_type: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                     <SelectContent>
-                      {RESOURCE_TYPES.map(t => <SelectItem key={t} value={t}>{t.replace('_', ' ')}</SelectItem>)}
+                      {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label>Subject</Label>
-                  <Input placeholder="e.g. Mathematics" value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} />
+                  <Select value={form.subject} onValueChange={v => setForm(p => ({ ...p, subject: v }))}>
+                    <SelectTrigger><SelectValue placeholder={availableSubjects.length ? 'Select subject' : 'No subjects yet'} /></SelectTrigger>
+                    <SelectContent>
+                      {availableSubjects.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-              <div>
-                <Label>Class</Label>
-                <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                  <SelectContent>
-                    {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label>Class</Label>
+                  <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v, stream: 'All', subject: '' }))}>
+                    <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                    <SelectContent>
+                      {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {classStreams.length > 0 && (
+                  <div>
+                    <Label>Stream</Label>
+                    <Select value={form.stream} onValueChange={v => setForm(p => ({ ...p, stream: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="All">All</SelectItem>
+                        {classStreams.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
+
               <div>
                 <Label>File</Label>
                 <Input type="file" onChange={e => setFile(e.target.files?.[0] || null)} />
@@ -215,7 +263,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
           <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
-            {RESOURCE_TYPES.map(t => <SelectItem key={t} value={t}>{t.replace('_', ' ')}</SelectItem>)}
+            {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -247,8 +295,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                       {res.is_public && <Badge variant="outline" className="text-[10px]">Public</Badge>}
                     </div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {res.subject && <span>{res.subject}</span>}
+                      <span>{typeLabel(res.resource_type)}</span>
+                      {res.subject && <span> • {res.subject}</span>}
                       {res.class_name && <span> • {res.class_name}</span>}
+                      {res.stream && res.stream !== 'All' && <span> ({res.stream})</span>}
                       <span> • {res.download_count} downloads</span>
                     </div>
                   </div>
