@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, BookOpen } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -13,19 +14,37 @@ interface SchoolClass {
   school_id: string;
   name: string;
   level: string | null;
+  stream: string | null;
   description: string | null;
   created_at: string;
 }
 
 interface Props {
   schoolId: string;
+  schoolCategory?: string | null;
 }
 
-export const SchoolClassesTab = ({ schoolId }: Props) => {
+const CATEGORY_LEVEL_LABEL: Record<string, string> = {
+  nursery: 'Nursery',
+  primary: 'Primary',
+  secondary: 'Secondary',
+};
+
+const MIXED_LEVELS = ['Nursery', 'Primary', 'Secondary'];
+
+export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
+  const category = (schoolCategory || '').toLowerCase();
+  const isMixed = category === 'mixed' || !CATEGORY_LEVEL_LABEL[category];
+  const autoLevel = CATEGORY_LEVEL_LABEL[category] ?? '';
+
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: '', level: '', description: '' });
+  const [form, setForm] = useState({ name: '', level: autoLevel, stream: '', description: '' });
+
+  useEffect(() => {
+    setForm(prev => ({ ...prev, level: isMixed ? prev.level : autoLevel }));
+  }, [autoLevel, isMixed]);
 
   useEffect(() => {
     fetchClasses();
@@ -48,12 +67,13 @@ export const SchoolClassesTab = ({ schoolId }: Props) => {
     const { error } = await supabase.from('school_classes').insert({
       school_id: schoolId,
       name: form.name.trim(),
-      level: form.level.trim() || null,
+      level: (isMixed ? form.level : autoLevel).trim() || null,
+      stream: form.stream.trim() || null,
       description: form.description.trim() || null,
     });
     if (error) { toast.error('Failed to add class'); return; }
     toast.success('Class added');
-    setForm({ name: '', level: '', description: '' });
+    setForm({ name: '', level: autoLevel, stream: '', description: '' });
     setShowAdd(false);
     fetchClasses();
   };
@@ -81,7 +101,23 @@ export const SchoolClassesTab = ({ schoolId }: Props) => {
               </div>
               <div>
                 <Label>Level</Label>
-                <Input placeholder="e.g. Primary, Secondary, Nursery" value={form.level} onChange={e => setForm(p => ({ ...p, level: e.target.value }))} />
+                {isMixed ? (
+                  <Select value={form.level} onValueChange={v => setForm(p => ({ ...p, level: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
+                    <SelectContent>
+                      {MIXED_LEVELS.map(l => (<SelectItem key={l} value={l}>{l}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <>
+                    <Input value={autoLevel} readOnly disabled />
+                    <p className="text-xs text-muted-foreground mt-1">Set automatically from your school level.</p>
+                  </>
+                )}
+              </div>
+              <div>
+                <Label>Stream (optional)</Label>
+                <Input placeholder="e.g. East, West, Blue" value={form.stream} onChange={e => setForm(p => ({ ...p, stream: e.target.value }))} />
               </div>
               <div>
                 <Label>Description</Label>
@@ -116,6 +152,7 @@ export const SchoolClassesTab = ({ schoolId }: Props) => {
               </CardHeader>
               <CardContent className="pt-0">
                 {cls.level && <p className="text-xs text-muted-foreground">Level: {cls.level}</p>}
+                {cls.stream && <p className="text-xs text-muted-foreground">Stream: {cls.stream}</p>}
                 {cls.description && <p className="text-xs text-muted-foreground mt-1">{cls.description}</p>}
               </CardContent>
             </Card>

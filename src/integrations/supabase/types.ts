@@ -3388,6 +3388,7 @@ export type Database = {
           level: string | null
           name: string
           school_id: string
+          stream: string | null
         }
         Insert: {
           created_at?: string
@@ -3396,6 +3397,7 @@ export type Database = {
           level?: string | null
           name: string
           school_id: string
+          stream?: string | null
         }
         Update: {
           created_at?: string
@@ -3404,6 +3406,7 @@ export type Database = {
           level?: string | null
           name?: string
           school_id?: string
+          stream?: string | null
         }
         Relationships: [
           {

@@ -34,6 +34,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
     items.push(
       { to: "/studio/school/teachers", icon: GraduationCap, label: "Teachers" },
       { to: "/studio/school/classes", icon: BookOpen, label: "Classes" },
+      { to: "/studio/school/subjects", icon: BookOpen, label: "Subjects" },
       { to: "/studio/announcements", icon: Megaphone, label: "Announcements" },
     );
   } else if (channel?.type === "exam_board") {

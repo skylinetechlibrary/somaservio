@@ -16,6 +16,7 @@ import { SchoolMediaTab } from '@/components/school-owner/SchoolMediaTab';
 import { SchoolAcademicsTab } from '@/components/school-owner/SchoolAcademicsTab';
 import { SchoolApplicationsTab } from '@/components/school-owner/SchoolApplicationsTab';
 import { SchoolClassesTab } from '@/components/school-owner/SchoolClassesTab';
+import { SchoolSubjectsTab } from '@/components/school-owner/SchoolSubjectsTab';
 import { SchoolLearnersTab } from '@/components/school-owner/SchoolLearnersTab';
 import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import { SchoolResourcesTab } from '@/components/school-owner/SchoolResourcesTab';
@@ -33,6 +34,7 @@ const DASHBOARD_TABS = [
   { id: 'details', label: 'Details', icon: School },
   { id: 'admin', label: 'Team', icon: Users },
   { id: 'classes', label: 'Classes', icon: Layers },
+  { id: 'subjects', label: 'Subjects', icon: BookOpen },
   { id: 'learners', label: 'Learners', icon: GraduationCap },
   { id: 'teachers', label: 'Teachers', icon: UserCog },
   { id: 'updates', label: 'Updates', icon: FileText },
@@ -226,7 +228,8 @@ const SchoolOwnerDashboard = () => {
       case 'overview': return <SchoolOverviewTab school={selectedSchool} />;
       case 'details': return <SchoolDetailsTab school={selectedSchool} onUpdate={refetch} />;
       case 'admin': return <SchoolAdminTab schoolId={selectedSchool.id} />;
-      case 'classes': return <SchoolClassesTab schoolId={selectedSchool.id} />;
+      case 'classes': return <SchoolClassesTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
+      case 'subjects': return <SchoolSubjectsTab schoolId={selectedSchool.id} />;
       case 'learners': return <SchoolLearnersTab schoolId={selectedSchool.id} schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'} schoolCategory={schoolCategory} />;
       case 'teachers': return <SchoolTeachersTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
       case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
