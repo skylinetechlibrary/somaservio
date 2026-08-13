@@ -510,16 +510,14 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
                   {(() => {
-                    const options = publishSchoolId ? schoolSubjectOptions.map(s => s.name) : availableSubjects;
-                    if (!publishSchoolId && loadingSubjects) {
+                    const options = availableSubjects;
+                    if (loadingSubjects) {
                       return <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>;
                     }
                     if (options.length === 0) {
                       return (
                         <p className="text-xs text-muted-foreground col-span-full">
-                          {publishSchoolId
-                            ? 'This school has no subjects configured for the selected class(es) yet.'
-                            : 'No syllabus subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.'}
+                          No library subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.
                         </p>
                       );
                     }
