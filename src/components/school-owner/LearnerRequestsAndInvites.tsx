@@ -89,6 +89,23 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   const [emailing, setEmailing] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const { classes, streamsFor } = useSchoolClassOptions(schoolId);
+  const inviteStreams = useMemo(() => (inviteClass ? streamsFor([inviteClass]) : []), [inviteClass, classes]);
+  const approveStreams = useMemo(() => (approveClass ? streamsFor([approveClass]) : []), [approveClass, classes]);
+
+  const pickClass = (name: string, target: "invite" | "approve") => {
+    const level = classes.find((c) => c.name === name)?.level ?? "";
+    if (target === "invite") {
+      setInviteClass(name);
+      setInviteLevel(level);
+      setInviteStream("");
+    } else {
+      setApproveClass(name);
+      setApproveLevel(level);
+      setApproveStream("");
+    }
+  };
+
   const loadRequests = useCallback(async () => {
     const { data, error } = await (supabase as any).rpc("school_join_requests", { _school_id: schoolId });
     if (error) toast.error(error.message);
