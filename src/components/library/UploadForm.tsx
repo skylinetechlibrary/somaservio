@@ -238,7 +238,13 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !resourceType || !term || selectedClasses.length === 0 || (!allSubjects && selectedSubjects.length === 0)) {
+    const noSubjects = !allSubjects && selectedSubjects.length === 0;
+    if (publishSchoolId) {
+      if (!title || !resourceType || !term || selectedSchoolClassIds.length === 0 || noSubjects) {
+        toast({ title: "Missing information", description: "Title, type, term, at least one school class and one subject (or All Subjects) are required.", variant: "destructive" });
+        return;
+      }
+    } else if (!title || !resourceType || !term || selectedClasses.length === 0 || noSubjects) {
       toast({ title: "Missing information", description: "Title, type, term, at least one class and one subject (or All Subjects) are required.", variant: "destructive" });
       return;
     }
