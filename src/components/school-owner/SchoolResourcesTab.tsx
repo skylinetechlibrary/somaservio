@@ -12,6 +12,9 @@ import { Plus, Search, FileText, Trash2, Upload, Download, Eye } from 'lucide-re
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2, deleteFromR2, getR2OrSignedUrl } from '@/lib/r2';
 import { toast } from 'sonner';
+import { Checkbox } from '@/components/ui/checkbox';
+import { getClassLevelsForCategory, getSubjectsForClassIds } from '@/lib/school-taxonomy';
+import { TERMS } from '@/lib/constants';
 
 interface SchoolClass { id: string; name: string; streams?: string[] | null; subject_ids?: string[] | null; }
 interface SchoolSubject { id: string; name: string; }
