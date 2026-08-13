@@ -1,0 +1,1 @@
+ALTER TABLE public.school_classes ADD COLUMN IF NOT EXISTS stream text;
