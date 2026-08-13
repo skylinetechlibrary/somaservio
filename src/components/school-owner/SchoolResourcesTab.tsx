@@ -15,6 +15,9 @@ import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { getClassLevelsForCategory, getSubjectsForClassIds } from '@/lib/school-taxonomy';
 import { TERMS } from '@/lib/constants';
+import ResourceSourcePicker, { type ResourceSource } from '@/components/library/ResourceSourcePicker';
+import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from '@/components/library/ResourceAttachmentsEditor';
+import RelatedResourcesPicker, { persistRelations, type RelatedRef } from '@/components/library/RelatedResourcesPicker';
 
 interface SchoolClass { id: string; name: string; streams?: string[] | null; subject_ids?: string[] | null; }
 interface SchoolSubject { id: string; name: string; }
