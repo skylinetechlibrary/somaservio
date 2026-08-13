@@ -142,19 +142,31 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
 
   const availableClasses = educationLevel ? (CLASS_LEVELS_BY_EDUCATION[educationLevel] || []) : [];
 
-  // Subjects come ONLY from the admin-managed syllabus_subjects table for the selected classes.
-  // No hardcoded fallback — if admin hasn't assigned subjects to that class, none will be shown.
+  // Subjects come ONLY from the admin-managed syllabus_subjects table (library taxonomy)
+  // for the effective classes. When publishing for a school, the school's classes are
+  // mapped onto library class levels so the library subject list is used — never the
+  // school's own subject list.
   const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
+  const subjectClasses = (() => {
+    if (!publishSchoolId) return selectedClasses;
+    const fromSchool = Array.from(new Set(
+      schoolClasses
+        .filter(c => selectedSchoolClassIds.includes(c.id))
+        .map(c => matchClassLevelId(c.name))
+        .filter((v): v is string => Boolean(v)),
+    ));
+    return Array.from(new Set([...selectedClasses, ...fromSchool]));
+  })();
   useEffect(() => {
     let cancelled = false;
-    if (selectedClasses.length === 0) { setAvailableSubjects([]); return; }
+    if (subjectClasses.length === 0) { setAvailableSubjects([]); return; }
     setLoadingSubjects(true);
     (async () => {
       const { data, error } = await supabase
         .from('syllabus_subjects' as any)
         .select('name, class_level')
-        .in('class_level', selectedClasses);
+        .in('class_level', subjectClasses);
       if (cancelled) return;
       if (error) {
         console.error('Failed to load syllabus subjects:', error);
@@ -166,7 +178,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       setLoadingSubjects(false);
     })();
     return () => { cancelled = true; };
-  }, [selectedClasses.join('|')]);
+  }, [subjectClasses.join('|')]);
 
   // Load the school's authoritative academic configuration when publishing for a school
   useEffect(() => {
