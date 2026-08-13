@@ -29,7 +29,8 @@ const TermSelection = ({ classLevel, resourceType, subject, onSelectTerm }: Term
         .eq('class_level', classLevel)
         .eq('resource_type', resourceType as any)
         .eq('subject', subject)
-        .eq('status', 'approved');
+        .eq('status', 'approved')
+        .eq('public_library', true);
 
       if (error) throw error;
 

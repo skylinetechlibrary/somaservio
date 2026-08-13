@@ -24,7 +24,8 @@ const EducationLevelSelection = ({ onSelectLevel }: EducationLevelSelectionProps
         .from('resources')
         .select('*', { count: 'exact', head: true })
         .eq('education_level', level.id)
-        .eq('status', 'approved');
+        .eq('status', 'approved')
+        .eq('public_library', true);
       
       counts[level.id] = count || 0;
     }
