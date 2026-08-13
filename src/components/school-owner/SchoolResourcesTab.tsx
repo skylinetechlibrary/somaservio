@@ -247,6 +247,20 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
             <DialogHeader><DialogTitle>Add Resource</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div>
+                <Label>Publish To</Label>
+                <Select value={publishTo} onValueChange={v => setPublishTo(v as any)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="school">School Only</SelectItem>
+                    <SelectItem value="library">Public Library</SelectItem>
+                    <SelectItem value="all">All (school and library)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  The school always stays the owner. Library publishing only makes it discoverable.
+                </p>
+              </div>
+              <div>
                 <Label>Title *</Label>
                 <Input placeholder="Resource title" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
               </div>
@@ -265,38 +279,83 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                   </Select>
                 </div>
                 <div>
-                  <Label>Subject</Label>
-                  <Select value={form.subject} onValueChange={v => setForm(p => ({ ...p, subject: v }))}>
-                    <SelectTrigger><SelectValue placeholder={availableSubjects.length ? 'Select subject' : 'No subjects yet'} /></SelectTrigger>
+                  <Label>Term</Label>
+                  <Select value={form.term} onValueChange={v => setForm(p => ({ ...p, term: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {availableSubjects.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                      {TERMS.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                      <SelectItem value="all">All Terms</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Label>Class</Label>
-                  <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v, stream: 'All', subject: '' }))}>
-                    <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
-                    <SelectContent>
-                      {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {classStreams.length > 0 && (
+
+              {publishTo !== 'library' && (
+                <>
                   <div>
-                    <Label>Stream</Label>
-                    <Select value={form.stream} onValueChange={v => setForm(p => ({ ...p, stream: v }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                    <Label>Subject</Label>
+                    <Select value={form.subject} onValueChange={v => setForm(p => ({ ...p, subject: v }))}>
+                      <SelectTrigger><SelectValue placeholder={availableSubjects.length ? 'Select subject' : 'No subjects yet'} /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="All">All</SelectItem>
-                        {classStreams.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {availableSubjects.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
-                )}
-              </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label>Class</Label>
+                      <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v, stream: 'All', subject: '' }))}>
+                        <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
+                        <SelectContent>
+                          {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {classStreams.length > 0 && (
+                      <div>
+                        <Label>Stream</Label>
+                        <Select value={form.stream} onValueChange={v => setForm(p => ({ ...p, stream: v }))}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="All">All</SelectItem>
+                            {classStreams.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {publishTo !== 'school' && (
+                <div className="space-y-3 rounded-lg border p-3">
+                  <p className="text-sm font-medium">Public Library classification</p>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Classes *</Label>
+                    <div className="grid grid-cols-2 gap-2 p-2 rounded-md border bg-muted/30 max-h-40 overflow-y-auto">
+                      {libraryClassOptions.map(c => (
+                        <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                          <Checkbox checked={libClasses.includes(c.id)} onCheckedChange={() => toggleLibClass(c.id)} />
+                          <span>{c.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Subjects *</Label>
+                    <div className="grid grid-cols-2 gap-2 p-2 rounded-md border bg-muted/30 max-h-40 overflow-y-auto">
+                      {librarySubjectOptions.length === 0 ? (
+                        <p className="text-xs text-muted-foreground col-span-full">Select a class or add subjects to your school first.</p>
+                      ) : librarySubjectOptions.map(s => (
+                        <label key={s} className="flex items-center gap-2 text-sm cursor-pointer">
+                          <Checkbox checked={libSubjects.includes(s)} onCheckedChange={() => toggleLibSubject(s)} />
+                          <span>{s}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <Label>File</Label>
