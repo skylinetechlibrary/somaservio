@@ -102,9 +102,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
 
   const selectedClass = classes.find(c => c.id === form.class_id) || null;
   const classStreams = (selectedClass?.streams || []).filter(Boolean);
-  const availableSubjects = selectedClass && selectedClass.subject_ids && selectedClass.subject_ids.length > 0
-    ? subjects.filter(s => selectedClass.subject_ids!.includes(s.id))
-    : subjects;
+  const availableSubjects = selectedClass
+    ? subjects.filter(s => (selectedClass.subject_ids || []).includes(s.id))
+    : [];
+
   const typeLabel = (id: string) => resourceTypes.find(t => t.id === id)?.name || id.replace(/_/g, ' ');
 
   // Library taxonomy classes/subjects (used only for Public Library publishing).
@@ -314,10 +315,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                     <Label>Title *</Label>
                     <Input placeholder="Resource title" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} />
                   </div>
-                  <div>
-                    <Label>Description</Label>
-                    <Textarea placeholder="Brief description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
-                  </div>
+
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label>Type</Label>
@@ -344,15 +342,6 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
 
               {showSchool && (
                 <>
-                  <div>
-                    <Label>Subject</Label>
-                    <Select value={form.subject} onValueChange={v => setForm(p => ({ ...p, subject: v }))}>
-                      <SelectTrigger><SelectValue placeholder={availableSubjects.length ? 'Select subject' : 'No subjects yet'} /></SelectTrigger>
-                      <SelectContent>
-                        {availableSubjects.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label>Class *</Label>
@@ -366,7 +355,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                     {classStreams.length > 0 && (
                       <div>
                         <Label>Stream</Label>
-                        <Select value={form.stream} onValueChange={v => setForm(p => ({ ...p, stream: v }))}>
+                        <Select value={form.stream} onValueChange={v => setForm(p => ({ ...p, stream: v, subject: '' }))}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="All">All</SelectItem>
@@ -376,8 +365,24 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                       </div>
                     )}
                   </div>
+                  {form.class_id && (
+                    <div>
+                      <Label>Subject</Label>
+                      <Select value={form.subject} onValueChange={v => setForm(p => ({ ...p, subject: v }))}>
+                        <SelectTrigger><SelectValue placeholder={availableSubjects.length ? 'Select subject' : 'No subjects assigned to this class'} /></SelectTrigger>
+                        <SelectContent>
+                          {availableSubjects.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <div>
+                    <Label>Description</Label>
+                    <Textarea placeholder="Brief description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} />
+                  </div>
                 </>
               )}
+
 
               {showLibrary && (
                 <div className="space-y-3 rounded-lg border p-3">
@@ -425,7 +430,8 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                 </div>
               )}
 
-              {showShared && (
+              {(showShared || publishTo === 'all') && (
+
                 <>
                   <div className="flex items-center justify-between">
                     <Label>Free Resource</Label>
