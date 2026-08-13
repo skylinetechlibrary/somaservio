@@ -95,6 +95,7 @@ const StudioCopyright = lazyWithRetry(() => import("./pages/studio/StudioCopyrig
 const StudioSettings = lazyWithRetry(() => import("./pages/studio/StudioSettings"));
 const StudioSchoolTeachers = lazyWithRetry(() => import("./pages/studio/StudioSchoolTeachers"));
 const StudioSchoolClasses = lazyWithRetry(() => import("./pages/studio/StudioSchoolClasses"));
+const StudioSchoolSubjects = lazyWithRetry(() => import("./pages/studio/StudioSchoolSubjects"));
 const StudioAnnouncements = lazyWithRetry(() => import("./pages/studio/StudioAnnouncements"));
 const StudioOrders = lazyWithRetry(() => import("./pages/studio/StudioOrders"));
 
@@ -208,6 +209,7 @@ const App = () => (
                 <Route path="settings" element={<StudioSettings />} />
                 <Route path="school/teachers" element={<StudioSchoolTeachers />} />
                 <Route path="school/classes" element={<StudioSchoolClasses />} />
+                <Route path="school/subjects" element={<StudioSchoolSubjects />} />
                 <Route path="announcements" element={<StudioAnnouncements />} />
                 <Route path="orders" element={<StudioOrders />} />
 
