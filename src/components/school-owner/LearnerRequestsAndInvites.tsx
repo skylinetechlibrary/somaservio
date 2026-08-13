@@ -17,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSchoolClassOptions } from "@/hooks/useSchoolClassOptions";
 import { Copy, Mail, MessageCircle, Search, UserPlus, Check, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -87,6 +89,23 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   const [emailing, setEmailing] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const { classes, streamsFor } = useSchoolClassOptions(schoolId);
+  const inviteStreams = useMemo(() => (inviteClass ? streamsFor([inviteClass]) : []), [inviteClass, classes]);
+  const approveStreams = useMemo(() => (approveClass ? streamsFor([approveClass]) : []), [approveClass, classes]);
+
+  const pickClass = (name: string, target: "invite" | "approve") => {
+    const level = classes.find((c) => c.name === name)?.level ?? "";
+    if (target === "invite") {
+      setInviteClass(name);
+      setInviteLevel(level);
+      setInviteStream("");
+    } else {
+      setApproveClass(name);
+      setApproveLevel(level);
+      setApproveStream("");
+    }
+  };
+
   const loadRequests = useCallback(async () => {
     const { data, error } = await (supabase as any).rpc("school_join_requests", { _school_id: schoolId });
     if (error) toast.error(error.message);
@@ -144,6 +163,15 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
   const sendInvite = async () => {
     setSending(true);
+    if (!selected) {
+      // A brand-new invite must not reuse an email that already has a SOMA account.
+      const { data: check } = await supabase.functions.invoke("check-email", { body: { email: email.trim() } });
+      if ((check as any)?.exists) {
+        setSending(false);
+        toast.error("This email already has a SOMA account — search for it above and invite the existing user.");
+        return;
+      }
+    }
     const { data, error } = await (supabase as any).rpc("invite_learner_to_school", {
       _school_id: schoolId,
       _user_id: selected?.user_id ?? null,
@@ -185,8 +213,10 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   };
 
   const inviteReady = useMemo(
-    () => !!selected || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()),
-    [selected, email],
+    () => (!!selected || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      && (classes.length === 0 || !!inviteClass)
+      && (inviteStreams.length === 0 || !!inviteStream),
+    [selected, email, classes, inviteClass, inviteStreams, inviteStream],
   );
 
   return (
@@ -263,18 +293,29 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ap-class">Class</Label>
-              <Input id="ap-class" value={approveClass} onChange={(e) => setApproveClass(e.target.value)} placeholder="P5" />
+              <Label>Class</Label>
+              <Select value={approveClass} onValueChange={(v) => pickClass(v, "approve")}>
+                <SelectTrigger><SelectValue placeholder={classes.length ? "Select class" : "No classes yet"} /></SelectTrigger>
+                <SelectContent>
+                  {classes.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ap-level">Level</Label>
-              <Input id="ap-level" value={approveLevel} onChange={(e) => setApproveLevel(e.target.value)} placeholder="Primary" />
+              <Label>Level</Label>
+              <Input value={approveLevel} readOnly placeholder="From class" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ap-stream">Stream</Label>
-              <Input id="ap-stream" value={approveStream} onChange={(e) => setApproveStream(e.target.value)} placeholder="East" />
+              <Label>Stream</Label>
+              <Select value={approveStream} onValueChange={setApproveStream} disabled={approveStreams.length === 0}>
+                <SelectTrigger><SelectValue placeholder={approveStreams.length ? "Select stream" : "No streams"} /></SelectTrigger>
+                <SelectContent>
+                  {approveStreams.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproving(null)}>Cancel</Button>
             <Button onClick={() => approving && respond(approving, true)} disabled={!!working}>
@@ -420,17 +461,28 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-class">Class</Label>
-                  <Input id="inv-class" value={inviteClass} onChange={(e) => setInviteClass(e.target.value)} placeholder="S2" />
+                  <Label>Class</Label>
+                  <Select value={inviteClass} onValueChange={(v) => pickClass(v, "invite")}>
+                    <SelectTrigger><SelectValue placeholder={classes.length ? "Select class" : "No classes yet"} /></SelectTrigger>
+                    <SelectContent>
+                      {classes.map((c) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-level">Level</Label>
-                  <Input id="inv-level" value={inviteLevel} onChange={(e) => setInviteLevel(e.target.value)} placeholder="Secondary" />
+                  <Label>Level</Label>
+                  <Input value={inviteLevel} readOnly placeholder="From class" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="inv-stream">Stream</Label>
-                  <Input id="inv-stream" value={inviteStream} onChange={(e) => setInviteStream(e.target.value)} placeholder="West" />
+                  <Label>Stream</Label>
+                  <Select value={inviteStream} onValueChange={setInviteStream} disabled={inviteStreams.length === 0}>
+                    <SelectTrigger><SelectValue placeholder={inviteStreams.length ? "Select stream" : "No streams"} /></SelectTrigger>
+                    <SelectContent>
+                      {inviteStreams.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
+
               </div>
 
               <DialogFooter>

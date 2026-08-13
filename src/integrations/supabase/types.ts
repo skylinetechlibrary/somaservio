@@ -4341,6 +4341,7 @@ export type Database = {
       }
       school_teacher_employments: {
         Row: {
+          class_names: string[]
           created_at: string
           department: string | null
           ended_at: string | null
@@ -4352,11 +4353,13 @@ export type Database = {
           school_id: string
           started_at: string | null
           status: string
+          streams: string[]
           subjects: string[] | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
+          class_names?: string[]
           created_at?: string
           department?: string | null
           ended_at?: string | null
@@ -4368,11 +4371,13 @@ export type Database = {
           school_id: string
           started_at?: string | null
           status?: string
+          streams?: string[]
           subjects?: string[] | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          class_names?: string[]
           created_at?: string
           department?: string | null
           ended_at?: string | null
@@ -4384,6 +4389,7 @@ export type Database = {
           school_id?: string
           started_at?: string | null
           status?: string
+          streams?: string[]
           subjects?: string[] | null
           updated_at?: string
           user_id?: string | null
@@ -5777,23 +5783,43 @@ export type Database = {
           token: string
         }[]
       }
-      invite_teacher_to_school: {
-        Args: {
-          _department?: string
-          _email?: string
-          _first_name?: string
-          _last_name?: string
-          _phone?: string
-          _role_title?: string
-          _school_id: string
-          _subjects?: string[]
-          _user_id?: string
-        }
-        Returns: {
-          invitation_id: string
-          token: string
-        }[]
-      }
+      invite_teacher_to_school:
+        | {
+            Args: {
+              _department?: string
+              _email?: string
+              _first_name?: string
+              _last_name?: string
+              _phone?: string
+              _role_title?: string
+              _school_id: string
+              _subjects?: string[]
+              _user_id?: string
+            }
+            Returns: {
+              invitation_id: string
+              token: string
+            }[]
+          }
+        | {
+            Args: {
+              _class_names?: string[]
+              _department?: string
+              _email?: string
+              _first_name?: string
+              _last_name?: string
+              _phone?: string
+              _role_title?: string
+              _school_id: string
+              _streams?: string[]
+              _subjects?: string[]
+              _user_id?: string
+            }
+            Returns: {
+              invitation_id: string
+              token: string
+            }[]
+          }
       is_active_school_teacher: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
