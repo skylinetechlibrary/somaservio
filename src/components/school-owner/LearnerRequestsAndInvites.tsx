@@ -17,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSchoolClassOptions } from "@/hooks/useSchoolClassOptions";
 import { Copy, Mail, MessageCircle, Search, UserPlus, Check, X } from "lucide-react";
 import { toast } from "sonner";
 
