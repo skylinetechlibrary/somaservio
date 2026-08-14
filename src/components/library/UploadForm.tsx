@@ -426,6 +426,51 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     );
   }
 
+  const subjectsSection = (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label>Subjects *</Label>
+        <Button type="button" variant="ghost" size="sm" onClick={toggleAllSubjects} className="h-7 text-xs">
+          {allSubjects ? 'Unselect All' : 'Select All Subjects'}
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
+        {loadingSubjects ? (
+          <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>
+        ) : availableSubjects.length === 0 ? (
+          <p className="text-xs text-muted-foreground col-span-full">
+            No library subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.
+          </p>
+        ) : (
+          availableSubjects.map(s => (
+            <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
+              <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
+              <span>{s}</span>
+            </label>
+          ))
+        )}
+      </div>
+      {(allSubjects || selectedSubjects.length > 0) && (
+        <div className="flex flex-wrap gap-1">
+          {allSubjects ? (
+            <Badge className="gap-1"><Check className="h-3 w-3" /> All Subjects</Badge>
+          ) : (
+            selectedSubjects.map(s => (
+              <Badge key={s} variant="secondary" className="gap-1">
+                {s}
+                <button type="button" onClick={() => toggleSubject(s)} className="hover:text-destructive">
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+
+
   return (
     <div className="max-w-2xl mx-auto">
       <Card>
