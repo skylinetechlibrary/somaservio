@@ -106,16 +106,13 @@ export default function StudioVideos() {
     queryKey: ["studio-school-admin-ids", channel?.refId],
     enabled: isSchoolChannel && !!channel?.refId,
     queryFn: async () => {
-      const [{ data: school }, { data: admins }] = await Promise.all([
-        supabase.from("schools").select("owner_id").eq("id", channel!.refId!).maybeSingle(),
-        supabase.from("school_administrators").select("user_id").eq("school_id", channel!.refId!),
-      ]);
-      const ids = new Set<string>();
-      if ((school as any)?.owner_id) ids.add((school as any).owner_id);
-      ((admins as any[]) || []).forEach((a) => a.user_id && ids.add(a.user_id));
-      return Array.from(ids);
+      // Backend-authoritative admin list (owner + appointed administrators).
+      // Teaching assignments never change an account's role.
+      const { data } = await (supabase as any).rpc("school_admin_user_ids", { _school_id: channel!.refId! });
+      return ((data as any[]) || []).map((r: any) => (typeof r === "string" ? r : r.user_id)).filter(Boolean);
     },
   });
+
 
   const { data: allVideos = [], isLoading } = useQuery({
     queryKey: ["studio-videos-list", channel?.id, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
