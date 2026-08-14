@@ -2,15 +2,14 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
-import type { ClassLevel } from '@/lib/constants';
+import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
 import { LearnerRequestsAndInvites } from '@/components/school-owner/LearnerRequestsAndInvites';
 
 
@@ -34,27 +33,6 @@ interface Props {
   schoolCategory: string;
 }
 
-const getCategoryLevels = (category: string) => {
-  const mapping: Record<string, string[]> = {
-    nursery: ['early_years'],
-    primary: ['primary'],
-    secondary: ['secondary'],
-    mixed: ['early_years', 'primary', 'secondary'],
-  };
-  return mapping[category] || ['early_years', 'primary', 'secondary'];
-};
-
-const getClassLevelsForCategory = (category: string) => {
-  const levels = getCategoryLevels(category);
-  const allClasses: { id: string; name: string }[] = [];
-  levels.forEach(level => {
-    const classes = CLASS_LEVELS_BY_EDUCATION[level as keyof typeof CLASS_LEVELS_BY_EDUCATION];
-    if (classes) {
-      classes.forEach(c => allClasses.push({ id: c.id, name: c.name }));
-    }
-  });
-  return allClasses;
-};
 
 export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Props) => {
   const [learners, setLearners] = useState<Learner[]>([]);
@@ -67,7 +45,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
   const [editClassId, setEditClassId] = useState('');
 
-  const availableClasses = getClassLevelsForCategory(schoolCategory);
+  const { classes: availableClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
 
 
   useEffect(() => { fetchData(); }, [schoolId]);
@@ -85,8 +63,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
 
   const openEditDialog = (learner: Learner) => {
     setEditingLearner(learner);
-    // Find matching class ID from constants by name
-    const matchingClass = availableClasses.find(c => c.name === learner.class_name);
+    // Prefer the class_id if stored; otherwise match by name from the school's classes.
+    const matchingClass = learner.class_id
+      ? availableClasses.find(c => c.id === learner.class_id)
+      : availableClasses.find(c => c.name === learner.class_name);
     setEditClassId(matchingClass?.id || '');
   };
 
@@ -95,7 +75,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
     const selectedClass = availableClasses.find(c => c.id === editClassId);
     const { error } = await supabase
       .from('school_learners')
-      .update({ class_name: selectedClass?.name || editingLearner.class_name } as any)
+      .update({
+        class_id: selectedClass?.id || null,
+        class_name: selectedClass?.name || editingLearner.class_name,
+      } as any)
       .eq('id', editingLearner.id);
     if (error) { toast.error('Failed to update learner'); return; }
     toast.success('Learner updated');
@@ -160,13 +143,15 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                 </SelectContent>
               </Select>
             </div>
-            {editClassId && editClassId in SUBJECTS_BY_CLASS && (
+            {editClassId && (
               <div>
                 <Label className="text-xs text-muted-foreground">Subjects for {availableClasses.find(c => c.id === editClassId)?.name}</Label>
                 <div className="flex flex-wrap gap-1 mt-1">
-                  {[...SUBJECTS_BY_CLASS[editClassId as ClassLevel]].map(s => (
-                    <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
-                  ))}
+                  {schoolSubjects
+                    .filter(s => availableClasses.find(c => c.id === editClassId)?.subject_ids?.includes(s.id))
+                    .map(s => (
+                      <Badge key={s.id} variant="outline" className="text-[10px]">{s.name}</Badge>
+                    ))}
                 </div>
               </div>
             )}
