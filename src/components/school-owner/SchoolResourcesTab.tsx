@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2, deleteFromR2, getR2OrSignedUrl } from '@/lib/r2';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
-import { getClassLevelsForCategory, getSubjectsForClassIds } from '@/lib/school-taxonomy';
+import { getClassLevelsForCategory, getSubjectsForClassIds, matchClassLevelId } from '@/lib/school-taxonomy';
 import { TERMS } from '@/lib/constants';
 import ResourceSourcePicker, { type ResourceSource } from '@/components/library/ResourceSourcePicker';
 import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from '@/components/library/ResourceAttachmentsEditor';
