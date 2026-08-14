@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Music } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Music, Video } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
@@ -20,6 +20,7 @@ import { SchoolSubjectsTab } from '@/components/school-owner/SchoolSubjectsTab';
 import { SchoolLearnersTab } from '@/components/school-owner/SchoolLearnersTab';
 import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import { SchoolResourcesTab } from '@/components/school-owner/SchoolResourcesTab';
+import { SchoolVideosTab } from '@/components/school-owner/SchoolVideosTab';
 import { SchoolQuizzesTab } from '@/components/school-owner/SchoolQuizzesTab';
 import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
 import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdministratorsTab';
@@ -42,6 +43,7 @@ const DASHBOARD_TABS = [
   { id: 'anthems', label: 'Anthems', icon: Music },
   { id: 'applications', label: 'Applications', icon: ClipboardList },
   { id: 'resources', label: 'Resources', icon: FolderOpen },
+  { id: 'videos', label: 'Videos', icon: Video },
   { id: 'quizzes', label: 'Exams', icon: FileQuestion },
   { id: 'academics', label: 'Academics', icon: BookOpen },
   { id: 'administrators', label: 'Administrators', icon: ShieldCheck },
@@ -237,6 +239,7 @@ const SchoolOwnerDashboard = () => {
       case 'anthems': return <AnthemsManager schoolOnly schoolName={selectedSchool.name} />;
       case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
       case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} />;
+      case 'videos': return <SchoolVideosTab schoolId={selectedSchool.id} />;
       case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
       case 'academics': return <SchoolAcademicsTab schoolId={selectedSchool.id} />;
       case 'administrators': return <SchoolAdministratorsTab schoolId={selectedSchool.id} />;
