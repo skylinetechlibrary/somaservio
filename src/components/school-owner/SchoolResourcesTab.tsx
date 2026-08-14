@@ -79,14 +79,53 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [resRes, classesRes, subjectsRes, typesRes, schoolRes] = await Promise.all([
+    const [resRes, libRes, classesRes, subjectsRes, typesRes, schoolRes] = await Promise.all([
       supabase.from('school_resources').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
+      // School-owned resources published through the Library/Studio flow
+      // (admins AND teachers) so the dashboard shows the school's full collection.
+      (supabase as any).from('resources').select('*').eq('published_school_id', schoolId).order('created_at', { ascending: false }),
       supabase.from('school_classes').select('id, name, streams, subject_ids').eq('school_id', schoolId).order('name'),
       supabase.from('school_subjects').select('id, name').eq('school_id', schoolId).eq('is_active', true).order('display_order').order('name'),
       (supabase as any).from('resource_types').select('id, name, active, display_order').eq('active', true).order('display_order'),
       supabase.from('schools').select('category, education_level').eq('id', schoolId).maybeSingle(),
     ]);
-    setResources((resRes.data as unknown as Resource[]) || []);
+    const own = ((resRes.data as unknown as Resource[]) || []).map(r => ({ ...r, origin: 'school' as const }));
+    const lib = (((libRes as any)?.data as any[]) || []).map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      description: r.description ?? null,
+      subject: r.subject ?? null,
+      class_id: null,
+      class_name: (r.class_levels || [])[0] ?? r.class_level ?? null,
+      stream: (r.streams || [])[0] ?? null,
+      resource_type: r.resource_type,
+      file_path: r.file_path ?? null,
+      is_free: r.is_free ?? true,
+      is_public: r.is_public ?? true,
+      price: r.price ?? 0,
+      download_count: r.download_count ?? 0,
+      created_at: r.created_at,
+      uploader_id: r.uploader_id ?? r.owner_user_id ?? null,
+      origin: 'library' as const,
+    })) as Resource[];
+    const merged = [...own, ...lib].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+    setResources(merged);
+
+    // Uploader attribution ("By: Name") from the real uploader profile.
+    const ids = Array.from(new Set(merged.map(r => r.uploader_id).filter(Boolean))) as string[];
+    if (ids.length) {
+      const { data: profs } = await supabase
+        .from('profiles').select('id, first_name, last_name, title_at_workplace').in('id', ids);
+      const map: Record<string, string> = {};
+      (profs || []).forEach((p: any) => {
+        const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim();
+        map[p.id] = p.title_at_workplace ? `${p.title_at_workplace} ${name}`.trim() : name;
+      });
+      setUploaderNames(map);
+    } else setUploaderNames({});
+
     setClasses((classesRes.data as unknown as SchoolClass[]) || []);
     setSubjects((subjectsRes.data as SchoolSubject[]) || []);
     setSchoolCategory(((schoolRes.data as any)?.category as string) || '');
@@ -99,6 +138,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     setForm(p => ({ ...p, resource_type: p.resource_type || typeOptions[0]?.id || '' }));
     setLoading(false);
   };
+
 
   const selectedClass = classes.find(c => c.id === form.class_id) || null;
   const classStreams = (selectedClass?.streams || []).filter(Boolean);
