@@ -2,17 +2,26 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Eye, Users, Star, ExternalLink, TrendingUp } from 'lucide-react';
+import { Eye, Users, Star, ExternalLink, TrendingUp, Upload } from 'lucide-react';
 import type { School } from '@/components/schools/types';
 import { AISchoolReports } from '@/components/school-owner/AISchoolReports';
 
 interface SchoolOverviewTabProps {
   school: School;
+  onUploadResource?: () => void;
 }
 
-export const SchoolOverviewTab = ({ school }: SchoolOverviewTabProps) => {
+export const SchoolOverviewTab = ({ school, onUploadResource }: SchoolOverviewTabProps) => {
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
+
+      {onUploadResource && (
+        <Button className="w-full sm:w-auto" onClick={onUploadResource}>
+          <Upload className="h-4 w-4 mr-2" />
+          Upload Resource
+        </Button>
+      )}
+
 
 
       {/* School Header */}

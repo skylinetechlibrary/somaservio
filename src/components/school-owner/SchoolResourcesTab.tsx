@@ -42,7 +42,7 @@ interface Resource {
   origin?: 'school' | 'library';
 }
 
-interface Props { schoolId: string; }
+interface Props { schoolId: string; autoOpenAdd?: boolean; }
 
 const FALLBACK_RESOURCE_TYPES: ResourceTypeOption[] = [
   { id: 'lesson_notes', name: 'Lesson Notes' },
@@ -52,7 +52,7 @@ const FALLBACK_RESOURCE_TYPES: ResourceTypeOption[] = [
   { id: 'curriculum', name: 'Curriculum' },
 ];
 
-export const SchoolResourcesTab = ({ schoolId }: Props) => {
+export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderNames, setUploaderNames] = useState<Record<string, string>>({});
   const [classes, setClasses] = useState<SchoolClass[]>([]);
@@ -61,7 +61,7 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('all');
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(autoOpenAdd);
   const [uploading, setUploading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [form, setForm] = useState({

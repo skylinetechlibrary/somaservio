@@ -56,6 +56,7 @@ const SchoolOwnerDashboard = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<string | null>(isMobile ? null : 'overview');
+  const [autoOpenAddResource, setAutoOpenAddResource] = useState(false);
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   
   
@@ -227,7 +228,7 @@ const SchoolOwnerDashboard = () => {
     if (!selectedSchool || !activeTab) return null;
     
     switch (activeTab) {
-      case 'overview': return <SchoolOverviewTab school={selectedSchool} />;
+      case 'overview': return <SchoolOverviewTab school={selectedSchool} onUploadResource={() => { setAutoOpenAddResource(true); setActiveTab('resources'); }} />;
       case 'details': return <SchoolDetailsTab school={selectedSchool} onUpdate={refetch} />;
       case 'admin': return <SchoolAdminTab schoolId={selectedSchool.id} />;
       case 'classes': return <SchoolClassesTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
@@ -238,7 +239,7 @@ const SchoolOwnerDashboard = () => {
       case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
       case 'anthems': return <AnthemsManager schoolOnly schoolName={selectedSchool.name} />;
       case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
-      case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} />;
+      case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} autoOpenAdd={autoOpenAddResource} />;
       case 'videos': return <SchoolVideosTab schoolId={selectedSchool.id} />;
       case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
       case 'academics': return <SchoolAcademicsTab schoolId={selectedSchool.id} />;
