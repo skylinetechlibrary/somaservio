@@ -294,6 +294,23 @@ export default function StudioVideos() {
 
       )}
 
+      {isSchoolChannel && (
+        <div className="inline-flex rounded-lg border p-1">
+          <button
+            type="button"
+            onClick={() => setSchoolTab("admin")}
+            className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", schoolTab === "admin" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+          >Admin Uploads</button>
+          <button
+            type="button"
+            onClick={() => setSchoolTab("teachers")}
+            className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", schoolTab === "teachers" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+          >Teachers' Uploads</button>
+        </div>
+      )}
+
+
+
       {/* Toolbar */}
       <Card className="p-3">
         <div className="flex flex-wrap items-center gap-2">
