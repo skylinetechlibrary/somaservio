@@ -60,11 +60,38 @@ const PublishAsSelector = ({ value, onChange, extraSchoolIds = [], onExtraSchool
           );
         })}
       </RadioGroup>
+
+      {value && onExtraSchoolIdsChange && otherSchools.length > 0 && (
+        <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+          <Label className="text-xs">Also send to other schools</Label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {otherSchools.map((s) => (
+              <label key={s.schoolId} className="flex cursor-pointer items-center gap-2 text-sm">
+                <Checkbox
+                  disabled={disabled}
+                  checked={extraSchoolIds.includes(s.schoolId)}
+                  onCheckedChange={() =>
+                    onExtraSchoolIdsChange(
+                      extraSchoolIds.includes(s.schoolId)
+                        ? extraSchoolIds.filter((x) => x !== s.schoolId)
+                        : [...extraSchoolIds, s.schoolId],
+                    )
+                  }
+                />
+                <span className="min-w-0 flex-1 truncate">{s.name}</span>
+              </label>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground">The resource will be published to each selected school separately.</p>
+        </div>
+      )}
+
       <p className="text-xs text-muted-foreground">
         {value
           ? "This content will appear on the school page. You stay recorded as the uploader."
           : "This content stays on your personal profile and is never transferred to a school."}
       </p>
+
     </div>
   );
 };
