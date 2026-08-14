@@ -46,16 +46,20 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
     editingResource?.published_school_id ?? null
   );
+  /** Extra schools the same resource is copied to (multi-school teachers). */
+  const [extraSchoolIds, setExtraSchoolIds] = useState<string[]>([]);
 
   // --- School publishing (only used when a school is selected in "Publish As") ---
-  type SchoolClassRow = { id: string; name: string; streams: string[] | null; subject_ids: string[] | null };
+  type SchoolClassRow = { id: string; school_id: string; name: string; streams: string[] | null; subject_ids: string[] | null };
   const [schoolClasses, setSchoolClasses] = useState<SchoolClassRow[]>([]);
+  const [schoolNames, setSchoolNames] = useState<Record<string, string>>({});
   const [schoolSubjects, setSchoolSubjects] = useState<{ id: string; name: string }[]>([]);
   const [schoolLevelName, setSchoolLevelName] = useState<string>('');
   const [selectedSchoolClassIds, setSelectedSchoolClassIds] = useState<string[]>(
     editingResource?.school_class_ids ?? []
   );
   const [selectedStreams, setSelectedStreams] = useState<string[]>(editingResource?.streams ?? []);
+
   const [publicLibrary, setPublicLibrary] = useState<boolean>(
     editingResource ? editingResource.public_library !== false : true
   );
@@ -148,15 +152,17 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   // school's own subject list.
   const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
+  const targetSchoolIds = publishSchoolId ? [publishSchoolId, ...extraSchoolIds.filter(id => id !== publishSchoolId)] : [];
   const subjectClasses = (() => {
     if (!publishSchoolId) return selectedClasses;
-    const fromSchool = Array.from(new Set(
+    // A library class explicitly picked wins: show only that class's library subjects.
+    if (selectedClasses.length > 0) return selectedClasses;
+    return Array.from(new Set(
       schoolClasses
         .filter(c => selectedSchoolClassIds.includes(c.id))
         .map(c => matchClassLevelId(c.name))
         .filter((v): v is string => Boolean(v)),
     ));
-    return Array.from(new Set([...selectedClasses, ...fromSchool]));
   })();
   useEffect(() => {
     let cancelled = false;
@@ -180,42 +186,50 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     return () => { cancelled = true; };
   }, [subjectClasses.join('|')]);
 
-  // Load the school's authoritative academic configuration when publishing for a school
+  // Load the authoritative academic configuration for every selected school
   useEffect(() => {
     let cancelled = false;
     if (!publishSchoolId) {
-      setSchoolClasses([]); setSchoolSubjects([]); setSchoolLevelName('');
-      setSelectedSchoolClassIds([]); setSelectedStreams([]);
+      setSchoolClasses([]); setSchoolSubjects([]); setSchoolLevelName(''); setSchoolNames({});
+      setSelectedSchoolClassIds([]); setSelectedStreams([]); setExtraSchoolIds([]);
       setPublicLibrary(true);
       return;
     }
+    const ids = [publishSchoolId, ...extraSchoolIds.filter(id => id !== publishSchoolId)];
     (async () => {
-      const [{ data: school }, { data: classes }, { data: subjects }] = await Promise.all([
-        supabase.from('schools').select('education_level, category').eq('id', publishSchoolId).maybeSingle(),
-        supabase.from('school_classes').select('id, name, streams, subject_ids').eq('school_id', publishSchoolId).order('name'),
-        supabase.from('school_subjects').select('id, name').eq('school_id', publishSchoolId).eq('is_active', true).order('name'),
+      const [{ data: schools }, { data: classes }, { data: subjects }] = await Promise.all([
+        supabase.from('schools').select('id, name, education_level, category').in('id', ids),
+        supabase.from('school_classes').select('id, school_id, name, streams, subject_ids').in('school_id', ids).order('name'),
+        supabase.from('school_subjects').select('id, name').in('school_id', ids).eq('is_active', true).order('name'),
       ]);
       if (cancelled) return;
-      const lvl = (school as any)?.education_level as EducationLevel | null;
+      const primary = ((schools as any[]) || []).find(s => s.id === publishSchoolId);
+      const lvl = primary?.education_level as EducationLevel | null;
       if (lvl) setEducationLevel(lvl);
       setSchoolLevelName(
         EDUCATION_LEVELS.find(l => l.id === (lvl || educationLevel))?.name || 'All levels',
       );
-      setSchoolClasses(((classes as any[]) || []) as SchoolClassRow[]);
+      const nameMap: Record<string, string> = {};
+      ((schools as any[]) || []).forEach(s => { nameMap[s.id] = s.name; });
+      setSchoolNames(nameMap);
+      const rows = ((classes as any[]) || []) as SchoolClassRow[];
+      setSchoolClasses(rows);
+      setSelectedSchoolClassIds(prev => prev.filter(id => rows.some(r => r.id === id)));
       setSchoolSubjects(((subjects as any[]) || []).map(s => ({ id: s.id, name: s.name })));
     })();
     return () => { cancelled = true; };
-  }, [publishSchoolId]);
+  }, [publishSchoolId, extraSchoolIds.join(',')]);
 
   const selectedSchoolClasses = schoolClasses.filter(c => selectedSchoolClassIds.includes(c.id));
   const availableStreams = Array.from(new Set(
     selectedSchoolClasses.flatMap(c => (c.streams || []).filter(Boolean)),
   ));
-  const schoolSubjectOptions = (() => {
-    const ids = Array.from(new Set(selectedSchoolClasses.flatMap(c => c.subject_ids || [])));
-    if (ids.length > 0) return schoolSubjects.filter(s => ids.includes(s.id));
-    return schoolSubjects;
-  })();
+  const classesBySchool = targetSchoolIds.map(sid => ({
+    schoolId: sid,
+    name: schoolNames[sid] || 'School',
+    classes: schoolClasses.filter(c => c.school_id === sid),
+  }));
+
 
   const toggleSchoolClass = (id: string) => {
     setSelectedSchoolClassIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -258,6 +272,14 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         toast({ title: "Missing information", description: "Title, type, term, at least one school class and one subject (or All Subjects) are required.", variant: "destructive" });
         return;
       }
+      const missing = classesBySchool.find(
+        g => !selectedSchoolClassIds.some(id => g.classes.some(c => c.id === id)),
+      );
+      if (missing) {
+        toast({ title: "Select classes", description: `Choose at least one class for ${missing.name}.`, variant: "destructive" });
+        return;
+      }
+
     } else if (!title || !resourceType || !term || selectedClasses.length === 0 || noSubjects) {
       toast({ title: "Missing information", description: "Title, type, term, at least one class and one subject (or All Subjects) are required.", variant: "destructive" });
       return;
@@ -354,14 +376,32 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         payload.uploader_id = user.id;
         payload.owner_user_id = user.id;
 
-        const { data: inserted, error } = await supabase.from('resources').insert(payload).select('id').single();
+        // One row per targeted school so the resource shows up on every school
+        // page, dashboard and learner class that was selected.
+        const rows = publishSchoolId
+          ? targetSchoolIds.map(sid => ({
+              ...payload,
+              published_school_id: sid,
+              school_class_ids: schoolClasses
+                .filter(c => c.school_id === sid && selectedSchoolClassIds.includes(c.id))
+                .map(c => c.id),
+            }))
+          : [payload];
+
+        const { data: inserted, error } = await supabase.from('resources').insert(rows).select('id');
         if (error) {
           if (filePath) await deleteFromR2('library-resources', filePath);
           throw error;
         }
-        savedId = (inserted as any)?.id;
-        toast({ title: "Upload successful", description: `${title} is now in the library.` });
+        savedId = (inserted as any[])?.[0]?.id;
+        toast({
+          title: "Upload successful",
+          description: rows.length > 1
+            ? `${title} was published to ${rows.length} schools.`
+            : `${title} is now in the library.`,
+        });
       }
+
 
       // Persist attachments & related resources (best-effort; failures don't block save)
       if (savedId) {
@@ -386,6 +426,51 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     );
   }
 
+  const subjectsSection = (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label>Subjects *</Label>
+        <Button type="button" variant="ghost" size="sm" onClick={toggleAllSubjects} className="h-7 text-xs">
+          {allSubjects ? 'Unselect All' : 'Select All Subjects'}
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
+        {loadingSubjects ? (
+          <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>
+        ) : availableSubjects.length === 0 ? (
+          <p className="text-xs text-muted-foreground col-span-full">
+            No library subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.
+          </p>
+        ) : (
+          availableSubjects.map(s => (
+            <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
+              <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
+              <span>{s}</span>
+            </label>
+          ))
+        )}
+      </div>
+      {(allSubjects || selectedSubjects.length > 0) && (
+        <div className="flex flex-wrap gap-1">
+          {allSubjects ? (
+            <Badge className="gap-1"><Check className="h-3 w-3" /> All Subjects</Badge>
+          ) : (
+            selectedSubjects.map(s => (
+              <Badge key={s} variant="secondary" className="gap-1">
+                {s}
+                <button type="button" onClick={() => toggleSubject(s)} className="hover:text-destructive">
+                  <X className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+
+
   return (
     <div className="max-w-2xl mx-auto">
       <Card>
@@ -400,7 +485,13 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-5">
-            <PublishAsSelector value={publishSchoolId} onChange={setPublishSchoolId} disabled={uploading} />
+            <PublishAsSelector
+              value={publishSchoolId}
+              onChange={setPublishSchoolId}
+              extraSchoolIds={extraSchoolIds}
+              onExtraSchoolIdsChange={setExtraSchoolIds}
+              disabled={uploading}
+            />
 
             <div className="space-y-2">
               <Label>Education Level</Label>
@@ -426,17 +517,31 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                       {selectedSchoolClassIds.length === schoolClasses.length && schoolClasses.length > 0 ? 'Clear All' : 'Select All Classes'}
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30">
-                    {schoolClasses.length === 0 ? (
-                      <p className="text-xs text-muted-foreground col-span-full">This school has no classes yet. Add classes in the School Dashboard.</p>
-                    ) : schoolClasses.map(cls => (
-                      <label key={cls.id} className="flex items-center gap-2 cursor-pointer text-sm">
-                        <Checkbox checked={selectedSchoolClassIds.includes(cls.id)} onCheckedChange={() => toggleSchoolClass(cls.id)} />
-                        <span>{cls.name}</span>
-                      </label>
-                    ))}
-                  </div>
+                  {schoolClasses.length === 0 ? (
+                    <p className="text-xs text-muted-foreground p-3 rounded-lg border bg-muted/30">This school has no classes yet. Add classes in the School Dashboard.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {classesBySchool.map(group => (
+                        <div key={group.schoolId} className="p-3 rounded-lg border bg-muted/30">
+                          {classesBySchool.length > 1 && (
+                            <div className="text-xs font-semibold mb-2">{group.name}</div>
+                          )}
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {group.classes.length === 0 ? (
+                              <p className="text-xs text-muted-foreground col-span-full">No classes configured for this school.</p>
+                            ) : group.classes.map(cls => (
+                              <label key={cls.id} className="flex items-center gap-2 cursor-pointer text-sm">
+                                <Checkbox checked={selectedSchoolClassIds.includes(cls.id)} onCheckedChange={() => toggleSchoolClass(cls.id)} />
+                                <span>{cls.name}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
 
                 {availableStreams.length > 0 && (
                   <div className="space-y-2">
@@ -461,7 +566,11 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               </>
             )}
 
+            {/* Subjects come right after the school classes/streams when publishing for a school */}
+            {publishSchoolId && selectedSchoolClassIds.length > 0 && subjectsSection}
+
             {/* Library classes multi-select (personal content, or school content also going to the Library) */}
+
             {(!publishSchoolId || publicLibrary) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -499,54 +608,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
             </div>
             )}
 
-            {/* Subjects multi-select */}
-            {(publishSchoolId ? selectedSchoolClassIds.length > 0 : selectedClasses.length > 0) && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Subjects *</Label>
-                  <Button type="button" variant="ghost" size="sm" onClick={toggleAllSubjects} className="h-7 text-xs">
-                    {allSubjects ? 'Unselect All' : 'Select All Subjects'}
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30 max-h-56 overflow-y-auto">
-                  {(() => {
-                    const options = availableSubjects;
-                    if (loadingSubjects) {
-                      return <p className="text-xs text-muted-foreground col-span-full">Loading subjects from syllabus…</p>;
-                    }
-                    if (options.length === 0) {
-                      return (
-                        <p className="text-xs text-muted-foreground col-span-full">
-                          No library subjects assigned to the selected class(es) yet. Ask an admin to add them under Syllabus Manager.
-                        </p>
-                      );
-                    }
-                    return options.map(s => (
-                      <label key={s} className="flex items-center gap-2 cursor-pointer text-sm">
-                        <Checkbox checked={allSubjects || selectedSubjects.includes(s)} disabled={allSubjects} onCheckedChange={() => toggleSubject(s)} />
-                        <span>{s}</span>
-                      </label>
-                    ));
-                  })()}
-                </div>
-                {(allSubjects || selectedSubjects.length > 0) && (
-                  <div className="flex flex-wrap gap-1">
-                    {allSubjects ? (
-                      <Badge className="gap-1"><Check className="h-3 w-3" /> All Subjects</Badge>
-                    ) : (
-                      selectedSubjects.map(s => (
-                        <Badge key={s} variant="secondary" className="gap-1">
-                          {s}
-                          <button type="button" onClick={() => toggleSubject(s)} className="hover:text-destructive">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </Badge>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Subjects multi-select (personal uploads: after library classes) */}
+            {!publishSchoolId && selectedClasses.length > 0 && subjectsSection}
+
 
             <div className="space-y-2">
               <Label>Resource Type *</Label>

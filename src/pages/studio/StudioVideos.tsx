@@ -99,8 +99,25 @@ export default function StudioVideos() {
   const effScope = isTeacherChannel ? teacherScope : scope;
   const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
   const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
+  const isSchoolChannel = channel?.type === "school";
+  const [schoolTab, setSchoolTab] = useState<"admin" | "teachers">("admin");
 
-  const { data: videos = [], isLoading } = useQuery({
+  const { data: schoolAdminIds = [] } = useQuery({
+    queryKey: ["studio-school-admin-ids", channel?.refId],
+    enabled: isSchoolChannel && !!channel?.refId,
+    queryFn: async () => {
+      const [{ data: school }, { data: admins }] = await Promise.all([
+        supabase.from("schools").select("owner_id").eq("id", channel!.refId!).maybeSingle(),
+        supabase.from("school_administrators").select("user_id").eq("school_id", channel!.refId!),
+      ]);
+      const ids = new Set<string>();
+      if ((school as any)?.owner_id) ids.add((school as any).owner_id);
+      ((admins as any[]) || []).forEach((a) => a.user_id && ids.add(a.user_id));
+      return Array.from(ids);
+    },
+  });
+
+  const { data: allVideos = [], isLoading } = useQuery({
     queryKey: ["studio-videos-list", channel?.id, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
     enabled: !!channel?.refId,
     queryFn: async () => {
@@ -121,6 +138,15 @@ export default function StudioVideos() {
       return data ?? [];
     },
   });
+
+  const videos = useMemo(() => {
+    if (!isSchoolChannel) return allVideos;
+    return (allVideos as any[]).filter((v) => {
+      const byAdmin = !!v.user_id && schoolAdminIds.includes(v.user_id);
+      return schoolTab === "admin" ? byAdmin : !byAdmin;
+    });
+  }, [allVideos, isSchoolChannel, schoolTab, schoolAdminIds]);
+
 
 
   const uploaderNames = useUploaderNames(videos.map((v: any) => v.user_id));
@@ -267,6 +293,23 @@ export default function StudioVideos() {
         </div>
 
       )}
+
+      {isSchoolChannel && (
+        <div className="inline-flex rounded-lg border p-1">
+          <button
+            type="button"
+            onClick={() => setSchoolTab("admin")}
+            className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", schoolTab === "admin" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+          >Admin Uploads</button>
+          <button
+            type="button"
+            onClick={() => setSchoolTab("teachers")}
+            className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", schoolTab === "teachers" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+          >Teachers' Uploads</button>
+        </div>
+      )}
+
+
 
       {/* Toolbar */}
       <Card className="p-3">
