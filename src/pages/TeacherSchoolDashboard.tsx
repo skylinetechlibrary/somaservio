@@ -850,7 +850,15 @@ const TeacherSchoolDashboard = () => {
           </TabsList>
 
           <TabsContent value="overview" className="mt-4 space-y-4">
+            <Button asChild className="w-full">
+              <Link to="/library?upload=1">
+                <Upload className="mr-2 h-4 w-4" />
+                Upload Resource
+              </Link>
+            </Button>
+
             <div className="grid grid-cols-2 gap-3">
+
               <Card>
                 <CardContent className="pb-3 pt-4 text-center">
                   <GraduationCap className="mx-auto mb-1 h-6 w-6 text-primary" />
