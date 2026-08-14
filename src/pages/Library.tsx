@@ -42,6 +42,17 @@ const Library = () => {
   const isMobile = useIsMobile();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
 
+  // Deep-link: /library?upload=1 opens the upload form directly.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("upload") === "1") {
+      setPhase("resources");
+      setShowUpload(true);
+    }
+  }, []);
+
+
   useEffect(() => {
     let cancelled = false;
     const loadUserLevel = async () => {
