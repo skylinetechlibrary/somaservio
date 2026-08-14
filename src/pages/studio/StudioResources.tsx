@@ -28,17 +28,35 @@ export default function StudioResources() {
   const effScope: ContentScope = isTeacherChannel ? teacherScope : scope;
   const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
   const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
+  const isSchoolChannel = channel?.type === "school";
+  /** School channel: "admin" = uploads by the school's own admins, "teachers" = everything else. */
+  const [schoolTab, setSchoolTab] = useState<"admin" | "teachers">("admin");
+
+  const { data: schoolAdminIds = [] } = useQuery({
+    queryKey: ["studio-school-admin-ids", channel?.refId],
+    enabled: isSchoolChannel && !!channel?.refId,
+    queryFn: async () => {
+      const [{ data: school }, { data: admins }] = await Promise.all([
+        supabase.from("schools").select("owner_id").eq("id", channel!.refId!).maybeSingle(),
+        supabase.from("school_administrators").select("user_id").eq("school_id", channel!.refId!),
+      ]);
+      const ids = new Set<string>();
+      if ((school as any)?.owner_id) ids.add((school as any).owner_id);
+      ((admins as any[]) || []).forEach((a) => a.user_id && ids.add(a.user_id));
+      return Array.from(ids);
+    },
+  });
 
   const { data: schoolOwnerId } = useQuery({
     queryKey: ["studio-school-owner", channel?.id],
-    enabled: channel?.type === "school" && !!channel.refId,
+    enabled: isSchoolChannel && !!channel?.refId,
     queryFn: async () => {
       const { data } = await supabase.from("schools").select("owner_id").eq("id", channel!.refId!).maybeSingle();
       return data?.owner_id ?? null;
     },
   });
 
-  const { data: resources = [] } = useQuery({
+  const { data: allResources = [] } = useQuery({
     queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
     enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
     queryFn: async () => {
@@ -64,6 +82,16 @@ export default function StudioResources() {
       return data ?? [];
     },
   });
+
+  const resources = useMemo(() => {
+    if (!isSchoolChannel) return allResources;
+    return (allResources as any[]).filter((r) => {
+      const uploader = r.uploader_id ?? r.uploaded_by_user_id;
+      const byAdmin = !!uploader && schoolAdminIds.includes(uploader);
+      return schoolTab === "admin" ? byAdmin : !byAdmin;
+    });
+  }, [allResources, isSchoolChannel, schoolTab, schoolAdminIds]);
+
 
 
   const uploaderNames = useUploaderNames(
