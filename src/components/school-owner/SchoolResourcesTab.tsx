@@ -38,6 +38,8 @@ interface Resource {
   price: number;
   download_count: number;
   created_at: string;
+  uploader_id?: string | null;
+  origin?: 'school' | 'library';
 }
 
 interface Props { schoolId: string; }
@@ -52,6 +54,7 @@ const FALLBACK_RESOURCE_TYPES: ResourceTypeOption[] = [
 
 export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const [resources, setResources] = useState<Resource[]>([]);
+  const [uploaderNames, setUploaderNames] = useState<Record<string, string>>({});
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [subjects, setSubjects] = useState<SchoolSubject[]>([]);
   const [resourceTypes, setResourceTypes] = useState<ResourceTypeOption[]>(FALLBACK_RESOURCE_TYPES);
