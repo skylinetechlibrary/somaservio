@@ -152,15 +152,17 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   // school's own subject list.
   const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
+  const targetSchoolIds = publishSchoolId ? [publishSchoolId, ...extraSchoolIds.filter(id => id !== publishSchoolId)] : [];
   const subjectClasses = (() => {
     if (!publishSchoolId) return selectedClasses;
-    const fromSchool = Array.from(new Set(
+    // A library class explicitly picked wins: show only that class's library subjects.
+    if (selectedClasses.length > 0) return selectedClasses;
+    return Array.from(new Set(
       schoolClasses
         .filter(c => selectedSchoolClassIds.includes(c.id))
         .map(c => matchClassLevelId(c.name))
         .filter((v): v is string => Boolean(v)),
     ));
-    return Array.from(new Set([...selectedClasses, ...fromSchool]));
   })();
   useEffect(() => {
     let cancelled = false;
@@ -184,42 +186,50 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     return () => { cancelled = true; };
   }, [subjectClasses.join('|')]);
 
-  // Load the school's authoritative academic configuration when publishing for a school
+  // Load the authoritative academic configuration for every selected school
   useEffect(() => {
     let cancelled = false;
     if (!publishSchoolId) {
-      setSchoolClasses([]); setSchoolSubjects([]); setSchoolLevelName('');
-      setSelectedSchoolClassIds([]); setSelectedStreams([]);
+      setSchoolClasses([]); setSchoolSubjects([]); setSchoolLevelName(''); setSchoolNames({});
+      setSelectedSchoolClassIds([]); setSelectedStreams([]); setExtraSchoolIds([]);
       setPublicLibrary(true);
       return;
     }
+    const ids = [publishSchoolId, ...extraSchoolIds.filter(id => id !== publishSchoolId)];
     (async () => {
-      const [{ data: school }, { data: classes }, { data: subjects }] = await Promise.all([
-        supabase.from('schools').select('education_level, category').eq('id', publishSchoolId).maybeSingle(),
-        supabase.from('school_classes').select('id, name, streams, subject_ids').eq('school_id', publishSchoolId).order('name'),
-        supabase.from('school_subjects').select('id, name').eq('school_id', publishSchoolId).eq('is_active', true).order('name'),
+      const [{ data: schools }, { data: classes }, { data: subjects }] = await Promise.all([
+        supabase.from('schools').select('id, name, education_level, category').in('id', ids),
+        supabase.from('school_classes').select('id, school_id, name, streams, subject_ids').in('school_id', ids).order('name'),
+        supabase.from('school_subjects').select('id, name').in('school_id', ids).eq('is_active', true).order('name'),
       ]);
       if (cancelled) return;
-      const lvl = (school as any)?.education_level as EducationLevel | null;
+      const primary = ((schools as any[]) || []).find(s => s.id === publishSchoolId);
+      const lvl = primary?.education_level as EducationLevel | null;
       if (lvl) setEducationLevel(lvl);
       setSchoolLevelName(
         EDUCATION_LEVELS.find(l => l.id === (lvl || educationLevel))?.name || 'All levels',
       );
-      setSchoolClasses(((classes as any[]) || []) as SchoolClassRow[]);
+      const nameMap: Record<string, string> = {};
+      ((schools as any[]) || []).forEach(s => { nameMap[s.id] = s.name; });
+      setSchoolNames(nameMap);
+      const rows = ((classes as any[]) || []) as SchoolClassRow[];
+      setSchoolClasses(rows);
+      setSelectedSchoolClassIds(prev => prev.filter(id => rows.some(r => r.id === id)));
       setSchoolSubjects(((subjects as any[]) || []).map(s => ({ id: s.id, name: s.name })));
     })();
     return () => { cancelled = true; };
-  }, [publishSchoolId]);
+  }, [publishSchoolId, extraSchoolIds.join(',')]);
 
   const selectedSchoolClasses = schoolClasses.filter(c => selectedSchoolClassIds.includes(c.id));
   const availableStreams = Array.from(new Set(
     selectedSchoolClasses.flatMap(c => (c.streams || []).filter(Boolean)),
   ));
-  const schoolSubjectOptions = (() => {
-    const ids = Array.from(new Set(selectedSchoolClasses.flatMap(c => c.subject_ids || [])));
-    if (ids.length > 0) return schoolSubjects.filter(s => ids.includes(s.id));
-    return schoolSubjects;
-  })();
+  const classesBySchool = targetSchoolIds.map(sid => ({
+    schoolId: sid,
+    name: schoolNames[sid] || 'School',
+    classes: schoolClasses.filter(c => c.school_id === sid),
+  }));
+
 
   const toggleSchoolClass = (id: string) => {
     setSelectedSchoolClassIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
