@@ -5943,6 +5943,12 @@ export type Database = {
         }
         Returns: string
       }
+      school_admin_user_ids: {
+        Args: { _school_id: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
       school_education_level: { Args: { _school_id: string }; Returns: string }
       school_join_requests: {
         Args: { _school_id: string }
