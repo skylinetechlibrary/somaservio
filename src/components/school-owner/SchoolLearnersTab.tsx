@@ -45,7 +45,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
   const [editClassId, setEditClassId] = useState('');
 
-  const availableClasses = getClassLevelsForCategory(schoolCategory);
+  const { classes: availableClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
 
 
   useEffect(() => { fetchData(); }, [schoolId]);
