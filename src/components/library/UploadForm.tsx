@@ -46,16 +46,20 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
     editingResource?.published_school_id ?? null
   );
+  /** Extra schools the same resource is copied to (multi-school teachers). */
+  const [extraSchoolIds, setExtraSchoolIds] = useState<string[]>([]);
 
   // --- School publishing (only used when a school is selected in "Publish As") ---
-  type SchoolClassRow = { id: string; name: string; streams: string[] | null; subject_ids: string[] | null };
+  type SchoolClassRow = { id: string; school_id: string; name: string; streams: string[] | null; subject_ids: string[] | null };
   const [schoolClasses, setSchoolClasses] = useState<SchoolClassRow[]>([]);
+  const [schoolNames, setSchoolNames] = useState<Record<string, string>>({});
   const [schoolSubjects, setSchoolSubjects] = useState<{ id: string; name: string }[]>([]);
   const [schoolLevelName, setSchoolLevelName] = useState<string>('');
   const [selectedSchoolClassIds, setSelectedSchoolClassIds] = useState<string[]>(
     editingResource?.school_class_ids ?? []
   );
   const [selectedStreams, setSelectedStreams] = useState<string[]>(editingResource?.streams ?? []);
+
   const [publicLibrary, setPublicLibrary] = useState<boolean>(
     editingResource ? editingResource.public_library !== false : true
   );
