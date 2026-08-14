@@ -1,5 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { School, User } from "lucide-react";
 import { usePublishTargets } from "@/hooks/usePublishTargets";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,9 @@ interface PublishAsSelectorProps {
   /** null = My Profile (personal) */
   value: string | null;
   onChange: (schoolId: string | null) => void;
+  /** Additional schools the same content is published to (multi-school teachers). */
+  extraSchoolIds?: string[];
+  onExtraSchoolIdsChange?: (ids: string[]) => void;
   className?: string;
   disabled?: boolean;
 }
@@ -16,10 +20,12 @@ interface PublishAsSelectorProps {
  * "Publish As" selector. Rendered only when the user has at least one active
  * authorized school relationship — solo creators never see it.
  */
-const PublishAsSelector = ({ value, onChange, className, disabled }: PublishAsSelectorProps) => {
+const PublishAsSelector = ({ value, onChange, extraSchoolIds = [], onExtraSchoolIdsChange, className, disabled }: PublishAsSelectorProps) => {
   const { targets, hasSchoolTargets, loading } = usePublishTargets();
 
   if (loading || !hasSchoolTargets) return null;
+
+  const otherSchools = targets.filter((t) => t.schoolId && t.schoolId !== value) as Array<{ schoolId: string; name: string }>;
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -30,6 +36,7 @@ const PublishAsSelector = ({ value, onChange, className, disabled }: PublishAsSe
         className="grid gap-2 sm:grid-cols-2"
         disabled={disabled}
       >
+
         {targets.map((t) => {
           const id = t.schoolId ?? "personal";
           const selected = (value ?? "personal") === id;
