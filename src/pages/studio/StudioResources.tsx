@@ -141,6 +141,23 @@ export default function StudioResources() {
         </div>
       )}
 
+      {isSchoolChannel && (
+        <div className="inline-flex rounded-lg border p-1">
+          <button
+            type="button"
+            onClick={() => setSchoolTab("admin")}
+            className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", schoolTab === "admin" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+          >Admin Uploads</button>
+          <button
+            type="button"
+            onClick={() => setSchoolTab("teachers")}
+            className={cn("px-3 py-1.5 text-sm rounded-md transition-colors", schoolTab === "teachers" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
+          >Teachers' Uploads</button>
+        </div>
+      )}
+
+
+
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {resources.length === 0 && (
