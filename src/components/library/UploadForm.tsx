@@ -521,7 +521,11 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               </>
             )}
 
+            {/* Subjects come right after the school classes/streams when publishing for a school */}
+            {publishSchoolId && selectedSchoolClassIds.length > 0 && subjectsSection}
+
             {/* Library classes multi-select (personal content, or school content also going to the Library) */}
+
             {(!publishSchoolId || publicLibrary) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
