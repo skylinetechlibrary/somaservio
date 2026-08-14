@@ -368,14 +368,32 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         payload.uploader_id = user.id;
         payload.owner_user_id = user.id;
 
-        const { data: inserted, error } = await supabase.from('resources').insert(payload).select('id').single();
+        // One row per targeted school so the resource shows up on every school
+        // page, dashboard and learner class that was selected.
+        const rows = publishSchoolId
+          ? targetSchoolIds.map(sid => ({
+              ...payload,
+              published_school_id: sid,
+              school_class_ids: schoolClasses
+                .filter(c => c.school_id === sid && selectedSchoolClassIds.includes(c.id))
+                .map(c => c.id),
+            }))
+          : [payload];
+
+        const { data: inserted, error } = await supabase.from('resources').insert(rows).select('id');
         if (error) {
           if (filePath) await deleteFromR2('library-resources', filePath);
           throw error;
         }
-        savedId = (inserted as any)?.id;
-        toast({ title: "Upload successful", description: `${title} is now in the library.` });
+        savedId = (inserted as any[])?.[0]?.id;
+        toast({
+          title: "Upload successful",
+          description: rows.length > 1
+            ? `${title} was published to ${rows.length} schools.`
+            : `${title} is now in the library.`,
+        });
       }
+
 
       // Persist attachments & related resources (best-effort; failures don't block save)
       if (savedId) {
