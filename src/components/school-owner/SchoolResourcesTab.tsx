@@ -560,6 +560,17 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
         <Select value={filterType} onValueChange={setFilterType}>
           <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
           <SelectContent>
+        <Select value={uploaderFilter} onValueChange={v => setUploaderFilter(v as any)}>
+          <SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All uploads</SelectItem>
+            <SelectItem value="admin">Admin uploads</SelectItem>
+            <SelectItem value="teacher">Teachers' uploads</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterType} onValueChange={setFilterType}>
+          <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
             {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
           </SelectContent>
