@@ -138,13 +138,15 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                 </SelectContent>
               </Select>
             </div>
-            {editClassId && editClassId in SUBJECTS_BY_CLASS && (
+            {editClassId && (
               <div>
                 <Label className="text-xs text-muted-foreground">Subjects for {availableClasses.find(c => c.id === editClassId)?.name}</Label>
                 <div className="flex flex-wrap gap-1 mt-1">
-                  {[...SUBJECTS_BY_CLASS[editClassId as ClassLevel]].map(s => (
-                    <Badge key={s} variant="outline" className="text-[10px]">{s}</Badge>
-                  ))}
+                  {schoolSubjects
+                    .filter(s => availableClasses.find(c => c.id === editClassId)?.subject_ids?.includes(s.id))
+                    .map(s => (
+                      <Badge key={s.id} variant="outline" className="text-[10px]">{s.name}</Badge>
+                    ))}
                 </div>
               </div>
             )}
