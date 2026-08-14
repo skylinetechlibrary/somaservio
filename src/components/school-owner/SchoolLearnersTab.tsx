@@ -63,8 +63,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
 
   const openEditDialog = (learner: Learner) => {
     setEditingLearner(learner);
-    // Find matching class ID from constants by name
-    const matchingClass = availableClasses.find(c => c.name === learner.class_name);
+    // Prefer the class_id if stored; otherwise match by name from the school's classes.
+    const matchingClass = learner.class_id
+      ? availableClasses.find(c => c.id === learner.class_id)
+      : availableClasses.find(c => c.name === learner.class_name);
     setEditClassId(matchingClass?.id || '');
   };
 
@@ -73,7 +75,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
     const selectedClass = availableClasses.find(c => c.id === editClassId);
     const { error } = await supabase
       .from('school_learners')
-      .update({ class_name: selectedClass?.name || editingLearner.class_name } as any)
+      .update({
+        class_id: selectedClass?.id || null,
+        class_name: selectedClass?.name || editingLearner.class_name,
+      } as any)
       .eq('id', editingLearner.id);
     if (error) { toast.error('Failed to update learner'); return; }
     toast.success('Learner updated');
