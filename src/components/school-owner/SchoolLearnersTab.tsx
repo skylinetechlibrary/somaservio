@@ -2,15 +2,14 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { CLASS_LEVELS_BY_EDUCATION, SUBJECTS_BY_CLASS } from '@/lib/constants';
-import type { ClassLevel } from '@/lib/constants';
+import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
 import { LearnerRequestsAndInvites } from '@/components/school-owner/LearnerRequestsAndInvites';
 
 
@@ -34,27 +33,6 @@ interface Props {
   schoolCategory: string;
 }
 
-const getCategoryLevels = (category: string) => {
-  const mapping: Record<string, string[]> = {
-    nursery: ['early_years'],
-    primary: ['primary'],
-    secondary: ['secondary'],
-    mixed: ['early_years', 'primary', 'secondary'],
-  };
-  return mapping[category] || ['early_years', 'primary', 'secondary'];
-};
-
-const getClassLevelsForCategory = (category: string) => {
-  const levels = getCategoryLevels(category);
-  const allClasses: { id: string; name: string }[] = [];
-  levels.forEach(level => {
-    const classes = CLASS_LEVELS_BY_EDUCATION[level as keyof typeof CLASS_LEVELS_BY_EDUCATION];
-    if (classes) {
-      classes.forEach(c => allClasses.push({ id: c.id, name: c.name }));
-    }
-  });
-  return allClasses;
-};
 
 export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Props) => {
   const [learners, setLearners] = useState<Learner[]>([]);
