@@ -143,33 +143,59 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
       : FALLBACK_RESOURCE_TYPES;
     setResourceTypes(typeOptions);
     setForm(p => ({ ...p, resource_type: p.resource_type || typeOptions[0]?.id || '' }));
+
+    // Backend-authoritative admin list (owner + appointed administrators).
+    const { data: adminRows } = await (supabase as any).rpc('school_admin_user_ids', { _school_id: schoolId });
+    setAdminIds(((adminRows as any[]) || []).map((r: any) => (typeof r === 'string' ? r : r.user_id)).filter(Boolean));
+
+    // Syllabus subjects are curated by the system admin (Admin → Syllabus),
+    // keyed by the canonical library class_level.
+    const { data: sylRows } = await (supabase as any)
+      .from('syllabus_subjects').select('class_level, name, display_order').order('display_order');
+    const sylMap: Record<string, string[]> = {};
+    ((sylRows as any[]) || []).forEach((r: any) => {
+      if (!r?.class_level || !r?.name) return;
+      (sylMap[r.class_level] ||= []).push(r.name);
+    });
+    setSyllabusSubjects(sylMap);
     setLoading(false);
   };
 
+  const subjectsForLevels = (levelIds: Array<string | null | undefined>) => {
+    const fromSyllabus = levelIds
+      .filter(Boolean)
+      .flatMap(id => syllabusSubjects[id as string] || []);
+    // Fall back to the built-in library taxonomy when the syllabus has no entry yet.
+    const list = fromSyllabus.length > 0 ? fromSyllabus : getSubjectsForClassIds(levelIds);
+    return Array.from(new Set(list));
+  };
 
   const selectedClass = classes.find(c => c.id === form.class_id) || null;
   const classStreams = (selectedClass?.streams || []).filter(Boolean);
-  const availableSubjects = selectedClass
-    ? subjects.filter(s => (selectedClass.subject_ids || []).includes(s.id))
+  // Subjects for a school class come from the system-admin syllabus for the
+  // matching library class level, exactly like the library class selector.
+  const availableSubjects: Array<{ id: string; name: string }> = selectedClass
+    ? subjectsForLevels([matchClassLevelId(selectedClass.name)]).map(name => ({ id: name, name }))
     : [];
 
   const typeLabel = (id: string) => resourceTypes.find(t => t.id === id)?.name || id.replace(/_/g, ' ');
 
   // Library taxonomy classes/subjects (used only for Public Library publishing).
-  // Subjects MUST come from the library taxonomy for the selected library classes,
+  // Subjects MUST come from the system-admin syllabus for the selected classes,
   // never from the school's own subject list.
   const libraryClassOptions = getClassLevelsForCategory(schoolCategory);
-  const librarySubjectOptions = getSubjectsForClassIds(libClasses);
+  const librarySubjectOptions = subjectsForLevels(libClasses);
 
   const toggleLibClass = (id: string) =>
     setLibClasses(prev => {
       const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
-      const allowed = getSubjectsForClassIds(next);
+      const allowed = subjectsForLevels(next);
       setLibSubjects(s => s.filter(x => allowed.includes(x)));
       return next;
     });
   const toggleLibSubject = (name: string) =>
     setLibSubjects(prev => prev.includes(name) ? prev.filter(x => x !== name) : [...prev, name]);
+
 
   const libraryStepComplete = Boolean(
     form.title.trim() && form.resource_type && file && libClasses.length > 0 && libSubjects.length > 0
