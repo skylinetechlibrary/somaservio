@@ -294,9 +294,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
     else { toast.success('Resource deleted'); fetchData(); }
   };
 
-  const openFile = async (path: string) => {
+  const openFile = async (path: string, origin: 'school' | 'library' = 'school') => {
     try {
-      const url = await getR2OrSignedUrl('school-resources', path, 3600);
+      const bucket = origin === 'library' ? 'library-resources' : 'school-resources';
+      const url = await getR2OrSignedUrl(bucket, path, 3600);
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
     } catch {
       toast.error('Failed to open file');
@@ -564,17 +565,23 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
                       {res.class_name && <span> • {res.class_name}</span>}
                       {res.stream && res.stream !== 'All' && <span> ({res.stream})</span>}
                       <span> • {res.download_count} downloads</span>
+                      {res.uploader_id && (
+                        <span> • By: {uploaderNames[res.uploader_id] || '—'}</span>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-1 shrink-0">
                     {res.file_path && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openFile(res.file_path!)}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7"
+                        onClick={() => openFile(res.file_path!, res.origin)}>
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    {res.origin !== 'library' && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardContent>
