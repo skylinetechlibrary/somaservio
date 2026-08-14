@@ -440,7 +440,13 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-5">
-            <PublishAsSelector value={publishSchoolId} onChange={setPublishSchoolId} disabled={uploading} />
+            <PublishAsSelector
+              value={publishSchoolId}
+              onChange={setPublishSchoolId}
+              extraSchoolIds={extraSchoolIds}
+              onExtraSchoolIdsChange={setExtraSchoolIds}
+              disabled={uploading}
+            />
 
             <div className="space-y-2">
               <Label>Education Level</Label>
@@ -466,17 +472,31 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                       {selectedSchoolClassIds.length === schoolClasses.length && schoolClasses.length > 0 ? 'Clear All' : 'Select All Classes'}
                     </Button>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border bg-muted/30">
-                    {schoolClasses.length === 0 ? (
-                      <p className="text-xs text-muted-foreground col-span-full">This school has no classes yet. Add classes in the School Dashboard.</p>
-                    ) : schoolClasses.map(cls => (
-                      <label key={cls.id} className="flex items-center gap-2 cursor-pointer text-sm">
-                        <Checkbox checked={selectedSchoolClassIds.includes(cls.id)} onCheckedChange={() => toggleSchoolClass(cls.id)} />
-                        <span>{cls.name}</span>
-                      </label>
-                    ))}
-                  </div>
+                  {schoolClasses.length === 0 ? (
+                    <p className="text-xs text-muted-foreground p-3 rounded-lg border bg-muted/30">This school has no classes yet. Add classes in the School Dashboard.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {classesBySchool.map(group => (
+                        <div key={group.schoolId} className="p-3 rounded-lg border bg-muted/30">
+                          {classesBySchool.length > 1 && (
+                            <div className="text-xs font-semibold mb-2">{group.name}</div>
+                          )}
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {group.classes.length === 0 ? (
+                              <p className="text-xs text-muted-foreground col-span-full">No classes configured for this school.</p>
+                            ) : group.classes.map(cls => (
+                              <label key={cls.id} className="flex items-center gap-2 cursor-pointer text-sm">
+                                <Checkbox checked={selectedSchoolClassIds.includes(cls.id)} onCheckedChange={() => toggleSchoolClass(cls.id)} />
+                                <span>{cls.name}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
 
                 {availableStreams.length > 0 && (
                   <div className="space-y-2">
