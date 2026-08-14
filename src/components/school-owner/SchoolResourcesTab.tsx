@@ -557,9 +557,6 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Search resources..." className="pl-8" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Select value={filterType} onValueChange={setFilterType}>
-          <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
         <Select value={uploaderFilter} onValueChange={v => setUploaderFilter(v as any)}>
           <SelectTrigger className="w-[170px]"><SelectValue /></SelectTrigger>
           <SelectContent>
