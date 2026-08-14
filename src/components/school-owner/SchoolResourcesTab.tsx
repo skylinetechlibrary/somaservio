@@ -337,7 +337,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const filtered = resources.filter(r => {
     const matchSearch = r.title.toLowerCase().includes(search.toLowerCase());
     const matchType = filterType === 'all' || r.resource_type === filterType;
-    return matchSearch && matchType;
+    const isAdminUpload = !!r.uploader_id && adminIds.includes(r.uploader_id);
+    const matchUploader = uploaderFilter === 'all'
+      || (uploaderFilter === 'admin' ? isAdminUpload : !isAdminUpload);
+    return matchSearch && matchType && matchUploader;
   });
 
   const typeEmoji = (t: string) => {
