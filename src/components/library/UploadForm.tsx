@@ -272,6 +272,14 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         toast({ title: "Missing information", description: "Title, type, term, at least one school class and one subject (or All Subjects) are required.", variant: "destructive" });
         return;
       }
+      const missing = classesBySchool.find(
+        g => !selectedSchoolClassIds.some(id => g.classes.some(c => c.id === id)),
+      );
+      if (missing) {
+        toast({ title: "Select classes", description: `Choose at least one class for ${missing.name}.`, variant: "destructive" });
+        return;
+      }
+
     } else if (!title || !resourceType || !term || selectedClasses.length === 0 || noSubjects) {
       toast({ title: "Missing information", description: "Title, type, term, at least one class and one subject (or All Subjects) are required.", variant: "destructive" });
       return;
