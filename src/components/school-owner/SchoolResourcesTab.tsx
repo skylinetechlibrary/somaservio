@@ -77,6 +77,10 @@ export const SchoolResourcesTab = ({ schoolId }: Props) => {
   const [schoolLevel, setSchoolLevel] = useState<string>('');
   const [libClasses, setLibClasses] = useState<string[]>([]);
   const [libSubjects, setLibSubjects] = useState<string[]>([]);
+  const [adminIds, setAdminIds] = useState<string[]>([]);
+  const [uploaderFilter, setUploaderFilter] = useState<'all' | 'admin' | 'teacher'>('all');
+  // System-admin managed syllabus subjects, keyed by library class_level id.
+  const [syllabusSubjects, setSyllabusSubjects] = useState<Record<string, string[]>>({});
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
