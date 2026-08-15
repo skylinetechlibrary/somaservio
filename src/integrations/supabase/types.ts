@@ -1111,6 +1111,30 @@ export type Database = {
           },
         ]
       }
+      learner_preferences: {
+        Row: {
+          additional_class_ids: string[]
+          additional_subjects: string[]
+          created_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          additional_class_ids?: string[]
+          additional_subjects?: string[]
+          created_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          additional_class_ids?: string[]
+          additional_subjects?: string[]
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       live_attendance: {
         Row: {
           created_at: string | null
