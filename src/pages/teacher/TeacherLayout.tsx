@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Menu, Search, MessageCircle, School, Check, ChevronsUpDown, UserRound } from "lucide-react";
+import { Menu, Search, MessageCircle, School, Check, ChevronsUpDown, UserRound, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,6 +101,9 @@ const TeacherShell = () => {
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border/60 bg-background/85 px-3 backdrop-blur-xl md:px-5">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Back to main dashboard">
+            <ArrowLeft className="h-5 w-5" />
           </Button>
 
           <form
