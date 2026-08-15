@@ -102,7 +102,7 @@ const TeacherShell = () => {
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </Button>
-          <Button variant="ghost" size="icon" className="hidden lg:flex" onClick={() => navigate("/")} aria-label="Back to main dashboard">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Back to main dashboard">
             <ArrowLeft className="h-5 w-5" />
           </Button>
 
