@@ -41,6 +41,9 @@ const LearnerShell = () => {
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </Button>
+          <Button variant="ghost" size="icon" className="hidden md:flex" onClick={() => navigate("/")} aria-label="Back to main dashboard">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
           <div className="min-w-0 flex-1" />
           <NotificationBell />
         </header>
