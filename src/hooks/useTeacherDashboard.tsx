@@ -1,0 +1,378 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useTeacherContext } from "@/hooks/useTeacherContext";
+
+export interface TeacherLearner {
+  id: string;
+  full_name: string;
+  learner_uid: string | null;
+  class_name: string | null;
+  stream: string | null;
+  status: string | null;
+  auth_user_id: string | null;
+  user_id: string | null;
+}
+
+export interface TeacherResourceRow {
+  id: string;
+  title: string;
+  subject: string | null;
+  class_name: string | null;
+  resource_type: string | null;
+  created_at: string;
+  ownership: "personal" | "school";
+  source: "school_resources" | "resources";
+  file_path?: string | null;
+  thumbnail_path?: string | null;
+}
+
+export interface TeacherVideoRow {
+  id: string;
+  title: string;
+  subject: string | null;
+  class: string | null;
+  thumbnail_url: string | null;
+  views_count: number | null;
+  created_at: string;
+  ownership: "personal" | "school";
+}
+
+export interface TeacherActivityItem {
+  id: string;
+  kind: "quiz_attempt" | "comment" | "live_join";
+  name: string;
+  detail: string;
+  context: string | null;
+  at: string;
+}
+
+const nameFromProfile = (p: any) =>
+  `${p?.first_name ?? ""} ${p?.last_name ?? ""}`.trim() || "Learner";
+
+/**
+ * All teacher dashboard data, strictly scoped to the active school workspace
+ * (or personal-only when no school is selected).
+ */
+export function useTeacherDashboard() {
+  const { userId, activeSchoolId, workspace, myClasses } = useTeacherContext();
+  const teacherRecordId = workspace?.teacher_record_id ?? null;
+  const classNames = myClasses.map((c) => c.name);
+  const key = [userId, activeSchoolId, classNames.join("|")].join("::");
+
+  const learners = useQuery({
+    queryKey: ["teacher-learners", key],
+    enabled: !!userId && !!activeSchoolId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<TeacherLearner[]> => {
+      let q = supabase
+        .from("school_learners")
+        .select("id, full_name, learner_uid, class_name, stream, status, auth_user_id, user_id")
+        .eq("school_id", activeSchoolId!)
+        .eq("status", "active")
+        .order("full_name");
+      if (classNames.length > 0) q = q.in("class_name", classNames);
+      const { data } = await q;
+      return ((data as any[]) || []) as TeacherLearner[];
+    },
+  });
+
+  const resources = useQuery({
+    queryKey: ["teacher-resources", key],
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<TeacherResourceRow[]> => {
+      const personalReq = supabase
+        .from("resources")
+        .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path")
+        .is("published_school_id", null)
+        .or(`uploader_id.eq.${userId},uploaded_by_user_id.eq.${userId}`)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      const schoolLibReq = activeSchoolId
+        ? supabase
+            .from("resources")
+            .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path")
+            .eq("published_school_id", activeSchoolId)
+            .or(`uploader_id.eq.${userId},uploaded_by_user_id.eq.${userId}`)
+            .order("created_at", { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: [] } as any);
+
+      const schoolReq =
+        activeSchoolId && teacherRecordId
+          ? supabase
+              .from("school_resources")
+              .select("id, title, subject, class_name, resource_type, created_at, file_path")
+              .eq("school_id", activeSchoolId)
+              .eq("teacher_id", teacherRecordId)
+              .order("created_at", { ascending: false })
+              .limit(50)
+          : Promise.resolve({ data: [] } as any);
+
+      const [personal, schoolLib, school] = (await Promise.all([
+        personalReq,
+        schoolLibReq,
+        schoolReq,
+      ])) as any[];
+
+      const rows: TeacherResourceRow[] = [];
+      for (const r of (personal.data as any[]) || []) {
+        rows.push({
+          id: r.id,
+          title: r.title,
+          subject: r.subject,
+          class_name: r.class_level,
+          resource_type: r.resource_type,
+          created_at: r.created_at,
+          ownership: "personal",
+          source: "resources",
+          file_path: r.file_path,
+          thumbnail_path: r.thumbnail_path,
+        });
+      }
+      for (const r of (schoolLib.data as any[]) || []) {
+        rows.push({
+          id: r.id,
+          title: r.title,
+          subject: r.subject,
+          class_name: r.class_level,
+          resource_type: r.resource_type,
+          created_at: r.created_at,
+          ownership: "school",
+          source: "resources",
+          file_path: r.file_path,
+          thumbnail_path: r.thumbnail_path,
+        });
+      }
+      for (const r of (school.data as any[]) || []) {
+        rows.push({
+          id: r.id,
+          title: r.title,
+          subject: r.subject,
+          class_name: r.class_name,
+          resource_type: r.resource_type,
+          created_at: r.created_at,
+          ownership: "school",
+          source: "school_resources",
+          file_path: r.file_path,
+        });
+      }
+      return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+  });
+
+  const videos = useQuery({
+    queryKey: ["teacher-videos", key],
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<TeacherVideoRow[]> => {
+      const { data } = await supabase
+        .from("videos")
+        .select("id, title, subject, class, thumbnail_url, views_count, created_at, published_school_id, deleted")
+        .eq("user_id", userId!)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      return ((data as any[]) || [])
+        .filter((v) => !v.deleted)
+        .filter((v) => !v.published_school_id || v.published_school_id === activeSchoolId)
+        .map((v) => ({
+          id: v.id,
+          title: v.title,
+          subject: v.subject,
+          class: v.class,
+          thumbnail_url: v.thumbnail_url,
+          views_count: v.views_count,
+          created_at: v.created_at,
+          ownership: v.published_school_id ? "school" : "personal",
+        }));
+    },
+  });
+
+  const liveSessions = useQuery({
+    queryKey: ["teacher-live", key],
+    enabled: !!userId,
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("live_sessions")
+        .select("id, title, subject, class_level, is_active, started_at, ended_at, created_at, school_id, viewer_count")
+        .eq("teacher_id", userId!)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      return ((data as any[]) || []).filter(
+        (s) => !s.school_id || s.school_id === activeSchoolId,
+      );
+    },
+  });
+
+  const assignments = useQuery({
+    queryKey: ["teacher-assignments", key],
+    enabled: !!userId && !!activeSchoolId,
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const [quizRes, homeworkRes] = (await Promise.all([
+        supabase
+          .from("school_quizzes")
+          .select("id, title, subject, class_name, quiz_type, is_active, total_marks, attempt_count, created_at")
+          .eq("school_id", activeSchoolId!)
+          .eq("teacher_id", userId!)
+          .order("created_at", { ascending: false })
+          .limit(30),
+        teacherRecordId
+          ? supabase
+              .from("school_resources")
+              .select("id, title, subject, class_name, description, created_at")
+              .eq("school_id", activeSchoolId!)
+              .eq("teacher_id", teacherRecordId)
+              .eq("resource_type", "assignment")
+              .order("created_at", { ascending: false })
+              .limit(30)
+          : Promise.resolve({ data: [] } as any),
+      ])) as any[];
+      return {
+        quizzes: ((quizRes.data as any[]) || []),
+        homework: ((homeworkRes.data as any[]) || []),
+      };
+    },
+  });
+
+  const announcements = useQuery({
+    queryKey: ["teacher-announcements", activeSchoolId],
+    enabled: !!activeSchoolId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("school_updates")
+        .select("id, title, content, update_type, event_date, created_at, image_url")
+        .eq("school_id", activeSchoolId!)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      return (data as any[]) || [];
+    },
+  });
+
+  const activity = useQuery({
+    queryKey: ["teacher-activity", key],
+    enabled: !!userId && !!activeSchoolId,
+    staleTime: 60 * 1000,
+    queryFn: async (): Promise<TeacherActivityItem[]> => {
+      const items: TeacherActivityItem[] = [];
+
+      const { data: quizzes } = await supabase
+        .from("school_quizzes")
+        .select("id, title, class_name")
+        .eq("school_id", activeSchoolId!)
+        .eq("teacher_id", userId!);
+      const quizIds = ((quizzes as any[]) || []).map((q) => q.id);
+      const quizById = new Map(((quizzes as any[]) || []).map((q) => [q.id, q]));
+
+      if (quizIds.length > 0) {
+        const { data: attempts } = await supabase
+          .from("school_quiz_attempts")
+          .select("id, quiz_id, learner_id, percentage, completed_at, created_at")
+          .in("quiz_id", quizIds)
+          .order("created_at", { ascending: false })
+          .limit(15);
+        const learnerIds = Array.from(new Set(((attempts as any[]) || []).map((a) => a.learner_id).filter(Boolean)));
+        let learnerNames: Record<string, string> = {};
+        if (learnerIds.length > 0) {
+          const { data: ls } = await supabase
+            .from("school_learners")
+            .select("id, full_name")
+            .in("id", learnerIds);
+          ((ls as any[]) || []).forEach((l) => { learnerNames[l.id] = l.full_name; });
+        }
+        for (const a of ((attempts as any[]) || [])) {
+          const quiz = quizById.get(a.quiz_id);
+          items.push({
+            id: `attempt-${a.id}`,
+            kind: "quiz_attempt",
+            name: learnerNames[a.learner_id] || "Learner",
+            detail:
+              a.percentage != null
+                ? `scored ${Math.round(Number(a.percentage))}% in ${quiz?.title ?? "a quiz"}`
+                : `submitted ${quiz?.title ?? "a quiz"}`,
+            context: quiz?.class_name ?? null,
+            at: a.completed_at || a.created_at,
+          });
+        }
+      }
+
+      // Comments on this teacher's videos
+      const { data: myVideos } = await supabase
+        .from("videos")
+        .select("id, title")
+        .eq("user_id", userId!)
+        .limit(50);
+      const videoIds = ((myVideos as any[]) || []).map((v) => v.id);
+      const videoById = new Map(((myVideos as any[]) || []).map((v) => [v.id, v]));
+      if (videoIds.length > 0) {
+        const { data: comments } = await supabase
+          .from("video_comments")
+          .select("id, video_id, user_id, content, created_at")
+          .in("video_id", videoIds)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        const userIds = Array.from(new Set(((comments as any[]) || []).map((c) => c.user_id)));
+        let names: Record<string, string> = {};
+        if (userIds.length > 0) {
+          const { data: profs } = await supabase
+            .from("profiles")
+            .select("id, first_name, last_name")
+            .in("id", userIds);
+          ((profs as any[]) || []).forEach((p) => { names[p.id] = nameFromProfile(p); });
+        }
+        for (const c of ((comments as any[]) || [])) {
+          items.push({
+            id: `comment-${c.id}`,
+            kind: "comment",
+            name: names[c.user_id] || "Learner",
+            detail: `commented on ${videoById.get(c.video_id)?.title ?? "your video"}`,
+            context: null,
+            at: c.created_at,
+          });
+        }
+      }
+
+      return items.sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 12);
+    },
+  });
+
+  const performance = useQuery({
+    queryKey: ["teacher-performance", key],
+    enabled: !!userId && !!activeSchoolId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data: quizzes } = await supabase
+        .from("school_quizzes")
+        .select("id")
+        .eq("school_id", activeSchoolId!)
+        .eq("teacher_id", userId!);
+      const quizIds = ((quizzes as any[]) || []).map((q) => q.id);
+      if (quizIds.length === 0) return { attempts: 0, average: null as number | null, buckets: [] as any[] };
+      const { data: attempts } = await supabase
+        .from("school_quiz_attempts")
+        .select("percentage")
+        .in("quiz_id", quizIds)
+        .not("percentage", "is", null)
+        .limit(1000);
+      const values = ((attempts as any[]) || []).map((a) => Number(a.percentage));
+      if (values.length === 0) return { attempts: 0, average: null, buckets: [] };
+      const bucket = (min: number, max: number) => values.filter((v) => v >= min && v <= max).length;
+      return {
+        attempts: values.length,
+        average: Math.round(values.reduce((s, v) => s + v, 0) / values.length),
+        buckets: [
+          { label: "Excellent (80-100%)", count: bucket(80, 100), color: "bg-emerald-500" },
+          { label: "Good (60-79%)", count: bucket(60, 79.99), color: "bg-primary" },
+          { label: "Average (40-59%)", count: bucket(40, 59.99), color: "bg-amber-500" },
+          { label: "Below average (<40%)", count: bucket(0, 39.99), color: "bg-destructive" },
+        ],
+      };
+    },
+  });
+
+  return { learners, resources, videos, liveSessions, assignments, announcements, activity, performance };
+}

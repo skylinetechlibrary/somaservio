@@ -76,7 +76,18 @@ const Exams = lazyWithRetry(() => import("./pages/Exams"));
 const ExamBoardDashboard = lazyWithRetry(() => import("./pages/ExamBoardDashboard"));
 const AdminDashboard = lazyWithRetry(() => import("./pages/AdminDashboard"));
 const SchoolOwnerDashboard = lazyWithRetry(() => import("./pages/SchoolOwnerDashboard"));
-const TeacherSchoolDashboard = lazyWithRetry(() => import("./pages/TeacherSchoolDashboard"));
+const TeacherLayout = lazyWithRetry(() => import("./pages/teacher/TeacherLayout"));
+const TeacherDashboard = lazyWithRetry(() => import("./pages/teacher/TeacherDashboard"));
+const TeacherClasses = lazyWithRetry(() => import("./pages/teacher/TeacherClasses"));
+const TeacherLearners = lazyWithRetry(() => import("./pages/teacher/TeacherLearners"));
+const TeacherAssignments = lazyWithRetry(() => import("./pages/teacher/TeacherAssignments"));
+const TeacherResources = lazyWithRetry(() => import("./pages/teacher/TeacherResources"));
+const TeacherLiveLessons = lazyWithRetry(() => import("./pages/teacher/TeacherLiveLessons"));
+const TeacherVideos = lazyWithRetry(() => import("./pages/teacher/TeacherVideos"));
+const TeacherExams = lazyWithRetry(() => import("./pages/teacher/TeacherExams"));
+const TeacherAnalytics = lazyWithRetry(() => import("./pages/teacher/TeacherAnalytics"));
+const TeacherCalendar = lazyWithRetry(() => import("./pages/teacher/TeacherCalendar"));
+const TeacherNotifications = lazyWithRetry(() => import("./pages/teacher/TeacherNotifications"));
 const ProviderDashboard = lazyWithRetry(() => import("./pages/ProviderDashboard"));
 const LearnerLayout = lazyWithRetry(() => import("./pages/learner/LearnerLayout"));
 const LearnerDashboard = lazyWithRetry(() => import("./pages/learner/LearnerDashboard"));
@@ -197,7 +208,19 @@ const App = () => (
               <Route path="/invite" element={<AcceptInvitation />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/my-schools" element={<ProtectedRoute><MySchools /></ProtectedRoute>} />
-              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherSchoolDashboard /></ProtectedRoute>} />
+              <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherLayout /></ProtectedRoute>}>
+                <Route index element={<TeacherDashboard />} />
+                <Route path="classes" element={<TeacherClasses />} />
+                <Route path="learners" element={<TeacherLearners />} />
+                <Route path="assignments" element={<TeacherAssignments />} />
+                <Route path="resources" element={<TeacherResources />} />
+                <Route path="live-lessons" element={<TeacherLiveLessons />} />
+                <Route path="videos" element={<TeacherVideos />} />
+                <Route path="exams" element={<TeacherExams />} />
+                <Route path="analytics" element={<TeacherAnalytics />} />
+                <Route path="calendar" element={<TeacherCalendar />} />
+                <Route path="notifications" element={<TeacherNotifications />} />
+              </Route>
               <Route path="/services" element={<Services />} />
               <Route path="/services/:slug" element={<ServiceProfile />} />
               <Route path="/services/product/:productId" element={<ServiceDetail />} />
