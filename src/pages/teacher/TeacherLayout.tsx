@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Menu, Search, MessageCircle, School, Check, ChevronsUpDown, UserRound } from "lucide-react";
+import { Menu, Search, MessageCircle, School, Check, ChevronsUpDown, UserRound, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
