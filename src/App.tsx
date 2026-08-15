@@ -192,7 +192,20 @@ const App = () => (
               <Route path="/provider-dashboard" element={<ProtectedRoute><ProviderDashboard /></ProtectedRoute>} />
               <Route path="/school-access" element={<Navigate to="/auth" replace />} />
               <Route path="/learner-login" element={<Navigate to="/auth" replace />} />
-              <Route path="/learner-portal" element={<ProtectedRoute><LearnerPortal /></ProtectedRoute>} />
+              <Route path="/learner-portal" element={<ProtectedRoute><LearnerLayout /></ProtectedRoute>}>
+                <Route index element={<LearnerDashboard />} />
+                <Route path="resources" element={<LearnerResources />} />
+                <Route path="live-lessons" element={<LearnerLiveLessons />} />
+                <Route path="video-lessons" element={<LearnerVideoLessons />} />
+                <Route path="assignments" element={<LearnerAssignments />} />
+                <Route path="competitions" element={<LearnerCompetitions />} />
+                <Route path="achievements" element={<LearnerAchievements />} />
+                <Route path="downloads" element={<LearnerDownloads />} />
+                <Route path="bookmarks" element={<LearnerBookmarks />} />
+                <Route path="activity" element={<LearnerActivity />} />
+                <Route path="settings" element={<LearnerSettings />} />
+              </Route>
+
               <Route path="/anthems" element={<Anthems />} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
                 <Route index element={<StudioDashboard />} />
