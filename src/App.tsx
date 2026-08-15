@@ -78,7 +78,19 @@ const AdminDashboard = lazyWithRetry(() => import("./pages/AdminDashboard"));
 const SchoolOwnerDashboard = lazyWithRetry(() => import("./pages/SchoolOwnerDashboard"));
 const TeacherSchoolDashboard = lazyWithRetry(() => import("./pages/TeacherSchoolDashboard"));
 const ProviderDashboard = lazyWithRetry(() => import("./pages/ProviderDashboard"));
-const LearnerPortal = lazyWithRetry(() => import("./pages/LearnerPortal"));
+const LearnerLayout = lazyWithRetry(() => import("./pages/learner/LearnerLayout"));
+const LearnerDashboard = lazyWithRetry(() => import("./pages/learner/LearnerDashboard"));
+const LearnerResources = lazyWithRetry(() => import("./pages/learner/LearnerResources"));
+const LearnerLiveLessons = lazyWithRetry(() => import("./pages/learner/LearnerLiveLessons"));
+const LearnerVideoLessons = lazyWithRetry(() => import("./pages/learner/LearnerVideoLessons"));
+const LearnerAssignments = lazyWithRetry(() => import("./pages/learner/LearnerAssignments"));
+const LearnerCompetitions = lazyWithRetry(() => import("./pages/learner/LearnerCompetitions"));
+const LearnerAchievements = lazyWithRetry(() => import("./pages/learner/LearnerAchievements"));
+const LearnerDownloads = lazyWithRetry(() => import("./pages/learner/LearnerDownloads"));
+const LearnerBookmarks = lazyWithRetry(() => import("./pages/learner/LearnerBookmarks"));
+const LearnerActivity = lazyWithRetry(() => import("./pages/learner/LearnerActivity"));
+const LearnerSettings = lazyWithRetry(() => import("./pages/learner/LearnerSettings"));
+
 const Anthems = lazyWithRetry(() => import("./pages/Anthems"));
 const StudioLayout = lazyWithRetry(() => import("./pages/studio/StudioLayout"));
 const StudioDashboard = lazyWithRetry(() => import("./pages/studio/StudioDashboard"));
@@ -192,7 +204,20 @@ const App = () => (
               <Route path="/provider-dashboard" element={<ProtectedRoute><ProviderDashboard /></ProtectedRoute>} />
               <Route path="/school-access" element={<Navigate to="/auth" replace />} />
               <Route path="/learner-login" element={<Navigate to="/auth" replace />} />
-              <Route path="/learner-portal" element={<ProtectedRoute><LearnerPortal /></ProtectedRoute>} />
+              <Route path="/learner-portal" element={<ProtectedRoute><LearnerLayout /></ProtectedRoute>}>
+                <Route index element={<LearnerDashboard />} />
+                <Route path="resources" element={<LearnerResources />} />
+                <Route path="live-lessons" element={<LearnerLiveLessons />} />
+                <Route path="video-lessons" element={<LearnerVideoLessons />} />
+                <Route path="assignments" element={<LearnerAssignments />} />
+                <Route path="competitions" element={<LearnerCompetitions />} />
+                <Route path="achievements" element={<LearnerAchievements />} />
+                <Route path="downloads" element={<LearnerDownloads />} />
+                <Route path="bookmarks" element={<LearnerBookmarks />} />
+                <Route path="activity" element={<LearnerActivity />} />
+                <Route path="settings" element={<LearnerSettings />} />
+              </Route>
+
               <Route path="/anthems" element={<Anthems />} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
                 <Route index element={<StudioDashboard />} />
