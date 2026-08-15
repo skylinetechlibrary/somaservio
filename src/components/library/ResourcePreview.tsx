@@ -43,6 +43,8 @@ interface ResourcePreviewProps {
   onClose: () => void;
   onDownload: () => void;
   onSelectRelated?: (id: string) => void;
+  /** Storage bucket holding the file. School-owned files live in "school-resources". */
+  bucket?: "library-resources" | "school-resources";
 }
 
 // Module-level signed-URL cache: survives dialog open/close so reopening a
@@ -51,7 +53,8 @@ interface ResourcePreviewProps {
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 const SIGNED_URL_TTL_MS = 55 * 60 * 1000;
 
-const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated }: ResourcePreviewProps) => {
+const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucket = "library-resources" }: ResourcePreviewProps) => {
+
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
