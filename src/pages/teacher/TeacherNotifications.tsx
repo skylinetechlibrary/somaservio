@@ -16,7 +16,7 @@ const TeacherNotifications = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("notifications")
-        .select("id, title, message, type, is_read, created_at, link")
+        .select("id, message, type, is_read, created_at")
         .eq("user_id", userId!)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -37,7 +37,7 @@ const TeacherNotifications = () => {
             {(data || []).map((n) => (
               <li key={n.id} className="flex items-start gap-3 rounded-xl border border-border/60 p-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{n.title}</span>
+                  <span className="block text-sm font-medium capitalize">{(n.type || "notification").replace(/_/g, " ")}</span>
                   <span className="block text-xs text-muted-foreground">{n.message}</span>
                   <span className="block text-[11px] text-muted-foreground">
                     {new Date(n.created_at).toLocaleString()}
