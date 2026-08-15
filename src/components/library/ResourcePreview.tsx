@@ -153,7 +153,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
 
 
   const loadPreview = async () => {
-    const cached = signedUrlCache.get(resource.file_path);
+    const cached = signedUrlCache.get(`${bucket}/${resource.file_path}`);
     if (cached && cached.expiresAt > Date.now()) {
       setPreviewUrl(cached.url);
       setLoading(false);
@@ -166,12 +166,12 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
 
       // BEFORE requesting any URL. Signed URLs are generated even for missing
       // objects, so skipping this check surfaces raw 404s to PDF.js/iframes.
-      const exists = await r2PublicExists("library-resources", resource.file_path);
+      const exists = await r2PublicExists(bucket, resource.file_path);
       if (!exists) throw new Error("Resource file not found");
-      const url = await getR2OrSignedUrl("library-resources", resource.file_path, 3600);
+      const url = await getR2OrSignedUrl(bucket, resource.file_path, 3600);
       if (!url) throw new Error("Resource file is missing");
 
-      signedUrlCache.set(resource.file_path, {
+      signedUrlCache.set(`${bucket}/${resource.file_path}`, {
         url,
         expiresAt: Date.now() + SIGNED_URL_TTL_MS,
       });
