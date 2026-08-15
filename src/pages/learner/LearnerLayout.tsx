@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { Outlet, useNavigate, useSearchParams } from "react-router-dom";
+import { Menu } from "lucide-react";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import LoadingScreen from "@/components/LoadingScreen";
+import NotificationBell from "@/components/NotificationBell";
+import LearnerSidebar from "@/components/learner/LearnerSidebar";
+import { LearnerProvider, useLearnerContext } from "@/hooks/useLearnerContext";
+import { toast } from "sonner";
+
+const LearnerShell = () => {
+  const { loading, enrollments } = useLearnerContext();
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && enrollments.length === 0) {
+      toast.error("No active learner enrollment found");
+      navigate("/my-schools", { replace: true });
+    }
+  }, [loading, enrollments.length, navigate]);
+
+  if (loading) return <LoadingScreen />;
+  if (enrollments.length === 0) return null;
+
+  return (
+    <div className="flex min-h-screen w-full bg-muted/30">
+      <div className="sticky top-0 hidden h-screen md:block">
+        <LearnerSidebar />
+      </div>
+
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="left" className="w-60 p-0">
+          <LearnerSidebar onNavigate={() => setOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border/60 bg-background/85 px-3 backdrop-blur-xl md:px-6">
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+            <Menu className="h-5 w-5" />
+          </Button>
+          <div className="min-w-0 flex-1" />
+          <NotificationBell />
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 p-3 pb-24 sm:p-5 md:pb-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+};
+
+const LearnerLayout = () => {
+  const [searchParams] = useSearchParams();
+  return (
+    <LearnerProvider initialSchoolId={searchParams.get("school_id")}>
+      <LearnerShell />
+    </LearnerProvider>
+  );
+};
+
+export default LearnerLayout;
