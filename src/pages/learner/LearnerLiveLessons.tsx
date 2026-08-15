@@ -20,10 +20,10 @@ const LearnerLiveLessons = () => {
     let active = true;
     (async () => {
       setLoading(true);
-      const [liveRes, schedRes] = await Promise.all([
-        supabase.from("live_sessions").select("*").eq("school_id", activeSchoolId).eq("is_active", true)
+      const [liveRes, schedRes] = await Promise.all<any>([
+        (supabase as any).from("live_sessions").select("*").eq("school_id", activeSchoolId).eq("is_active", true)
           .order("started_at", { ascending: false }),
-        supabase.from("scheduled_sessions").select("*").eq("school_id", activeSchoolId)
+        (supabase as any).from("scheduled_sessions").select("*").eq("school_id", activeSchoolId)
           .order("scheduled_at", { ascending: true }).limit(20),
       ]);
       if (!active) return;
