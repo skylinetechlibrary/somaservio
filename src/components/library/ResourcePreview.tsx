@@ -298,7 +298,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
             onError={(message) => {
               setError(message);
               setPreviewUrl(null);
-              signedUrlCache.delete(resource.file_path);
+              signedUrlCache.delete(`${bucket}/${resource.file_path}`);
             }}
             flipDirection={flipDirection}
             flipping={flipping}
