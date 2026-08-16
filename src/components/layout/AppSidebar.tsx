@@ -61,7 +61,7 @@ export const AppSidebar = () => {
   const navigate = useNavigate();
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
-  const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools } = useSchoolMembership();
+  const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const { canUpload } = useLearnerAccount();
 
@@ -122,6 +122,9 @@ export const AppSidebar = () => {
 
   if (dashboardPath && (isLearner || isTeacher)) {
     secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
+  }
+  if (accountType === "creator") {
+    secondary.push({ to: "/creator", label: "Creator Dashboard", icon: LayoutDashboard });
   }
   if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
   if (hasOwnedSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
