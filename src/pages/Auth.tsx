@@ -242,7 +242,8 @@ const Auth = () => {
         try { localStorage.setItem("soma_education_level", profile.education_level); } catch {}
       }
 
-      doRedirect(user.id);
+      doRedirect(user.id, (profile as any)?.account_type ?? null);
+
 
     };
 
