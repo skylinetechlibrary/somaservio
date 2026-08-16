@@ -45,8 +45,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
   // Edit state
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
   const [editClassId, setEditClassId] = useState('');
+  const [editStream, setEditStream] = useState('none');
 
   const { classes: availableClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
+  const editStreams = (availableClasses.find(c => c.id === editClassId)?.streams || []).filter(Boolean);
 
 
   useEffect(() => { fetchData(); }, [schoolId]);
