@@ -123,6 +123,9 @@ export const AppSidebar = () => {
   if (dashboardPath && (isLearner || isTeacher)) {
     secondary.push({ to: dashboardPath, label: "My Dashboard", icon: LayoutDashboard });
   }
+  if (accountType === "creator") {
+    secondary.push({ to: "/creator", label: "Creator Dashboard", icon: LayoutDashboard });
+  }
   if (isExamBoard) secondary.push({ to: "/exam-board", label: "Exam Board", icon: GraduationCap });
   if (hasOwnedSchool) secondary.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
   if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
