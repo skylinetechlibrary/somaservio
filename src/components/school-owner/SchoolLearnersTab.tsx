@@ -233,7 +233,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                           {revealedCodes.has(learner.id) ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                         </Button>
                       </p>
-                      {learner.class_name && <p>Class: {learner.class_name}</p>}
+                      {learner.class_name && <p>Class: {learner.class_name}{learner.stream ? ` — ${learner.stream}` : ''}</p>}
                       {learner.gender && <p>Gender: {learner.gender}</p>}
                       {learner.parent_contact && <p>Parent: {learner.parent_contact}</p>}
                     </div>
