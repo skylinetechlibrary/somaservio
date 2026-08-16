@@ -19,6 +19,7 @@ const CreatorLayout = () => {
 
 
   return (
+    <StudioChannelProvider channels={channels}>
     <div className="flex min-h-screen w-full bg-muted/40">
       <div className="sticky top-0 hidden h-screen lg:block">
         <CreatorSidebar />
