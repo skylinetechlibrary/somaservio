@@ -409,22 +409,26 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                   </div>
                 </div>
 
-                {availableStreams.length > 0 && (
+                {assignedClasses.length > 0 && (
                   <div>
                     <Label>Streams</Label>
-                    <div className="mt-1 flex flex-wrap gap-1.5">
-                      {availableStreams.map((s) => (
-                        <Badge
-                          key={s}
-                          role="button"
-                          variant={assignedStreams.includes(s) ? 'default' : 'outline'}
-                          className="cursor-pointer text-[11px]"
-                          onClick={() => toggle(s, assignedStreams, setAssignedStreams)}
-                        >
-                          {s}
-                        </Badge>
-                      ))}
-                    </div>
+                    {availableStreams.length === 0 ? (
+                      <p className="mt-1 text-xs text-muted-foreground">The selected classes have no streams.</p>
+                    ) : (
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {availableStreams.map((s) => (
+                          <Badge
+                            key={s}
+                            role="button"
+                            variant={assignedStreams.includes(s) ? 'default' : 'outline'}
+                            className="cursor-pointer text-[11px]"
+                            onClick={() => toggle(s, assignedStreams, setAssignedStreams)}
+                          >
+                            {s}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
