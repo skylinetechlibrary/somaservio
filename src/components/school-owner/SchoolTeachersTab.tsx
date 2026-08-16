@@ -155,7 +155,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     if (missing.length > 0) {
       const { data: profileRows } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, avatar_url, phone, email')
+        .select('id, first_name, last_name, avatar_url, email')
         .in('id', missing.map((e) => e.user_id));
       const profileMap = new Map((profileRows as any[] | null)?.map((p) => [p.id, p]) ?? []);
 
@@ -167,7 +167,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
           user_id: e.user_id,
           full_name: name || p?.email || 'SOMA teacher',
           email: p?.email ?? null,
-          phone: p?.phone ?? null,
+          phone: null,
           subjects: e.subjects || [],
           class_ids: [],
           class_names: e.class_names || [],
