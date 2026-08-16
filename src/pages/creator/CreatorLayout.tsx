@@ -7,12 +7,16 @@ import CreatorSidebar from "@/components/creator/CreatorSidebar";
 import NotificationBell from "@/components/NotificationBell";
 import { UserMenu } from "@/components/UserMenu";
 import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
+import { useStudioAccess } from "@/hooks/useStudioAccess";
+import { StudioChannelProvider } from "@/hooks/useStudioChannel";
 
 const CreatorLayout = () => {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { data: profile } = useCreatorProfile();
+  const { channels } = useStudioAccess();
   const fullName = `${profile?.first_name ?? ""} ${profile?.last_name ?? ""}`.trim() || "Creator";
+
 
   return (
     <div className="flex min-h-screen w-full bg-muted/40">
