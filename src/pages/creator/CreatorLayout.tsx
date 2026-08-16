@@ -61,6 +61,7 @@ const CreatorLayout = () => {
         </main>
       </div>
     </div>
+    </StudioChannelProvider>
   );
 };
 
