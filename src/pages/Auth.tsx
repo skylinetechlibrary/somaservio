@@ -263,7 +263,7 @@ const Auth = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
-  const doRedirect = async (userId: string) => {
+  const doRedirect = async (userId: string, accountType?: string | null) => {
     const redirectPath = getRedirectAfterLogin();
     if (redirectPath) {
       navigate(redirectPath, { replace: true });
@@ -283,14 +283,29 @@ const Auth = () => {
     const isAdmin = roles?.some((r) => r.role === "admin");
     const isExamBoard = roles?.some((r) => r.role === "exam_board");
 
+    // Resolve account type when the caller did not supply it (e.g. pending-role path)
+    let type = accountType ?? null;
+    if (type === undefined || type === null) {
+      const { data: p } = await supabase
+        .from("profiles")
+        .select("account_type")
+        .eq("id", userId)
+        .maybeSingle();
+      type = (p as any)?.account_type ?? null;
+    }
+
     if (isAdmin) {
       navigate("/admin-dashboard", { replace: true });
     } else if (isExamBoard) {
       navigate("/exam-board-dashboard", { replace: true });
+    } else if (type === "creator") {
+      try { sessionStorage.setItem("soma_creator_redirected", "1"); } catch {}
+      navigate("/creator", { replace: true });
     } else {
       navigate("/library", { replace: true });
     }
   };
+
 
   const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
     if (mode === "signup") {
