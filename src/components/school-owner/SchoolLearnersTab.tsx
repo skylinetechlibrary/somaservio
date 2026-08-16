@@ -71,16 +71,19 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
       ? availableClasses.find(c => c.id === learner.class_id)
       : availableClasses.find(c => c.name === learner.class_name);
     setEditClassId(matchingClass?.id || '');
+    setEditStream(learner.stream || 'none');
   };
 
   const saveEditLearner = async () => {
     if (!editingLearner) return;
     const selectedClass = availableClasses.find(c => c.id === editClassId);
+    const streams = (selectedClass?.streams || []).filter(Boolean);
     const { error } = await supabase
       .from('school_learners')
       .update({
         class_id: selectedClass?.id || null,
         class_name: selectedClass?.name || editingLearner.class_name,
+        stream: streams.length > 0 && editStream !== 'none' ? editStream : null,
       } as any)
       .eq('id', editingLearner.id);
     if (error) { toast.error('Failed to update learner'); return; }
