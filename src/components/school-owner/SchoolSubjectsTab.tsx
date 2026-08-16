@@ -16,6 +16,7 @@ interface SchoolSubject {
   icon: string | null;
   display_order: number;
   is_active: boolean;
+  source?: string | null;
   created_at: string;
 }
 
@@ -56,7 +57,8 @@ export const SchoolSubjectsTab = ({ schoolId }: Props) => {
       icon: form.icon.trim() || null,
       display_order: form.display_order ? Number(form.display_order) : subjects.length,
       is_active: form.is_active,
-    });
+      source: 'school',
+    } as any);
     setSaving(false);
     if (error) { toast.error('Failed to add subject'); return; }
     toast.success('Subject added');
@@ -130,7 +132,12 @@ export const SchoolSubjectsTab = ({ schoolId }: Props) => {
             <Card key={subject.id}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center justify-between gap-2">
-                  <span className="truncate">{subject.icon ? `${subject.icon} ` : ''}{subject.name}</span>
+                  <span className="truncate flex items-center gap-1">
+                    {subject.icon ? `${subject.icon} ` : ''}{subject.name}
+                    {subject.source === 'school' && (
+                      <span className="text-[10px] font-normal rounded bg-muted px-1 py-0.5 text-muted-foreground">School</span>
+                    )}
+                  </span>
                   <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive shrink-0" onClick={() => deleteSubject(subject.id)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
