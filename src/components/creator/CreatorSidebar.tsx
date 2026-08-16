@@ -11,21 +11,21 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
 
 const contentChildren = [
-  { to: "/studio/videos", label: "Videos", icon: Video },
-  { to: "/studio/resources", label: "Resources", icon: FileText },
-  { to: "/studio/live", label: "Live Lessons", icon: Radio },
+  { to: "/creator/videos", label: "Videos", icon: Video },
+  { to: "/creator/resources", label: "Resources", icon: FileText },
+  { to: "/creator/live", label: "Live Lessons", icon: Radio },
 ];
 
 const creatorItems = [
-  { to: "/studio/audience", label: "Audience", icon: Users },
-  { to: "/studio/comments", label: "Community", icon: MessagesSquare },
-  { to: "/studio/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/creator/audience", label: "Audience", icon: Users },
+  { to: "/creator/comments", label: "Community", icon: MessagesSquare },
+  { to: "/creator/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/creator/activity", label: "Activity", icon: Bell },
-  { to: "/studio/monetization", label: "Earnings", icon: DollarSign },
+  { to: "/creator/monetization", label: "Earnings", icon: DollarSign },
   { to: "/creator/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/creator/achievements", label: "Achievements", icon: Trophy },
   { to: "/creator/opportunities", label: "Opportunities", icon: Lightbulb },
-  { to: "/studio/settings", label: "Settings", icon: Settings },
+  { to: "/creator/settings", label: "Settings", icon: Settings },
 ];
 
 const workspaceItems = [

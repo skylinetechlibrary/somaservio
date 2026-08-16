@@ -253,6 +253,17 @@ const App = () => (
                 <Route path="calendar" element={<CreatorCalendar />} />
                 <Route path="achievements" element={<CreatorAchievements />} />
                 <Route path="opportunities" element={<CreatorOpportunities />} />
+                {/* Studio tools rendered inside the creator shell so the
+                    creator sidebar stays static while navigating. */}
+                <Route path="videos" element={<StudioVideos />} />
+                <Route path="videos/upload" element={<StudioVideoUpload />} />
+                <Route path="resources" element={<StudioResources />} />
+                <Route path="live" element={<StudioLive />} />
+                <Route path="audience" element={<StudioAudience />} />
+                <Route path="comments" element={<StudioComments />} />
+                <Route path="analytics" element={<StudioAnalytics />} />
+                <Route path="monetization" element={<StudioMonetization />} />
+                <Route path="settings" element={<StudioSettings />} />
               </Route>
 
               <Route path="/anthems" element={<Anthems />} />
