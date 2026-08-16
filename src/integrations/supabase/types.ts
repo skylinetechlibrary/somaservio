@@ -3424,6 +3424,7 @@ export type Database = {
       }
       school_classes: {
         Row: {
+          class_level: string | null
           created_at: string
           description: string | null
           id: string
@@ -3435,6 +3436,7 @@ export type Database = {
           subject_ids: string[]
         }
         Insert: {
+          class_level?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -3446,6 +3448,7 @@ export type Database = {
           subject_ids?: string[]
         }
         Update: {
+          class_level?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -4331,6 +4334,8 @@ export type Database = {
           is_active: boolean
           name: string
           school_id: string
+          source: string
+          syllabus_subject_id: string | null
           updated_at: string
         }
         Insert: {
@@ -4341,6 +4346,8 @@ export type Database = {
           is_active?: boolean
           name: string
           school_id: string
+          source?: string
+          syllabus_subject_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -4351,6 +4358,8 @@ export type Database = {
           is_active?: boolean
           name?: string
           school_id?: string
+          source?: string
+          syllabus_subject_id?: string | null
           updated_at?: string
         }
         Relationships: [
