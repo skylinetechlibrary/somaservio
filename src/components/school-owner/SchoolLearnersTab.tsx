@@ -142,13 +142,29 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
           <div className="space-y-3">
             <div>
               <Label>Class</Label>
-              <Select value={editClassId} onValueChange={setEditClassId}>
+              <Select value={editClassId} onValueChange={(v) => { setEditClassId(v); setEditStream('none'); }}>
                 <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                 <SelectContent>
                   {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
+            {editClassId && (
+              <div>
+                <Label>Stream</Label>
+                {editStreams.length > 0 ? (
+                  <Select value={editStream} onValueChange={setEditStream}>
+                    <SelectTrigger><SelectValue placeholder="Select stream" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No stream</SelectItem>
+                      {editStreams.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="text-xs text-muted-foreground mt-1">This class has no streams.</p>
+                )}
+              </div>
+            )}
             {editClassId && (
               <div>
                 <Label className="text-xs text-muted-foreground">Subjects for {availableClasses.find(c => c.id === editClassId)?.name}</Label>
