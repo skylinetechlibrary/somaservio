@@ -312,11 +312,11 @@ const CreatorDashboard = () => {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Card className="p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Returning Viewers</p>
+              <p className="text-xs font-semibold text-muted-foreground">Recent Viewership</p>
               <div className="mt-1 flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-xl font-bold">{s ? compact(Math.round(s.contentViews * 0)) : "—"}</p>
-                  <p className="text-[11px] text-muted-foreground">This week</p>
+                  <p className="text-xl font-bold">{s ? compact(s.series.contentViews.slice(-7).reduce((a, b) => a + b, 0)) : "—"}</p>
+                  <p className="text-[11px] text-muted-foreground">Views this week</p>
                 </div>
                 <Sparkline data={s?.series.contentViews ?? [0, 0]} color="hsl(262 83% 58%)" className="h-8 w-24" />
               </div>

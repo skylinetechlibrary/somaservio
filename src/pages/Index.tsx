@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, ChevronRight, Eye, Heart, Download, Menu, Search, FileText } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { useCallback, useMemo } from "react";
@@ -38,6 +38,7 @@ const Index = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAdmin, isExamBoard } = useUserRole();
   const { run } = useStableAsync();
+  const navigate = useNavigate();
 
   const checkUser = useCallback(async () => {
     await run(async (signal) => {
@@ -48,14 +49,19 @@ const Index = () => {
       if (currentUser) {
         const { data } = await supabase
           .from("profiles")
-          .select("first_name, last_name, avatar_url")
+          .select("first_name, last_name, avatar_url, account_type")
           .eq("id", currentUser.id)
           .abortSignal(signal)
           .single();
         setProfile(data);
+        // Independent creators land on the Creator Dashboard once per session
+        if ((data as any)?.account_type === "creator" && !sessionStorage.getItem("soma_creator_redirected")) {
+          sessionStorage.setItem("soma_creator_redirected", "1");
+          navigate("/creator", { replace: true });
+        }
       }
     }, { key: "home:user", cancelPrevious: true });
-  }, [run]);
+  }, [run, navigate]);
 
   const loadResources = useCallback(async () => {
     await run(async (signal) => {
