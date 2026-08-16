@@ -38,6 +38,7 @@ const STAFF_TITLE_OPTIONS = [
 
 interface Teacher {
   id: string;
+  user_id?: string | null;
   full_name: string;
   email: string | null;
   phone: string | null;
@@ -50,6 +51,9 @@ interface Teacher {
   photo_url: string | null;
   display_title: string | null;
   created_at: string;
+  /** true when the row comes from school_teacher_employments (SOMA account teacher) */
+  from_employment?: boolean;
+  streams?: string[];
 }
 
 interface Props {
@@ -122,18 +126,64 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [teachersRes, schoolRes] = await Promise.all([
+    const [teachersRes, schoolRes, employmentRes] = await Promise.all([
       supabase
         .from('school_teachers')
         .select('*')
         .eq('school_id', schoolId)
         .order('created_at', { ascending: false }),
       supabase.from('schools').select('school_code').eq('id', schoolId).single(),
+      supabase
+        .from('school_teacher_employments')
+        .select('id, user_id, status, role_title, subjects, class_names, streams, created_at')
+        .eq('school_id', schoolId)
+        .in('status', ['active', 'suspended'])
+        .order('created_at', { ascending: false }),
     ]);
 
-    setTeachers(
-      ((teachersRes.data as Teacher[]) || []).map((teacher) => normalizeTeacher(teacher, availableClasses)),
+    const records = ((teachersRes.data as Teacher[]) || []).map((teacher) =>
+      normalizeTeacher(teacher, availableClasses),
     );
+
+    // Teachers who joined through an invitation live in school_teacher_employments.
+    // Merge the active ones in so they always show under registered teachers.
+    const employments = ((employmentRes.data as any[]) || []).filter((e) => e.user_id);
+    const linkedUserIds = new Set(records.map((t) => t.user_id).filter(Boolean));
+    const missing = employments.filter((e) => !linkedUserIds.has(e.user_id));
+
+    let extra: Teacher[] = [];
+    if (missing.length > 0) {
+      const { data: profileRows } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, avatar_url, email')
+        .in('id', missing.map((e) => e.user_id));
+      const profileMap = new Map((profileRows as any[] | null)?.map((p) => [p.id, p]) ?? []);
+
+      extra = missing.map((e) => {
+        const p = profileMap.get(e.user_id);
+        const name = [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim();
+        return {
+          id: e.id,
+          user_id: e.user_id,
+          full_name: name || p?.email || 'SOMA teacher',
+          email: p?.email ?? null,
+          phone: null,
+          subjects: e.subjects || [],
+          class_ids: [],
+          class_names: e.class_names || [],
+          streams: e.streams || [],
+          status: e.status,
+          teacher_uid: null,
+          secret_code: null,
+          photo_url: p?.avatar_url ?? null,
+          display_title: e.role_title || 'Teacher',
+          created_at: e.created_at,
+          from_employment: true,
+        } as Teacher;
+      });
+    }
+
+    setTeachers([...extra, ...records]);
     setSchoolCode(schoolRes.data?.school_code || '');
     setLoading(false);
   };
@@ -605,7 +655,9 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
                       <div className="mt-1 space-y-1 text-xs text-muted-foreground">
                         {teacher.phone && <p>{teacher.phone}</p>}
+                        {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
                         {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
+                        {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
                         {teacher.subjects?.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {teacher.subjects.map((subject) => (
@@ -617,25 +669,27 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-col gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => openEditDialog(teacher)}
-                        title="Edit assignments"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive"
-                        onClick={() => void deleteTeacher(teacher.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {!teacher.from_employment && (
+                      <div className="flex shrink-0 flex-col gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => openEditDialog(teacher)}
+                          title="Edit assignments"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive"
+                          onClick={() => void deleteTeacher(teacher.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

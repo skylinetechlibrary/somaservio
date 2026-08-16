@@ -569,6 +569,17 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
             {/* Subjects come right after the school classes/streams when publishing for a school */}
             {publishSchoolId && selectedSchoolClassIds.length > 0 && subjectsSection}
 
+            {/* Publish to the public Library (school uploads) — shown above resource type */}
+            {publishSchoolId && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div>
+                  <Label>Also publish to the Public Library</Label>
+                  <p className="text-xs text-muted-foreground">The school keeps ownership; the resource just becomes discoverable in the Library.</p>
+                </div>
+                <Switch checked={publicLibrary} onCheckedChange={setPublicLibrary} />
+              </div>
+            )}
+
             {/* Library classes multi-select (personal content, or school content also going to the Library) */}
 
             {(!publishSchoolId || publicLibrary) && (
@@ -713,15 +724,6 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                 </div>
                 <Switch checked={isPublic} onCheckedChange={setIsPublic} />
               </div>
-              {publishSchoolId && (
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <Label>Also publish to the Public Library</Label>
-                    <p className="text-xs text-muted-foreground">The school keeps ownership; the resource just becomes discoverable in the Library.</p>
-                  </div>
-                  <Switch checked={publicLibrary} onCheckedChange={setPublicLibrary} />
-                </div>
-              )}
             </div>
 
 

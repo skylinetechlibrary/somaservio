@@ -20,6 +20,7 @@ interface Learner {
   full_name: string;
   class_id: string | null;
   class_name: string | null;
+  stream: string | null;
   gender: string | null;
   parent_contact: string | null;
   status: string;
@@ -44,8 +45,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
   // Edit state
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
   const [editClassId, setEditClassId] = useState('');
+  const [editStream, setEditStream] = useState('none');
 
   const { classes: availableClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
+  const editStreams = (availableClasses.find(c => c.id === editClassId)?.streams || []).filter(Boolean);
 
 
   useEffect(() => { fetchData(); }, [schoolId]);
@@ -68,16 +71,19 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
       ? availableClasses.find(c => c.id === learner.class_id)
       : availableClasses.find(c => c.name === learner.class_name);
     setEditClassId(matchingClass?.id || '');
+    setEditStream(learner.stream || 'none');
   };
 
   const saveEditLearner = async () => {
     if (!editingLearner) return;
     const selectedClass = availableClasses.find(c => c.id === editClassId);
+    const streams = (selectedClass?.streams || []).filter(Boolean);
     const { error } = await supabase
       .from('school_learners')
       .update({
         class_id: selectedClass?.id || null,
         class_name: selectedClass?.name || editingLearner.class_name,
+        stream: streams.length > 0 && editStream !== 'none' ? editStream : null,
       } as any)
       .eq('id', editingLearner.id);
     if (error) { toast.error('Failed to update learner'); return; }
@@ -136,13 +142,29 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
           <div className="space-y-3">
             <div>
               <Label>Class</Label>
-              <Select value={editClassId} onValueChange={setEditClassId}>
+              <Select value={editClassId} onValueChange={(v) => { setEditClassId(v); setEditStream('none'); }}>
                 <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                 <SelectContent>
                   {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
+            {editClassId && (
+              <div>
+                <Label>Stream</Label>
+                {editStreams.length > 0 ? (
+                  <Select value={editStream} onValueChange={setEditStream}>
+                    <SelectTrigger><SelectValue placeholder="Select stream" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No stream</SelectItem>
+                      {editStreams.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="text-xs text-muted-foreground mt-1">This class has no streams.</p>
+                )}
+              </div>
+            )}
             {editClassId && (
               <div>
                 <Label className="text-xs text-muted-foreground">Subjects for {availableClasses.find(c => c.id === editClassId)?.name}</Label>
@@ -211,7 +233,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                           {revealedCodes.has(learner.id) ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                         </Button>
                       </p>
-                      {learner.class_name && <p>Class: {learner.class_name}</p>}
+                      {learner.class_name && <p>Class: {learner.class_name}{learner.stream ? ` — ${learner.stream}` : ''}</p>}
                       {learner.gender && <p>Gender: {learner.gender}</p>}
                       {learner.parent_contact && <p>Parent: {learner.parent_contact}</p>}
                     </div>
