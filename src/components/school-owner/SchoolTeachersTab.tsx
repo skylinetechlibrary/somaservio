@@ -38,6 +38,7 @@ const STAFF_TITLE_OPTIONS = [
 
 interface Teacher {
   id: string;
+  user_id?: string | null;
   full_name: string;
   email: string | null;
   phone: string | null;
@@ -50,6 +51,9 @@ interface Teacher {
   photo_url: string | null;
   display_title: string | null;
   created_at: string;
+  /** true when the row comes from school_teacher_employments (SOMA account teacher) */
+  from_employment?: boolean;
+  streams?: string[];
 }
 
 interface Props {
