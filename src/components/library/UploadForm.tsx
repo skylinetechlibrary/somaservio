@@ -713,15 +713,6 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                 </div>
                 <Switch checked={isPublic} onCheckedChange={setIsPublic} />
               </div>
-              {publishSchoolId && (
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <Label>Also publish to the Public Library</Label>
-                    <p className="text-xs text-muted-foreground">The school keeps ownership; the resource just becomes discoverable in the Library.</p>
-                  </div>
-                  <Switch checked={publicLibrary} onCheckedChange={setPublicLibrary} />
-                </div>
-              )}
             </div>
 
 
