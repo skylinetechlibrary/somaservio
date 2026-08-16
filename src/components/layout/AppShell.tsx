@@ -29,6 +29,7 @@ const AppShell = ({ children }: AppShellProps) => {
   const bareRoutes = ["/auth", "/onboarding", "/reset-password"];
   const isBare =
     bareRoutes.includes(location.pathname) ||
+    location.pathname.startsWith("/creator") ||
     location.pathname.startsWith("/learner-portal") ||
     location.pathname.startsWith("/teacher-dashboard") ||
     location.pathname.startsWith("/host-live") ||

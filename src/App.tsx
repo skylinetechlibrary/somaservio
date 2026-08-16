@@ -103,6 +103,12 @@ const LearnerActivity = lazyWithRetry(() => import("./pages/learner/LearnerActiv
 const LearnerSettings = lazyWithRetry(() => import("./pages/learner/LearnerSettings"));
 
 const Anthems = lazyWithRetry(() => import("./pages/Anthems"));
+const CreatorLayout = lazyWithRetry(() => import("./pages/creator/CreatorLayout"));
+const CreatorDashboard = lazyWithRetry(() => import("./pages/creator/CreatorDashboard"));
+const CreatorActivity = lazyWithRetry(() => import("./pages/creator/CreatorActivity"));
+const CreatorCalendar = lazyWithRetry(() => import("./pages/creator/CreatorCalendar"));
+const CreatorAchievements = lazyWithRetry(() => import("./pages/creator/CreatorAchievements"));
+const CreatorOpportunities = lazyWithRetry(() => import("./pages/creator/CreatorOpportunities"));
 const StudioLayout = lazyWithRetry(() => import("./pages/studio/StudioLayout"));
 const StudioDashboard = lazyWithRetry(() => import("./pages/studio/StudioDashboard"));
 
@@ -239,6 +245,14 @@ const App = () => (
                 <Route path="bookmarks" element={<LearnerBookmarks />} />
                 <Route path="activity" element={<LearnerActivity />} />
                 <Route path="settings" element={<LearnerSettings />} />
+              </Route>
+
+              <Route path="/creator" element={<ProtectedRoute><CreatorLayout /></ProtectedRoute>}>
+                <Route index element={<CreatorDashboard />} />
+                <Route path="activity" element={<CreatorActivity />} />
+                <Route path="calendar" element={<CreatorCalendar />} />
+                <Route path="achievements" element={<CreatorAchievements />} />
+                <Route path="opportunities" element={<CreatorOpportunities />} />
               </Route>
 
               <Route path="/anthems" element={<Anthems />} />
