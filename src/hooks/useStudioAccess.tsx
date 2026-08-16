@@ -49,6 +49,15 @@ export function useStudioAccess() {
         supabase.from("resources").select("id", { count: "exact", head: true }).or(`uploader_id.eq.${user.id},uploaded_by_user_id.eq.${user.id}`),
       ]);
 
+      // Verified independent creators always get Studio access.
+      const { data: profileRow } = await supabase
+        .from("profiles")
+        .select("account_type, is_verified")
+        .eq("id", user.id)
+        .maybeSingle();
+      const isVerifiedCreator =
+        (profileRow as any)?.account_type === "creator" && !!(profileRow as any)?.is_verified;
+
       (schoolsRes.data || []).filter((s: any) => s.status === "approved").forEach((s: any) =>
         out.push({ id: `school:${s.id}`, type: "school", name: s.name, refId: s.id, avatar: s.logo_url }));
       (providerRes.data || []).filter((p: any) => p.status === "approved").forEach((p: any) =>
@@ -74,7 +83,7 @@ export function useStudioAccess() {
       const isExam = role === "exam_board";
       const isTeacher = (teacherRes.data || []).length > 0 || (employmentRes.data || []).length > 0;
       const hasContent = (videosRes.count || 0) > 0 || (resourcesRes.count || 0) > 0;
-      const ok = isAdmin || isExam || isTeacher || hasContent || out.length > 1;
+      const ok = isAdmin || isExam || isTeacher || isVerifiedCreator || hasContent || out.length > 1;
 
 
       if (!cancel) { setChannels(out); setAllowed(ok); setLoading(false); }
