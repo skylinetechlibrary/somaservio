@@ -20,6 +20,7 @@ interface Learner {
   full_name: string;
   class_id: string | null;
   class_name: string | null;
+  stream: string | null;
   gender: string | null;
   parent_contact: string | null;
   status: string;
