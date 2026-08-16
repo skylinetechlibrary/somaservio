@@ -126,18 +126,64 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
   const fetchData = async () => {
     setLoading(true);
-    const [teachersRes, schoolRes] = await Promise.all([
+    const [teachersRes, schoolRes, employmentRes] = await Promise.all([
       supabase
         .from('school_teachers')
         .select('*')
         .eq('school_id', schoolId)
         .order('created_at', { ascending: false }),
       supabase.from('schools').select('school_code').eq('id', schoolId).single(),
+      supabase
+        .from('school_teacher_employments')
+        .select('id, user_id, status, role_title, subjects, class_names, streams, created_at')
+        .eq('school_id', schoolId)
+        .in('status', ['active', 'suspended'])
+        .order('created_at', { ascending: false }),
     ]);
 
-    setTeachers(
-      ((teachersRes.data as Teacher[]) || []).map((teacher) => normalizeTeacher(teacher, availableClasses)),
+    const records = ((teachersRes.data as Teacher[]) || []).map((teacher) =>
+      normalizeTeacher(teacher, availableClasses),
     );
+
+    // Teachers who joined through an invitation live in school_teacher_employments.
+    // Merge the active ones in so they always show under registered teachers.
+    const employments = ((employmentRes.data as any[]) || []).filter((e) => e.user_id);
+    const linkedUserIds = new Set(records.map((t) => t.user_id).filter(Boolean));
+    const missing = employments.filter((e) => !linkedUserIds.has(e.user_id));
+
+    let extra: Teacher[] = [];
+    if (missing.length > 0) {
+      const { data: profileRows } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, avatar_url, phone, email')
+        .in('id', missing.map((e) => e.user_id));
+      const profileMap = new Map((profileRows as any[] | null)?.map((p) => [p.id, p]) ?? []);
+
+      extra = missing.map((e) => {
+        const p = profileMap.get(e.user_id);
+        const name = [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim();
+        return {
+          id: e.id,
+          user_id: e.user_id,
+          full_name: name || p?.email || 'SOMA teacher',
+          email: p?.email ?? null,
+          phone: p?.phone ?? null,
+          subjects: e.subjects || [],
+          class_ids: [],
+          class_names: e.class_names || [],
+          streams: e.streams || [],
+          status: e.status,
+          teacher_uid: null,
+          secret_code: null,
+          photo_url: p?.avatar_url ?? null,
+          display_title: e.role_title || 'Teacher',
+          created_at: e.created_at,
+          from_employment: true,
+        } as Teacher;
+      });
+    }
+
+    setTeachers([...extra, ...records]);
     setSchoolCode(schoolRes.data?.school_code || '');
     setLoading(false);
   };
