@@ -44,7 +44,7 @@ const CATEGORY_LEVEL_LABEL: Record<string, string> = {
 /** Human level label for a library class id (early_years / primary / secondary / ...) */
 const levelLabelForClassId = (classId: string): string => {
   for (const [group, options] of Object.entries(CLASS_LEVELS_BY_EDUCATION)) {
-    if ((options as SchoolClassOption[]).some((o) => o.id === classId)) {
+    if ((options as readonly { id: string }[]).some((o) => o.id === classId)) {
       if (group === 'early_years') return 'Nursery';
       return group.charAt(0).toUpperCase() + group.slice(1);
     }
