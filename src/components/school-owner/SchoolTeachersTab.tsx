@@ -655,7 +655,9 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
 
                       <div className="mt-1 space-y-1 text-xs text-muted-foreground">
                         {teacher.phone && <p>{teacher.phone}</p>}
+                        {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
                         {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
+                        {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
                         {teacher.subjects?.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-1">
                             {teacher.subjects.map((subject) => (
