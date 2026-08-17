@@ -164,12 +164,12 @@ export const AppSidebar = () => {
     <>
     {approvalDialog}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="px-3 py-3">
+      <SidebarHeader className="px-3 py-1.5">
         <button
           onClick={() => navigate("/")}
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-sidebar-accent transition-colors"
+          className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-sidebar-accent transition-colors"
         >
-          <img src={somaLogo} alt="SOMA" className="h-8 w-8 rounded-md object-contain" />
+          <img src={somaLogo} alt="SOMA" className="h-7 w-7 rounded-md object-contain" />
           {!collapsed && (
             <div className="flex flex-col items-start leading-tight">
               <span className="text-sm font-bold text-sidebar-foreground">SOMA</span>
@@ -179,16 +179,16 @@ export const AppSidebar = () => {
         </button>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="gap-0">
         {/* Quick actions */}
         {isAuthenticated && (
-          <SidebarGroup>
-            {!collapsed && <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>}
-            <SidebarGroupContent className="px-2 space-y-2">
+          <SidebarGroup className="py-0.5">
+            {!collapsed && <SidebarGroupLabel className="h-6">Quick Actions</SidebarGroupLabel>}
+            <SidebarGroupContent className="space-y-1 px-2">
               <Button
                 onClick={() => { if (requireApproval()) navigate("/go-live"); }}
                 className={cn(
-                  "w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm",
+                  "h-8 w-full bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-sm",
                   collapsed && "px-0",
                 )}
                 size={collapsed ? "icon" : "default"}
@@ -202,7 +202,7 @@ export const AppSidebar = () => {
 
                 onClick={() => { if (requireApproval()) navigate("/library?upload=1"); }}
                 variant="secondary"
-                className={cn("w-full", collapsed && "px-0")}
+                className={cn("h-8 w-full", collapsed && "px-0")}
                 size={collapsed ? "icon" : "default"}
                 title="Upload"
               >
@@ -215,24 +215,24 @@ export const AppSidebar = () => {
           </SidebarGroup>
         )}
 
-        <SidebarGroup>
-          {!collapsed && <SidebarGroupLabel>Explore</SidebarGroupLabel>}
+        <SidebarGroup className="py-0.5">
+          {!collapsed && <SidebarGroupLabel className="h-6">Explore</SidebarGroupLabel>}
           <SidebarGroupContent>
-            <SidebarMenu>{visiblePrimary.map(renderItem)}</SidebarMenu>
+            <SidebarMenu className="gap-0">{visiblePrimary.map(renderItem)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
         {secondary.length > 0 && (
-          <SidebarGroup>
-            {!collapsed && <SidebarGroupLabel>Workspaces</SidebarGroupLabel>}
+          <SidebarGroup className="py-0.5">
+            {!collapsed && <SidebarGroupLabel className="h-6">Workspaces</SidebarGroupLabel>}
             <SidebarGroupContent>
-              <SidebarMenu>{secondary.map(renderItem)}</SidebarMenu>
+              <SidebarMenu className="gap-0">{secondary.map(renderItem)}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-2">
+      <SidebarFooter className="border-t border-sidebar-border p-1.5">
         {isAuthenticated && (
           <SidebarMenu>
             {renderItem({ to: "/studio", label: "Soma Konnect Studio", icon: Clapperboard })}
