@@ -50,11 +50,13 @@ interface ResourceListProps {
   paperCategory?: string | null;
   searchQuery: string;
   educationLevel?: string | null;
+  /** Restrict results to a single curriculum (Country → Curriculum architecture). */
+  curriculumId?: string | null;
   onCountChange?: (n: number) => void;
   hideInlineHeader?: boolean;
 }
 
-const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, educationLevel, onCountChange, hideInlineHeader }: ResourceListProps) => {
+const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, educationLevel, curriculumId, onCountChange, hideInlineHeader }: ResourceListProps) => {
 
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderProfiles, setUploaderProfiles] = useState<Record<string, UploaderProfile>>({});
