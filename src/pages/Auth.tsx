@@ -216,12 +216,22 @@ const Auth = () => {
           if (claimError) console.warn("Signup identity claim failed:", claimError);
         }
 
+        // Country / curriculum chosen before the Google redirect.
+        try {
+          const pendingCountry = localStorage.getItem("soma_pending_country_id");
+          const pendingCurriculum = localStorage.getItem("soma_pending_curriculum_id");
+          if (pendingCountry && !(profile as any)?.country_id) updates.country_id = pendingCountry;
+          if (pendingCurriculum && !(profile as any)?.curriculum_id) updates.curriculum_id = pendingCurriculum;
+        } catch {}
+
         if (Object.keys(updates).length > 0) {
           await supabase.from("profiles").update(updates).eq("id", user.id);
         }
         try {
           localStorage.removeItem("soma_pending_account_type");
           localStorage.removeItem("soma_pending_education_level");
+          localStorage.removeItem("soma_pending_country_id");
+          localStorage.removeItem("soma_pending_curriculum_id");
         } catch {}
         if (needsLevel && pendingLevel) {
           try { localStorage.setItem("soma_education_level", pendingLevel); } catch {}
