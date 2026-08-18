@@ -171,7 +171,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email, account_type")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id")
         .eq("id", user.id)
         .maybeSingle();
 
