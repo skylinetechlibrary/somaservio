@@ -12,6 +12,7 @@ export interface Country {
   code: string;
   name: string;
   flag_emoji: string | null;
+  dial_code: string | null;
   is_active: boolean;
   display_order: number;
 }
