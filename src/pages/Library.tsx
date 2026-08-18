@@ -14,6 +14,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { supabase } from "@/integrations/supabase/client";
 import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
+import { useCurricula, useMyCurriculumContext } from "@/hooks/useCurriculum";
 import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
@@ -29,6 +30,9 @@ const Library = () => {
   // fallback to their linked school (learner/teacher) when the profile is
   // missing a value. Cache is only used as a last-resort hint.
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
+  const { countryId: myCountryId, curriculumId: myCurriculumId } = useMyCurriculumContext();
+  const { curricula, defaultCurriculumId } = useCurricula(myCountryId, educationLevel);
+  const [selectedCurriculum, setSelectedCurriculum] = useState<string | null>(null);
   const [levelLoading, setLevelLoading] = useState(true);
   const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
   const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
@@ -281,6 +285,13 @@ const Library = () => {
     ? (allClasses as readonly { id: string; name: string; order: number }[]).find(c => c.id === selectedClass)?.name || selectedClass
     : (selectedResourceTypeName || "Library");
 
+  // Viewer's curriculum: explicit choice > profile preference > admin default.
+  const activeCurriculumId =
+    (selectedCurriculum && curricula.some((c) => c.id === selectedCurriculum) ? selectedCurriculum : null) ??
+    (myCurriculumId && curricula.some((c) => c.id === myCurriculumId) ? myCurriculumId : null) ??
+    (defaultCurriculumId && curricula.some((c) => c.id === defaultCurriculumId) ? defaultCurriculumId : null) ??
+    curricula[0]?.id ?? null;
+
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
   const showUneb = selectedClass ? unebClasses.includes(selectedClass) : false;
   const filteredResourceTypes = RESOURCE_TYPES.filter(rt => {
@@ -347,6 +358,25 @@ const Library = () => {
                 <SelectContent className="bg-popover z-[60]">
                   <SelectItem value="all" className="text-xs">All Classes</SelectItem>
                   {allClasses.map((c: any) => (
+                    <SelectItem key={c.id} value={c.id} className="text-xs">
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            {/* Curriculum — admin-configured for the learner's country + level */}
+            {curricula.length > 1 && (
+              <Select
+                value={selectedCurriculum || curricula[0]?.id || ""}
+                onValueChange={(v) => setSelectedCurriculum(v)}
+              >
+                <SelectTrigger className="h-8 text-xs min-w-[110px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Curriculum" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  {curricula.map((c) => (
                     <SelectItem key={c.id} value={c.id} className="text-xs">
                       {c.name}
                     </SelectItem>
@@ -465,6 +495,7 @@ const Library = () => {
           paperCategory={selectedPaperCategory}
           searchQuery=""
           educationLevel={educationLevel}
+          curriculumId={activeCurriculumId}
           onCountChange={setResourceCount}
           hideInlineHeader
         />
