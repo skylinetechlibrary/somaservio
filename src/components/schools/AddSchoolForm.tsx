@@ -37,6 +37,8 @@ export const legacyCategoryForLevel = (level: string): 'nursery' | 'primary' | '
   }
 };
 
+import { useCountries, useCurricula } from '@/hooks/useCurriculum';
+
 interface AddSchoolFormProps {
   onSuccess?: (schoolName: string) => void;
 }
@@ -66,6 +68,23 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
     whatsapp: '',
     intro_video_url: '',
   });
+  // Country → Curriculum architecture (a school may run up to 3 curricula).
+  const [countryId, setCountryId] = useState<string | null>(null);
+  const [selectedCurricula, setSelectedCurricula] = useState<string[]>([]);
+  const { countries } = useCountries();
+  const { curricula: availableCurricula } = useCurricula(countryId, formData.education_level || null);
+
+  const toggleCurriculum = (id: string) => {
+    setSelectedCurricula((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 3) {
+        toast.error('A school can be linked to a maximum of 3 curricula');
+        return prev;
+      }
+      return [...prev, id];
+    });
+  };
+
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
 
@@ -99,6 +118,11 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
       return;
     }
 
+    if (!countryId || selectedCurricula.length === 0) {
+      toast.error('Please select your country and at least one curriculum');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -119,10 +143,12 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
 
       const slug = generateSlug(formData.name);
 
-      const { error } = await supabase
+      const { data: createdSchool, error } = await (supabase as any)
         .from('schools')
         .insert({
           owner_id: user.id,
+          country_id: countryId,
+          curriculum_id: selectedCurricula[0],
           slug,
           name: formData.name,
           // Legacy enum kept in sync so existing level-isolation logic keeps working
@@ -152,9 +178,23 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
           cover_image_url: coverUrl,
           status: 'pending',
           is_active: false,
-        });
+        })
+        .select('id')
+        .single();
 
       if (error) throw error;
+
+      // Link the school to every curriculum it offers (first one is primary).
+      if (createdSchool?.id) {
+        const { error: linkError } = await (supabase as any).from('school_curricula').insert(
+          selectedCurricula.map((cid, idx) => ({
+            school_id: createdSchool.id,
+            curriculum_id: cid,
+            is_primary: idx === 0,
+          })),
+        );
+        if (linkError) console.warn('Could not link school curricula:', linkError);
+      }
 
       // Auto-derive the user's browsing education level from the school
       // category so pending owners can browse level-appropriate content
@@ -282,6 +322,48 @@ const AddSchoolForm = ({ onSuccess }: AddSchoolFormProps = {}) => {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Country *</Label>
+              <Select value={countryId ?? ''} onValueChange={(v) => { setCountryId(v); setSelectedCurricula([]); }}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select country" />
+                </SelectTrigger>
+                <SelectContent>
+                  {countries.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.flag_emoji ? `${c.flag_emoji} ` : ''}{c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Curricula Offered * <span className="text-xs font-normal text-muted-foreground">(max 3)</span></Label>
+              <div className="flex flex-wrap gap-2 rounded-md border border-input p-2 min-h-10">
+                {availableCurricula.length === 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {countryId ? 'No curricula configured for this level yet' : 'Select a country first'}
+                  </span>
+                )}
+                {availableCurricula.map((c) => {
+                  const on = selectedCurricula.includes(c.id);
+                  return (
+                    <button
+                      type="button"
+                      key={c.id}
+                      onClick={() => toggleCurriculum(c.id)}
+                      className={`rounded-full border px-3 py-1 text-xs transition-colors ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-input hover:bg-muted'}`}
+                    >
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

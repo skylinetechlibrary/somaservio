@@ -24,6 +24,7 @@ import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { EDUCATION_LEVELS } from "@/lib/constants";
+import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
@@ -62,6 +63,8 @@ const Auth = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
+  const [signupCountryId, setSignupCountryId] = useState<string | null>(null);
+  const [signupCurriculumId, setSignupCurriculumId] = useState<string | null>(null);
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
@@ -168,7 +171,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email, account_type")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -213,12 +216,22 @@ const Auth = () => {
           if (claimError) console.warn("Signup identity claim failed:", claimError);
         }
 
+        // Country / curriculum chosen before the Google redirect.
+        try {
+          const pendingCountry = localStorage.getItem("soma_pending_country_id");
+          const pendingCurriculum = localStorage.getItem("soma_pending_curriculum_id");
+          if (pendingCountry && !(profile as any)?.country_id) updates.country_id = pendingCountry;
+          if (pendingCurriculum && !(profile as any)?.curriculum_id) updates.curriculum_id = pendingCurriculum;
+        } catch {}
+
         if (Object.keys(updates).length > 0) {
           await supabase.from("profiles").update(updates).eq("id", user.id);
         }
         try {
           localStorage.removeItem("soma_pending_account_type");
           localStorage.removeItem("soma_pending_education_level");
+          localStorage.removeItem("soma_pending_country_id");
+          localStorage.removeItem("soma_pending_curriculum_id");
         } catch {}
         if (needsLevel && pendingLevel) {
           try { localStorage.setItem("soma_education_level", pendingLevel); } catch {}
@@ -336,6 +349,8 @@ const Auth = () => {
         try {
           localStorage.setItem("soma_pending_account_type", signupRole);
           localStorage.setItem("soma_pending_education_level", signupLevel);
+          if (signupCountryId) localStorage.setItem("soma_pending_country_id", signupCountryId);
+          if (signupCurriculumId) localStorage.setItem("soma_pending_curriculum_id", signupCurriculumId);
         } catch {}
       }
 
@@ -437,7 +452,12 @@ const Auth = () => {
         // Update profile with education_level + signup role
         await supabase
           .from("profiles")
-          .update({ education_level: signupLevel, account_type: signupRole } as any)
+          .update({
+            education_level: signupLevel,
+            account_type: signupRole,
+            country_id: signupCountryId,
+            curriculum_id: signupCurriculumId,
+          } as any)
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         wipeLevelScopedCache();
@@ -623,6 +643,25 @@ const Auth = () => {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <div className="space-y-2">
+                    <Label>Country &amp; Curriculum</Label>
+                    <CurriculumSelector
+                      value={{
+                        countryId: signupCountryId,
+                        educationLevel: signupLevel || null,
+                        curriculumId: signupCurriculumId,
+                      }}
+                      onChange={(v) => {
+                        setSignupCountryId(v.countryId);
+                        setSignupCurriculumId(v.curriculumId);
+                      }}
+                      showEducationLevel={false}
+                      required
+                    />
+                  </div>
+
+
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>

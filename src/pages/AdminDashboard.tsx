@@ -9,6 +9,7 @@ import SyllabusManager from "@/components/admin/SyllabusManager";
 import PlatformCommunicationsManager from "@/components/admin/PlatformCommunicationsManager";
 import AnthemsManager from "@/components/anthems/AnthemsManager";
 import ResourceTypesManager from "@/components/admin/ResourceTypesManager";
+import CurriculumManager from "@/components/admin/CurriculumManager";
 import R2MigrationPanel from "@/components/admin/R2MigrationPanel";
 
 import { Button } from "@/components/ui/button";
@@ -813,11 +814,17 @@ const AdminDashboard = () => {
             <TabsTrigger value="videos">Videos</TabsTrigger>
             <TabsTrigger value="jobs">Jobs</TabsTrigger>
             <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
+            <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
             <TabsTrigger value="communications">Communications</TabsTrigger>
             <TabsTrigger value="anthems">Anthems</TabsTrigger>
             <TabsTrigger value="resourceTypes">Resource Types</TabsTrigger>
             <TabsTrigger value="r2migration">R2 Migration</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="curriculum">
+            <CurriculumManager />
+          </TabsContent>
+
 
           <TabsContent value="anthems">
             <AnthemsManager />
