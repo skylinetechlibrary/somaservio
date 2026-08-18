@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCountries, useCurricula, useEducationLevels } from "@/hooks/useCurriculum";
+import { useCountries, useCurricula, useCountryEducationLevels } from "@/hooks/useCurriculum";
 
 export interface CurriculumSelectionValue {
   countryId: string | null;
@@ -36,7 +36,7 @@ const CurriculumSelector = ({
   labels,
 }: Props) => {
   const { countries } = useCountries();
-  const { levels } = useEducationLevels();
+  const { levels } = useCountryEducationLevels(value.countryId);
   const { curricula, defaultCurriculumId } = useCurricula(value.countryId, value.educationLevel);
 
   const visibleCurricula = restrictToCurriculumIds
@@ -75,7 +75,7 @@ const CurriculumSelector = ({
             <SelectContent className="bg-popover z-[60]">
               {countries.map((c) => (
                 <SelectItem key={c.id} value={c.id} className="text-xs">
-                  {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}
+                  {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
                 </SelectItem>
               ))}
             </SelectContent>
