@@ -98,7 +98,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   };
 
   const fetchResources = useCallback(async () => {
-    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel });
+    const requestKey = JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel, curriculumId });
 
     activeRequestKeyRef.current = requestKey;
     await run(async (signal) => {
@@ -109,6 +109,11 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
       eq('status', 'approved').
       eq('public_library', true);
+
+      // Curriculum scoping — content never leaks across curricula.
+      if (curriculumId) {
+        query = query.eq('curriculum_id', curriculumId);
+      }
 
       // Filter by education level - get all class levels for this education level
       if (educationLevel && !classLevel) {
@@ -282,7 +287,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       setHasFetched(true);
       hasFetchedRef.current = true;
     });
-  }, [classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel, onCountChange, run, toast]);
+  }, [classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel, curriculumId, onCountChange, run, toast]);
 
   useEffect(() => {
     fetchResources();
@@ -509,7 +514,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
         onPreview={handlePreview}
         onDownload={handleDownload}
         onOpenRelated={openRelatedById}
-        resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel })}
+        resetKey={JSON.stringify({ classLevel, resourceType, subject, term, topic, paperCategory, searchQuery, filters, educationLevel, curriculumId })}
       />
       <DownloadChoiceDialog
         open={!!downloadDialogFor}
