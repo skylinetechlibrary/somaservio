@@ -820,6 +820,11 @@ const AdminDashboard = () => {
             <TabsTrigger value="r2migration">R2 Migration</TabsTrigger>
           </TabsList>
 
+          <TabsContent value="curriculum">
+            <CurriculumManager />
+          </TabsContent>
+
+
           <TabsContent value="anthems">
             <AnthemsManager />
           </TabsContent>
