@@ -25,6 +25,7 @@ import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/com
 import PublishAsSelector from "@/components/publish/PublishAsSelector";
 import { Switch } from "@/components/ui/switch";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
+import { useMyCurriculumContext } from "@/hooks/useCurriculum";
 
 
 
@@ -35,6 +36,7 @@ interface UploadFormProps {
 }
 
 const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
+  const { countryId: uploaderCountryId, curriculumId: uploaderCurriculumId } = useMyCurriculumContext();
   const navigate = useNavigate();
   const isEditing = !!editingResource;
   const [user, setUser] = useState<any>(null);
