@@ -356,6 +356,10 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         public_library: publishSchoolId ? publicLibrary : true,
         is_free: isFree,
         is_public: isPublic,
+        // Country → Curriculum tagging so the resource only surfaces to
+        // learners browsing the same curriculum.
+        country_id: uploaderCountryId,
+        curriculum_id: uploaderCurriculumId,
       };
 
 
