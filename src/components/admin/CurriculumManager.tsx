@@ -15,6 +15,7 @@ import {
   useCurriculumClasses,
   useCurriculumSubjects,
   useEducationLevels,
+  useCountryEducationLevels,
 } from "@/hooks/useCurriculum";
 
 const db = supabase as any;
@@ -22,9 +23,11 @@ const db = supabase as any;
 /** SOMA Admin configuration: Country -> Education Level -> Curriculum -> Class -> Subject */
 const CurriculumManager = () => {
   const { countries } = useCountries();
-  const { levels } = useEducationLevels();
+  const { levels: allLevels } = useEducationLevels();
 
   const [countryId, setCountryId] = useState<string | null>(null);
+  const { levels, loading: loadingCountryLevels } = useCountryEducationLevels(countryId);
+  const [countryLevelIds, setCountryLevelIds] = useState<string[]>([]);
   const [educationLevel, setEducationLevel] = useState<string | null>(null);
   const [curriculumId, setCurriculumId] = useState<string | null>(null);
   const [classId, setClassId] = useState<string | null>(null);
@@ -33,7 +36,7 @@ const CurriculumManager = () => {
   const { classes, refresh: refreshClasses } = useCurriculumClasses(curriculumId, educationLevel);
   const { subjects, refresh: refreshSubjects } = useCurriculumSubjects(classId);
 
-  const [newCountry, setNewCountry] = useState({ code: "", name: "", flag_emoji: "" });
+  const [newCountry, setNewCountry] = useState({ code: "", name: "", flag_emoji: "", dial_code: "" });
   const [newCurriculum, setNewCurriculum] = useState({ code: "", name: "", description: "" });
   const [curriculumLevels, setCurriculumLevels] = useState<string[]>([]);
   const [newClass, setNewClass] = useState({ code: "", name: "" });
@@ -41,7 +44,11 @@ const CurriculumManager = () => {
   const [defaultDirty, setDefaultDirty] = useState<string | null>(null);
 
   useEffect(() => { if (!countryId && countries[0]) setCountryId(countries[0].id); }, [countries, countryId]);
-  useEffect(() => { if (!educationLevel && levels[0]) setEducationLevel(levels[0].id); }, [levels, educationLevel]);
+  useEffect(() => {
+    if (!levels.length) return;
+    if (!educationLevel || !levels.some((l) => l.id === educationLevel)) setEducationLevel(levels[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levels.map((l) => l.id).join(","), educationLevel]);
   useEffect(() => { setClassId(null); }, [curriculumId]);
   useEffect(() => { setDefaultDirty(defaultCurriculumId); }, [defaultCurriculumId]);
   useEffect(() => {
@@ -49,6 +56,42 @@ const CurriculumManager = () => {
     if (!curricula.length) setCurriculumId(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [curricula.map((c) => c.id).join(",")]);
+
+  useEffect(() => {
+    if (!countryId) { setCountryLevelIds([]); return; }
+    void (async () => {
+      const { data } = await db
+        .from("country_education_levels")
+        .select("education_level")
+        .eq("country_id", countryId)
+        .eq("is_active", true);
+      setCountryLevelIds(((data as any[]) || []).map((r) => r.education_level));
+    })();
+  }, [countryId, loadingCountryLevels]);
+
+  /** Enable / disable an education level for the selected country. */
+  const toggleCountryLevel = async (levelId: string, enabled: boolean) => {
+    if (!countryId) return;
+    if (enabled) {
+      const order = allLevels.find((l) => l.id === levelId)?.display_order ?? 0;
+      const { error } = await db
+        .from("country_education_levels")
+        .upsert(
+          { country_id: countryId, education_level: levelId, display_order: order, is_active: true },
+          { onConflict: "country_id,education_level" },
+        );
+      if (error) return fail(error);
+      setCountryLevelIds((prev) => Array.from(new Set([...prev, levelId])));
+    } else {
+      const { error } = await db
+        .from("country_education_levels")
+        .delete()
+        .eq("country_id", countryId)
+        .eq("education_level", levelId);
+      if (error) return fail(error);
+      setCountryLevelIds((prev) => prev.filter((id) => id !== levelId));
+    }
+  };
 
   const fail = (e: any) => toast({ title: "Action failed", description: e?.message ?? "Unknown error", variant: "destructive" });
 
@@ -58,9 +101,10 @@ const CurriculumManager = () => {
       code: newCountry.code.toUpperCase(),
       name: newCountry.name,
       flag_emoji: newCountry.flag_emoji || null,
+      dial_code: newCountry.dial_code || null,
     });
     if (error) return fail(error);
-    setNewCountry({ code: "", name: "", flag_emoji: "" });
+    setNewCountry({ code: "", name: "", flag_emoji: "", dial_code: "" });
     toast({ title: "Country added" });
     window.location.reload();
   };
@@ -185,10 +229,43 @@ const CurriculumManager = () => {
                   <Label className="text-xs">Flag emoji</Label>
                   <Input value={newCountry.flag_emoji} onChange={(e) => setNewCountry({ ...newCountry, flag_emoji: e.target.value })} placeholder="🇰🇪" />
                 </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Dialing code</Label>
+                  <Input value={newCountry.dial_code} onChange={(e) => setNewCountry({ ...newCountry, dial_code: e.target.value })} placeholder="+254" />
+                </div>
                 <Button onClick={addCountry} className="w-full">Save Country</Button>
               </div>
             </DialogContent>
           </Dialog>
+        </CardContent>
+      </Card>
+
+      {/* Education levels available in the selected country */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <GraduationCap className="h-4 w-4" /> Education Levels for this Country
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {allLevels.map((l) => {
+            const enabled = countryLevelIds.includes(l.id);
+            return (
+              <Button
+                key={l.id}
+                type="button"
+                size="sm"
+                variant={enabled ? "default" : "outline"}
+                disabled={!countryId}
+                onClick={() => toggleCountryLevel(l.id, !enabled)}
+              >
+                {l.name}
+              </Button>
+            );
+          })}
+          <p className="w-full text-[11px] text-muted-foreground">
+            Only the levels enabled here appear during signup for this country.
+          </p>
         </CardContent>
       </Card>
 
