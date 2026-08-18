@@ -719,7 +719,6 @@ const Auth = () => {
 
                   {/* 3. Curriculum — for the selected country + level */}
                   <div className="space-y-2">
-                    <Label>Curriculum</Label>
                     <CurriculumSelector
                       value={{
                         countryId: signupCountryId,
