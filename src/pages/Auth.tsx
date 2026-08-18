@@ -23,8 +23,8 @@ import { ArrowLeft, Building2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
-import { EDUCATION_LEVELS } from "@/lib/constants";
 import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
+import { useCountries, useCountryEducationLevels } from "@/hooks/useCurriculum";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
@@ -65,6 +65,10 @@ const Auth = () => {
   const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
   const [signupCountryId, setSignupCountryId] = useState<string | null>(null);
   const [signupCurriculumId, setSignupCurriculumId] = useState<string | null>(null);
+  const [signupPhone, setSignupPhone] = useState("");
+  const { countries } = useCountries();
+  const selectedCountry = countries.find((c) => c.id === signupCountryId) ?? null;
+  const { levels: countryLevels } = useCountryEducationLevels(signupCountryId);
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
@@ -171,7 +175,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id, phone")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -222,6 +226,8 @@ const Auth = () => {
           const pendingCurriculum = localStorage.getItem("soma_pending_curriculum_id");
           if (pendingCountry && !(profile as any)?.country_id) updates.country_id = pendingCountry;
           if (pendingCurriculum && !(profile as any)?.curriculum_id) updates.curriculum_id = pendingCurriculum;
+          const pendingPhone = localStorage.getItem("soma_pending_phone");
+          if (pendingPhone && !(profile as any)?.phone) updates.phone = pendingPhone;
         } catch {}
 
         if (Object.keys(updates).length > 0) {
@@ -232,6 +238,7 @@ const Auth = () => {
           localStorage.removeItem("soma_pending_education_level");
           localStorage.removeItem("soma_pending_country_id");
           localStorage.removeItem("soma_pending_curriculum_id");
+          localStorage.removeItem("soma_pending_phone");
         } catch {}
         if (needsLevel && pendingLevel) {
           try { localStorage.setItem("soma_education_level", pendingLevel); } catch {}
@@ -322,6 +329,14 @@ const Auth = () => {
 
   const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
     if (mode === "signup") {
+      if (!signupCountryId) {
+        showAlert("Country Required", "Please select your country before continuing with Google signup.");
+        return;
+      }
+      if (!signupCurriculumId) {
+        showAlert("Curriculum Required", "Please select your curriculum before continuing with Google signup.");
+        return;
+      }
       const missingRole = !signupRole;
       const missingLevel = !signupLevel;
       if (missingRole && missingLevel) {
@@ -351,6 +366,12 @@ const Auth = () => {
           localStorage.setItem("soma_pending_education_level", signupLevel);
           if (signupCountryId) localStorage.setItem("soma_pending_country_id", signupCountryId);
           if (signupCurriculumId) localStorage.setItem("soma_pending_curriculum_id", signupCurriculumId);
+          if (signupPhone) {
+            localStorage.setItem(
+              "soma_pending_phone",
+              `${selectedCountry?.dial_code ?? ""}${signupPhone}`,
+            );
+          }
         } catch {}
       }
 
@@ -410,12 +431,24 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!signupRole) {
-      toast.error("Please select what you are registering as");
+    if (!signupCountryId) {
+      toast.error("Please select your country");
+      return;
+    }
+    if (!/^\d{6,14}$/.test(signupPhone)) {
+      toast.error("Please enter a valid contact number for your country");
       return;
     }
     if (!signupLevel) {
       toast.error("Please select your education level");
+      return;
+    }
+    if (!signupCurriculumId) {
+      toast.error("Please select your curriculum");
+      return;
+    }
+    if (!signupRole) {
+      toast.error("Please select what you are registering as");
       return;
     }
     setLoading(true);
@@ -457,6 +490,9 @@ const Auth = () => {
             account_type: signupRole,
             country_id: signupCountryId,
             curriculum_id: signupCurriculumId,
+            phone: selectedCountry?.dial_code
+              ? `${selectedCountry.dial_code}${signupPhone}`
+              : signupPhone,
           } as any)
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
