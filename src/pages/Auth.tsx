@@ -625,6 +625,25 @@ const Auth = () => {
                   </div>
 
                   <div className="space-y-2">
+                    <Label>Country &amp; Curriculum</Label>
+                    <CurriculumSelector
+                      value={{
+                        countryId: signupCountryId,
+                        educationLevel: signupLevel || null,
+                        curriculumId: signupCurriculumId,
+                      }}
+                      onChange={(v) => {
+                        setSignupCountryId(v.countryId);
+                        setSignupCurriculumId(v.curriculumId);
+                      }}
+                      showEducationLevel={false}
+                      required
+                    />
+                  </div>
+
+
+
+                  <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
                     <PasswordInput
                       id="signup-password"
