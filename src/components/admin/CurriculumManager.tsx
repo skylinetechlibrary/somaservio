@@ -42,6 +42,35 @@ const CurriculumManager = () => {
   const [newClass, setNewClass] = useState({ code: "", name: "" });
   const [newSubject, setNewSubject] = useState("");
   const [defaultDirty, setDefaultDirty] = useState<string | null>(null);
+  const [extraLevels, setExtraLevels] = useState<{ id: string; name: string }[]>([]);
+  const [levelDialogOpen, setLevelDialogOpen] = useState(false);
+  const [newLevel, setNewLevel] = useState({ id: "", name: "" });
+
+  /** Create a brand-new education level and enable it for the selected country. */
+  const addEducationLevel = async () => {
+    if (!countryId || !newLevel.name.trim()) return;
+    const id = (newLevel.id.trim() || newLevel.name.trim())
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
+    if (!id) return;
+    const { error } = await db.from("education_levels").upsert(
+      {
+        id,
+        name: newLevel.name.trim(),
+        display_order: (allLevels.length + extraLevels.length + 1) * 10,
+        is_active: true,
+      },
+      { onConflict: "id" },
+    );
+    if (error) return fail(error);
+    setExtraLevels((prev) => [...prev.filter((l) => l.id !== id), { id, name: newLevel.name.trim() }]);
+    await toggleCountryLevel(id, true);
+    setNewLevel({ id: "", name: "" });
+    setLevelDialogOpen(false);
+    toast({ title: "Education level added" });
+  };
+
 
   useEffect(() => { if (!countryId && countries[0]) setCountryId(countries[0].id); }, [countries, countryId]);
   useEffect(() => {
@@ -248,7 +277,7 @@ const CurriculumManager = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {allLevels.map((l) => {
+          {[...allLevels, ...extraLevels.filter((e) => !allLevels.some((l) => l.id === e.id))].map((l) => {
             const enabled = countryLevelIds.includes(l.id);
             return (
               <Button
@@ -263,11 +292,48 @@ const CurriculumManager = () => {
               </Button>
             );
           })}
+
+          <Dialog open={levelDialogOpen} onOpenChange={setLevelDialogOpen}>
+            <DialogTrigger asChild>
+              <Button type="button" size="sm" variant="secondary" disabled={!countryId}>
+                <Plus className="mr-1 h-4 w-4" /> Add Level
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Add Education Level</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Level name</Label>
+                  <Input
+                    value={newLevel.name}
+                    onChange={(e) => setNewLevel({ ...newLevel, name: e.target.value })}
+                    placeholder="e.g. Junior Secondary"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Key (optional)</Label>
+                  <Input
+                    value={newLevel.id}
+                    onChange={(e) => setNewLevel({ ...newLevel, id: e.target.value })}
+                    placeholder="junior_secondary"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Leave blank to generate it from the name. Existing keys are reused.
+                  </p>
+                </div>
+                <Button onClick={addEducationLevel} className="w-full">
+                  Save &amp; enable for this country
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <p className="w-full text-[11px] text-muted-foreground">
             Only the levels enabled here appear during signup for this country.
           </p>
         </CardContent>
       </Card>
+
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Curricula */}
