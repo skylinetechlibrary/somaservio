@@ -9,6 +9,7 @@ import SyllabusManager from "@/components/admin/SyllabusManager";
 import PlatformCommunicationsManager from "@/components/admin/PlatformCommunicationsManager";
 import AnthemsManager from "@/components/anthems/AnthemsManager";
 import ResourceTypesManager from "@/components/admin/ResourceTypesManager";
+import CurriculumManager from "@/components/admin/CurriculumManager";
 import R2MigrationPanel from "@/components/admin/R2MigrationPanel";
 
 import { Button } from "@/components/ui/button";
