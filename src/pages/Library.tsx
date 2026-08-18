@@ -254,12 +254,12 @@ const Library = () => {
       );
     }
     if (!educationLevel) {
+      // The signed-in user's profile is the single source of truth. If it is
+      // still incomplete, the global one-time setup dialog handles it — we
+      // never ask the user to "set my level" here.
       return (
         <div className="min-h-screen bg-background pb-20 flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            We need your education level to load the right library.
-          </p>
-          <Button onClick={() => (window.location.href = "/auth")}>Set my level</Button>
+          <p className="text-sm text-muted-foreground">Preparing your library…</p>
           <Navigation />
         </div>
       );
