@@ -339,6 +339,8 @@ const Auth = () => {
         try {
           localStorage.setItem("soma_pending_account_type", signupRole);
           localStorage.setItem("soma_pending_education_level", signupLevel);
+          if (signupCountryId) localStorage.setItem("soma_pending_country_id", signupCountryId);
+          if (signupCurriculumId) localStorage.setItem("soma_pending_curriculum_id", signupCurriculumId);
         } catch {}
       }
 
