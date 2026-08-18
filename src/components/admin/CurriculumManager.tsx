@@ -42,6 +42,35 @@ const CurriculumManager = () => {
   const [newClass, setNewClass] = useState({ code: "", name: "" });
   const [newSubject, setNewSubject] = useState("");
   const [defaultDirty, setDefaultDirty] = useState<string | null>(null);
+  const [extraLevels, setExtraLevels] = useState<{ id: string; name: string }[]>([]);
+  const [levelDialogOpen, setLevelDialogOpen] = useState(false);
+  const [newLevel, setNewLevel] = useState({ id: "", name: "" });
+
+  /** Create a brand-new education level and enable it for the selected country. */
+  const addEducationLevel = async () => {
+    if (!countryId || !newLevel.name.trim()) return;
+    const id = (newLevel.id.trim() || newLevel.name.trim())
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
+    if (!id) return;
+    const { error } = await db.from("education_levels").upsert(
+      {
+        id,
+        name: newLevel.name.trim(),
+        display_order: (allLevels.length + extraLevels.length + 1) * 10,
+        is_active: true,
+      },
+      { onConflict: "id" },
+    );
+    if (error) return fail(error);
+    setExtraLevels((prev) => [...prev.filter((l) => l.id !== id), { id, name: newLevel.name.trim() }]);
+    await toggleCountryLevel(id, true);
+    setNewLevel({ id: "", name: "" });
+    setLevelDialogOpen(false);
+    toast({ title: "Education level added" });
+  };
+
 
   useEffect(() => { if (!countryId && countries[0]) setCountryId(countries[0].id); }, [countries, countryId]);
   useEffect(() => {
