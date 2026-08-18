@@ -369,7 +369,7 @@ const Library = () => {
             {/* Curriculum — admin-configured for the learner's country + level */}
             {curricula.length > 1 && (
               <Select
-                value={selectedCurriculum || curricula[0]?.id || ""}
+                value={activeCurriculumId || ""}
                 onValueChange={(v) => setSelectedCurriculum(v)}
               >
                 <SelectTrigger className="h-8 text-xs min-w-[110px] w-auto flex-shrink-0">
