@@ -453,6 +453,283 @@ export type Database = {
         }
         Relationships: []
       }
+      countries: {
+        Row: {
+          code: string
+          created_at: string
+          display_order: number
+          flag_emoji: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          display_order?: number
+          flag_emoji?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          display_order?: number
+          flag_emoji?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      curricula: {
+        Row: {
+          code: string
+          country_id: string
+          created_at: string
+          description: string | null
+          display_order: number
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          country_id: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          country_id?: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curricula_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curriculum_classes: {
+        Row: {
+          code: string
+          created_at: string
+          curriculum_id: string
+          display_order: number
+          education_level: string
+          id: string
+          is_active: boolean
+          legacy_class_level: string | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          curriculum_id: string
+          display_order?: number
+          education_level: string
+          id?: string
+          is_active?: boolean
+          legacy_class_level?: string | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          curriculum_id?: string
+          display_order?: number
+          education_level?: string
+          id?: string
+          is_active?: boolean
+          legacy_class_level?: string | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_classes_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_classes_education_level_fkey"
+            columns: ["education_level"]
+            isOneToOne: false
+            referencedRelation: "education_levels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curriculum_defaults: {
+        Row: {
+          country_id: string
+          created_at: string
+          curriculum_id: string
+          education_level: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          country_id: string
+          created_at?: string
+          curriculum_id: string
+          education_level: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          country_id?: string
+          created_at?: string
+          curriculum_id?: string
+          education_level?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_defaults_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_defaults_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_defaults_education_level_fkey"
+            columns: ["education_level"]
+            isOneToOne: false
+            referencedRelation: "education_levels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curriculum_education_levels: {
+        Row: {
+          created_at: string
+          curriculum_id: string
+          education_level: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          curriculum_id: string
+          education_level: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          curriculum_id?: string
+          education_level?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_education_levels_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_education_levels_education_level_fkey"
+            columns: ["education_level"]
+            isOneToOne: false
+            referencedRelation: "education_levels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curriculum_subjects: {
+        Row: {
+          code: string | null
+          created_at: string
+          curriculum_class_id: string
+          curriculum_id: string
+          display_order: number
+          id: string
+          is_active: boolean
+          name: string
+          syllabus_subject_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          curriculum_class_id: string
+          curriculum_id: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          syllabus_subject_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          curriculum_class_id?: string
+          curriculum_id?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          syllabus_subject_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_subjects_curriculum_class_id_fkey"
+            columns: ["curriculum_class_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_subjects_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_subjects_syllabus_subject_id_fkey"
+            columns: ["syllabus_subject_id"]
+            isOneToOne: false
+            referencedRelation: "syllabus_subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       downloads: {
         Row: {
           downloaded_at: string | null
@@ -481,6 +758,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      education_levels: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
       }
       email_verifications: {
         Row: {
@@ -1780,7 +2081,9 @@ export type Database = {
           avatar_url: string | null
           banner_url: string | null
           bio: string | null
+          country_id: string | null
           created_at: string | null
+          curriculum_id: string | null
           education_level: string | null
           email: string | null
           facebook: string | null
@@ -1810,7 +2113,9 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          country_id?: string | null
           created_at?: string | null
+          curriculum_id?: string | null
           education_level?: string | null
           email?: string | null
           facebook?: string | null
@@ -1840,7 +2145,9 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          country_id?: string | null
           created_at?: string | null
+          curriculum_id?: string | null
           education_level?: string | null
           email?: string | null
           facebook?: string | null
@@ -1865,7 +2172,22 @@ export type Database = {
           whatsapp?: string | null
           youtube?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       provider_followers: {
         Row: {
@@ -2581,7 +2903,11 @@ export type Database = {
         Row: {
           class_level: Database["public"]["Enums"]["class_level"]
           class_levels: string[]
+          country_id: string | null
           created_at: string
+          curriculum_class_id: string | null
+          curriculum_id: string | null
+          curriculum_subject_id: string | null
           description: string | null
           download_count: number | null
           download_limit: number | null
@@ -2629,7 +2955,11 @@ export type Database = {
         Insert: {
           class_level: Database["public"]["Enums"]["class_level"]
           class_levels?: string[]
+          country_id?: string | null
           created_at?: string
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
           description?: string | null
           download_count?: number | null
           download_limit?: number | null
@@ -2677,7 +3007,11 @@ export type Database = {
         Update: {
           class_level?: Database["public"]["Enums"]["class_level"]
           class_levels?: string[]
+          country_id?: string | null
           created_at?: string
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
           description?: string | null
           download_count?: number | null
           download_limit?: number | null
@@ -2723,6 +3057,34 @@ export type Database = {
           uploader_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "resources_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_curriculum_class_id_fkey"
+            columns: ["curriculum_class_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resources_curriculum_subject_id_fkey"
+            columns: ["curriculum_subject_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_subjects"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "resources_exam_board_id_fkey"
             columns: ["exam_board_id"]
@@ -3426,6 +3788,8 @@ export type Database = {
         Row: {
           class_level: string | null
           created_at: string
+          curriculum_class_id: string | null
+          curriculum_id: string | null
           description: string | null
           id: string
           level: string | null
@@ -3438,6 +3802,8 @@ export type Database = {
         Insert: {
           class_level?: string | null
           created_at?: string
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
           description?: string | null
           id?: string
           level?: string | null
@@ -3450,6 +3816,8 @@ export type Database = {
         Update: {
           class_level?: string | null
           created_at?: string
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
           description?: string | null
           id?: string
           level?: string | null
@@ -3460,6 +3828,20 @@ export type Database = {
           subject_ids?: string[]
         }
         Relationships: [
+          {
+            foreignKeyName: "school_classes_curriculum_class_id_fkey"
+            columns: ["curriculum_class_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_classes_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "school_classes_school_id_fkey"
             columns: ["school_id"]
@@ -3500,6 +3882,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "school_core_values_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_curricula: {
+        Row: {
+          created_at: string
+          curriculum_id: string
+          id: string
+          is_primary: boolean
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          curriculum_id: string
+          id?: string
+          is_primary?: boolean
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          curriculum_id?: string
+          id?: string
+          is_primary?: boolean
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_curricula_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_curricula_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -3686,6 +4107,7 @@ export type Database = {
           class_id: string | null
           class_name: string | null
           created_at: string
+          curriculum_id: string | null
           ended_at: string | null
           enrollment_type: string
           full_name: string
@@ -3713,6 +4135,7 @@ export type Database = {
           class_id?: string | null
           class_name?: string | null
           created_at?: string
+          curriculum_id?: string | null
           ended_at?: string | null
           enrollment_type?: string
           full_name: string
@@ -3740,6 +4163,7 @@ export type Database = {
           class_id?: string | null
           class_name?: string | null
           created_at?: string
+          curriculum_id?: string | null
           ended_at?: string | null
           enrollment_type?: string
           full_name?: string
@@ -3765,6 +4189,13 @@ export type Database = {
             columns: ["class_id"]
             isOneToOne: false
             referencedRelation: "school_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_learners_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
             referencedColumns: ["id"]
           },
           {
@@ -4328,6 +4759,8 @@ export type Database = {
       school_subjects: {
         Row: {
           created_at: string
+          curriculum_id: string | null
+          curriculum_subject_id: string | null
           display_order: number
           icon: string | null
           id: string
@@ -4340,6 +4773,8 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
           display_order?: number
           icon?: string | null
           id?: string
@@ -4352,6 +4787,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
           display_order?: number
           icon?: string | null
           id?: string
@@ -4363,6 +4800,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "school_subjects_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_subjects_curriculum_subject_id_fkey"
+            columns: ["curriculum_subject_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_subjects"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "school_subjects_school_id_fkey"
             columns: ["school_id"]
@@ -4376,6 +4827,7 @@ export type Database = {
         Row: {
           class_names: string[]
           created_at: string
+          curriculum_ids: string[]
           department: string | null
           ended_at: string | null
           id: string
@@ -4394,6 +4846,7 @@ export type Database = {
         Insert: {
           class_names?: string[]
           created_at?: string
+          curriculum_ids?: string[]
           department?: string | null
           ended_at?: string | null
           id?: string
@@ -4412,6 +4865,7 @@ export type Database = {
         Update: {
           class_names?: string[]
           created_at?: string
+          curriculum_ids?: string[]
           department?: string | null
           ended_at?: string | null
           id?: string
@@ -4652,6 +5106,7 @@ export type Database = {
           admin_intro: string | null
           boarding_type: string | null
           category: Database["public"]["Enums"]["school_category"]
+          country_id: string | null
           cover_image_url: string | null
           created_at: string | null
           curriculum: Database["public"]["Enums"]["curriculum_type"]
@@ -4715,6 +5170,7 @@ export type Database = {
           admin_intro?: string | null
           boarding_type?: string | null
           category: Database["public"]["Enums"]["school_category"]
+          country_id?: string | null
           cover_image_url?: string | null
           created_at?: string | null
           curriculum: Database["public"]["Enums"]["curriculum_type"]
@@ -4778,6 +5234,7 @@ export type Database = {
           admin_intro?: string | null
           boarding_type?: string | null
           category?: Database["public"]["Enums"]["school_category"]
+          country_id?: string | null
           cover_image_url?: string | null
           created_at?: string | null
           curriculum?: Database["public"]["Enums"]["curriculum_type"]
@@ -4835,7 +5292,15 @@ export type Database = {
           whatsapp?: string | null
           youtube?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "schools_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       service_categories: {
         Row: {
@@ -5401,7 +5866,11 @@ export type Database = {
           contact: string | null
           content_hash: string | null
           copyright_acknowledged_at: string | null
+          country_id: string | null
           created_at: string | null
+          curriculum_class_id: string | null
+          curriculum_id: string | null
+          curriculum_subject_id: string | null
           deleted: boolean
           description: string | null
           downloads_count: number | null
@@ -5461,7 +5930,11 @@ export type Database = {
           contact?: string | null
           content_hash?: string | null
           copyright_acknowledged_at?: string | null
+          country_id?: string | null
           created_at?: string | null
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
           deleted?: boolean
           description?: string | null
           downloads_count?: number | null
@@ -5521,7 +5994,11 @@ export type Database = {
           contact?: string | null
           content_hash?: string | null
           copyright_acknowledged_at?: string | null
+          country_id?: string | null
           created_at?: string | null
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
           deleted?: boolean
           description?: string | null
           downloads_count?: number | null
@@ -5568,6 +6045,34 @@ export type Database = {
           visibility?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "videos_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_curriculum_class_id_fkey"
+            columns: ["curriculum_class_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_curriculum_subject_id_fkey"
+            columns: ["curriculum_subject_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_subjects"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "videos_published_school_id_fkey"
             columns: ["published_school_id"]
@@ -5727,6 +6232,14 @@ export type Database = {
         Returns: undefined
       }
       current_user_level: { Args: never; Returns: string }
+      curriculum_owns_class: {
+        Args: { _class_id: string; _curriculum_id: string }
+        Returns: boolean
+      }
+      curriculum_owns_subject: {
+        Args: { _curriculum_id: string; _subject_id: string }
+        Returns: boolean
+      }
       decline_invitation_by_token: { Args: { _token: string }; Returns: string }
       generate_learner_uid: {
         Args: { school_code_param: string }
@@ -5983,6 +6496,10 @@ export type Database = {
         }[]
       }
       school_education_level: { Args: { _school_id: string }; Returns: string }
+      school_has_curriculum: {
+        Args: { _curriculum_id: string; _school_id: string }
+        Returns: boolean
+      }
       school_join_requests: {
         Args: { _school_id: string }
         Returns: {
