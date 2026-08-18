@@ -440,7 +440,12 @@ const Auth = () => {
         // Update profile with education_level + signup role
         await supabase
           .from("profiles")
-          .update({ education_level: signupLevel, account_type: signupRole } as any)
+          .update({
+            education_level: signupLevel,
+            account_type: signupRole,
+            country_id: signupCountryId,
+            curriculum_id: signupCurriculumId,
+          } as any)
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
         wipeLevelScopedCache();
