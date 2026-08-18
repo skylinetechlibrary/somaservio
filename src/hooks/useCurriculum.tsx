@@ -12,6 +12,7 @@ export interface Country {
   code: string;
   name: string;
   flag_emoji: string | null;
+  dial_code: string | null;
   is_active: boolean;
   display_order: number;
 }
@@ -102,6 +103,46 @@ export const useEducationLevels = () => {
   }, []);
 
   return { levels, loading };
+};
+
+/**
+ * Education levels the SOMA admin configured for a specific country.
+ * Falls back to the global catalogue when a country has no configuration yet,
+ * so no existing signup flow can ever end up with an empty dropdown.
+ */
+export const useCountryEducationLevels = (countryId?: string | null) => {
+  const { levels: allLevels, loading: loadingAll } = useEducationLevels();
+  const [levelIds, setLevelIds] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    if (!countryId) { setLevelIds(null); return; }
+    setLoading(true);
+    void (async () => {
+      const { data } = await db
+        .from("country_education_levels")
+        .select("education_level, display_order")
+        .eq("country_id", countryId)
+        .eq("is_active", true)
+        .order("display_order");
+      if (!alive) return;
+      const ids = ((data as any[]) || []).map((r) => r.education_level as string);
+      setLevelIds(ids.length ? ids : null);
+      setLoading(false);
+    })();
+    return () => { alive = false; };
+  }, [countryId]);
+
+  const levels = useMemo(() => {
+    if (!levelIds) return allLevels;
+    const order = new Map(levelIds.map((id, i) => [id, i]));
+    return allLevels
+      .filter((l) => order.has(l.id))
+      .sort((a, b) => (order.get(a.id)! - order.get(b.id)!));
+  }, [allLevels, levelIds]);
+
+  return { levels, loading: loading || loadingAll };
 };
 
 /**

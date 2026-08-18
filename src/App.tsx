@@ -10,6 +10,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
+import ProfileSetupGate from "@/components/auth/ProfileSetupGate";
 import RoutePreloader from "@/components/RoutePreloader";
 import AppShell from "@/components/layout/AppShell";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -172,6 +173,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <RouteTracker />
+          <ProfileSetupGate />
           <RoutePreloader />
           <AppShell>
           <Suspense fallback={<RouteFallback />}>

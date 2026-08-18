@@ -23,8 +23,8 @@ import { ArrowLeft, Building2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
-import { EDUCATION_LEVELS } from "@/lib/constants";
 import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
+import { useCountries, useCountryEducationLevels } from "@/hooks/useCurriculum";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
@@ -65,6 +65,10 @@ const Auth = () => {
   const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
   const [signupCountryId, setSignupCountryId] = useState<string | null>(null);
   const [signupCurriculumId, setSignupCurriculumId] = useState<string | null>(null);
+  const [signupPhone, setSignupPhone] = useState("");
+  const { countries } = useCountries();
+  const selectedCountry = countries.find((c) => c.id === signupCountryId) ?? null;
+  const { levels: countryLevels } = useCountryEducationLevels(signupCountryId);
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
@@ -171,7 +175,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id, phone")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -222,6 +226,8 @@ const Auth = () => {
           const pendingCurriculum = localStorage.getItem("soma_pending_curriculum_id");
           if (pendingCountry && !(profile as any)?.country_id) updates.country_id = pendingCountry;
           if (pendingCurriculum && !(profile as any)?.curriculum_id) updates.curriculum_id = pendingCurriculum;
+          const pendingPhone = localStorage.getItem("soma_pending_phone");
+          if (pendingPhone && !(profile as any)?.phone) updates.phone = pendingPhone;
         } catch {}
 
         if (Object.keys(updates).length > 0) {
@@ -232,6 +238,7 @@ const Auth = () => {
           localStorage.removeItem("soma_pending_education_level");
           localStorage.removeItem("soma_pending_country_id");
           localStorage.removeItem("soma_pending_curriculum_id");
+          localStorage.removeItem("soma_pending_phone");
         } catch {}
         if (needsLevel && pendingLevel) {
           try { localStorage.setItem("soma_education_level", pendingLevel); } catch {}
@@ -322,6 +329,14 @@ const Auth = () => {
 
   const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
     if (mode === "signup") {
+      if (!signupCountryId) {
+        showAlert("Country Required", "Please select your country before continuing with Google signup.");
+        return;
+      }
+      if (!signupCurriculumId) {
+        showAlert("Curriculum Required", "Please select your curriculum before continuing with Google signup.");
+        return;
+      }
       const missingRole = !signupRole;
       const missingLevel = !signupLevel;
       if (missingRole && missingLevel) {
@@ -351,6 +366,12 @@ const Auth = () => {
           localStorage.setItem("soma_pending_education_level", signupLevel);
           if (signupCountryId) localStorage.setItem("soma_pending_country_id", signupCountryId);
           if (signupCurriculumId) localStorage.setItem("soma_pending_curriculum_id", signupCurriculumId);
+          if (signupPhone) {
+            localStorage.setItem(
+              "soma_pending_phone",
+              `${selectedCountry?.dial_code ?? ""}${signupPhone}`,
+            );
+          }
         } catch {}
       }
 
@@ -410,12 +431,24 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!signupRole) {
-      toast.error("Please select what you are registering as");
+    if (!signupCountryId) {
+      toast.error("Please select your country");
+      return;
+    }
+    if (!/^\d{6,14}$/.test(signupPhone)) {
+      toast.error("Please enter a valid contact number for your country");
       return;
     }
     if (!signupLevel) {
       toast.error("Please select your education level");
+      return;
+    }
+    if (!signupCurriculumId) {
+      toast.error("Please select your curriculum");
+      return;
+    }
+    if (!signupRole) {
+      toast.error("Please select what you are registering as");
       return;
     }
     setLoading(true);
@@ -457,6 +490,9 @@ const Auth = () => {
             account_type: signupRole,
             country_id: signupCountryId,
             curriculum_id: signupCurriculumId,
+            phone: selectedCountry?.dial_code
+              ? `${selectedCountry.dial_code}${signupPhone}`
+              : signupPhone,
           } as any)
           .eq("id", data.user.id);
         try { localStorage.setItem("soma_education_level", signupLevel); } catch {}
@@ -610,6 +646,93 @@ const Auth = () => {
                     />
                   </div>
 
+                  {/* 1. Country (first field) */}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-country">Country</Label>
+                    <Select
+                      value={signupCountryId ?? ""}
+                      onValueChange={(v) => {
+                        setSignupCountryId(v);
+                        setSignupLevel("");
+                        setSignupCurriculumId(null);
+                      }}
+                    >
+                      <SelectTrigger id="signup-country">
+                        <SelectValue placeholder="Select your country" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover z-[60]">
+                        {countries.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Contact number — dialing code follows the selected country */}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-phone">Contact Number</Label>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-10 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
+                        {selectedCountry?.dial_code || "+—"}
+                      </span>
+                      <Input
+                        id="signup-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder="700000000"
+                        value={signupPhone}
+                        onChange={(e) => setSignupPhone(e.target.value.replace(/[^\d]/g, ""))}
+                        disabled={!signupCountryId}
+                        required
+                      />
+                    </div>
+                    {!signupCountryId && (
+                      <p className="text-[11px] text-muted-foreground">Select your country first.</p>
+                    )}
+                  </div>
+
+                  {/* 2. Education level — configured by SOMA Admin for this country */}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-level">Education Level</Label>
+                    <Select
+                      value={signupLevel}
+                      onValueChange={(v) => {
+                        setSignupLevel(v as EducationLevel);
+                        setSignupCurriculumId(null);
+                      }}
+                      disabled={!signupCountryId}
+                    >
+                      <SelectTrigger id="signup-level">
+                        <SelectValue placeholder={signupCountryId ? "Select your level" : "Select a country first"} />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover z-[60]">
+                        {countryLevels.map((level) => (
+                          <SelectItem key={level.id} value={level.id}>
+                            {level.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* 3. Curriculum — for the selected country + level */}
+                  <div className="space-y-2">
+                    <CurriculumSelector
+                      value={{
+                        countryId: signupCountryId,
+                        educationLevel: signupLevel || null,
+                        curriculumId: signupCurriculumId,
+                      }}
+                      onChange={(v) => setSignupCurriculumId(v.curriculumId)}
+                      showCountry={false}
+                      showEducationLevel={false}
+                      required
+                    />
+                  </div>
+
+                  {/* 4. Role */}
                   <div className="space-y-2">
                     <Label htmlFor="signup-role">I am registering as</Label>
                     <Select value={signupRole} onValueChange={(v) => setSignupRole(v as typeof signupRole)}>
@@ -626,39 +749,6 @@ const Auth = () => {
                     <p className="text-[11px] text-muted-foreground">
                       Registering a school? Use the Register School button below — normal accounts cannot create schools.
                     </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-level">Education Level</Label>
-                    <Select value={signupLevel} onValueChange={(v) => setSignupLevel(v as EducationLevel)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select your level" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EDUCATION_LEVELS.map((level) => (
-                          <SelectItem key={level.id} value={level.id}>
-                            {level.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Country &amp; Curriculum</Label>
-                    <CurriculumSelector
-                      value={{
-                        countryId: signupCountryId,
-                        educationLevel: signupLevel || null,
-                        curriculumId: signupCurriculumId,
-                      }}
-                      onChange={(v) => {
-                        setSignupCountryId(v.countryId);
-                        setSignupCurriculumId(v.curriculumId);
-                      }}
-                      showEducationLevel={false}
-                      required
-                    />
                   </div>
 
 

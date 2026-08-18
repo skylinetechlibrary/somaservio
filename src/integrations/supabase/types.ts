@@ -457,6 +457,7 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          dial_code: string | null
           display_order: number
           flag_emoji: string | null
           id: string
@@ -467,6 +468,7 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string
+          dial_code?: string | null
           display_order?: number
           flag_emoji?: string | null
           id?: string
@@ -477,6 +479,7 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string
+          dial_code?: string | null
           display_order?: number
           flag_emoji?: string | null
           id?: string
@@ -485,6 +488,51 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      country_education_levels: {
+        Row: {
+          country_id: string
+          created_at: string
+          display_order: number
+          education_level: string
+          id: string
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          country_id: string
+          created_at?: string
+          display_order?: number
+          education_level: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          country_id?: string
+          created_at?: string
+          display_order?: number
+          education_level?: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "country_education_levels_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "country_education_levels_education_level_fkey"
+            columns: ["education_level"]
+            isOneToOne: false
+            referencedRelation: "education_levels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       curricula: {
         Row: {
@@ -2094,6 +2142,7 @@ export type Database = {
           is_verified: boolean | null
           last_name: string
           linkedin: string | null
+          phone: string | null
           qualification: string | null
           school_or_workplace: string | null
           social_links: Json | null
@@ -2126,6 +2175,7 @@ export type Database = {
           is_verified?: boolean | null
           last_name: string
           linkedin?: string | null
+          phone?: string | null
           qualification?: string | null
           school_or_workplace?: string | null
           social_links?: Json | null
@@ -2158,6 +2208,7 @@ export type Database = {
           is_verified?: boolean | null
           last_name?: string
           linkedin?: string | null
+          phone?: string | null
           qualification?: string | null
           school_or_workplace?: string | null
           social_links?: Json | null
