@@ -813,6 +813,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="videos">Videos</TabsTrigger>
             <TabsTrigger value="jobs">Jobs</TabsTrigger>
             <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
+            <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
             <TabsTrigger value="communications">Communications</TabsTrigger>
             <TabsTrigger value="anthems">Anthems</TabsTrigger>
             <TabsTrigger value="resourceTypes">Resource Types</TabsTrigger>
