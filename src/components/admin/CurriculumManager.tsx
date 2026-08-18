@@ -248,7 +248,7 @@ const CurriculumManager = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {allLevels.map((l) => {
+          {[...allLevels, ...extraLevels.filter((e) => !allLevels.some((l) => l.id === e.id))].map((l) => {
             const enabled = countryLevelIds.includes(l.id);
             return (
               <Button
@@ -263,11 +263,48 @@ const CurriculumManager = () => {
               </Button>
             );
           })}
+
+          <Dialog open={levelDialogOpen} onOpenChange={setLevelDialogOpen}>
+            <DialogTrigger asChild>
+              <Button type="button" size="sm" variant="secondary" disabled={!countryId}>
+                <Plus className="mr-1 h-4 w-4" /> Add Level
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Add Education Level</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Level name</Label>
+                  <Input
+                    value={newLevel.name}
+                    onChange={(e) => setNewLevel({ ...newLevel, name: e.target.value })}
+                    placeholder="e.g. Junior Secondary"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Key (optional)</Label>
+                  <Input
+                    value={newLevel.id}
+                    onChange={(e) => setNewLevel({ ...newLevel, id: e.target.value })}
+                    placeholder="junior_secondary"
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Leave blank to generate it from the name. Existing keys are reused.
+                  </p>
+                </div>
+                <Button onClick={addEducationLevel} className="w-full">
+                  Save &amp; enable for this country
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <p className="w-full text-[11px] text-muted-foreground">
             Only the levels enabled here appear during signup for this country.
           </p>
         </CardContent>
       </Card>
+
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Curricula */}
