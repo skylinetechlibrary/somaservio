@@ -610,6 +610,94 @@ const Auth = () => {
                     />
                   </div>
 
+                  {/* 1. Country (first field) */}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-country">Country</Label>
+                    <Select
+                      value={signupCountryId ?? ""}
+                      onValueChange={(v) => {
+                        setSignupCountryId(v);
+                        setSignupLevel("");
+                        setSignupCurriculumId(null);
+                      }}
+                    >
+                      <SelectTrigger id="signup-country">
+                        <SelectValue placeholder="Select your country" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover z-[60]">
+                        {countries.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Contact number — dialing code follows the selected country */}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-phone">Contact Number</Label>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-10 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
+                        {selectedCountry?.dial_code || "+—"}
+                      </span>
+                      <Input
+                        id="signup-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder="700000000"
+                        value={signupPhone}
+                        onChange={(e) => setSignupPhone(e.target.value.replace(/[^\d]/g, ""))}
+                        disabled={!signupCountryId}
+                        required
+                      />
+                    </div>
+                    {!signupCountryId && (
+                      <p className="text-[11px] text-muted-foreground">Select your country first.</p>
+                    )}
+                  </div>
+
+                  {/* 2. Education level — configured by SOMA Admin for this country */}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-level">Education Level</Label>
+                    <Select
+                      value={signupLevel}
+                      onValueChange={(v) => {
+                        setSignupLevel(v as EducationLevel);
+                        setSignupCurriculumId(null);
+                      }}
+                      disabled={!signupCountryId}
+                    >
+                      <SelectTrigger id="signup-level">
+                        <SelectValue placeholder={signupCountryId ? "Select your level" : "Select a country first"} />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover z-[60]">
+                        {countryLevels.map((level) => (
+                          <SelectItem key={level.id} value={level.id}>
+                            {level.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* 3. Curriculum — for the selected country + level */}
+                  <div className="space-y-2">
+                    <Label>Curriculum</Label>
+                    <CurriculumSelector
+                      value={{
+                        countryId: signupCountryId,
+                        educationLevel: signupLevel || null,
+                        curriculumId: signupCurriculumId,
+                      }}
+                      onChange={(v) => setSignupCurriculumId(v.curriculumId)}
+                      showCountry={false}
+                      showEducationLevel={false}
+                      required
+                    />
+                  </div>
+
+                  {/* 4. Role */}
                   <div className="space-y-2">
                     <Label htmlFor="signup-role">I am registering as</Label>
                     <Select value={signupRole} onValueChange={(v) => setSignupRole(v as typeof signupRole)}>
@@ -626,39 +714,6 @@ const Auth = () => {
                     <p className="text-[11px] text-muted-foreground">
                       Registering a school? Use the Register School button below — normal accounts cannot create schools.
                     </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-level">Education Level</Label>
-                    <Select value={signupLevel} onValueChange={(v) => setSignupLevel(v as EducationLevel)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select your level" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EDUCATION_LEVELS.map((level) => (
-                          <SelectItem key={level.id} value={level.id}>
-                            {level.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Country &amp; Curriculum</Label>
-                    <CurriculumSelector
-                      value={{
-                        countryId: signupCountryId,
-                        educationLevel: signupLevel || null,
-                        curriculumId: signupCurriculumId,
-                      }}
-                      onChange={(v) => {
-                        setSignupCountryId(v.countryId);
-                        setSignupCurriculumId(v.curriculumId);
-                      }}
-                      showEducationLevel={false}
-                      required
-                    />
                   </div>
 
 
