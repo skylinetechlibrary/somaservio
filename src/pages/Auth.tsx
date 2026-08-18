@@ -62,6 +62,8 @@ const Auth = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [signupLevel, setSignupLevel] = useState<EducationLevel | "">("");
+  const [signupCountryId, setSignupCountryId] = useState<string | null>(null);
+  const [signupCurriculumId, setSignupCurriculumId] = useState<string | null>(null);
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
