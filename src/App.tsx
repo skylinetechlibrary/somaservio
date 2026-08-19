@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
 import ProfileSetupGate from "@/components/auth/ProfileSetupGate";
+import CountryAccessGate from "@/components/auth/CountryAccessGate";
 import RoutePreloader from "@/components/RoutePreloader";
 import AppShell from "@/components/layout/AppShell";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -174,6 +175,7 @@ const App = () => (
         <BrowserRouter>
           <RouteTracker />
           <ProfileSetupGate />
+          <CountryAccessGate />
           <RoutePreloader />
           <AppShell>
           <Suspense fallback={<RouteFallback />}>
