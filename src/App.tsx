@@ -175,6 +175,7 @@ const App = () => (
         <BrowserRouter>
           <RouteTracker />
           <ProfileSetupGate />
+          <CountryAccessGate />
           <RoutePreloader />
           <AppShell>
           <Suspense fallback={<RouteFallback />}>
