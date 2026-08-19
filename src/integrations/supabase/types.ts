@@ -6255,6 +6255,10 @@ export type Database = {
     }
     Functions: {
       admin_hard_delete_user: { Args: { _user_id: string }; Returns: undefined }
+      admin_taxonomy_remove: {
+        Args: { _entity: string; _id: string }
+        Returns: string
+      }
       apply_invitation_identity: { Args: { _token: string }; Returns: Json }
       auto_publish_scheduled_videos: { Args: never; Returns: undefined }
       can_access_resource_index: {
@@ -6421,6 +6425,7 @@ export type Database = {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
       }
+      is_country_active: { Args: { _country_id: string }; Returns: boolean }
       is_following_provider: {
         Args: { provider_uuid: string; user_uuid: string }
         Returns: boolean
@@ -6462,6 +6467,7 @@ export type Database = {
           word_count: number
         }[]
       }
+      my_country_blocked: { Args: never; Returns: boolean }
       my_school_employments: {
         Args: never
         Returns: {
