@@ -404,6 +404,8 @@ const Auth = () => {
         } catch {}
       }
 
+      try { localStorage.setItem("soma_google_intent", mode); } catch {}
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
