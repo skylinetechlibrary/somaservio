@@ -156,6 +156,35 @@ const Auth = () => {
 
       }
 
+      // Google OAuth guard: signup must not reuse an existing account and
+      // login must never silently create a brand new one.
+      let googleIntent: string | null = null;
+      try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
+      if (googleIntent) {
+        try { localStorage.removeItem("soma_google_intent"); } catch {}
+        try {
+          const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
+            body: { intent: googleIntent },
+          });
+          if (guard && guard.allowed === false) {
+            await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+            setRedirecting(false);
+            setLoading(false);
+            showAlert(
+              guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
+              guard.message ||
+                (guard.reason === "account_exists"
+                  ? "Email already exists. You can log in using your existing account."
+                  : "No account was found with this Google account. Please create an account first."),
+            );
+            return;
+          }
+        } catch (e) {
+          console.warn("Google auth guard skipped:", e);
+        }
+      }
+
+
       // An account that never confirmed its email is NOT a completed
       // registration: keep it on the login page instead of bouncing it back to
       // a protected page (that bounce is what looked like a "refresh loop").
