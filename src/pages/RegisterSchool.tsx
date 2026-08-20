@@ -54,6 +54,30 @@ const RegisterSchool = () => {
     // Flags the signed-in account as a school-owner account (role = school_admin).
     // Needed for the Google pathway where signup metadata can't be supplied.
     const enterStepTwo = async () => {
+      // Google signup must never reuse an account that already exists.
+      let googleIntent: string | null = null;
+      try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
+      if (googleIntent) {
+        try { localStorage.removeItem("soma_google_intent"); } catch {}
+        try {
+          const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
+            body: { intent: googleIntent },
+          });
+          if (guard && guard.allowed === false) {
+            await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+            setLoading(false);
+            setAlertInfo({
+              title: guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
+              message:
+                guard.message || "Email already exists. You can log in using your existing account.",
+            });
+            return;
+          }
+        } catch (e) {
+          console.warn("Google auth guard skipped:", e);
+        }
+      }
+
       try {
         await supabase.rpc("claim_school_admin_role" as any);
         try { localStorage.removeItem("soma_pending_school_owner"); } catch {}
@@ -81,7 +105,10 @@ const RegisterSchool = () => {
   const handleGoogleSignUp = async () => {
     setLoading(true);
     try {
-      try { localStorage.setItem("soma_pending_school_owner", "1"); } catch {}
+      try {
+        localStorage.setItem("soma_pending_school_owner", "1");
+        localStorage.setItem("soma_google_intent", "signup");
+      } catch {}
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
