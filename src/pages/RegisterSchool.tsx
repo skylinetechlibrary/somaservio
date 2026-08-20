@@ -105,7 +105,10 @@ const RegisterSchool = () => {
   const handleGoogleSignUp = async () => {
     setLoading(true);
     try {
-      try { localStorage.setItem("soma_pending_school_owner", "1"); } catch {}
+      try {
+        localStorage.setItem("soma_pending_school_owner", "1");
+        localStorage.setItem("soma_google_intent", "signup");
+      } catch {}
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
