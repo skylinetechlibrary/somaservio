@@ -126,22 +126,32 @@ const Auth = () => {
         body: { email: normalized },
       });
       if (error) throw error;
-      if (data?.valid === false) {
+      if (data?.valid === false && data?.reason !== "error") {
         showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
         return null;
       }
+      if (data?.reason === "error") throw new Error("check_failed");
       if (opts.checkDuplicate && data?.exists) {
         showAlert(
           "Email Already Exists",
-          "This email address is already registered. Please use another email address.",
+          "Email already exists. Please log in to your existing account.",
         );
         return null;
       }
     } catch (e) {
-      // Server check unavailable — frontend validation already passed.
-      console.warn("Email precheck skipped:", e);
+      // Fail CLOSED: never allow a registration we could not verify, otherwise
+      // duplicate accounts slip through whenever the check service hiccups.
+      console.warn("Email precheck failed:", e);
+      if (opts.checkDuplicate) {
+        showAlert(
+          "Could Not Verify Email",
+          "We could not verify this email address right now. Please try again in a moment.",
+        );
+        return null;
+      }
     }
     return normalized;
+
   };
 
 
