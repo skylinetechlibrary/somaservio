@@ -126,22 +126,32 @@ const Auth = () => {
         body: { email: normalized },
       });
       if (error) throw error;
-      if (data?.valid === false) {
+      if (data?.valid === false && data?.reason !== "error") {
         showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
         return null;
       }
+      if (data?.reason === "error") throw new Error("check_failed");
       if (opts.checkDuplicate && data?.exists) {
         showAlert(
           "Email Already Exists",
-          "This email address is already registered. Please use another email address.",
+          "Email already exists. Please log in to your existing account.",
         );
         return null;
       }
     } catch (e) {
-      // Server check unavailable — frontend validation already passed.
-      console.warn("Email precheck skipped:", e);
+      // Fail CLOSED: never allow a registration we could not verify, otherwise
+      // duplicate accounts slip through whenever the check service hiccups.
+      console.warn("Email precheck failed:", e);
+      if (opts.checkDuplicate) {
+        showAlert(
+          "Could Not Verify Email",
+          "We could not verify this email address right now. Please try again in a moment.",
+        );
+        return null;
+      }
     }
     return normalized;
+
   };
 
 
@@ -158,31 +168,56 @@ const Auth = () => {
 
       // Google OAuth guard: signup must not reuse an existing account and
       // login must never silently create a brand new one.
+      // The intent travels in the callback URL first (survives storage resets /
+      // a different browser context) and falls back to localStorage.
       let googleIntent: string | null = null;
-      try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
-      if (googleIntent) {
+      try {
+        const urlIntent = new URLSearchParams(window.location.search).get("g");
+        if (urlIntent === "login" || urlIntent === "signup") googleIntent = urlIntent;
+      } catch {}
+      if (!googleIntent) {
+        try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
+      }
+      const isGoogleUser = (user.app_metadata as any)?.provider === "google" ||
+        ((user.app_metadata as any)?.providers ?? []).includes("google");
+      if (googleIntent && isGoogleUser) {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
+        let guard: any = null;
+        let guardFailed = false;
         try {
-          const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
+          const { data, error } = await supabase.functions.invoke("google-auth-guard", {
             body: { intent: googleIntent },
           });
-          if (guard && guard.allowed === false) {
-            await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-            setRedirecting(false);
-            setLoading(false);
+          if (error) throw error;
+          guard = data;
+        } catch (e) {
+          console.warn("Google auth guard failed:", e);
+          guardFailed = true;
+        }
+
+        // Fail CLOSED: an unverifiable Google callback must never be let in.
+        if (guardFailed || (guard && guard.allowed === false)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          setRedirecting(false);
+          setLoading(false);
+          if (guardFailed) {
+            showAlert(
+              "Could Not Verify Google Account",
+              "We could not verify this Google account right now. Please try again in a moment.",
+            );
+          } else {
             showAlert(
               guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
               guard.message ||
                 (guard.reason === "account_exists"
-                  ? "Email already exists. You can log in using your existing account."
-                  : "No account was found with this Google account. Please create an account first."),
+                  ? "Email already exists. Please log in to your existing account."
+                  : "No account found. Please create an account first."),
             );
-            return;
           }
-        } catch (e) {
-          console.warn("Google auth guard skipped:", e);
+          return;
         }
       }
+
 
 
       // An account that never confirmed its email is NOT a completed
@@ -409,7 +444,7 @@ const Auth = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth`,
+          redirectTo: `${window.location.origin}/auth?g=${mode}`,
           queryParams: { access_type: "offline", prompt: "select_account" },
         },
       });
@@ -505,12 +540,26 @@ const Auth = () => {
         if (/already registered|already exists|User already/i.test(error.message)) {
           showAlert(
             "Email Already Exists",
-            "This email address is already registered. Please use another email address.",
+            "Email already exists. Please log in to your existing account.",
           );
           return;
         }
         throw error;
       }
+
+      // Supabase obfuscates duplicate signups: it returns a synthetic user with
+      // an EMPTY identities array instead of an error. That is the real reason a
+      // registered email could "register again" and land on its own dashboard.
+      if (data.user && Array.isArray((data.user as any).identities) && (data.user as any).identities.length === 0) {
+        if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        showAlert(
+          "Email Already Exists",
+          "Email already exists. Please log in to your existing account.",
+        );
+        return;
+      }
+
+
 
       if (data.user) {
         // Update profile with education_level + signup role
