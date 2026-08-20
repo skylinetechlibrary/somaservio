@@ -444,7 +444,7 @@ const Auth = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth`,
+          redirectTo: `${window.location.origin}/auth?g=${mode}`,
           queryParams: { access_type: "offline", prompt: "select_account" },
         },
       });
