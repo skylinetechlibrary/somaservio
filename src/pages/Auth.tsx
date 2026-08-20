@@ -168,31 +168,56 @@ const Auth = () => {
 
       // Google OAuth guard: signup must not reuse an existing account and
       // login must never silently create a brand new one.
+      // The intent travels in the callback URL first (survives storage resets /
+      // a different browser context) and falls back to localStorage.
       let googleIntent: string | null = null;
-      try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
-      if (googleIntent) {
+      try {
+        const urlIntent = new URLSearchParams(window.location.search).get("g");
+        if (urlIntent === "login" || urlIntent === "signup") googleIntent = urlIntent;
+      } catch {}
+      if (!googleIntent) {
+        try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
+      }
+      const isGoogleUser = (user.app_metadata as any)?.provider === "google" ||
+        ((user.app_metadata as any)?.providers ?? []).includes("google");
+      if (googleIntent && isGoogleUser) {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
+        let guard: any = null;
+        let guardFailed = false;
         try {
-          const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
+          const { data, error } = await supabase.functions.invoke("google-auth-guard", {
             body: { intent: googleIntent },
           });
-          if (guard && guard.allowed === false) {
-            await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-            setRedirecting(false);
-            setLoading(false);
+          if (error) throw error;
+          guard = data;
+        } catch (e) {
+          console.warn("Google auth guard failed:", e);
+          guardFailed = true;
+        }
+
+        // Fail CLOSED: an unverifiable Google callback must never be let in.
+        if (guardFailed || (guard && guard.allowed === false)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          setRedirecting(false);
+          setLoading(false);
+          if (guardFailed) {
+            showAlert(
+              "Could Not Verify Google Account",
+              "We could not verify this Google account right now. Please try again in a moment.",
+            );
+          } else {
             showAlert(
               guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
               guard.message ||
                 (guard.reason === "account_exists"
-                  ? "Email already exists. You can log in using your existing account."
-                  : "No account was found with this Google account. Please create an account first."),
+                  ? "Email already exists. Please log in to your existing account."
+                  : "No account found. Please create an account first."),
             );
-            return;
           }
-        } catch (e) {
-          console.warn("Google auth guard skipped:", e);
+          return;
         }
       }
+
 
 
       // An account that never confirmed its email is NOT a completed
