@@ -540,12 +540,26 @@ const Auth = () => {
         if (/already registered|already exists|User already/i.test(error.message)) {
           showAlert(
             "Email Already Exists",
-            "This email address is already registered. Please use another email address.",
+            "Email already exists. Please log in to your existing account.",
           );
           return;
         }
         throw error;
       }
+
+      // Supabase obfuscates duplicate signups: it returns a synthetic user with
+      // an EMPTY identities array instead of an error. That is the real reason a
+      // registered email could "register again" and land on its own dashboard.
+      if (data.user && Array.isArray((data.user as any).identities) && (data.user as any).identities.length === 0) {
+        if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        showAlert(
+          "Email Already Exists",
+          "Email already exists. Please log in to your existing account.",
+        );
+        return;
+      }
+
+
 
       if (data.user) {
         // Update profile with education_level + signup role
