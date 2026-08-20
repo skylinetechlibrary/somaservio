@@ -135,7 +135,7 @@ const RegisterSchool = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/register-school`,
+          redirectTo: `${window.location.origin}/register-school?g=signup`,
           queryParams: { access_type: "offline", prompt: "select_account" },
         },
       });
@@ -163,9 +163,10 @@ const RegisterSchool = () => {
     setLoading(true);
     try {
       try {
-        const { data: check } = await supabase.functions.invoke("check-email", {
+        const { data: check, error: checkError } = await supabase.functions.invoke("check-email", {
           body: { email: normalizedEmail },
         });
+        if (checkError || check?.reason === "error") throw checkError ?? new Error("check_failed");
         if (check?.valid === false) {
           setAlertInfo({
             title: "Invalid Email Address",
@@ -176,12 +177,18 @@ const RegisterSchool = () => {
         if (check?.exists) {
           setAlertInfo({
             title: "Email Already Exists",
-            message: "This email address is already registered. Please use another email address.",
+            message: "Email already exists. Please log in to your existing account.",
           });
           return;
         }
       } catch (err) {
-        console.warn("Email precheck skipped:", err);
+        // Fail CLOSED — a registration we cannot verify must not proceed.
+        console.warn("Email precheck failed:", err);
+        setAlertInfo({
+          title: "Could Not Verify Email",
+          message: "We could not verify this email address right now. Please try again in a moment.",
+        });
+        return;
       }
 
       const { data, error } = await supabase.auth.signUp({
@@ -196,12 +203,24 @@ const RegisterSchool = () => {
         if (/already registered|already exists|User already/i.test(error.message)) {
           setAlertInfo({
             title: "Email Already Exists",
-            message: "This email address is already registered. Please use another email address.",
+            message: "Email already exists. Please log in to your existing account.",
           });
           return;
         }
         throw error;
       }
+
+      // Duplicate signups come back as a synthetic user with no identities.
+      if (data.user && Array.isArray((data.user as any).identities) && (data.user as any).identities.length === 0) {
+        if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        setAlertInfo({
+          title: "Email Already Exists",
+          message: "Email already exists. Please log in to your existing account.",
+        });
+        return;
+      }
+
+
 
       if (data.session) {
         toast.success("Account created. Now add your school.");
