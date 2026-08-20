@@ -23,22 +23,11 @@ async function presign(op: "upload" | "download" | "delete", bucket: R2Bucket, p
   if (!sessionData?.session?.access_token) {
     return { exists: false } as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
   }
-  try {
-    const { data, error } = await supabase.functions.invoke("r2-presign", {
-      body: { op, bucket, path, expiresIn },
-    });
-    if (error) throw error;
-    return data as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
-  } catch (err: any) {
-    // A stale/expired token (e.g. right after sign-out) makes the function 401.
-    // Downloads should degrade gracefully instead of crashing the page.
-    const msg = String(err?.message ?? err);
-    if (op === "download" && /401|Unauthorized|non-2xx/i.test(msg)) {
-      return { exists: false } as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
-    }
-    throw err;
-  }
-
+  const { data, error } = await supabase.functions.invoke("r2-presign", {
+    body: { op, bucket, path, expiresIn },
+  });
+  if (error) throw error;
+  return data as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
 }
 
 /** Build the public R2 proxy URL for an object. Works in <img>/<audio>/<video>
