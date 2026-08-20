@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       return json({
         allowed: false,
         reason: "account_not_found",
-        message: "No account was found with this Google account. Please create an account first.",
+        message: "No account found. Please create an account first.",
       });
     }
 
