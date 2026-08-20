@@ -6431,6 +6431,7 @@ export type Database = {
         Returns: boolean
       }
       is_learner_account: { Args: { _user_id: string }; Returns: boolean }
+      is_school_admin_account: { Args: { _user_id: string }; Returns: boolean }
       is_school_member: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
@@ -6545,6 +6546,10 @@ export type Database = {
           _stream?: string
         }
         Returns: string
+      }
+      school_admin_owns_school: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: boolean
       }
       school_admin_user_ids: {
         Args: { _school_id: string }
