@@ -56,25 +56,47 @@ const RegisterSchool = () => {
     const enterStepTwo = async () => {
       // Google signup must never reuse an account that already exists.
       let googleIntent: string | null = null;
-      try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
+      try {
+        const urlIntent = new URLSearchParams(window.location.search).get("g");
+        if (urlIntent === "signup" || urlIntent === "login") googleIntent = urlIntent;
+      } catch {}
+      if (!googleIntent) {
+        try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
+      }
       if (googleIntent) {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
+        let guard: any = null;
+        let guardFailed = false;
         try {
-          const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
+          const { data, error } = await supabase.functions.invoke("google-auth-guard", {
             body: { intent: googleIntent },
           });
-          if (guard && guard.allowed === false) {
-            await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-            setLoading(false);
-            setAlertInfo({
-              title: guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
-              message:
-                guard.message || "Email already exists. You can log in using your existing account.",
-            });
-            return;
-          }
+          if (error) throw error;
+          guard = data;
         } catch (e) {
-          console.warn("Google auth guard skipped:", e);
+          console.warn("Google auth guard failed:", e);
+          guardFailed = true;
+        }
+
+        // Fail CLOSED — never continue a registration we could not verify.
+        if (guardFailed || (guard && guard.allowed === false)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+          setLoading(false);
+          setAlertInfo(
+            guardFailed
+              ? {
+                  title: "Could Not Verify Google Account",
+                  message:
+                    "We could not verify this Google account right now. Please try again in a moment.",
+                }
+              : {
+                  title: guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
+                  message:
+                    guard.message ||
+                    "Email already exists. Please log in to your existing account.",
+                },
+          );
+          return;
         }
       }
 
@@ -86,6 +108,7 @@ const RegisterSchool = () => {
       }
       if (active) setStep((prev) => (prev === 3 ? 3 : 2));
     };
+
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
