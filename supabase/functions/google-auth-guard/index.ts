@@ -16,7 +16,7 @@ const corsHeaders = {
  *  - intent = "login"  + account was just created -> reject AND delete the account
  *    that Google just created, so no profile / login is left behind.
  */
-const NEW_ACCOUNT_WINDOW_MS = 2 * 60 * 1000;
+const NEW_ACCOUNT_WINDOW_MS = 5 * 60 * 1000;
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -54,33 +54,15 @@ Deno.serve(async (req) => {
     if (!providers.includes("google")) return json({ allowed: true, reason: "not_google" });
 
     const ageMs = Date.now() - new Date(user.created_at).getTime();
-
-    // An account is "pre-existing" when the auth user predates this OAuth
-    // callback, when Google was linked onto an account created by another
-    // provider (email/password), or when a profile row already carries data.
-    const hasOtherProvider = providers.some((p) => p !== "google");
-
-    let profileExisted = false;
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("created_at, account_type, education_level")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (profile) {
-      const profileAge = Date.now() - new Date(profile.created_at as string).getTime();
-      profileExisted = profileAge > NEW_ACCOUNT_WINDOW_MS;
-    }
-
-    const isNewAccount = ageMs < NEW_ACCOUNT_WINDOW_MS && !hasOtherProvider && !profileExisted;
+    const isNewAccount = ageMs < NEW_ACCOUNT_WINDOW_MS;
 
     if (intent === "signup" && !isNewAccount) {
       return json({
         allowed: false,
         reason: "account_exists",
-        message: "Email already exists. Please log in to your existing account.",
+        message: "Email already exists. You can log in using your existing account.",
       });
     }
-
 
     if (intent === "login" && isNewAccount) {
       // Safety: never remove an account that already carries data.
@@ -101,7 +83,7 @@ Deno.serve(async (req) => {
       return json({
         allowed: false,
         reason: "account_not_found",
-        message: "No account found. Please create an account first.",
+        message: "No account was found with this Google account. Please create an account first.",
       });
     }
 

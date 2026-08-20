@@ -56,47 +56,25 @@ const RegisterSchool = () => {
     const enterStepTwo = async () => {
       // Google signup must never reuse an account that already exists.
       let googleIntent: string | null = null;
-      try {
-        const urlIntent = new URLSearchParams(window.location.search).get("g");
-        if (urlIntent === "signup" || urlIntent === "login") googleIntent = urlIntent;
-      } catch {}
-      if (!googleIntent) {
-        try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
-      }
+      try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
       if (googleIntent) {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
-        let guard: any = null;
-        let guardFailed = false;
         try {
-          const { data, error } = await supabase.functions.invoke("google-auth-guard", {
+          const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
             body: { intent: googleIntent },
           });
-          if (error) throw error;
-          guard = data;
+          if (guard && guard.allowed === false) {
+            await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+            setLoading(false);
+            setAlertInfo({
+              title: guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
+              message:
+                guard.message || "Email already exists. You can log in using your existing account.",
+            });
+            return;
+          }
         } catch (e) {
-          console.warn("Google auth guard failed:", e);
-          guardFailed = true;
-        }
-
-        // Fail CLOSED — never continue a registration we could not verify.
-        if (guardFailed || (guard && guard.allowed === false)) {
-          await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-          setLoading(false);
-          setAlertInfo(
-            guardFailed
-              ? {
-                  title: "Could Not Verify Google Account",
-                  message:
-                    "We could not verify this Google account right now. Please try again in a moment.",
-                }
-              : {
-                  title: guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
-                  message:
-                    guard.message ||
-                    "Email already exists. Please log in to your existing account.",
-                },
-          );
-          return;
+          console.warn("Google auth guard skipped:", e);
         }
       }
 
@@ -108,7 +86,6 @@ const RegisterSchool = () => {
       }
       if (active) setStep((prev) => (prev === 3 ? 3 : 2));
     };
-
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
@@ -135,7 +112,7 @@ const RegisterSchool = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/register-school?g=signup`,
+          redirectTo: `${window.location.origin}/register-school`,
           queryParams: { access_type: "offline", prompt: "select_account" },
         },
       });
@@ -163,10 +140,9 @@ const RegisterSchool = () => {
     setLoading(true);
     try {
       try {
-        const { data: check, error: checkError } = await supabase.functions.invoke("check-email", {
+        const { data: check } = await supabase.functions.invoke("check-email", {
           body: { email: normalizedEmail },
         });
-        if (checkError || check?.reason === "error") throw checkError ?? new Error("check_failed");
         if (check?.valid === false) {
           setAlertInfo({
             title: "Invalid Email Address",
@@ -177,18 +153,12 @@ const RegisterSchool = () => {
         if (check?.exists) {
           setAlertInfo({
             title: "Email Already Exists",
-            message: "Email already exists. Please log in to your existing account.",
+            message: "This email address is already registered. Please use another email address.",
           });
           return;
         }
       } catch (err) {
-        // Fail CLOSED — a registration we cannot verify must not proceed.
-        console.warn("Email precheck failed:", err);
-        setAlertInfo({
-          title: "Could Not Verify Email",
-          message: "We could not verify this email address right now. Please try again in a moment.",
-        });
-        return;
+        console.warn("Email precheck skipped:", err);
       }
 
       const { data, error } = await supabase.auth.signUp({
@@ -203,24 +173,12 @@ const RegisterSchool = () => {
         if (/already registered|already exists|User already/i.test(error.message)) {
           setAlertInfo({
             title: "Email Already Exists",
-            message: "Email already exists. Please log in to your existing account.",
+            message: "This email address is already registered. Please use another email address.",
           });
           return;
         }
         throw error;
       }
-
-      // Duplicate signups come back as a synthetic user with no identities.
-      if (data.user && Array.isArray((data.user as any).identities) && (data.user as any).identities.length === 0) {
-        if (data.session) await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-        setAlertInfo({
-          title: "Email Already Exists",
-          message: "Email already exists. Please log in to your existing account.",
-        });
-        return;
-      }
-
-
 
       if (data.session) {
         toast.success("Account created. Now add your school.");
