@@ -16,7 +16,7 @@ const corsHeaders = {
  *  - intent = "login"  + account was just created -> reject AND delete the account
  *    that Google just created, so no profile / login is left behind.
  */
-const NEW_ACCOUNT_WINDOW_MS = 5 * 60 * 1000;
+const NEW_ACCOUNT_WINDOW_MS = 2 * 60 * 1000;
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
