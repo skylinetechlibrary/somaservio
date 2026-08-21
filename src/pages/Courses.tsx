@@ -25,7 +25,7 @@ const Courses = () => {
 
   const { data: courses = [], isLoading } = useCourseDiscovery(filters);
   const { data: recommended = [] } = useRecommendedCourses(4);
-  const { page, setPage, totalPages, pageItems } = usePagination(courses, PUBLIC_PAGE_SIZE);
+  const { page, setPage, totalPages, pageItems } = usePagination(courses, { pageSize: PUBLIC_PAGE_SIZE, resetKey: filters });
 
   const isAcademic = filters.courseType === "academic" || filters.courseType === "all";
 
