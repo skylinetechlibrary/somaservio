@@ -98,12 +98,16 @@ const VideosPage = () => {
       }));
 
       setVideos(videosWithUploaders);
+      // Only clear loading once fresh data is actually applied. Doing this in
+      // `finally` also fires for superseded/aborted runs, which caused the
+      // "No videos found" flash on first paint.
+      setLoading(false);
     }, { key: "videos:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching videos:", error);
-    }).finally(() => {
-      setLoading(false);
+      if (error?.name !== "AbortError") setLoading(false);
     });
   }, [run]);
+
 
   const fetchLiveSessions = useCallback(async () => {
     await run(async (signal) => {
