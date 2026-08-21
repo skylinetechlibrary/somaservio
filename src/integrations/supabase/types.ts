@@ -624,6 +624,746 @@ export type Database = {
           },
         ]
       }
+      course_certificates: {
+        Row: {
+          certificate_code: string
+          country_name: string | null
+          course_id: string
+          course_title: string | null
+          created_at: string
+          curriculum_name: string | null
+          id: string
+          instructor_name: string | null
+          issued_at: string
+          learner_id: string
+          learner_name: string | null
+        }
+        Insert: {
+          certificate_code: string
+          country_name?: string | null
+          course_id: string
+          course_title?: string | null
+          created_at?: string
+          curriculum_name?: string | null
+          id?: string
+          instructor_name?: string | null
+          issued_at?: string
+          learner_id: string
+          learner_name?: string | null
+        }
+        Update: {
+          certificate_code?: string
+          country_name?: string | null
+          course_id?: string
+          course_title?: string | null
+          created_at?: string
+          curriculum_name?: string | null
+          id?: string
+          instructor_name?: string | null
+          issued_at?: string
+          learner_id?: string
+          learner_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_certificates_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_enrollments: {
+        Row: {
+          completed_at: string | null
+          course_id: string
+          enrolled_at: string
+          id: string
+          last_lesson_id: string | null
+          learner_id: string
+          order_id: string | null
+          progress_percent: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          course_id: string
+          enrolled_at?: string
+          id?: string
+          last_lesson_id?: string | null
+          learner_id: string
+          order_id?: string | null
+          progress_percent?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          course_id?: string
+          enrolled_at?: string
+          id?: string
+          last_lesson_id?: string | null
+          learner_id?: string
+          order_id?: string | null
+          progress_percent?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_enrollments_last_lesson_id_fkey"
+            columns: ["last_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_enrollments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "course_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_lessons: {
+        Row: {
+          content_text: string | null
+          course_id: string
+          created_at: string
+          duration_seconds: number | null
+          file_path: string | null
+          file_type: string | null
+          id: string
+          is_preview: boolean
+          is_required: boolean
+          lesson_type: string
+          live_session_id: string | null
+          module_id: string | null
+          position: number
+          title: string
+          updated_at: string
+          video_url: string | null
+        }
+        Insert: {
+          content_text?: string | null
+          course_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          file_path?: string | null
+          file_type?: string | null
+          id?: string
+          is_preview?: boolean
+          is_required?: boolean
+          lesson_type?: string
+          live_session_id?: string | null
+          module_id?: string | null
+          position?: number
+          title: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          content_text?: string | null
+          course_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          file_path?: string | null
+          file_type?: string | null
+          id?: string
+          is_preview?: boolean
+          is_required?: boolean
+          lesson_type?: string
+          live_session_id?: string | null
+          module_id?: string | null
+          position?: number
+          title?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lessons_live_session_id_fkey"
+            columns: ["live_session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "course_modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_modules: {
+        Row: {
+          course_id: string
+          created_at: string
+          description: string | null
+          id: string
+          position: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          position?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          position?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_modules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_orders: {
+        Row: {
+          amount: number
+          course_id: string
+          created_at: string
+          currency: string
+          id: string
+          learner_id: string
+          reference: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          course_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          learner_id: string
+          reference?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          course_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          learner_id?: string
+          reference?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_orders_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_payments: {
+        Row: {
+          amount: number
+          course_id: string
+          created_at: string
+          currency: string
+          id: string
+          is_demo: boolean
+          learner_id: string
+          order_id: string
+          provider: string
+          status: string
+          verified_at: string
+        }
+        Insert: {
+          amount?: number
+          course_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_demo?: boolean
+          learner_id: string
+          order_id: string
+          provider?: string
+          status?: string
+          verified_at?: string
+        }
+        Update: {
+          amount?: number
+          course_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_demo?: boolean
+          learner_id?: string
+          order_id?: string
+          provider?: string
+          status?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_payments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "course_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_progress: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          course_id: string
+          created_at: string
+          id: string
+          learner_id: string
+          lesson_id: string
+          updated_at: string
+          watched_seconds: number
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          learner_id: string
+          lesson_id: string
+          updated_at?: string
+          watched_seconds?: number
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          learner_id?: string
+          lesson_id?: string
+          updated_at?: string
+          watched_seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_progress_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_questions: {
+        Row: {
+          correct_answer: string | null
+          created_at: string
+          id: string
+          options: Json
+          points: number
+          position: number
+          question: string
+          question_type: string
+          quiz_id: string
+        }
+        Insert: {
+          correct_answer?: string | null
+          created_at?: string
+          id?: string
+          options?: Json
+          points?: number
+          position?: number
+          question: string
+          question_type?: string
+          quiz_id: string
+        }
+        Update: {
+          correct_answer?: string | null
+          created_at?: string
+          id?: string
+          options?: Json
+          points?: number
+          position?: number
+          question?: string
+          question_type?: string
+          quiz_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "course_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_quizzes: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          instructions: string | null
+          is_final: boolean
+          lesson_id: string | null
+          pass_score: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_final?: boolean
+          lesson_id?: string | null
+          pass_score?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          is_final?: boolean
+          lesson_id?: string | null
+          pass_score?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_quizzes_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_quizzes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_reviews: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          learner_id: string
+          rating: number
+          review: string | null
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          learner_id: string
+          rating: number
+          review?: string | null
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          learner_id?: string
+          rating?: number
+          review?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_reviews_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_submissions: {
+        Row: {
+          answers: Json
+          course_id: string
+          created_at: string
+          feedback: string | null
+          file_path: string | null
+          graded_at: string | null
+          graded_by: string | null
+          id: string
+          learner_id: string
+          lesson_id: string | null
+          max_score: number | null
+          passed: boolean | null
+          quiz_id: string | null
+          score: number | null
+          status: string
+          submission_type: string
+          updated_at: string
+        }
+        Insert: {
+          answers?: Json
+          course_id: string
+          created_at?: string
+          feedback?: string | null
+          file_path?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          id?: string
+          learner_id: string
+          lesson_id?: string | null
+          max_score?: number | null
+          passed?: boolean | null
+          quiz_id?: string | null
+          score?: number | null
+          status?: string
+          submission_type?: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          course_id?: string
+          created_at?: string
+          feedback?: string | null
+          file_path?: string | null
+          graded_at?: string | null
+          graded_by?: string | null
+          id?: string
+          learner_id?: string
+          lesson_id?: string | null
+          max_score?: number | null
+          passed?: boolean | null
+          quiz_id?: string | null
+          score?: number | null
+          status?: string
+          submission_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_submissions_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_submissions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_submissions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "course_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          completion_threshold: number
+          country_id: string | null
+          course_type: string
+          cover_url: string | null
+          created_at: string
+          currency: string
+          curriculum_class_id: string | null
+          curriculum_id: string | null
+          curriculum_subject_id: string | null
+          description: string | null
+          difficulty: string | null
+          education_level: string | null
+          enrollment_count: number
+          id: string
+          industry: string | null
+          language: string | null
+          outcome: string | null
+          owner_id: string
+          price: number
+          promo_video_url: string | null
+          published_at: string | null
+          rating_avg: number
+          rating_count: number
+          school_id: string | null
+          skill: string | null
+          status: string
+          subtitle: string | null
+          target_audience: string | null
+          title: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          completion_threshold?: number
+          country_id?: string | null
+          course_type?: string
+          cover_url?: string | null
+          created_at?: string
+          currency?: string
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
+          description?: string | null
+          difficulty?: string | null
+          education_level?: string | null
+          enrollment_count?: number
+          id?: string
+          industry?: string | null
+          language?: string | null
+          outcome?: string | null
+          owner_id: string
+          price?: number
+          promo_video_url?: string | null
+          published_at?: string | null
+          rating_avg?: number
+          rating_count?: number
+          school_id?: string | null
+          skill?: string | null
+          status?: string
+          subtitle?: string | null
+          target_audience?: string | null
+          title: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          completion_threshold?: number
+          country_id?: string | null
+          course_type?: string
+          cover_url?: string | null
+          created_at?: string
+          currency?: string
+          curriculum_class_id?: string | null
+          curriculum_id?: string | null
+          curriculum_subject_id?: string | null
+          description?: string | null
+          difficulty?: string | null
+          education_level?: string | null
+          enrollment_count?: number
+          id?: string
+          industry?: string | null
+          language?: string | null
+          outcome?: string | null
+          owner_id?: string
+          price?: number
+          promo_video_url?: string | null
+          published_at?: string | null
+          rating_avg?: number
+          rating_count?: number
+          school_id?: string | null
+          skill?: string | null
+          status?: string
+          subtitle?: string | null
+          target_audience?: string | null
+          title?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_curriculum_class_id_fkey"
+            columns: ["curriculum_class_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curricula"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_curriculum_subject_id_fkey"
+            columns: ["curriculum_subject_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_education_level_fkey"
+            columns: ["education_level"]
+            isOneToOne: false
+            referencedRelation: "education_levels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       curricula: {
         Row: {
           code: string
@@ -6389,6 +7129,7 @@ export type Database = {
         Args: { _resource_id: string; _user_id: string }
         Returns: boolean
       }
+      can_manage_course: { Args: { _course_id: string }; Returns: boolean }
       can_manage_school: { Args: { _school_id: string }; Returns: boolean }
       can_message_user: { Args: { target_user_id: string }; Returns: boolean }
       can_publish_after_school_approval: {
@@ -6406,6 +7147,13 @@ export type Database = {
         Args: { _account_type: string; _education_level?: string }
         Returns: undefined
       }
+      confirm_demo_course_payment: {
+        Args: { _order_id: string }
+        Returns: string
+      }
+      course_is_public: { Args: { _course_id: string }; Returns: boolean }
+      course_lesson_readable: { Args: { _course_id: string }; Returns: boolean }
+      create_course_order: { Args: { _course_id: string }; Returns: string }
       current_user_level: { Args: never; Returns: string }
       curriculum_owns_class: {
         Args: { _class_id: string; _curriculum_id: string }
@@ -6546,6 +7294,7 @@ export type Database = {
         Returns: boolean
       }
       is_country_active: { Args: { _country_id: string }; Returns: boolean }
+      is_enrolled_in_course: { Args: { _course_id: string }; Returns: boolean }
       is_following_provider: {
         Args: { provider_uuid: string; user_uuid: string }
         Returns: boolean
@@ -6567,6 +7316,10 @@ export type Database = {
       is_user_blocked_in_session: {
         Args: { _feature: string; _session_id: string; _user_id: string }
         Returns: boolean
+      }
+      issue_course_certificate: {
+        Args: { _course_id: string }
+        Returns: string
       }
       match_resource_document_chunks: {
         Args: {
@@ -6780,6 +7533,14 @@ export type Database = {
           phone: string
           user_id: string
         }[]
+      }
+      set_course_lesson_progress: {
+        Args: {
+          _completed: boolean
+          _lesson_id: string
+          _watched_seconds: number
+        }
+        Returns: number
       }
       set_learner_enrollment_status: {
         Args: { _enrollment_id: string; _status: string }

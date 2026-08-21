@@ -102,6 +102,7 @@ export const AppSidebar = () => {
   const primary: NavItem[] = [
     { to: "/", label: "Home", icon: Home },
     { to: "/library", label: "Library", icon: BookOpen },
+    { to: "/courses", label: "Courses", icon: GraduationCap },
     { to: "/schools", label: "Schools", icon: School },
     { to: "/ai-tutor", label: "AI Tutor", icon: Bot, requiresAuth: true },
     { to: "/videos", label: "Videos", icon: Video },

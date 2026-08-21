@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, FolderOpen, Video, FileText, Radio, Users, MessagesSquare,
   BarChart3, Bell, DollarSign, CalendarDays, Trophy, Lightbulb, Settings,
-  UserRound, School, Clapperboard, ChevronDown, ExternalLink, ArrowLeft,
+  UserRound, School, Clapperboard, ChevronDown, ExternalLink, ArrowLeft, GraduationCap,
 } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
 const contentChildren = [
   { to: "/creator/videos", label: "Videos", icon: Video },
   { to: "/creator/resources", label: "Resources", icon: FileText },
+  { to: "/courses/manage", label: "Courses", icon: GraduationCap },
   { to: "/creator/live", label: "Live Lessons", icon: Radio },
 ];
 

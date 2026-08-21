@@ -12,6 +12,7 @@ import somaLogo from "@/assets/soma-logo-new.png";
 const NAV = [
   { to: "/learner-portal", end: true, label: "Dashboard", icon: LayoutDashboard },
   { to: "/learner-portal/resources", label: "Resources", icon: BookOpen },
+  { to: "/my-learning", label: "My Courses", icon: Bookmark },
   { to: "/learner-portal/live-lessons", label: "Live Lessons", icon: Radio },
   { to: "/learner-portal/video-lessons", label: "Video Lessons", icon: Clapperboard },
   { to: "/learner-portal/assignments", label: "Assignments", icon: ClipboardList },
