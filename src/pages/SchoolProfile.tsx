@@ -13,6 +13,8 @@ import SchoolUpdatesTab from '@/components/schools/tabs/SchoolUpdatesTab';
 import SchoolMemoTab from '@/components/schools/tabs/SchoolMemoTab';
 import SchoolResourcesPublicTab from '@/components/schools/tabs/SchoolResourcesPublicTab';
 import SchoolAdministrationTab from '@/components/schools/tabs/SchoolAdministrationTab';
+import Seo from '@/components/seo/Seo';
+import { breadcrumbJsonLd, schoolJsonLd } from '@/lib/seo';
 
 const SchoolProfile = () => {
   const { slug } = useParams<{ slug: string }>();
