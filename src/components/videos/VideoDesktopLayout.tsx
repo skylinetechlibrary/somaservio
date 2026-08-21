@@ -990,6 +990,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     searchQuery,
     onSearchChange,
     liveCounts,
+    loading = false,
   } = props;
 
   const [index, setIndex] = useState(0);
@@ -997,6 +998,8 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const stableVideos = useMemo(() => dedupeById(videos), [videos]);
   const current = stableVideos[index];
+  const stageRef = useRef<HTMLDivElement>(null);
+  const wheelLockRef = useRef(0);
 
   useEffect(() => {
     setIndex((currentIndex) => (currentIndex >= stableVideos.length ? 0 : currentIndex));
@@ -1014,16 +1017,76 @@ const VideoDesktopLayout = (props: DesktopProps) => {
       .then(() => {});
   }, [current?.id, currentUser?.id]);
 
-  // Keyboard nav for portrait
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      setIndex((i) => Math.min(stableVideos.length - 1, Math.max(0, i + dir)));
+    },
+    [stableVideos.length],
+  );
+
+  // Lock body scroll — only the video stage moves.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  // Keyboard nav: arrows + Page Up / Page Down
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (orientation !== "portrait") return;
-      if (e.key === "ArrowDown") setIndex((i) => Math.min(stableVideos.length - 1, i + 1));
-      else if (e.key === "ArrowUp") setIndex((i) => Math.max(0, i - 1));
+      const el = e.target as HTMLElement | null;
+      if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+      if (e.key === "ArrowDown" || e.key === "PageDown") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        step(-1);
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [orientation, stableVideos.length]);
+  }, [step]);
+
+  // Mouse-wheel navigation over the video stage (throttled, one video per gesture)
+  useEffect(() => {
+    const node = stageRef.current;
+    if (!node) return;
+    const onWheel = (e: WheelEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("[data-scrollable]")) return;
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 8) return;
+      const now = Date.now();
+      if (now - wheelLockRef.current < 500) return;
+      wheelLockRef.current = now;
+      step(e.deltaY > 0 ? 1 : -1);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [step]);
+
+  if (loading) {
+    return (
+      <div className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
+          activeTab={activeTab}
+          onTabChange={onTabChange}
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+          liveCounts={liveCounts}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-white/70" />
+        </div>
+      </div>
+    );
+  }
+
 
   if (!current) {
     return (
