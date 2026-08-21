@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -158,6 +159,7 @@ const AITutor = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <Seo noindex title="AI Tutor" description="Personalised AI study assistant for SOMA KONNECT learners." path="/ai-tutor" />
       {/* Header */}
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border px-4 py-3">
         <div className="flex items-center justify-between">

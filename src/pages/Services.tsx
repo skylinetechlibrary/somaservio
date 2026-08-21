@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -399,6 +400,7 @@ const Services = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
+      <Seo title="School Services & Supplies" description="Find trusted providers of school services, supplies and equipment on SOMA KONNECT." path="/services" />
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background border-b border-border">
         <div className="p-3">

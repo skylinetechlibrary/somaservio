@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
@@ -10,6 +11,7 @@ const NotFound = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100">
+      <Seo noindex title="Page not found" description="This page could not be found on SOMA KONNECT." />
       <div className="text-center">
         <h1 className="mb-4 text-4xl font-bold">404</h1>
         <p className="mb-4 text-xl text-gray-600">Oops! Page not found</p>

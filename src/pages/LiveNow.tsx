@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
@@ -38,6 +39,7 @@ const LiveNow = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
+      <Seo title="Live Lessons Happening Now" description="Join live classes and lessons streamed by teachers and schools on SOMA KONNECT." path="/live-now" />
       <Navigation />
       
       <div className="container mx-auto px-4 py-4 max-w-6xl">

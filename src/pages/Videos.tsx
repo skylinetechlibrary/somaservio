@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -451,6 +452,7 @@ const Videos = () => {
 
   return (
     <div className="h-[100dvh] bg-black flex flex-col pb-14">
+      <Seo title="Video Lessons & Educational Videos" description="Watch curriculum-aligned video lessons, teacher motivation and school videos on SOMA KONNECT." path="/videos" />
       {approvalDialog}
       <VideoTabs
         activeTab={activeTab}

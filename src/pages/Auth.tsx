@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -569,6 +570,7 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Seo noindex title="Sign in or create an account" description="Access your SOMA KONNECT account." path="/auth" />
       <header className="bg-card border-b border-border p-4 shadow-sm">
         <div className="container mx-auto flex items-center gap-3">
           <Link to="/onboarding">

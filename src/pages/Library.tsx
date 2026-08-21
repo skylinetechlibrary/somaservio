@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -312,6 +313,7 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Seo title="Educational Library — Notes, Past Papers & Schemes of Work" description="Download curriculum-aligned lesson notes, past papers, schemes of work and workbooks for every class level." path="/library" />
       {approvalDialog}
       <header className="bg-card border-b border-border p-3 shadow-lg">
         <div className="container mx-auto">

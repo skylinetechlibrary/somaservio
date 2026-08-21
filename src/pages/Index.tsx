@@ -1,3 +1,5 @@
+import Seo from "@/components/seo/Seo";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, Briefcase, Video, ArrowRight, GraduationCap, Bot, School, ChevronRight, Eye, Heart, Download, Menu, Search, FileText } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
@@ -100,6 +102,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 relative overflow-hidden">
+      <Seo title="Educational Library, Video Lessons & Schools in Uganda" description="SOMA KONNECT connects schools, teachers and learners with curriculum-aligned resources, video lessons, live classes and jobs." path="/" jsonLd={[organizationJsonLd(), websiteJsonLd()]} />
       {/* Watermark background pattern */}
       <div className="absolute inset-0 pointer-events-none select-none opacity-[0.04]" aria-hidden>
         <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
