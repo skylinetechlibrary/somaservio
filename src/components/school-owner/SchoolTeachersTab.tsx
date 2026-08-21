@@ -503,14 +503,31 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     toast.success(`${label} copied`);
   };
 
-  const deleteTeacher = async (id: string) => {
-    const { error } = await supabase.from('school_teachers').delete().eq('id', id);
-    if (error) {
-      toast.error('Failed to remove teacher');
+  const ENDED_STATUSES = ['ended', 'left', 'retired'];
+
+  /** Removes the person from THIS school only. Their SOMA account is never deleted. */
+  const deleteTeacher = async (teacher: Teacher) => {
+    if (!ENDED_STATUSES.includes(teacher.status)) {
+      toast.error('End this teacher\'s employment before removing them from the school');
       return;
     }
 
-    toast.success('Teacher removed');
+    const confirmed = window.confirm(
+      `Remove ${teacher.full_name} from this school? This only deletes the school relationship — their SOMA account, profile, content and other schools stay untouched.`,
+    );
+    if (!confirmed) return;
+
+    const { error } = await supabase.rpc('remove_teacher_from_school', {
+      _teacher_id: teacher.id,
+      _from_employment: !!teacher.from_employment,
+    });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    toast.success('Teacher removed from this school');
     await fetchData();
   };
 
