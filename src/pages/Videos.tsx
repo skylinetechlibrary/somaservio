@@ -481,7 +481,9 @@ const VideosPage = () => {
           onUpload={handleUpload}
           followingUsers={followingUsers}
           loading={loading}
+          showPoster={activeTab !== "fy"}
         />
+
       </div>
       <VideoShareDialog
         isOpen={!!shareVideo}
