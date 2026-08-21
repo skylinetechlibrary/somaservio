@@ -156,6 +156,8 @@ const LearnerDashboard = () => {
 
         {/* Right rail */}
         <div className="space-y-4">
+          <LiveRecommendations schoolId={activeSchoolId} limit={5} />
+
           <SectionCard title="School calendar">
             {calendar.length === 0 ? (
               <EmptyState icon={CalendarDays} title="No calendar entries" />
