@@ -42,6 +42,19 @@ const VideosPage = () => {
   });
   const { run } = useStableAsync();
 
+  // The Videos page is a fixed, non-scrollable surface — only the feed scrolls.
+  useEffect(() => {
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, []);
+
+
   const checkUser = useCallback(async () => {
     const {
       data: { session },
