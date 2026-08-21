@@ -40,39 +40,20 @@ export const useSchoolMembership = (): SchoolMembership => {
         return;
       }
 
-      // Each query is isolated so one failure (RLS, missing table, network)
-      // never wipes out the whole workspace navigation.
-      const safe = async <T,>(p: PromiseLike<{ data: T | null }>): Promise<T | null> => {
-        try {
-          const { data } = await p;
-          return data ?? null;
-        } catch (e) {
-          console.error("useSchoolMembership query failed", e);
-          return null;
-        }
-      };
-
-      const [learnerRow, teacherRow, employmentRow, ownerRow, profileRow, roleRows] = await Promise.all([
+      const [learnerRes, teacherRes, employmentRes, ownerRes, profileRes] = await Promise.all([
         // Learners may be linked via auth_user_id (learner-auth edge function) or user_id
-        safe<any>(supabase.from("school_learners").select("id").or(`auth_user_id.eq.${userId},user_id.eq.${userId}`).limit(1).maybeSingle()),
-        safe<any>(supabase.from("school_teachers").select("id").eq("user_id", userId).limit(1).maybeSingle()),
-        safe<any>(supabase.from("school_teacher_employments").select("id").eq("user_id", userId).in("status", ["active", "suspended"]).limit(1).maybeSingle()),
+        supabase.from("school_learners").select("id").or(`auth_user_id.eq.${userId},user_id.eq.${userId}`).limit(1).maybeSingle(),
+        supabase.from("school_teachers").select("id").eq("user_id", userId).limit(1).maybeSingle(),
+        supabase.from("school_teacher_employments").select("id").eq("user_id", userId).in("status", ["active", "suspended"]).limit(1).maybeSingle(),
         // Include pending/rejected schools so owners still see "My School"
         // (clicking it lands them on the Under Review screen).
-        safe<any>(supabase.from("schools").select("id").eq("owner_id", userId).limit(1).maybeSingle()),
-        safe<any>((supabase as any).from("profiles").select("account_type").eq("id", userId).maybeSingle()),
-        safe<any[]>(supabase.from("user_roles").select("role").eq("user_id", userId)),
+        supabase.from("schools").select("id").eq("owner_id", userId).limit(1).maybeSingle(),
+        (supabase as any).from("profiles").select("account_type").eq("id", userId).maybeSingle(),
       ]);
 
       if (!active) return;
-      const isSchoolAdminRole = (roleRows ?? []).some((r: any) => r.role === "school_admin");
-      const accountType: string | null = profileRow?.account_type ?? null;
-      // Owner status is true when a school row is visible OR the account is
-      // flagged as a school admin / school owner (covers RLS-hidden schools).
-      const hasOwnedSchool = !!ownerRow || isSchoolAdminRole || accountType === "school_owner" || accountType === "school_admin";
-      const learnerRes = { data: learnerRow };
-      const teacherRes = { data: teacherRow };
-      const employmentRes = { data: employmentRow };
+      const hasOwnedSchool = !!ownerRes.data;
+      const accountType: string | null = (profileRes as any)?.data?.account_type ?? null;
       // A school owner (school_admin) is never treated as a teacher or learner —
       // their workspace is the School Dashboard, not the staff/learner dashboards.
       const isLearner = !hasOwnedSchool && !!learnerRes.data;
