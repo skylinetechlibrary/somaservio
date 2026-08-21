@@ -13,6 +13,7 @@ import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
 const contentChildren = [
   { to: "/creator/videos", label: "Videos", icon: Video },
   { to: "/creator/resources", label: "Resources", icon: FileText },
+  { to: "/courses/manage", label: "Courses", icon: GraduationCap },
   { to: "/creator/live", label: "Live Lessons", icon: Radio },
 ];
 
