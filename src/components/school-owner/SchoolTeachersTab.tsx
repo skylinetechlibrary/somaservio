@@ -146,7 +146,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
         .from('school_teacher_employments')
         .select('id, user_id, status, role_title, subjects, class_names, streams, created_at')
         .eq('school_id', schoolId)
-        .in('status', ['active', 'suspended'])
+        .in('status', ['active', 'suspended', 'ended', 'left', 'retired'])
         .order('created_at', { ascending: false }),
     ]);
 
