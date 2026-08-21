@@ -884,6 +884,7 @@ const PortraitLayout = ({
   hasNext,
   onSelectVideo,
   onCommentAdded,
+  showPoster = true,
 }: any) => {
   const navigate = useNavigate();
   return (
@@ -897,9 +898,12 @@ const PortraitLayout = ({
             isMuted={isMuted}
             setIsMuted={setIsMuted}
             className="w-full h-full"
+            controls
+            showPoster={showPoster}
           />
-          {/* Bottom info overlay */}
-          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+          {/* Bottom info overlay (raised above the native player controls) */}
+          <div className="absolute bottom-12 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+
             <button
               onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}
               className="font-bold text-sm flex items-center gap-1 pointer-events-auto"
