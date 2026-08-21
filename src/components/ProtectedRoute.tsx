@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { setRedirectAfterLogin } from "@/hooks/useRoutepersistence";
+import Seo from "@/components/seo/Seo";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
