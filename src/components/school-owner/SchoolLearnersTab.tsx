@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil, UserMinus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
