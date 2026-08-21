@@ -14,28 +14,43 @@ User-agent: *
 Allow: /
 
 # Private / authenticated surfaces — never index
+# (crawling rules only; access control is enforced by auth + Supabase RLS)
 Disallow: /admin
 Disallow: /admin-dashboard
 Disallow: /studio
 Disallow: /creator
 Disallow: /learner-portal
-Disallow: /teacher
+Disallow: /teacher-dashboard
+Disallow: /school-dashboard
 Disallow: /school-owner
 Disallow: /my-schools
-Disallow: /messages
+Disallow: /provider-dashboard
+Disallow: /employer-dashboard
 Disallow: /exam-board
-Disallow: /employer
+Disallow: /exam-board-dashboard
+Disallow: /messages
+Disallow: /profile
+Disallow: /job-seeker-profile
+Disallow: /my-applications
+Disallow: /saved-jobs
 Disallow: /auth
 Disallow: /login
 Disallow: /register
 Disallow: /reset-password
 Disallow: /verify-email
-Disallow: /invite/
+Disallow: /invite
+Disallow: /go-live
 Disallow: /host-live
 Disallow: /join-live
 Disallow: /ai-tutor
-Disallow: /saved-jobs
-Disallow: /my-applications
 Disallow: /onboarding
+Disallow: /school-access
+Disallow: /learner-login
+
+# Public detail pages that must stay crawlable
+Allow: /schools/
+Allow: /services/
+Allow: /job-seeker/
+Allow: /register-school
 
 Sitemap: https://somakonnect.com/sitemap.xml
