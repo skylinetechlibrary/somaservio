@@ -1027,15 +1027,6 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     [stableVideos.length],
   );
 
-  // Lock body scroll — only the video stage moves.
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
   // Keyboard nav: arrows + Page Up / Page Down
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
