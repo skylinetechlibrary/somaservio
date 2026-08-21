@@ -58,7 +58,9 @@ interface DesktopProps {
   searchQuery: string;
   onSearchChange: (s: string) => void;
   liveCounts: number;
+  loading?: boolean;
 }
+
 
 const SIDEBAR_TABS: { id: VideoTab; label: string; icon: any }[] = [
   { id: "fy", label: "For You", icon: Home },
