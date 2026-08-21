@@ -728,7 +728,9 @@ const LandscapeLayout = ({
   onNext,
   hasPrev,
   hasNext,
+  showPoster = true,
 }: any) => {
+
   const navigate = useNavigate();
   const shareUrl = `${window.location.origin}/videos?v=${video.id}`;
 
