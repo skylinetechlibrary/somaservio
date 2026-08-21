@@ -68,6 +68,11 @@ const lazyWithRetry = <T extends { default: any }>(factory: () => Promise<T>) =>
   });
 
 const Library = lazyWithRetry(() => import("./pages/Library"));
+const Courses = lazyWithRetry(() => import("./pages/Courses"));
+const CourseDetail = lazyWithRetry(() => import("./pages/CourseDetail"));
+const CourseLearn = lazyWithRetry(() => import("./pages/CourseLearn"));
+const CourseManager = lazyWithRetry(() => import("./pages/courses/CourseManager"));
+const MyLearning = lazyWithRetry(() => import("./pages/courses/MyLearning"));
 const Videos = lazyWithRetry(() => import("./pages/Videos"));
 const AITutor = lazyWithRetry(() => import("./pages/AITutor"));
 const LiveNow = lazyWithRetry(() => import("./pages/LiveNow"));
