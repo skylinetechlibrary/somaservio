@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera } from 'lucide-react';
+import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera, UserMinus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
