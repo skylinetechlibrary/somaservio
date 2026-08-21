@@ -440,7 +440,9 @@ const VideosPage = () => {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           liveCounts={liveSessions.length}
+          loading={loading}
         />
+
         <VideoShareDialog
           isOpen={!!shareVideo}
           onClose={() => setShareVideo(null)}
