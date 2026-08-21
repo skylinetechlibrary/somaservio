@@ -127,7 +127,14 @@ const ProtectedRoute = ({ children, requiredRole, redirectTo = "/" }: ProtectedR
     return null;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {/* Authenticated surfaces must never be indexed. */}
+      <Seo noindex title="Dashboard" description="Private SOMA KONNECT area." />
+      {children}
+    </>
+  );
+
 };
 
 export default ProtectedRoute;
