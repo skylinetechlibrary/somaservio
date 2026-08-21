@@ -86,7 +86,7 @@ const LiveRecommendations = ({
                 </div>
                 {isLive && (
                   <Button asChild size="sm" className="h-7 shrink-0 rounded-full px-3 text-[11px]">
-                    <Link to={`/join-live?room=${encodeURIComponent(s.room_name || "")}&id=${s.session_id}`}>Join</Link>
+                    <Link to={`/join-live/${s.session_id}`}>Join</Link>
                   </Button>
                 )}
               </div>
