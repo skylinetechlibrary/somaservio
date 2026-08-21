@@ -280,6 +280,60 @@ export type Database = {
         }
         Relationships: []
       }
+      content_engagement_stats: {
+        Row: {
+          avg_watch_seconds: number
+          comments: number
+          completion_rate: number
+          completions: number
+          content_id: string
+          content_type: string
+          likes: number
+          negative_feedback: number
+          quick_skips: number
+          replays: number
+          saves: number
+          shares: number
+          unique_viewers: number
+          updated_at: string
+          views: number
+        }
+        Insert: {
+          avg_watch_seconds?: number
+          comments?: number
+          completion_rate?: number
+          completions?: number
+          content_id: string
+          content_type: string
+          likes?: number
+          negative_feedback?: number
+          quick_skips?: number
+          replays?: number
+          saves?: number
+          shares?: number
+          unique_viewers?: number
+          updated_at?: string
+          views?: number
+        }
+        Update: {
+          avg_watch_seconds?: number
+          comments?: number
+          completion_rate?: number
+          completions?: number
+          content_id?: string
+          content_type?: string
+          likes?: number
+          negative_feedback?: number
+          quick_skips?: number
+          replays?: number
+          saves?: number
+          shares?: number
+          unique_viewers?: number
+          updated_at?: string
+          views?: number
+        }
+        Relationships: []
+      }
       content_events: {
         Row: {
           browser: string | null
@@ -340,6 +394,42 @@ export type Database = {
           seconds?: number | null
           session_id?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      content_feedback: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string
+          creator_id: string | null
+          feedback: string
+          id: string
+          reason: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string
+          creator_id?: string | null
+          feedback: string
+          id?: string
+          reason?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          creator_id?: string | null
+          feedback?: string
+          id?: string
+          reason?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -2647,6 +2737,36 @@ export type Database = {
           started_at?: string | null
           status?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      recommendation_impressions: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string
+          id: string
+          score: number | null
+          surface: string
+          user_id: string
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string
+          id?: string
+          score?: number | null
+          surface: string
+          user_id?: string
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          id?: string
+          score?: number | null
+          surface?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -6518,6 +6638,52 @@ export type Database = {
           subjects: Json
           token: string
         }[]
+      }
+      my_watch_signals: {
+        Args: never
+        Returns: {
+          completed: boolean
+          content_id: string
+          last_at: string
+          max_seconds: number
+          view_count: number
+        }[]
+      }
+      recommend_live_sessions: {
+        Args: { _limit?: number; _school_id?: string }
+        Returns: {
+          class_level: string
+          kind: string
+          reason: string
+          room_name: string
+          school_id: string
+          score: number
+          session_id: string
+          starts_at: string
+          status_label: string
+          subject: string
+          teacher_id: string
+          title: string
+        }[]
+      }
+      recommend_videos: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _school_id?: string
+          _surface?: string
+        }
+        Returns: {
+          reason: string
+          reason_code: string
+          relevant: boolean
+          score: number
+          video_id: string
+        }[]
+      }
+      refresh_content_engagement_stats: {
+        Args: { _force?: boolean }
+        Returns: number
       }
       refresh_dm_pair_key: {
         Args: { _conversation_id: string }
