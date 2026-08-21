@@ -409,7 +409,7 @@ export const RightPanel = ({
 }) => {
   const [tab, setTab] = useState<"comments" | "creator">("comments");
   return (
-    <div className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
+    <div data-scrollable className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
       <div className="flex border-b border-white/10 shrink-0">
         <button
           onClick={() => setTab("comments")}
@@ -615,6 +615,7 @@ const Sidebar = ({
 }) => {
   return (
     <aside
+      data-scrollable
       className={cn(
         "shrink-0 bg-zinc-950 border-r border-white/10 flex flex-col transition-all duration-300",
         collapsed ? "w-14" : "w-56"
