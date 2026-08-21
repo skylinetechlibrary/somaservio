@@ -351,11 +351,29 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const openEditDialog = (teacher: Teacher) => {
     const normalizedTeacher = normalizeTeacher(teacher, availableClasses);
     setEditingTeacher(normalizedTeacher);
+    setEditPhotoFile(null);
+    setEditPhotoPreview(null);
     setEditForm({
+      full_name: normalizedTeacher.full_name || '',
+      phone: normalizedTeacher.phone || '',
+      email: normalizedTeacher.email || '',
       display_title: normalizedTeacher.display_title || '',
+      status: normalizedTeacher.status || 'active',
+      streams: (normalizedTeacher.streams || []).join(', '),
       subjects: [...normalizedTeacher.subjects],
       class_ids: [...normalizedTeacher.class_ids],
     });
+  };
+
+  const handleEditPhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Photo must be under 2MB');
+      return;
+    }
+    setEditPhotoFile(file);
+    setEditPhotoPreview(URL.createObjectURL(file));
   };
 
   const saveTeacherEdit = async () => {
@@ -363,31 +381,101 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       return;
     }
 
-    if (!validateAssignments(editForm.class_ids, editForm.subjects)) {
+    const streams = editForm.streams.split(',').map((s) => s.trim()).filter(Boolean);
+    const selectedClassNames = getClassNamesByIds(editForm.class_ids, availableClasses);
+
+    setSavingEdit(true);
+
+    if (editingTeacher.from_employment) {
+      const { error } = await supabase
+        .from('school_teacher_employments')
+        .update({
+          role_title: editForm.display_title.trim() || null,
+          subjects: editForm.subjects,
+          class_names: selectedClassNames.length > 0 ? selectedClassNames : editingTeacher.class_names,
+          streams,
+        } as never)
+        .eq('id', editingTeacher.id);
+
+      setSavingEdit(false);
+      if (error) {
+        toast.error(`Failed to update teacher: ${error.message}`);
+        return;
+      }
+      toast.success('Teacher updated');
+      setEditingTeacher(null);
+      await fetchData();
       return;
     }
 
-    const selectedClassNames = getClassNamesByIds(editForm.class_ids, availableClasses);
+    if (!editForm.full_name.trim()) {
+      setSavingEdit(false);
+      toast.error('Full name is required');
+      return;
+    }
+
+    if (!validateAssignments(editForm.class_ids, editForm.subjects)) {
+      setSavingEdit(false);
+      return;
+    }
+
+    let photoUrl = editingTeacher.photo_url;
+    if (editPhotoFile) {
+      try {
+        const ext = editPhotoFile.name.split('.').pop();
+        const path = `${schoolId}/${editingTeacher.id}-${Date.now()}.${ext}`;
+        const up = await uploadToR2('school-admin-photos', path, editPhotoFile, editPhotoFile.type);
+        photoUrl = up.publicUrl;
+      } catch (err) {
+        console.error('Photo upload error:', err);
+        toast.error('Photo upload failed — other changes will still be saved');
+      }
+    }
 
     const { error } = await supabase
       .from('school_teachers')
       .update({
+        full_name: editForm.full_name.trim(),
+        phone: editForm.phone.trim() || null,
         subjects: editForm.subjects,
         class_ids: editForm.class_ids,
         class_names: selectedClassNames,
         display_title: editForm.display_title.trim() || null,
+        photo_url: photoUrl,
       } as never)
       .eq('id', editingTeacher.id);
+
+    setSavingEdit(false);
 
     if (error) {
       toast.error('Failed to update teacher');
       return;
     }
 
-    toast.success('Teacher assignments updated');
+    toast.success('Teacher updated');
     setEditingTeacher(null);
     await fetchData();
   };
+
+  /** Ends the school relationship only — the SOMA account and personal content stay intact. */
+  const endEmployment = async (teacher: Teacher) => {
+    const confirmed = window.confirm(
+      `End ${teacher.full_name}'s employment at this school? Their SOMA account, profile and personal content are not affected.`,
+    );
+    if (!confirmed) return;
+
+    const { error } = teacher.from_employment
+      ? await supabase.rpc('set_teacher_employment_status', { _employment_id: teacher.id, _status: 'ended' })
+      : await supabase.rpc('set_school_teacher_status', { _teacher_id: teacher.id, _status: 'ended' });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Employment ended');
+    await fetchData();
+  };
+
 
   const resetSecretCode = async (teacherId: string) => {
     const { data: newCode, error: codeError } = await supabase.rpc('generate_secret_code');
