@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -80,6 +81,13 @@ const JobSeekerPublicProfile = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24 md:pb-6">
+      <Seo
+        title={`${jobSeeker.full_name || "Job seeker"}${jobSeeker.profession ? ` — ${jobSeeker.profession}` : ""}`}
+        description={jobSeeker.bio || "Education professional profile on SOMA KONNECT."}
+        path={`/job-seeker/${jobSeeker.user_id || jobSeeker.id}`}
+        image={jobSeeker.photo_url}
+        type="profile"
+      />
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50">
         <div className="container mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
