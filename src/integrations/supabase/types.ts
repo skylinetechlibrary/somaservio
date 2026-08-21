@@ -6523,6 +6523,14 @@ export type Database = {
         Args: { _conversation_id: string }
         Returns: undefined
       }
+      remove_learner_from_school: {
+        Args: { _enrollment_id: string }
+        Returns: undefined
+      }
+      remove_teacher_from_school: {
+        Args: { _from_employment?: boolean; _teacher_id: string }
+        Returns: undefined
+      }
       request_to_join_school: {
         Args: { _class_name?: string; _note?: string; _school_id: string }
         Returns: string
@@ -6609,6 +6617,10 @@ export type Database = {
       }
       set_learner_enrollment_status: {
         Args: { _enrollment_id: string; _status: string }
+        Returns: undefined
+      }
+      set_school_teacher_status: {
+        Args: { _status: string; _teacher_id: string }
         Returns: undefined
       }
       set_teacher_employment_status: {
