@@ -12,3 +12,30 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+# Private / authenticated surfaces — never index
+Disallow: /admin
+Disallow: /admin-dashboard
+Disallow: /studio
+Disallow: /creator
+Disallow: /learner-portal
+Disallow: /teacher
+Disallow: /school-owner
+Disallow: /my-schools
+Disallow: /messages
+Disallow: /exam-board
+Disallow: /employer
+Disallow: /auth
+Disallow: /login
+Disallow: /register
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /invite/
+Disallow: /host-live
+Disallow: /join-live
+Disallow: /ai-tutor
+Disallow: /saved-jobs
+Disallow: /my-applications
+Disallow: /onboarding
+
+Sitemap: https://somakonnect.com/sitemap.xml
