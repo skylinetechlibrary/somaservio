@@ -1135,10 +1135,12 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     hasPrev: index > 0,
     hasNext: index < stableVideos.length - 1,
     videos: stableVideos,
+    // For You feed shows the video itself, never a thumbnail placeholder.
+    showPoster: activeTab !== "fy",
   };
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
+    <div ref={stageRef} className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
@@ -1151,6 +1153,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
       {orientation === "portrait" ? (
         <PortraitLayout {...sharedActionProps} />
       ) : (
+
         <LandscapeLayout {...sharedActionProps} />
       )}
     </div>
