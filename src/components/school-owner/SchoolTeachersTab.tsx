@@ -783,27 +783,40 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                       </div>
                     </div>
 
-                    {!teacher.from_employment && (
-                      <div className="flex shrink-0 flex-col gap-1">
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => openEditDialog(teacher)}
+                        title="Edit teacher"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      {!ENDED_STATUSES.includes(teacher.status) && (
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          onClick={() => openEditDialog(teacher)}
-                          title="Edit assignments"
+                          onClick={() => void endEmployment(teacher)}
+                          title="End employment at this school"
                         >
-                          <Pencil className="h-4 w-4" />
+                          <UserMinus className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive"
-                          onClick={() => void deleteTeacher(teacher.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive disabled:opacity-40"
+                        disabled={!ENDED_STATUSES.includes(teacher.status)}
+                        onClick={() => void deleteTeacher(teacher)}
+                        title={ENDED_STATUSES.includes(teacher.status)
+                          ? 'Remove from this school'
+                          : 'End employment first'}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
