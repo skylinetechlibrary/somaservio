@@ -17,7 +17,7 @@ import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
-const Videos = () => {
+const VideosPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
@@ -452,7 +452,6 @@ const Videos = () => {
 
   return (
     <div className="h-[100dvh] bg-black flex flex-col pb-14">
-      <Seo title="Video Lessons & Educational Videos" description="Watch curriculum-aligned video lessons, teacher motivation and school videos on SOMA KONNECT." path="/videos" />
       {approvalDialog}
       <VideoTabs
         activeTab={activeTab}
@@ -487,5 +486,12 @@ const Videos = () => {
     </div>
   );
 };
+
+const Videos = () => (
+  <>
+    <Seo title="Video Lessons & Educational Videos" description="Watch curriculum-aligned video lessons, teacher motivation and school videos on SOMA KONNECT." path="/videos" />
+    <VideosPage />
+  </>
+);
 
 export default Videos;

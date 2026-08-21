@@ -24,7 +24,7 @@ import { toast } from "sonner";
 
 type LibraryPhase = "door" | "shelf" | "resources";
 
-const Library = () => {
+const LibraryPage = () => {
   // Never trust localStorage as source of truth — it can differ across devices
   // and cause the wrong shelf (e.g. university) to render for primary learners.
   // Always resolve the level from the signed-in user's profile, with a
@@ -313,7 +313,6 @@ const Library = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Seo title="Educational Library — Notes, Past Papers & Schemes of Work" description="Download curriculum-aligned lesson notes, past papers, schemes of work and workbooks for every class level." path="/library" />
       {approvalDialog}
       <header className="bg-card border-b border-border p-3 shadow-lg">
         <div className="container mx-auto">
@@ -508,5 +507,12 @@ const Library = () => {
     </div>
   );
 };
+
+const Library = () => (
+  <>
+    <Seo title="Educational Library — Notes, Past Papers & Schemes of Work" description="Download curriculum-aligned lesson notes, past papers, schemes of work and workbooks for every class level." path="/library" />
+    <LibraryPage />
+  </>
+);
 
 export default Library;
