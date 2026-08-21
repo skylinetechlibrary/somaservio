@@ -52,6 +52,8 @@ interface VideoCardProps {
   onShare: () => void;
   onFollow: () => void;
   onUpload: () => void;
+  /** When false (For You feed), never show a thumbnail/poster — play the video directly. */
+  showPoster?: boolean;
 }
 
 const VideoCard = ({
@@ -66,7 +68,8 @@ const VideoCard = ({
   onComment,
   onShare,
   onFollow,
-  onUpload
+  onUpload,
+  showPoster = true
 }: VideoCardProps) => {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -221,7 +224,7 @@ const VideoCard = ({
           />
         ) : (
           <>
-            {video.thumbnail_url && !isActive && (
+            {showPoster && video.thumbnail_url && !isActive && (
               <img
                 src={video.thumbnail_url}
                 alt={video.title}
@@ -232,16 +235,16 @@ const VideoCard = ({
             )}
             <video
               ref={videoRef}
-              src={isActive ? video.video_url : undefined}
-              preload={isActive ? "auto" : "none"}
+              src={isActive || !showPoster ? video.video_url : undefined}
+              preload={isActive ? "auto" : "metadata"}
               className={cn(
                 "w-full h-full object-contain",
-                !isActive && video.thumbnail_url && "opacity-0"
+                showPoster && !isActive && video.thumbnail_url && "opacity-0"
               )}
               loop
               muted={isMuted}
               playsInline
-              poster={video.thumbnail_url || undefined}
+              poster={showPoster ? video.thumbnail_url || undefined : undefined}
               onWaiting={() => setIsBuffering(true)}
               onPlaying={() => setIsBuffering(false)}
             />

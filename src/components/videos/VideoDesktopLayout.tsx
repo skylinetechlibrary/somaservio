@@ -58,7 +58,9 @@ interface DesktopProps {
   searchQuery: string;
   onSearchChange: (s: string) => void;
   liveCounts: number;
+  loading?: boolean;
 }
+
 
 const SIDEBAR_TABS: { id: VideoTab; label: string; icon: any }[] = [
   { id: "fy", label: "For You", icon: Home },
@@ -407,7 +409,7 @@ export const RightPanel = ({
 }) => {
   const [tab, setTab] = useState<"comments" | "creator">("comments");
   return (
-    <div className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
+    <div data-scrollable className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
       <div className="flex border-b border-white/10 shrink-0">
         <button
           onClick={() => setTab("comments")}
@@ -458,12 +460,14 @@ export const Player = ({
   setIsMuted,
   className,
   controls = false,
+  showPoster = true,
 }: {
   video: any;
   isMuted: boolean;
   setIsMuted: (b: boolean) => void;
   className?: string;
   controls?: boolean;
+  showPoster?: boolean;
 }) => {
   const platform = detectPlatform(video.video_url);
   const isEmbeddable = platform !== "direct";
@@ -488,7 +492,7 @@ export const Player = ({
         <video
           ref={videoRef}
           src={video.video_url}
-          poster={video.thumbnail_url || undefined}
+          poster={showPoster ? video.thumbnail_url || undefined : undefined}
           className="w-full h-full object-contain"
           loop
           muted={isMuted}
@@ -497,6 +501,7 @@ export const Player = ({
           controls={controls}
         />
       )}
+
       {!isEmbeddable && !controls && (
         <button
           onClick={() => setIsMuted(!isMuted)}
@@ -610,6 +615,7 @@ const Sidebar = ({
 }) => {
   return (
     <aside
+      data-scrollable
       className={cn(
         "shrink-0 bg-zinc-950 border-r border-white/10 flex flex-col transition-all duration-300",
         collapsed ? "w-14" : "w-56"
@@ -725,7 +731,9 @@ const LandscapeLayout = ({
   onNext,
   hasPrev,
   hasNext,
+  showPoster = true,
 }: any) => {
+
   const navigate = useNavigate();
   const shareUrl = `${window.location.origin}/videos?v=${video.id}`;
 
@@ -810,7 +818,9 @@ const LandscapeLayout = ({
               setIsMuted={setIsMuted}
               className="aspect-video w-full"
               controls
+              showPoster={showPoster}
             />
+
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity">
               <button
                 disabled={!hasPrev}
@@ -881,6 +891,7 @@ const PortraitLayout = ({
   hasNext,
   onSelectVideo,
   onCommentAdded,
+  showPoster = true,
 }: any) => {
   const navigate = useNavigate();
   return (
@@ -894,9 +905,12 @@ const PortraitLayout = ({
             isMuted={isMuted}
             setIsMuted={setIsMuted}
             className="w-full h-full"
+            controls
+            showPoster={showPoster}
           />
-          {/* Bottom info overlay */}
-          <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+          {/* Bottom info overlay (raised above the native player controls) */}
+          <div className="absolute bottom-12 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+
             <button
               onClick={() => video.uploader && navigate(`/profile/${video.uploader.id}`)}
               className="font-bold text-sm flex items-center gap-1 pointer-events-auto"
@@ -979,6 +993,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     searchQuery,
     onSearchChange,
     liveCounts,
+    loading = false,
   } = props;
 
   const [index, setIndex] = useState(0);
@@ -986,6 +1001,8 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const stableVideos = useMemo(() => dedupeById(videos), [videos]);
   const current = stableVideos[index];
+  const stageRef = useRef<HTMLDivElement>(null);
+  const wheelLockRef = useRef(0);
 
   useEffect(() => {
     setIndex((currentIndex) => (currentIndex >= stableVideos.length ? 0 : currentIndex));
@@ -1003,16 +1020,67 @@ const VideoDesktopLayout = (props: DesktopProps) => {
       .then(() => {});
   }, [current?.id, currentUser?.id]);
 
-  // Keyboard nav for portrait
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      setIndex((i) => Math.min(stableVideos.length - 1, Math.max(0, i + dir)));
+    },
+    [stableVideos.length],
+  );
+
+  // Keyboard nav: arrows + Page Up / Page Down
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (orientation !== "portrait") return;
-      if (e.key === "ArrowDown") setIndex((i) => Math.min(stableVideos.length - 1, i + 1));
-      else if (e.key === "ArrowUp") setIndex((i) => Math.max(0, i - 1));
+      const el = e.target as HTMLElement | null;
+      if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+      if (e.key === "ArrowDown" || e.key === "PageDown") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        step(-1);
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [orientation, stableVideos.length]);
+  }, [step]);
+
+  // Mouse-wheel navigation over the video stage (throttled, one video per gesture)
+  useEffect(() => {
+    const node = stageRef.current;
+    if (!node) return;
+    const onWheel = (e: WheelEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("[data-scrollable]")) return;
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 8) return;
+      const now = Date.now();
+      if (now - wheelLockRef.current < 500) return;
+      wheelLockRef.current = now;
+      step(e.deltaY > 0 ? 1 : -1);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [step]);
+
+  if (loading) {
+    return (
+      <div className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
+          activeTab={activeTab}
+          onTabChange={onTabChange}
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+          liveCounts={liveCounts}
+        />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-white/70" />
+        </div>
+      </div>
+    );
+  }
+
 
   if (!current) {
     return (
@@ -1059,10 +1127,12 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     hasPrev: index > 0,
     hasNext: index < stableVideos.length - 1,
     videos: stableVideos,
+    // For You feed shows the video itself, never a thumbnail placeholder.
+    showPoster: activeTab !== "fy",
   };
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
+    <div ref={stageRef} className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
@@ -1075,6 +1145,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
       {orientation === "portrait" ? (
         <PortraitLayout {...sharedActionProps} />
       ) : (
+
         <LandscapeLayout {...sharedActionProps} />
       )}
     </div>

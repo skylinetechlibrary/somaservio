@@ -54,6 +54,8 @@ interface VideoFeedProps {
   onUpload: () => void;
   followingUsers: Set<string>;
   loading: boolean;
+  /** For You feed shows video content directly instead of thumbnails. */
+  showPoster?: boolean;
   setVideos?: React.Dispatch<React.SetStateAction<Video[]>>;
   setLikedVideos?: React.Dispatch<React.SetStateAction<Set<string>>>;
   setSavedVideos?: React.Dispatch<React.SetStateAction<Set<string>>>;
@@ -71,6 +73,7 @@ const VideoFeed = ({
   onUpload,
   followingUsers,
   loading,
+  showPoster = true,
   setVideos,
   setLikedVideos,
   setSavedVideos,
@@ -389,11 +392,12 @@ const VideoFeed = ({
                   onShare={() => onShare(video)}
                   onFollow={() => video.user_id && onFollow(video.user_id)}
                   onUpload={onUpload}
+                  showPoster={showPoster}
                 />
               ) : (
                 // Lightweight placeholder (poster only) for off-screen videos
                 <div className="relative h-full w-full bg-black flex items-center justify-center">
-                  {video.thumbnail_url && (
+                  {showPoster && video.thumbnail_url && (
                     <img
                       src={video.thumbnail_url}
                       alt=""

@@ -42,6 +42,19 @@ const VideosPage = () => {
   });
   const { run } = useStableAsync();
 
+  // The Videos page is a fixed, non-scrollable surface — only the feed scrolls.
+  useEffect(() => {
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, []);
+
+
   const checkUser = useCallback(async () => {
     const {
       data: { session },
@@ -98,12 +111,16 @@ const VideosPage = () => {
       }));
 
       setVideos(videosWithUploaders);
+      // Only clear loading once fresh data is actually applied. Doing this in
+      // `finally` also fires for superseded/aborted runs, which caused the
+      // "No videos found" flash on first paint.
+      setLoading(false);
     }, { key: "videos:list", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching videos:", error);
-    }).finally(() => {
-      setLoading(false);
+      if (error?.name !== "AbortError") setLoading(false);
     });
   }, [run]);
+
 
   const fetchLiveSessions = useCallback(async () => {
     await run(async (signal) => {
@@ -440,7 +457,9 @@ const VideosPage = () => {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           liveCounts={liveSessions.length}
+          loading={loading}
         />
+
         <VideoShareDialog
           isOpen={!!shareVideo}
           onClose={() => setShareVideo(null)}
@@ -475,7 +494,9 @@ const VideosPage = () => {
           onUpload={handleUpload}
           followingUsers={followingUsers}
           loading={loading}
+          showPoster={activeTab !== "fy"}
         />
+
       </div>
       <VideoShareDialog
         isOpen={!!shareVideo}
