@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionCard, EmptyState, StatCard } from "@/components/learner/shared";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
+import RecommendationRail from "@/components/recommendations/RecommendationRail";
+import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
 
 const fmtDate = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
