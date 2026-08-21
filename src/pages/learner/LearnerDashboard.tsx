@@ -108,6 +108,30 @@ const LearnerDashboard = () => {
             />
           </SectionCard>
 
+          <RecommendationRail
+            title="Recommended video lessons"
+            surface="for_you"
+            schoolId={activeSchoolId}
+            emptyHint="Watch a few lessons and we'll tailor this to your class and subjects."
+          />
+
+          <RecommendationRail
+            title="For your class"
+            surface="class"
+            schoolId={activeSchoolId}
+            limit={10}
+            hideWhenEmpty
+          />
+
+          <RecommendationRail
+            title="From your teachers & school"
+            surface="teachers"
+            schoolId={activeSchoolId}
+            limit={10}
+            hideWhenEmpty
+          />
+
+
           <SectionCard title="Assignments & quizzes" action={<Button asChild variant="ghost" size="sm"><Link to="/learner-portal/assignments">View all</Link></Button>}>
             {assignments.length === 0 ? (
               <EmptyState icon={ClipboardList} title="No assignments right now" />
