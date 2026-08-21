@@ -458,12 +458,14 @@ export const Player = ({
   setIsMuted,
   className,
   controls = false,
+  showPoster = true,
 }: {
   video: any;
   isMuted: boolean;
   setIsMuted: (b: boolean) => void;
   className?: string;
   controls?: boolean;
+  showPoster?: boolean;
 }) => {
   const platform = detectPlatform(video.video_url);
   const isEmbeddable = platform !== "direct";
@@ -488,7 +490,7 @@ export const Player = ({
         <video
           ref={videoRef}
           src={video.video_url}
-          poster={video.thumbnail_url || undefined}
+          poster={showPoster ? video.thumbnail_url || undefined : undefined}
           className="w-full h-full object-contain"
           loop
           muted={isMuted}
@@ -497,6 +499,7 @@ export const Player = ({
           controls={controls}
         />
       )}
+
       {!isEmbeddable && !controls && (
         <button
           onClick={() => setIsMuted(!isMuted)}
