@@ -33,6 +33,7 @@ interface Props {
   schoolCode: string;
   schoolCategory: string;
 }
+const ENDED_STATUSES = ['ended', 'left', 'graduated', 'rejected'];
 
 
 export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Props) => {
