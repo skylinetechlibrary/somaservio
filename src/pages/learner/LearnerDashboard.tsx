@@ -10,6 +10,8 @@ import { useLearnerContext } from "@/hooks/useLearnerContext";
 import { useLearnerContent } from "@/hooks/useLearnerContent";
 import { PageHeading, SectionCard, StatCard, EmptyState, formatDate, timeAgo } from "@/components/learner/shared";
 import LearnerResourceGrid from "@/components/learner/LearnerResourceGrid";
+import RecommendationRail from "@/components/recommendations/RecommendationRail";
+import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
 
 const LearnerDashboard = () => {
   const { enrollment, activeSchoolId, mySubjects } = useLearnerContext();
