@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -120,6 +121,7 @@ const Exams = () => {
       </div>;
   }
   return <div className="min-h-screen bg-background">
+    <Seo title="Exams & Past Papers Marketplace" description="Order quality exams and mock papers set by verified examination boards for every class level." path="/exams" />
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground px-4 py-3 shadow-lg">
         <div className="container mx-auto">
           <div className="flex items-center justify-between">

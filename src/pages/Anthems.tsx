@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAnthems, useUserAnthemFlags, toggleAnthemLike, toggleAnthemSave, ANTHEM_CATEGORIES, type Anthem } from "@/hooks/useAnthems";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -133,6 +134,7 @@ export default function AnthemsPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 -m-0 lg:-mt-0">
+      <Seo title="School Anthems" description="Listen to school anthems and songs shared by schools on SOMA KONNECT." path="/anthems" />
       {/* Scoped dark wrapper. Sidebar/Topbar from AppShell remain untouched */}
       <audio
         ref={audioRef}

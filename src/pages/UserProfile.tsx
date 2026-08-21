@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -238,6 +239,13 @@ const UserProfile = () => {
 
   return (
     <div className="min-h-screen bg-background pb-16">
+      <Seo
+        title={`${profile.first_name || ""} ${profile.last_name || ""}`.trim() || "Member profile"}
+        description={profile.bio || `Profile, uploads and video lessons shared by this SOMA KONNECT member.`}
+        path={`/profile/${profile.id}`}
+        image={profile.avatar_url}
+        type="profile"
+      />
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg">
         <div className="container mx-auto flex items-center gap-3">
           <Link to="/">

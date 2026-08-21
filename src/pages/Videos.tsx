@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -16,7 +17,7 @@ import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
-const Videos = () => {
+const VideosPage = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
@@ -485,5 +486,12 @@ const Videos = () => {
     </div>
   );
 };
+
+const Videos = () => (
+  <>
+    <Seo title="Video Lessons & Educational Videos" description="Watch curriculum-aligned video lessons, teacher motivation and school videos on SOMA KONNECT." path="/videos" />
+    <VideosPage />
+  </>
+);
 
 export default Videos;

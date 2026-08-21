@@ -1,3 +1,4 @@
+import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -220,6 +221,7 @@ const Jobs = () => {
       </Button>
     </>;
   return <div className="min-h-screen bg-background">
+    <Seo title="Education Jobs & Teaching Vacancies" description="Find teaching jobs and school vacancies across Uganda, posted by verified schools and employers." path="/jobs" />
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50 px-[9px] py-0">
         <div className="container flex items-center justify-between gap-2 mx-0 my-0 px-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
