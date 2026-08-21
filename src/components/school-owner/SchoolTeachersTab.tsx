@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera } from 'lucide-react';
+import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera, UserMinus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
@@ -111,10 +111,19 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [showCredentials, setShowCredentials] = useState<string | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [editForm, setEditForm] = useState({
+    full_name: '',
+    phone: '',
+    email: '',
     display_title: '',
+    status: 'active',
+    streams: '',
     subjects: [] as string[],
     class_ids: [] as string[],
   });
+  const [editPhotoFile, setEditPhotoFile] = useState<File | null>(null);
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
 
   const availableClasses = getClassLevelsForCategory(schoolCategory);
   const availableSubjects = getSubjectsForClassIds(form.class_ids);
@@ -137,7 +146,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
         .from('school_teacher_employments')
         .select('id, user_id, status, role_title, subjects, class_names, streams, created_at')
         .eq('school_id', schoolId)
-        .in('status', ['active', 'suspended'])
+        .in('status', ['active', 'suspended', 'ended', 'left', 'retired'])
         .order('created_at', { ascending: false }),
     ]);
 
@@ -342,11 +351,29 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const openEditDialog = (teacher: Teacher) => {
     const normalizedTeacher = normalizeTeacher(teacher, availableClasses);
     setEditingTeacher(normalizedTeacher);
+    setEditPhotoFile(null);
+    setEditPhotoPreview(null);
     setEditForm({
+      full_name: normalizedTeacher.full_name || '',
+      phone: normalizedTeacher.phone || '',
+      email: normalizedTeacher.email || '',
       display_title: normalizedTeacher.display_title || '',
+      status: normalizedTeacher.status || 'active',
+      streams: (normalizedTeacher.streams || []).join(', '),
       subjects: [...normalizedTeacher.subjects],
       class_ids: [...normalizedTeacher.class_ids],
     });
+  };
+
+  const handleEditPhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Photo must be under 2MB');
+      return;
+    }
+    setEditPhotoFile(file);
+    setEditPhotoPreview(URL.createObjectURL(file));
   };
 
   const saveTeacherEdit = async () => {
@@ -354,31 +381,101 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
       return;
     }
 
-    if (!validateAssignments(editForm.class_ids, editForm.subjects)) {
+    const streams = editForm.streams.split(',').map((s) => s.trim()).filter(Boolean);
+    const selectedClassNames = getClassNamesByIds(editForm.class_ids, availableClasses);
+
+    setSavingEdit(true);
+
+    if (editingTeacher.from_employment) {
+      const { error } = await supabase
+        .from('school_teacher_employments')
+        .update({
+          role_title: editForm.display_title.trim() || null,
+          subjects: editForm.subjects,
+          class_names: selectedClassNames.length > 0 ? selectedClassNames : editingTeacher.class_names,
+          streams,
+        } as never)
+        .eq('id', editingTeacher.id);
+
+      setSavingEdit(false);
+      if (error) {
+        toast.error(`Failed to update teacher: ${error.message}`);
+        return;
+      }
+      toast.success('Teacher updated');
+      setEditingTeacher(null);
+      await fetchData();
       return;
     }
 
-    const selectedClassNames = getClassNamesByIds(editForm.class_ids, availableClasses);
+    if (!editForm.full_name.trim()) {
+      setSavingEdit(false);
+      toast.error('Full name is required');
+      return;
+    }
+
+    if (!validateAssignments(editForm.class_ids, editForm.subjects)) {
+      setSavingEdit(false);
+      return;
+    }
+
+    let photoUrl = editingTeacher.photo_url;
+    if (editPhotoFile) {
+      try {
+        const ext = editPhotoFile.name.split('.').pop();
+        const path = `${schoolId}/${editingTeacher.id}-${Date.now()}.${ext}`;
+        const up = await uploadToR2('school-admin-photos', path, editPhotoFile, editPhotoFile.type);
+        photoUrl = up.publicUrl;
+      } catch (err) {
+        console.error('Photo upload error:', err);
+        toast.error('Photo upload failed — other changes will still be saved');
+      }
+    }
 
     const { error } = await supabase
       .from('school_teachers')
       .update({
+        full_name: editForm.full_name.trim(),
+        phone: editForm.phone.trim() || null,
         subjects: editForm.subjects,
         class_ids: editForm.class_ids,
         class_names: selectedClassNames,
         display_title: editForm.display_title.trim() || null,
+        photo_url: photoUrl,
       } as never)
       .eq('id', editingTeacher.id);
+
+    setSavingEdit(false);
 
     if (error) {
       toast.error('Failed to update teacher');
       return;
     }
 
-    toast.success('Teacher assignments updated');
+    toast.success('Teacher updated');
     setEditingTeacher(null);
     await fetchData();
   };
+
+  /** Ends the school relationship only — the SOMA account and personal content stay intact. */
+  const endEmployment = async (teacher: Teacher) => {
+    const confirmed = window.confirm(
+      `End ${teacher.full_name}'s employment at this school? Their SOMA account, profile and personal content are not affected.`,
+    );
+    if (!confirmed) return;
+
+    const { error } = teacher.from_employment
+      ? await supabase.rpc('set_teacher_employment_status', { _employment_id: teacher.id, _status: 'ended' })
+      : await supabase.rpc('set_school_teacher_status', { _teacher_id: teacher.id, _status: 'ended' });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success('Employment ended');
+    await fetchData();
+  };
+
 
   const resetSecretCode = async (teacherId: string) => {
     const { data: newCode, error: codeError } = await supabase.rpc('generate_secret_code');
@@ -406,14 +503,31 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     toast.success(`${label} copied`);
   };
 
-  const deleteTeacher = async (id: string) => {
-    const { error } = await supabase.from('school_teachers').delete().eq('id', id);
-    if (error) {
-      toast.error('Failed to remove teacher');
+  const ENDED_STATUSES = ['ended', 'left', 'retired'];
+
+  /** Removes the person from THIS school only. Their SOMA account is never deleted. */
+  const deleteTeacher = async (teacher: Teacher) => {
+    if (!ENDED_STATUSES.includes(teacher.status)) {
+      toast.error('End this teacher\'s employment before removing them from the school');
       return;
     }
 
-    toast.success('Teacher removed');
+    const confirmed = window.confirm(
+      `Remove ${teacher.full_name} from this school? This only deletes the school relationship — their SOMA account, profile, content and other schools stay untouched.`,
+    );
+    if (!confirmed) return;
+
+    const { error } = await supabase.rpc('remove_teacher_from_school', {
+      _teacher_id: teacher.id,
+      _from_employment: !!teacher.from_employment,
+    });
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    toast.success('Teacher removed from this school');
     await fetchData();
   };
 
@@ -525,6 +639,75 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
             <DialogTitle>Edit {editingTeacher?.full_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {!editingTeacher?.from_employment && (
+              <div className="flex items-center gap-3">
+                <Avatar className="h-14 w-14">
+                  {(editPhotoPreview || editingTeacher?.photo_url) ? (
+                    <AvatarImage src={editPhotoPreview || editingTeacher?.photo_url || ''} alt="Teacher photo" />
+                  ) : null}
+                  <AvatarFallback className="bg-muted text-xs">
+                    {(editForm.full_name || '?').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <input
+                    ref={editFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleEditPhotoSelect}
+                  />
+                  <Button variant="outline" size="sm" onClick={() => editFileInputRef.current?.click()}>
+                    <Camera className="mr-2 h-3.5 w-3.5" /> Change photo
+                  </Button>
+                  <p className="mt-1 text-[11px] text-muted-foreground">JPG or PNG, max 2MB</p>
+                </div>
+              </div>
+            )}
+
+            {editingTeacher?.from_employment ? (
+              <div className="rounded-lg bg-muted/50 p-2 text-xs text-muted-foreground">
+                SOMA account teacher — name, photo and email are managed on their personal profile.
+                {editingTeacher?.email ? ` (${editingTeacher.email})` : ''}
+              </div>
+            ) : (
+              <>
+                <div>
+                  <Label>Full Name *</Label>
+                  <Input
+                    value={editForm.full_name}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label>Phone</Label>
+                    <Input
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, phone: e.target.value }))}
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div>
+                    <Label>Login Email</Label>
+                    <Input value={editForm.email} disabled />
+                  </div>
+                </div>
+                {editingTeacher?.teacher_uid && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label>Teacher ID</Label>
+                      <Input value={editingTeacher.teacher_uid} disabled />
+                    </div>
+                    <div>
+                      <Label>Secret Code</Label>
+                      <Input value={editingTeacher.secret_code || ''} disabled />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
             <div>
               <Label>Title / Role</Label>
               <Select
@@ -548,6 +731,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                 />
               )}
             </div>
+
             {renderAssignmentPicker(
               editForm.subjects,
               editAvailableSubjects,
@@ -555,7 +739,49 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
               (subject) => toggleSubject(subject, true),
               (classId) => toggleClass(classId, true),
             )}
-            <Button onClick={saveTeacherEdit} className="w-full">Save Changes</Button>
+
+            <div>
+              <Label>Streams</Label>
+              <Input
+                value={editForm.streams}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, streams: e.target.value }))}
+                placeholder="e.g. East, West (comma separated)"
+              />
+            </div>
+
+            <div>
+              <Label>Employment Status</Label>
+              <Select
+                value={editForm.status}
+                onValueChange={async (value) => {
+                  if (!editingTeacher) return;
+                  setEditForm((prev) => ({ ...prev, status: value }));
+                  const { error } = editingTeacher.from_employment
+                    ? await supabase.rpc('set_teacher_employment_status', { _employment_id: editingTeacher.id, _status: value })
+                    : await supabase.rpc('set_school_teacher_status', { _teacher_id: editingTeacher.id, _status: value });
+                  if (error) { toast.error(error.message); return; }
+                  toast.success('Status updated');
+                  setEditingTeacher((prev) => (prev ? { ...prev, status: value } : prev));
+                  await fetchData();
+                }}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="suspended">Suspended</SelectItem>
+                  <SelectItem value="ended">Employment Ended</SelectItem>
+                  <SelectItem value="left">Left</SelectItem>
+                  <SelectItem value="retired">Retired</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Ending employment only closes the relationship with this school. The teacher keeps their SOMA account, profile and personal content.
+              </p>
+            </div>
+
+            <Button onClick={saveTeacherEdit} disabled={savingEdit} className="w-full">
+              {savingEdit ? 'Saving…' : 'Save Changes'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -669,27 +895,40 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                       </div>
                     </div>
 
-                    {!teacher.from_employment && (
-                      <div className="flex shrink-0 flex-col gap-1">
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => openEditDialog(teacher)}
+                        title="Edit teacher"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      {!ENDED_STATUSES.includes(teacher.status) && (
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          onClick={() => openEditDialog(teacher)}
-                          title="Edit assignments"
+                          onClick={() => void endEmployment(teacher)}
+                          title="End employment at this school"
                         >
-                          <Pencil className="h-4 w-4" />
+                          <UserMinus className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive"
-                          onClick={() => void deleteTeacher(teacher.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive disabled:opacity-40"
+                        disabled={!ENDED_STATUSES.includes(teacher.status)}
+                        onClick={() => void deleteTeacher(teacher)}
+                        title={ENDED_STATUSES.includes(teacher.status)
+                          ? 'Remove from this school'
+                          : 'End employment first'}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

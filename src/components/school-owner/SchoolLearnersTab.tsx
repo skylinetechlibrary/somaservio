@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil } from 'lucide-react';
+import { Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil, UserMinus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
@@ -33,6 +33,7 @@ interface Props {
   schoolCode: string;
   schoolCategory: string;
 }
+const ENDED_STATUSES = ['ended', 'left', 'graduated', 'rejected'];
 
 
 export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Props) => {
@@ -100,6 +101,37 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
       body: { action: 'reset_password', learner_id: learnerId, secret_code: codeData },
     });
     toast.success('Secret code reset');
+    fetchData();
+  };
+
+  /** Ends the school relationship only — the SOMA account and personal content stay intact. */
+  const endEnrollment = async (learner: Learner) => {
+    const confirmed = window.confirm(
+      `End ${learner.full_name}'s enrollment at this school? Their SOMA account, profile and personal content are not affected.`,
+    );
+    if (!confirmed) return;
+    const { error } = await supabase.rpc('set_learner_enrollment_status', {
+      _enrollment_id: learner.id,
+      _status: 'ended',
+    });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Enrollment ended');
+    fetchData();
+  };
+
+  /** Removes the learner from THIS school only. The SOMA account is never deleted. */
+  const deleteLearner = async (learner: Learner) => {
+    if (!ENDED_STATUSES.includes(learner.status)) {
+      toast.error("End this learner's enrollment before removing them from the school");
+      return;
+    }
+    const confirmed = window.confirm(
+      `Remove ${learner.full_name} from this school? This only deletes the school relationship — their SOMA account, profile, content and other schools stay untouched.`,
+    );
+    if (!confirmed) return;
+    const { error } = await supabase.rpc('remove_learner_from_school', { _enrollment_id: learner.id });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Learner removed from this school');
     fetchData();
   };
 
@@ -247,6 +279,21 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                     </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => resetCode(learner.id)} title="Reset secret code">
                       <RefreshCw className="h-3.5 w-3.5" />
+                    </Button>
+                    {!ENDED_STATUSES.includes(learner.status) && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => endEnrollment(learner)} title="End enrollment at this school">
+                        <UserMinus className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive disabled:opacity-40"
+                      disabled={!ENDED_STATUSES.includes(learner.status)}
+                      onClick={() => deleteLearner(learner)}
+                      title={ENDED_STATUSES.includes(learner.status) ? 'Remove from this school' : 'End enrollment first'}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>
