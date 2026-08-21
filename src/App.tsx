@@ -188,6 +188,11 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/library" element={<Library />} />
+              <Route path="/courses" element={<Courses />} />
+              <Route path="/courses/manage" element={<ProtectedRoute><CourseManager /></ProtectedRoute>} />
+              <Route path="/my-learning" element={<ProtectedRoute><MyLearning /></ProtectedRoute>} />
+              <Route path="/courses/:courseId" element={<CourseDetail />} />
+              <Route path="/courses/:courseId/learn" element={<ProtectedRoute><CourseLearn /></ProtectedRoute>} />
              <Route path="/auth" element={<Auth />} />
              <Route path="/login" element={<Auth />} />
              <Route path="/verify-email" element={<VerifyEmail />} />
