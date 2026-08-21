@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionCard, EmptyState, StatCard } from "@/components/learner/shared";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
+import RecommendationRail from "@/components/recommendations/RecommendationRail";
+import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
 
 const fmtDate = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -356,6 +358,26 @@ const TeacherDashboard = () => {
           </div>
         )}
       </SectionCard>
+
+      {/* Recommendations */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <RecommendationRail
+            title="Teaching resources for your subjects"
+            surface="subjects"
+            schoolId={activeSchoolId}
+            emptyHint="Lessons matching the subjects and classes you teach will show up here."
+          />
+          <RecommendationRail
+            title="Discover from other educators"
+            surface="discovery"
+            schoolId={activeSchoolId}
+            limit={10}
+            hideWhenEmpty
+          />
+        </div>
+        <LiveRecommendations schoolId={activeSchoolId} limit={5} title="Live lessons to join" />
+      </div>
     </div>
   );
 };

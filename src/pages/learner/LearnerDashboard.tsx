@@ -10,6 +10,8 @@ import { useLearnerContext } from "@/hooks/useLearnerContext";
 import { useLearnerContent } from "@/hooks/useLearnerContent";
 import { PageHeading, SectionCard, StatCard, EmptyState, formatDate, timeAgo } from "@/components/learner/shared";
 import LearnerResourceGrid from "@/components/learner/LearnerResourceGrid";
+import RecommendationRail from "@/components/recommendations/RecommendationRail";
+import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
 
 const LearnerDashboard = () => {
   const { enrollment, activeSchoolId, mySubjects } = useLearnerContext();
@@ -106,6 +108,30 @@ const LearnerDashboard = () => {
             />
           </SectionCard>
 
+          <RecommendationRail
+            title="Recommended video lessons"
+            surface="for_you"
+            schoolId={activeSchoolId}
+            emptyHint="Watch a few lessons and we'll tailor this to your class and subjects."
+          />
+
+          <RecommendationRail
+            title="For your class"
+            surface="class"
+            schoolId={activeSchoolId}
+            limit={10}
+            hideWhenEmpty
+          />
+
+          <RecommendationRail
+            title="From your teachers & school"
+            surface="teachers"
+            schoolId={activeSchoolId}
+            limit={10}
+            hideWhenEmpty
+          />
+
+
           <SectionCard title="Assignments & quizzes" action={<Button asChild variant="ghost" size="sm"><Link to="/learner-portal/assignments">View all</Link></Button>}>
             {assignments.length === 0 ? (
               <EmptyState icon={ClipboardList} title="No assignments right now" />
@@ -130,6 +156,8 @@ const LearnerDashboard = () => {
 
         {/* Right rail */}
         <div className="space-y-4">
+          <LiveRecommendations schoolId={activeSchoolId} limit={5} />
+
           <SectionCard title="School calendar">
             {calendar.length === 0 ? (
               <EmptyState icon={CalendarDays} title="No calendar entries" />
