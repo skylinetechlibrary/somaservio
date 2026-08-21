@@ -280,6 +280,21 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory }: Prop
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => resetCode(learner.id)} title="Reset secret code">
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
+                    {!ENDED_STATUSES.includes(learner.status) && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => endEnrollment(learner)} title="End enrollment at this school">
+                        <UserMinus className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive disabled:opacity-40"
+                      disabled={!ENDED_STATUSES.includes(learner.status)}
+                      onClick={() => deleteLearner(learner)}
+                      title={ENDED_STATUSES.includes(learner.status) ? 'Remove from this school' : 'End enrollment first'}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
               </CardContent>
