@@ -639,6 +639,75 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
             <DialogTitle>Edit {editingTeacher?.full_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {!editingTeacher?.from_employment && (
+              <div className="flex items-center gap-3">
+                <Avatar className="h-14 w-14">
+                  {(editPhotoPreview || editingTeacher?.photo_url) ? (
+                    <AvatarImage src={editPhotoPreview || editingTeacher?.photo_url || ''} alt="Teacher photo" />
+                  ) : null}
+                  <AvatarFallback className="bg-muted text-xs">
+                    {(editForm.full_name || '?').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <input
+                    ref={editFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleEditPhotoSelect}
+                  />
+                  <Button variant="outline" size="sm" onClick={() => editFileInputRef.current?.click()}>
+                    <Camera className="mr-2 h-3.5 w-3.5" /> Change photo
+                  </Button>
+                  <p className="mt-1 text-[11px] text-muted-foreground">JPG or PNG, max 2MB</p>
+                </div>
+              </div>
+            )}
+
+            {editingTeacher?.from_employment ? (
+              <div className="rounded-lg bg-muted/50 p-2 text-xs text-muted-foreground">
+                SOMA account teacher — name, photo and email are managed on their personal profile.
+                {editingTeacher?.email ? ` (${editingTeacher.email})` : ''}
+              </div>
+            ) : (
+              <>
+                <div>
+                  <Label>Full Name *</Label>
+                  <Input
+                    value={editForm.full_name}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label>Phone</Label>
+                    <Input
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, phone: e.target.value }))}
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div>
+                    <Label>Login Email</Label>
+                    <Input value={editForm.email} disabled />
+                  </div>
+                </div>
+                {editingTeacher?.teacher_uid && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label>Teacher ID</Label>
+                      <Input value={editingTeacher.teacher_uid} disabled />
+                    </div>
+                    <div>
+                      <Label>Secret Code</Label>
+                      <Input value={editingTeacher.secret_code || ''} disabled />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
             <div>
               <Label>Title / Role</Label>
               <Select
@@ -662,6 +731,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                 />
               )}
             </div>
+
             {renderAssignmentPicker(
               editForm.subjects,
               editAvailableSubjects,
@@ -669,7 +739,49 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
               (subject) => toggleSubject(subject, true),
               (classId) => toggleClass(classId, true),
             )}
-            <Button onClick={saveTeacherEdit} className="w-full">Save Changes</Button>
+
+            <div>
+              <Label>Streams</Label>
+              <Input
+                value={editForm.streams}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, streams: e.target.value }))}
+                placeholder="e.g. East, West (comma separated)"
+              />
+            </div>
+
+            <div>
+              <Label>Employment Status</Label>
+              <Select
+                value={editForm.status}
+                onValueChange={async (value) => {
+                  if (!editingTeacher) return;
+                  setEditForm((prev) => ({ ...prev, status: value }));
+                  const { error } = editingTeacher.from_employment
+                    ? await supabase.rpc('set_teacher_employment_status', { _employment_id: editingTeacher.id, _status: value })
+                    : await supabase.rpc('set_school_teacher_status', { _teacher_id: editingTeacher.id, _status: value });
+                  if (error) { toast.error(error.message); return; }
+                  toast.success('Status updated');
+                  setEditingTeacher((prev) => (prev ? { ...prev, status: value } : prev));
+                  await fetchData();
+                }}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="suspended">Suspended</SelectItem>
+                  <SelectItem value="ended">Employment Ended</SelectItem>
+                  <SelectItem value="left">Left</SelectItem>
+                  <SelectItem value="retired">Retired</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Ending employment only closes the relationship with this school. The teacher keeps their SOMA account, profile and personal content.
+              </p>
+            </div>
+
+            <Button onClick={saveTeacherEdit} disabled={savingEdit} className="w-full">
+              {savingEdit ? 'Saving…' : 'Save Changes'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
