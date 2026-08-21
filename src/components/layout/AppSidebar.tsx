@@ -20,6 +20,7 @@ import {
   Music,
   Clapperboard,
   LayoutDashboard,
+  GraduationCap,
 } from "lucide-react";
 import {
   Sidebar,
