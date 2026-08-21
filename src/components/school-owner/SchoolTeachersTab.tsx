@@ -111,10 +111,19 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
   const [showCredentials, setShowCredentials] = useState<string | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [editForm, setEditForm] = useState({
+    full_name: '',
+    phone: '',
+    email: '',
     display_title: '',
+    status: 'active',
+    streams: '',
     subjects: [] as string[],
     class_ids: [] as string[],
   });
+  const [editPhotoFile, setEditPhotoFile] = useState<File | null>(null);
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
 
   const availableClasses = getClassLevelsForCategory(schoolCategory);
   const availableSubjects = getSubjectsForClassIds(form.class_ids);
