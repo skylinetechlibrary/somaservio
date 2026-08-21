@@ -84,7 +84,36 @@ const SchoolProfile = () => {
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
+      <Seo
+        title={`${school.name}${school.district ? ` — ${school.district}` : ""}`}
+        description={
+          school.description ||
+          school.about ||
+          `${school.name} on SOMA KONNECT — academics, administration, resources, updates and admissions.`
+        }
+        path={`/schools/${slug}`}
+        image={school.cover_image_url || school.logo_url}
+        jsonLd={[
+          schoolJsonLd({
+            name: school.name,
+            slug: slug || "",
+            description: school.description,
+            about: school.about,
+            logo_url: school.logo_url,
+            cover_image_url: school.cover_image_url,
+            district: school.district,
+            address: school.address,
+            website: school.website,
+          }),
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Schools", path: "/schools" },
+            { name: school.name, path: `/schools/${slug}` },
+          ]),
+        ]}
+      />
       {/* Header */}
+
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
