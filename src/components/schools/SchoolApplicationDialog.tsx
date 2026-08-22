@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { School } from './types';
+import { useFormDraft } from '@/hooks/useFormDraft';
+import DraftRecoveryBar from '@/components/forms/DraftRecoveryBar';
 
 interface SchoolApplicationDialogProps {
   school: School;
@@ -31,6 +33,8 @@ export const SchoolApplicationDialog = ({ school, open, onOpenChange }: SchoolAp
     previous_school: '',
     reason_for_joining: '',
   });
+
+  const draft = useFormDraft(`school-application:${school.id}`, formData, { enabled: open });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +73,7 @@ export const SchoolApplicationDialog = ({ school, open, onOpenChange }: SchoolAp
       if (error) throw error;
 
       toast.success('Application submitted successfully!');
+      draft.clear();
       onOpenChange(false);
       setFormData({
         student_name: '',
@@ -107,6 +112,16 @@ export const SchoolApplicationDialog = ({ school, open, onOpenChange }: SchoolAp
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {draft.hasDraft && (
+            <DraftRecoveryBar
+              onRestore={() => {
+                const d = draft.restore();
+                if (d) setFormData((prev) => ({ ...prev, ...d }));
+              }}
+              onDiscard={draft.discard}
+              label="You have an unfinished application. Restore it?"
+            />
+          )}
           {/* Student Information */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-muted-foreground">Student Information</h3>

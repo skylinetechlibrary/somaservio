@@ -77,7 +77,9 @@ const ProfileSetupGate = () => {
       try { localStorage.setItem("soma_education_level", value.educationLevel); } catch {}
       setOpen(false);
       toast.success("Setup complete");
-      window.location.reload();
+      // No full-page reload: re-check quietly so the current page stays mounted.
+      void check();
+
     } catch (e: any) {
       toast.error(e?.message || "Could not save your setup. Please try again.");
     } finally {

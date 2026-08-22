@@ -16,14 +16,21 @@ const CountryAccessGate = () => {
 
   useEffect(() => {
     let alive = true;
-    void (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { if (alive) setBlocked(false); return; }
-      const { data } = await (supabase as any).rpc("my_country_blocked");
-      if (alive) setBlocked(data === true);
-    })();
-    return () => { alive = false; };
-  }, [location.pathname]);
+    const run = async () => {
+      // getSession() is local-first: no network hop on every navigation.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) { if (alive) setBlocked(false); return; }
+      const { data, error } = await (supabase as any).rpc("my_country_blocked");
+      // Never block the app because of a transient network/RPC failure.
+      if (alive && !error) setBlocked(data === true);
+    };
+    void run();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(() => void run(), 0);
+    });
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, []);
+
 
   if (!blocked || ALLOWED_PATHS.some((p) => location.pathname.startsWith(p))) return null;
 
