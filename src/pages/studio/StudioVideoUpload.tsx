@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
+import { useFieldsDraft } from "@/hooks/useFormDraft";
+import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
@@ -194,6 +196,26 @@ export default function StudioVideoUpload() {
   const [scheduleTime, setScheduleTime] = useState("");
   const [relatedIds, setRelatedIds] = useState<string[]>([]);
   const [relatedOptions, setRelatedOptions] = useState<Array<{ id: string; title: string }>>([]);
+
+  // Unsaved-work protection — metadata only, never the video/thumbnail files.
+  const draft = useFieldsDraft("video-upload", {
+    title: [title, setTitle],
+    description: [description, setDescription],
+    embedUrl: [embedUrl, setEmbedUrl],
+    classLevel: [classLevel, setClassLevel],
+    subjectId: [subjectId, setSubjectId],
+    themeId: [themeId, setThemeId],
+    topicId: [topicId, setTopicId],
+    language: [language, setLanguage],
+    tags: [tags, setTags],
+    category: [category, setCategory],
+    visibility: [visibility, setVisibility as any],
+    audience: [audience, setAudience],
+    scheduleMode: [scheduleMode, setScheduleMode as any],
+    scheduleDate: [scheduleDate, setScheduleDate],
+    scheduleTime: [scheduleTime, setScheduleTime],
+    relatedIds: [relatedIds, setRelatedIds],
+  });
 
   useEffect(() => {
     (async () => {
@@ -477,6 +499,7 @@ export default function StudioVideoUpload() {
       qc.invalidateQueries({ queryKey: ["studio-content"] }),
     ]);
 
+    draft.clear();
     toast.success(isDraft ? "Saved as draft" : scheduleMode === "scheduled" ? "Video scheduled" : "Video published");
     goBack();
   };
@@ -568,6 +591,15 @@ export default function StudioVideoUpload() {
           </Button>
         )}
       </div>
+      {draft.hasDraft && (
+        <div className="mb-4">
+          <DraftRecoveryBar
+            onRestore={draft.restoreInto}
+            onDiscard={draft.discard}
+            label="You have an unsaved video draft. Restore the details?"
+          />
+        </div>
+      )}
       <PublishAsSelector
         value={publishSchoolId}
         onChange={setPublishSchoolId}
