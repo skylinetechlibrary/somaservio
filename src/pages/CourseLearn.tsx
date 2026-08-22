@@ -129,19 +129,10 @@ const CourseLearn = () => {
             <CardContent className="p-0">
               {!active ? (
                 <div className="p-10 text-center text-sm text-muted-foreground">Select a lesson to begin.</div>
-              ) : active.lesson_type === "video" ? (
-                lessonUrl(active).includes("youtube") || lessonUrl(active).includes("vimeo") ? (
-                  <iframe src={lessonUrl(active)} title={active.title} className="aspect-video w-full" allowFullScreen />
-                ) : (
-                  <video src={lessonUrl(active)} controls className="aspect-video w-full bg-black" />
-                )
-              ) : active.lesson_type === "audio" ? (
-                <div className="p-4"><audio src={lessonUrl(active)} controls className="w-full" /></div>
-              ) : active.lesson_type === "pdf" || active.lesson_type === "resource" ? (
-                <iframe src={lessonUrl(active)} title={active.title} className="h-[70vh] w-full" />
               ) : (
-                <div className="whitespace-pre-wrap p-4 text-sm leading-relaxed">{active.content_text || "No content yet."}</div>
+                <LessonView key={active.id} lesson={active} />
               )}
+
             </CardContent>
           </Card>
 
