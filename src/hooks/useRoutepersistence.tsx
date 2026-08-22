@@ -1,15 +1,41 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const ROUTE_KEY = "soma_last_route";
 const REDIRECT_KEY = "soma_redirect_after_login";
 
+const NON_RESTORABLE = ["/auth", "/login", "/verify-email", "/reset-password", "/onboarding", "/invite"];
+
+const wasReload = () => {
+  try {
+    const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    return entry?.type === "reload" || entry?.type === "back_forward";
+  } catch {
+    return false;
+  }
+};
+
 export const useRoutepersistence = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const restored = useRef(false);
+
+  // Restore the page the user was on if a reload dropped them at the root.
+  // (A normal reload keeps its own URL, so this only kicks in when something
+  // actually lost the route.)
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    if (!wasReload()) return;
+    if (location.pathname !== "/" || location.search || location.hash) return;
+    const last = sessionStorage.getItem(ROUTE_KEY);
+    if (!last || last === "/" || NON_RESTORABLE.some((p) => last.startsWith(p))) return;
+    navigate(last, { replace: true });
+  }, [location.pathname, location.search, location.hash, navigate]);
 
   useEffect(() => {
-    // Don't store auth route
-    if (location.pathname !== "/auth") {
+    // Don't store auth routes
+    if (!NON_RESTORABLE.some((p) => location.pathname.startsWith(p))) {
       const fullPath = location.pathname + location.search + location.hash;
       sessionStorage.setItem(ROUTE_KEY, fullPath);
     }
