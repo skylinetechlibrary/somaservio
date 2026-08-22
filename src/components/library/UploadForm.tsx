@@ -427,14 +427,6 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     }
   };
 
-  if (checking) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
   // Unsaved-work protection: keep the typed metadata recoverable across
   // reloads / tab restores. Files are never persisted (see sanitizeDraft).
   const draft = useFieldsDraft(
@@ -456,6 +448,14 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     },
     { enabled: !checking },
   );
+
+  if (checking) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   const subjectsSection = (
     <div className="space-y-2">
