@@ -180,3 +180,45 @@ export function useFormDraft<T>(key: string, value: T, options: FormDraftOptions
 }
 
 export default useFormDraft;
+
+/**
+ * useFieldsDraft
+ * --------------------------------------------------------------
+ * Convenience wrapper for forms built from many independent useState
+ * fields. Pass a map of field name -> [value, setter]; the hook persists the
+ * values and can push a stored draft back through the setters.
+ */
+export function useFieldsDraft(
+  key: string,
+  fields: Record<string, [any, (v: any) => void]>,
+  options: FormDraftOptions = {},
+) {
+  const names = Object.keys(fields);
+  const snapshot: Record<string, any> = {};
+  for (const n of names) snapshot[n] = fields[n][0];
+
+  // Stable-ish value: JSON identity keeps the effect from firing every render.
+  const serialized = JSON.stringify(sanitizeDraft(snapshot));
+  const stable = useRef<Record<string, any>>(snapshot);
+  const lastSerialized = useRef(serialized);
+  if (lastSerialized.current !== serialized) {
+    lastSerialized.current = serialized;
+    stable.current = snapshot;
+  }
+
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
+
+  const draft = useFormDraft(key, stable.current, options);
+
+  const restoreInto = useCallback(() => {
+    const data = draft.restore();
+    if (!data) return;
+    for (const [name, value] of Object.entries(data as Record<string, any>)) {
+      const entry = fieldsRef.current[name];
+      if (entry) entry[1](value);
+    }
+  }, [draft]);
+
+  return { ...draft, restoreInto };
+}
