@@ -1,4 +1,6 @@
 import Seo from "@/components/seo/Seo";
+import { useFieldsDraft } from "@/hooks/useFormDraft";
+import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -83,6 +85,23 @@ const Auth = () => {
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSending, setForgotSending] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+
+  // Signup draft — passwords are stripped by the draft sanitizer and are
+  // never written to storage. Kept in sessionStorage (this tab only).
+  const signupDraft = useFieldsDraft(
+    "signup",
+    {
+      signupEmail: [signupEmail, setSignupEmail],
+      firstName: [firstName, setFirstName],
+      lastName: [lastName, setLastName],
+      signupLevel: [signupLevel, setSignupLevel as any],
+      signupCountryId: [signupCountryId, setSignupCountryId],
+      signupCurriculumId: [signupCurriculumId, setSignupCurriculumId],
+      signupPhone: [signupPhone, setSignupPhone],
+      signupRole: [signupRole, setSignupRole as any],
+    },
+    { storage: "session", maxAgeMs: 2 * 60 * 60 * 1000 },
+  );
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
 
@@ -540,6 +559,7 @@ const Auth = () => {
       } else {
         toast.error("Account created, but we could not send the verification code. Please resend it.");
       }
+      signupDraft.clear();
       navigate(`/verify-email?email=${encodeURIComponent(email)}`);
 
     } catch (error: any) {
@@ -644,6 +664,13 @@ const Auth = () => {
 
               <TabsContent value="signup">
                 <form onSubmit={handleSignup} className="space-y-4">
+                  {signupDraft.hasDraft && (
+                    <DraftRecoveryBar
+                      onRestore={signupDraft.restoreInto}
+                      onDiscard={signupDraft.discard}
+                      label="Restore the details you started entering? (Your password is never saved.)"
+                    />
+                  )}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="first-name">First Name</Label>
