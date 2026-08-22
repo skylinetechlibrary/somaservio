@@ -26,6 +26,8 @@ import PublishAsSelector from "@/components/publish/PublishAsSelector";
 import { Switch } from "@/components/ui/switch";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
 import { useMyCurriculumContext } from "@/hooks/useCurriculum";
+import { useFieldsDraft } from "@/hooks/useFormDraft";
+import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
 
 
 
@@ -414,6 +416,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         try { await persistAttachments(savedId, user.id, attachments); } catch (e) { console.warn('attachments persist failed', e); }
         try { await persistRelations(savedId, related); } catch (e) { console.warn('relations persist failed', e); }
       }
+      draft.clear();
       onSaved?.();
       onClose();
     } catch (error: any) {
@@ -431,6 +434,28 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       </div>
     );
   }
+
+  // Unsaved-work protection: keep the typed metadata recoverable across
+  // reloads / tab restores. Files are never persisted (see sanitizeDraft).
+  const draft = useFieldsDraft(
+    isEditing ? `resource-edit:${editingResource?.id}` : "resource-upload",
+    {
+      title: [title, setTitle],
+      resourceType: [resourceType, setResourceType as any],
+      term: [term, setTerm],
+      paperCategory: [paperCategory, setPaperCategory],
+      selectedClasses: [selectedClasses, setSelectedClasses],
+      selectedSubjects: [selectedSubjects, setSelectedSubjects],
+      allSubjects: [allSubjects, setAllSubjects],
+      selectedSchoolClassIds: [selectedSchoolClassIds, setSelectedSchoolClassIds],
+      selectedStreams: [selectedStreams, setSelectedStreams],
+      publicLibrary: [publicLibrary, setPublicLibrary],
+      isFree: [isFree, setIsFree],
+      isPublic: [isPublic, setIsPublic],
+      source: [source, setSource as any],
+    },
+    { enabled: !checking },
+  );
 
   const subjectsSection = (
     <div className="space-y-2">
@@ -491,6 +516,13 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-5">
+            {draft.hasDraft && (
+              <DraftRecoveryBar
+                onRestore={draft.restoreInto}
+                onDiscard={draft.discard}
+                label="You have an unsaved resource draft. Restore it?"
+              />
+            )}
             <PublishAsSelector
               value={publishSchoolId}
               onChange={setPublishSchoolId}
