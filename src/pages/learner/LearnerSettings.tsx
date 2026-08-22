@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check, Save, School } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ const ALL_CLASSES = ["early_years", "primary", "secondary"].flatMap(
 ) as Array<{ id: string; name: string }>;
 
 const LearnerSettings = () => {
+  const navigate = useNavigate();
   const { enrollment, enrollments, activeSchoolId, setActiveSchoolId, preferences, savePreferences, subjects } = useLearnerContext();
   const [classIds, setClassIds] = useState<string[]>(preferences.additional_class_ids);
   const [subjectList, setSubjectList] = useState<string[]>(preferences.additional_subjects);
@@ -46,7 +48,7 @@ const LearnerSettings = () => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    window.location.href = "/auth";
+    navigate("/auth", { replace: true });
   };
 
   return (
