@@ -10,6 +10,7 @@ import PlatformCommunicationsManager from "@/components/admin/PlatformCommunicat
 import AnthemsManager from "@/components/anthems/AnthemsManager";
 import ResourceTypesManager from "@/components/admin/ResourceTypesManager";
 import CurriculumManager from "@/components/admin/CurriculumManager";
+import PlatformFeaturesManager from "@/components/admin/PlatformFeaturesManager";
 import R2MigrationPanel from "@/components/admin/R2MigrationPanel";
 
 import { Button } from "@/components/ui/button";
@@ -819,7 +820,12 @@ const AdminDashboard = () => {
             <TabsTrigger value="anthems">Anthems</TabsTrigger>
             <TabsTrigger value="resourceTypes">Resource Types</TabsTrigger>
             <TabsTrigger value="r2migration">R2 Migration</TabsTrigger>
+            <TabsTrigger value="features">Platform Features</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="features">
+            <PlatformFeaturesManager />
+          </TabsContent>
 
           <TabsContent value="curriculum">
             <CurriculumManager />
