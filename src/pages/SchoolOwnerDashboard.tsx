@@ -21,6 +21,7 @@ import { SchoolLearnersTab } from '@/components/school-owner/SchoolLearnersTab';
 import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import { SchoolResourcesTab } from '@/components/school-owner/SchoolResourcesTab';
 import { SchoolVideosTab } from '@/components/school-owner/SchoolVideosTab';
+import { SchoolCoursesTab } from '@/components/school-owner/SchoolCoursesTab';
 import { SchoolQuizzesTab } from '@/components/school-owner/SchoolQuizzesTab';
 import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
 import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdministratorsTab';
@@ -29,6 +30,7 @@ import { SchoolDisciplineTab } from '@/components/school-owner/SchoolDisciplineT
 import AnthemsManager from '@/components/anthems/AnthemsManager';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useCoursesEnabled } from '@/hooks/usePlatformFeatures';
 
 const DASHBOARD_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -44,6 +46,7 @@ const DASHBOARD_TABS = [
   { id: 'applications', label: 'Applications', icon: ClipboardList },
   { id: 'resources', label: 'Resources', icon: FolderOpen },
   { id: 'videos', label: 'Videos', icon: Video },
+  { id: 'courses', label: 'Courses', icon: GraduationCap },
   { id: 'quizzes', label: 'Exams', icon: FileQuestion },
   { id: 'academics', label: 'Academics', icon: BookOpen },
   { id: 'administrators', label: 'Administrators', icon: ShieldCheck },
@@ -61,6 +64,7 @@ const SchoolOwnerDashboard = () => {
   
   
   const { schools: allSchools, loading: schoolsLoading, refetch } = useMySchools();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
   const ownerStatus = useSchoolOwnerStatus();
 
   // Backend-verified access: authenticated + owner/admin membership + active
@@ -241,6 +245,7 @@ const SchoolOwnerDashboard = () => {
       case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
       case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} autoOpenAdd={autoOpenAddResource} />;
       case 'videos': return <SchoolVideosTab schoolId={selectedSchool.id} />;
+      case 'courses': return <SchoolCoursesTab schoolId={selectedSchool.id} />;
       case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
       case 'academics': return <SchoolAcademicsTab schoolId={selectedSchool.id} />;
       case 'administrators': return <SchoolAdministratorsTab schoolId={selectedSchool.id} />;
@@ -251,6 +256,7 @@ const SchoolOwnerDashboard = () => {
     }
   };
 
+  const visibleTabs = DASHBOARD_TABS.filter(t => coursesEnabled || t.id !== 'courses');
   const activeTabLabel = DASHBOARD_TABS.find(t => t.id === activeTab)?.label;
 
   return (
@@ -306,7 +312,7 @@ const SchoolOwnerDashboard = () => {
         ) : (
           <div className="container mx-auto px-4 py-4">
             <div className="grid grid-cols-3 gap-3">
-              {DASHBOARD_TABS.map(tab => {
+              {visibleTabs.map(tab => {
                 const Icon = tab.icon;
                 return (
                   <button
@@ -329,7 +335,7 @@ const SchoolOwnerDashboard = () => {
         /* Desktop: Horizontal tabs */
         <div className="flex">
           <aside className="w-52 shrink-0 border-r border-border sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto bg-muted/20">
-            {DASHBOARD_TABS.map(tab => {
+            {visibleTabs.map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (

@@ -43,6 +43,7 @@ import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useLearnerAccount } from "@/hooks/useLearnerAccount";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -62,6 +63,7 @@ export const AppSidebar = () => {
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const { canUpload } = useLearnerAccount();
 
