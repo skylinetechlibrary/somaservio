@@ -73,15 +73,16 @@ const CourseLearn = () => {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-4 p-4 lg:grid-cols-[1.7fr_1fr]">
-        <section className="space-y-3">
+      <main className="mx-auto grid max-w-6xl gap-4 p-3 sm:p-4 lg:grid-cols-[1.7fr_1fr]">
+        <section className="min-w-0 space-y-3">
           <Card className="overflow-hidden">
             <CardContent className="p-0">
               {!active ? (
                 <div className="p-10 text-center text-sm text-muted-foreground">Select a lesson to begin.</div>
               ) : (
-                <LessonView key={active.id} lesson={active} />
+                <LessonViewer key={active.id} lesson={active} />
               )}
+
 
             </CardContent>
           </Card>
