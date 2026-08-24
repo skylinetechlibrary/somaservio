@@ -118,7 +118,7 @@ const CourseLearn = () => {
           )}
         </section>
 
-        <aside className="space-y-2">
+        <aside className="min-w-0 space-y-2">
           {(data.modules || []).map((m) => (
             <Card key={m.id}>
               <CardContent className="space-y-1 p-3">
