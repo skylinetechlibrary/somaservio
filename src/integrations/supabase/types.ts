@@ -2960,6 +2960,36 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_features: {
+        Row: {
+          created_at: string
+          description: string | null
+          enabled: boolean
+          key: string
+          label: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          key: string
+          label?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          key?: string
+          label?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_type: string | null
@@ -7171,6 +7201,7 @@ export type Database = {
         Returns: boolean
       }
       decline_invitation_by_token: { Args: { _token: string }; Returns: string }
+      feature_enabled: { Args: { _key: string }; Returns: boolean }
       generate_learner_uid: {
         Args: { school_code_param: string }
         Returns: string
