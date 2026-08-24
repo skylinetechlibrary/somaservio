@@ -8,59 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useR2Url } from "@/hooks/useR2Url";
-import { useCourse, useCourseActions, type CourseLesson } from "@/hooks/useCourses";
+import LessonViewer from "@/components/courses/LessonViewer";
+import { useCourse, useCourseActions } from "@/hooks/useCourses";
 
-/** Convert common share links (YouTube/Vimeo/Drive) into embeddable player URLs. */
-const toEmbedUrl = (url: string): string | null => {
-  if (!url) return null;
-  if (/youtu\.be\/|youtube\.com/.test(url)) {
-    let id: string | null | undefined = null;
-    if (url.includes("youtu.be")) id = url.split("/").pop()?.split("?")[0];
-    else if (url.includes("/shorts/")) id = url.match(/\/shorts\/([a-zA-Z0-9_-]+)/)?.[1];
-    else if (url.includes("/embed/")) id = url.match(/\/embed\/([^?/]+)/)?.[1];
-    else { try { id = new URL(url).searchParams.get("v"); } catch { id = url.match(/[?&]v=([a-zA-Z0-9_-]+)/)?.[1]; } }
-    return id ? `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&playsinline=1` : url;
-  }
-  if (url.includes("vimeo.com")) {
-    const id = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)?.[1];
-    return id ? `https://player.vimeo.com/video/${id}` : url;
-  }
-  if (url.includes("drive.google.com")) {
-    const id = url.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
-    return id ? `https://drive.google.com/file/d/${id}/preview` : url;
-  }
-  if (/facebook\.com|tiktok\.com|dailymotion\.com/.test(url)) return url;
-  return null;
-};
-
-/** Renders a single lesson, resolving R2-stored files to playable signed URLs. */
-const LessonView = ({ lesson }: { lesson: CourseLesson }) => {
-  const r2Url = useR2Url("library-resources", lesson.file_path || null);
-  const embed = lesson.video_url ? toEmbedUrl(lesson.video_url) : null;
-  const src = lesson.file_path ? r2Url : lesson.video_url || "";
-
-  if (lesson.lesson_type === "text") {
-    return <div className="whitespace-pre-wrap p-4 text-sm leading-relaxed">{lesson.content_text || "No content yet."}</div>;
-  }
-  if (!lesson.file_path && embed) {
-    return <iframe src={embed} title={lesson.title} className="aspect-video w-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />;
-  }
-  if (!src) {
-    return (
-      <div className="p-10 text-center text-sm text-muted-foreground">
-        {lesson.file_path ? "Loading media…" : "No media has been added to this lesson yet."}
-      </div>
-    );
-  }
-  if (lesson.lesson_type === "video") {
-    return <video key={src} src={src} controls playsInline preload="metadata" className="aspect-video w-full bg-black" />;
-  }
-  if (lesson.lesson_type === "audio") {
-    return <div className="p-4"><audio key={src} src={src} controls className="w-full" /></div>;
-  }
-  return <iframe src={src} title={lesson.title} className="h-[70vh] w-full" />;
-};
 
 
 /** Enrolled learning experience: lesson player, progress tracking, certificate. */
@@ -123,15 +73,16 @@ const CourseLearn = () => {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-4 p-4 lg:grid-cols-[1.7fr_1fr]">
-        <section className="space-y-3">
+      <main className="mx-auto grid max-w-6xl gap-4 p-3 sm:p-4 lg:grid-cols-[1.7fr_1fr]">
+        <section className="min-w-0 space-y-3">
           <Card className="overflow-hidden">
             <CardContent className="p-0">
               {!active ? (
                 <div className="p-10 text-center text-sm text-muted-foreground">Select a lesson to begin.</div>
               ) : (
-                <LessonView key={active.id} lesson={active} />
+                <LessonViewer key={active.id} lesson={active} />
               )}
+
 
             </CardContent>
           </Card>
@@ -167,7 +118,7 @@ const CourseLearn = () => {
           )}
         </section>
 
-        <aside className="space-y-2">
+        <aside className="min-w-0 space-y-2">
           {(data.modules || []).map((m) => (
             <Card key={m.id}>
               <CardContent className="space-y-1 p-3">
