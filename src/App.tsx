@@ -8,6 +8,7 @@ import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persist
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import FeatureGate from "@/components/features/FeatureGate";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
 import ProfileSetupGate from "@/components/auth/ProfileSetupGate";
@@ -188,11 +189,11 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/library" element={<Library />} />
-              <Route path="/courses" element={<Courses />} />
-              <Route path="/courses/manage" element={<ProtectedRoute><CourseManager /></ProtectedRoute>} />
-              <Route path="/my-learning" element={<ProtectedRoute><MyLearning /></ProtectedRoute>} />
-              <Route path="/courses/:courseId" element={<CourseDetail />} />
-              <Route path="/courses/:courseId/learn" element={<ProtectedRoute><CourseLearn /></ProtectedRoute>} />
+              <Route path="/courses" element={<FeatureGate feature="courses" name="Courses"><Courses /></FeatureGate>} />
+              <Route path="/courses/manage" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><CourseManager /></ProtectedRoute></FeatureGate>} />
+              <Route path="/my-learning" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><MyLearning /></ProtectedRoute></FeatureGate>} />
+              <Route path="/courses/:courseId" element={<FeatureGate feature="courses" name="Courses"><CourseDetail /></FeatureGate>} />
+              <Route path="/courses/:courseId/learn" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><CourseLearn /></ProtectedRoute></FeatureGate>} />
              <Route path="/auth" element={<Auth />} />
              <Route path="/login" element={<Auth />} />
              <Route path="/verify-email" element={<VerifyEmail />} />

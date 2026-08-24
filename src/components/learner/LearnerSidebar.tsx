@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useLearnerContext } from "@/hooks/useLearnerContext";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 import somaLogo from "@/assets/soma-logo-new.png";
 
 const NAV = [
@@ -26,6 +27,8 @@ const NAV = [
 
 export const LearnerSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { enrollments, enrollment, activeSchoolId, setActiveSchoolId } = useLearnerContext();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
+  const nav = NAV.filter((i) => coursesEnabled || i.to !== "/my-learning");
 
   return (
     <aside className="flex h-full w-60 flex-col border-r border-border/60 bg-card">
@@ -35,7 +38,7 @@ export const LearnerSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-4">
-        {NAV.map((item) => (
+        {nav.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

@@ -5,6 +5,7 @@ import {
   School, ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 import somaLogo from "@/assets/soma-logo-new.png";
 
 const MAIN = [
@@ -36,7 +37,10 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
       : "text-muted-foreground hover:bg-muted hover:text-foreground",
   );
 
-export const TeacherSidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
+export const TeacherSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
+  const { enabled: coursesEnabled } = useCoursesEnabled();
+  const main = MAIN.filter((i) => coursesEnabled || i.to !== "/courses/manage");
+  return (
   <aside className="flex h-full w-60 flex-col border-r border-border/60 bg-card">
     <div className="flex items-center gap-2 px-4 py-4">
       <img src={somaLogo} alt="Soma Konnect" className="h-7 w-7 rounded-md object-contain" />
@@ -48,7 +52,7 @@ export const TeacherSidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
 
     <nav className="flex-1 space-y-1 overflow-y-auto px-2 pb-4">
       <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Main menu</p>
-      {MAIN.map((item) => (
+      {main.map((item) => (
         <NavLink key={item.to} to={item.to} end={(item as any).end} onClick={onNavigate} className={itemClass}>
           <item.icon className="h-4 w-4 shrink-0" />
           <span className="truncate">{item.label}</span>
@@ -64,6 +68,7 @@ export const TeacherSidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
       ))}
     </nav>
   </aside>
-);
+  );
+};
 
 export default TeacherSidebar;

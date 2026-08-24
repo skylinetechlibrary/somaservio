@@ -43,6 +43,7 @@ import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useLearnerAccount } from "@/hooks/useLearnerAccount";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -62,6 +63,7 @@ export const AppSidebar = () => {
   const unreadCount = useUnreadMessagesCount(!collapsed);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const { canUpload } = useLearnerAccount();
 
@@ -102,7 +104,7 @@ export const AppSidebar = () => {
   const primary: NavItem[] = [
     { to: "/", label: "Home", icon: Home },
     { to: "/library", label: "Library", icon: BookOpen },
-    { to: "/courses", label: "Courses", icon: GraduationCap },
+    ...(coursesEnabled ? [{ to: "/courses", label: "Courses", icon: GraduationCap } as NavItem] : []),
     { to: "/schools", label: "Schools", icon: School },
     { to: "/ai-tutor", label: "AI Tutor", icon: Bot, requiresAuth: true },
     { to: "/videos", label: "Videos", icon: Video },
