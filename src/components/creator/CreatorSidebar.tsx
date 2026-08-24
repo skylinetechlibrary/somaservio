@@ -9,8 +9,9 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 
-const contentChildren = [
+const allContentChildren = [
   { to: "/creator/videos", label: "Videos", icon: Video },
   { to: "/creator/resources", label: "Resources", icon: FileText },
   { to: "/courses/manage", label: "Courses", icon: GraduationCap },
@@ -44,8 +45,10 @@ const linkClass = (active: boolean) =>
 const CreatorSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { pathname } = useLocation();
   const { data: profile } = useCreatorProfile();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
+  const contentChildren = allContentChildren.filter((c) => coursesEnabled || c.to !== "/courses/manage");
   const [contentOpen, setContentOpen] = useState(
-    contentChildren.some((c) => pathname.startsWith(c.to)),
+    allContentChildren.some((c) => pathname.startsWith(c.to)),
   );
 
   const fullName = `${profile?.first_name ?? ""} ${profile?.last_name ?? ""}`.trim() || "Creator";
