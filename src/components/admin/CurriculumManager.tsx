@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Globe, BookOpen, GraduationCap, Layers, Pencil, Power } from "lucide-react";
+import { Plus, Trash2, Globe, BookOpen, GraduationCap, Layers, Pencil, Power, Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ const db = supabase as any;
 const fail = (e: any) =>
   toast({ title: "Action failed", description: e?.message ?? "Unknown error", variant: "destructive" });
 
-/** Archive-or-delete through the backend safety RPC. */
+/** Archive-or-delete through the backend safety RPC. No data is ever hard-deleted while in use. */
 const safeRemove = async (entity: string, id: string) => {
   const { data, error } = await db.rpc("admin_taxonomy_remove", { _entity: entity, _id: id });
   if (error) { fail(error); return false; }
@@ -38,29 +38,39 @@ const safeRemove = async (entity: string, id: string) => {
   return true;
 };
 
-/** SOMA Admin configuration: Country -> Education Level -> Curriculum -> Class -> Subject */
+const Step = ({ n, title, icon }: { n: number; title: string; icon: React.ReactNode }) => (
+  <CardTitle className="flex items-center gap-2 text-base">
+    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+      {n}
+    </span>
+    {icon} {title}
+  </CardTitle>
+);
+
+/** SOMA Admin configuration flow: Country -> Curriculum -> Education Levels -> Classes -> Subjects */
 const CurriculumManager = () => {
   const { levels: allLevels, loading: loadingLevels } = useEducationLevels();
   const [levelCatalogue, setLevelCatalogue] = useState<{ id: string; name: string; is_active: boolean }[]>([]);
 
   const [countries, setCountries] = useState<Country[]>([]);
   const [countryId, setCountryId] = useState<string | null>(null);
-  const [countryLevelIds, setCountryLevelIds] = useState<string[]>([]);
-  const [educationLevel, setEducationLevel] = useState<string | null>(null);
   const [curriculumId, setCurriculumId] = useState<string | null>(null);
+  const [curriculumLevelIds, setCurriculumLevelIds] = useState<string[]>([]);
+  const [educationLevel, setEducationLevel] = useState<string | null>(null);
   const [classId, setClassId] = useState<string | null>(null);
 
-  const { curricula, defaultCurriculumId, refresh: refreshCurricula } = useCurricula(countryId, educationLevel);
+  // Step 2 lists every curriculum of the country (no level filter).
+  const { curricula, refresh: refreshCurricula } = useCurricula(countryId, null);
   const { classes, refresh: refreshClasses } = useCurriculumClasses(curriculumId, educationLevel);
   const { subjects, refresh: refreshSubjects } = useCurriculumSubjects(classId);
+
+  const [defaultCurriculumId, setDefaultCurriculumId] = useState<string | null>(null);
 
   const [newCountryCode, setNewCountryCode] = useState("");
   const [countryDialogOpen, setCountryDialogOpen] = useState(false);
   const [newCurriculum, setNewCurriculum] = useState({ code: "", name: "", description: "" });
-  const [curriculumLevels, setCurriculumLevels] = useState<string[]>([]);
   const [newClass, setNewClass] = useState({ code: "", name: "" });
   const [newSubject, setNewSubject] = useState("");
-  const [defaultDirty, setDefaultDirty] = useState<string | null>(null);
   const [levelDialogOpen, setLevelDialogOpen] = useState(false);
   const [newLevel, setNewLevel] = useState({ id: "", name: "" });
   const [editLevel, setEditLevel] = useState<{ id: string; name: string } | null>(null);
@@ -69,6 +79,7 @@ const CurriculumManager = () => {
   const [editSubject, setEditSubject] = useState<{ id: string; name: string } | null>(null);
 
   const selectedCountry = countries.find((c) => c.id === countryId) ?? null;
+  const selectedCurriculum = curricula.find((c) => c.id === curriculumId) ?? null;
 
   /* ---------------------------------------------------------------- loaders */
 
@@ -84,26 +95,47 @@ const CurriculumManager = () => {
     setLevelCatalogue((data as any[]) || []);
   }, []);
 
-  const loadCountryLevels = useCallback(async (id: string | null) => {
-    if (!id) { setCountryLevelIds([]); return; }
+  /** Levels attached to the SELECTED CURRICULUM (step 3). */
+  const loadCurriculumLevels = useCallback(async (id: string | null) => {
+    if (!id) { setCurriculumLevelIds([]); return; }
     const { data } = await db
-      .from("country_education_levels")
+      .from("curriculum_education_levels")
       .select("education_level")
-      .eq("country_id", id)
-      .eq("is_active", true);
-    setCountryLevelIds(((data as any[]) || []).map((r) => r.education_level));
+      .eq("curriculum_id", id);
+    setCurriculumLevelIds(((data as any[]) || []).map((r) => r.education_level));
+  }, []);
+
+  const loadDefault = useCallback(async (country: string | null, level: string | null) => {
+    if (!country || !level) { setDefaultCurriculumId(null); return; }
+    const { data } = await db
+      .from("curriculum_defaults")
+      .select("curriculum_id")
+      .eq("country_id", country)
+      .eq("education_level", level)
+      .maybeSingle();
+    setDefaultCurriculumId((data as any)?.curriculum_id ?? null);
   }, []);
 
   useEffect(() => { void loadCountries(); void loadLevelCatalogue(); }, [loadCountries, loadLevelCatalogue]);
-  useEffect(() => { void loadCountryLevels(countryId); }, [countryId, loadCountryLevels]);
   useEffect(() => { if (!loadingLevels && !levelCatalogue.length) setLevelCatalogue(allLevels as any); }, [allLevels, loadingLevels, levelCatalogue.length]);
 
+  // Country change resets the chain below it.
+  useEffect(() => { setCurriculumId(null); setEducationLevel(null); setClassId(null); }, [countryId]);
+
   useEffect(() => {
-    if (!countryLevelIds.length) return;
-    if (!educationLevel || !countryLevelIds.includes(educationLevel)) setEducationLevel(countryLevelIds[0]);
-  }, [countryLevelIds, educationLevel]);
-  useEffect(() => { setClassId(null); }, [curriculumId]);
-  useEffect(() => { setDefaultDirty(defaultCurriculumId); }, [defaultCurriculumId]);
+    void loadCurriculumLevels(curriculumId);
+    setEducationLevel(null);
+    setClassId(null);
+  }, [curriculumId, loadCurriculumLevels]);
+
+  // Auto-select the first level of the curriculum.
+  useEffect(() => {
+    if (!curriculumLevelIds.length) { setEducationLevel(null); return; }
+    setEducationLevel((prev) => (prev && curriculumLevelIds.includes(prev) ? prev : curriculumLevelIds[0]));
+  }, [curriculumLevelIds]);
+
+  useEffect(() => { setClassId(null); void loadDefault(countryId, educationLevel); }, [educationLevel, countryId, loadDefault]);
+
   useEffect(() => {
     if (curricula.length && !curricula.some((c) => c.id === curriculumId)) setCurriculumId(curricula[0].id);
     if (!curricula.length) setCurriculumId(null);
@@ -112,18 +144,11 @@ const CurriculumManager = () => {
 
   /* --------------------------------------------------------------- mutation */
 
-  /** Add a country from the predefined African dataset (metadata auto-filled). */
   const addCountry = async () => {
     const meta = findAfricaCountry(newCountryCode);
     if (!meta) return;
     const { error } = await db.from("countries").upsert(
-      {
-        code: meta.code,
-        name: meta.name,
-        flag_emoji: meta.flag,
-        dial_code: meta.dial,
-        is_active: true,
-      },
+      { code: meta.code, name: meta.name, flag_emoji: meta.flag, dial_code: meta.dial, is_active: true },
       { onConflict: "code" },
     );
     if (error) return fail(error);
@@ -149,66 +174,6 @@ const CurriculumManager = () => {
     if (await safeRemove("country", country.id)) await loadCountries();
   };
 
-  /** Create a brand-new education level and enable it for the selected country. */
-  const addEducationLevel = async () => {
-    if (!countryId || !newLevel.name.trim()) return;
-    const id = (newLevel.id.trim() || newLevel.name.trim())
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "");
-    if (!id) return;
-    const { error } = await db.from("education_levels").upsert(
-      { id, name: newLevel.name.trim(), display_order: (levelCatalogue.length + 1) * 10, is_active: true },
-      { onConflict: "id" },
-    );
-    if (error) return fail(error);
-    await toggleCountryLevel(id, true);
-    setNewLevel({ id: "", name: "" });
-    setLevelDialogOpen(false);
-    await loadLevelCatalogue();
-    toast({ title: "Education level added" });
-  };
-
-  const saveLevelName = async () => {
-    if (!editLevel?.name.trim()) return;
-    const { error } = await db.from("education_levels").update({ name: editLevel.name.trim() }).eq("id", editLevel.id);
-    if (error) return fail(error);
-    setEditLevel(null);
-    await loadLevelCatalogue();
-    toast({ title: "Education level updated" });
-  };
-
-  /** Enable / disable an education level for the selected country. */
-  const toggleCountryLevel = async (levelId: string, enabled: boolean) => {
-    if (!countryId) return;
-    if (enabled) {
-      const order = levelCatalogue.findIndex((l) => l.id === levelId) * 10;
-      const { error } = await db
-        .from("country_education_levels")
-        .upsert(
-          { country_id: countryId, education_level: levelId, display_order: Math.max(order, 0), is_active: true },
-          { onConflict: "country_id,education_level" },
-        );
-      if (error) return fail(error);
-      setCountryLevelIds((prev) => Array.from(new Set([...prev, levelId])));
-    } else {
-      const { error } = await db
-        .from("country_education_levels")
-        .update({ is_active: false })
-        .eq("country_id", countryId)
-        .eq("education_level", levelId);
-      if (error) return fail(error);
-      setCountryLevelIds((prev) => prev.filter((id) => id !== levelId));
-    }
-  };
-
-  const removeLevel = async (levelId: string) => {
-    if (await safeRemove("education_level", levelId)) {
-      await loadLevelCatalogue();
-      await loadCountryLevels(countryId);
-    }
-  };
-
   const addCurriculum = async () => {
     if (!countryId || !newCurriculum.code || !newCurriculum.name) return;
     const { data, error } = await db
@@ -222,17 +187,10 @@ const CurriculumManager = () => {
       .select("id")
       .single();
     if (error) return fail(error);
-
-    const levelsToLink = curriculumLevels.length ? curriculumLevels : educationLevel ? [educationLevel] : [];
-    if (levelsToLink.length) {
-      await db.from("curriculum_education_levels").insert(
-        levelsToLink.map((lvl) => ({ curriculum_id: data.id, education_level: lvl })),
-      );
-    }
     setNewCurriculum({ code: "", name: "", description: "" });
-    setCurriculumLevels([]);
-    toast({ title: "Curriculum created" });
+    toast({ title: "Curriculum created", description: "Now attach the education levels it serves." });
     await refreshCurricula();
+    setCurriculumId(data.id);
   };
 
   const saveCurriculum = async () => {
@@ -251,14 +209,84 @@ const CurriculumManager = () => {
     toast({ title: "Curriculum updated" });
   };
 
-  const saveDefault = async () => {
-    if (!countryId || !educationLevel || !defaultDirty) return;
+  /** Create a new education level in the global catalogue and attach it to the curriculum. */
+  const addEducationLevel = async () => {
+    if (!curriculumId || !newLevel.name.trim()) return;
+    const id = (newLevel.id.trim() || newLevel.name.trim())
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
+    if (!id) return;
+    const { error } = await db.from("education_levels").upsert(
+      { id, name: newLevel.name.trim(), display_order: (levelCatalogue.length + 1) * 10, is_active: true },
+      { onConflict: "id" },
+    );
+    if (error) return fail(error);
+    await toggleCurriculumLevel(id, true);
+    setNewLevel({ id: "", name: "" });
+    setLevelDialogOpen(false);
+    await loadLevelCatalogue();
+    toast({ title: "Education level added" });
+  };
+
+  const saveLevelName = async () => {
+    if (!editLevel?.name.trim()) return;
+    const { error } = await db.from("education_levels").update({ name: editLevel.name.trim() }).eq("id", editLevel.id);
+    if (error) return fail(error);
+    setEditLevel(null);
+    await loadLevelCatalogue();
+    toast({ title: "Education level updated" });
+  };
+
+  /**
+   * Attach / detach an education level from the selected curriculum.
+   * Attaching also enables the level for the country so signup stays in sync.
+   */
+  const toggleCurriculumLevel = async (levelId: string, enabled: boolean) => {
+    if (!curriculumId || !countryId) return;
+    if (enabled) {
+      const order = Math.max(levelCatalogue.findIndex((l) => l.id === levelId) * 10, 0);
+      const [{ error: e1 }, { error: e2 }] = await Promise.all([
+        db.from("curriculum_education_levels").upsert(
+          { curriculum_id: curriculumId, education_level: levelId },
+          { onConflict: "curriculum_id,education_level" },
+        ),
+        db.from("country_education_levels").upsert(
+          { country_id: countryId, education_level: levelId, display_order: order, is_active: true },
+          { onConflict: "country_id,education_level" },
+        ),
+      ]);
+      if (e1 || e2) return fail(e1 || e2);
+      setCurriculumLevelIds((prev) => Array.from(new Set([...prev, levelId])));
+    } else {
+      const { error } = await db
+        .from("curriculum_education_levels")
+        .delete()
+        .eq("curriculum_id", curriculumId)
+        .eq("education_level", levelId);
+      if (error) return fail(error);
+      setCurriculumLevelIds((prev) => prev.filter((id) => id !== levelId));
+    }
+  };
+
+  const removeLevel = async (levelId: string) => {
+    if (await safeRemove("education_level", levelId)) {
+      await loadLevelCatalogue();
+      await loadCurriculumLevels(curriculumId);
+    }
+  };
+
+  const makeDefault = async () => {
+    if (!countryId || !educationLevel || !curriculumId) return;
     const { error } = await db
       .from("curriculum_defaults")
-      .upsert({ country_id: countryId, education_level: educationLevel, curriculum_id: defaultDirty }, { onConflict: "country_id,education_level" });
+      .upsert(
+        { country_id: countryId, education_level: educationLevel, curriculum_id: curriculumId },
+        { onConflict: "country_id,education_level" },
+      );
     if (error) return fail(error);
-    toast({ title: "Default curriculum saved" });
-    await refreshCurricula();
+    setDefaultCurriculumId(curriculumId);
+    toast({ title: "Default curriculum saved for this level" });
   };
 
   const addClass = async () => {
@@ -315,36 +343,27 @@ const CurriculumManager = () => {
 
   return (
     <div className="space-y-4">
-      {/* Scope pickers */}
+      <p className="text-xs text-muted-foreground">
+        Configure in order: <strong>Country → Curriculum → Education Levels → Classes → Subjects</strong>.
+        Each step unlocks the next. Nothing existing is deleted — items still in use are archived.
+      </p>
+
+      {/* STEP 1 — Country */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Globe className="h-4 w-4" /> Country &amp; Education Level
-          </CardTitle>
+          <Step n={1} title="Country" icon={<Globe className="h-4 w-4" />} />
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label className="text-xs">Country</Label>
+            <Label className="text-xs">Select country</Label>
             <Select value={countryId ?? ""} onValueChange={setCountryId}>
-              <SelectTrigger className="h-9 w-[220px] text-sm"><SelectValue placeholder="Country" /></SelectTrigger>
+              <SelectTrigger className="h-9 w-[240px] text-sm"><SelectValue placeholder="Country" /></SelectTrigger>
               <SelectContent className="bg-popover z-[60]">
                 {countries.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.flag_emoji} {c.name} {c.is_active ? "" : "(inactive)"}
                   </SelectItem>
                 ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-xs">Education Level</Label>
-            <Select value={educationLevel ?? ""} onValueChange={setEducationLevel}>
-              <SelectTrigger className="h-9 w-[200px] text-sm"><SelectValue placeholder="Level" /></SelectTrigger>
-              <SelectContent className="bg-popover z-[60]">
-                {levelCatalogue
-                  .filter((l) => countryLevelIds.includes(l.id))
-                  .map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -357,12 +376,7 @@ const CurriculumManager = () => {
                 checked={selectedCountry.is_active}
                 onCheckedChange={(v) => void toggleCountryActive(selectedCountry, v)}
               />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => void removeCountry(selectedCountry)}
-              >
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void removeCountry(selectedCountry)}>
                 <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
             </div>
@@ -408,195 +422,197 @@ const CurriculumManager = () => {
         </CardContent>
       </Card>
 
-      {/* Education levels available in the selected country */}
+      {/* STEP 2 — Curricula of the country */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <GraduationCap className="h-4 w-4" /> Education Levels for this Country
-          </CardTitle>
+          <Step n={2} title={`Curricula${selectedCountry ? ` in ${selectedCountry.name}` : ""}`} icon={<BookOpen className="h-4 w-4" />} />
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {levelCatalogue.map((l) => {
-            const enabled = countryLevelIds.includes(l.id);
-            return (
-              <div key={l.id} className="flex items-center gap-1 rounded-md border p-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={enabled ? "default" : "ghost"}
-                  disabled={!countryId}
-                  onClick={() => void toggleCountryLevel(l.id, !enabled)}
-                >
-                  {l.name}
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditLevel({ id: l.id, name: l.name })}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void removeLevel(l.id)}>
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                </Button>
-              </div>
-            );
-          })}
+        <CardContent className="space-y-3">
+          {!countryId && <p className="text-xs text-muted-foreground">Select a country first.</p>}
 
-          <Dialog open={levelDialogOpen} onOpenChange={setLevelDialogOpen}>
-            <DialogTrigger asChild>
-              <Button type="button" size="sm" variant="secondary" disabled={!countryId}>
-                <Plus className="mr-1 h-4 w-4" /> Add Level
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Add Education Level</DialogTitle></DialogHeader>
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Level name</Label>
-                  <Input
-                    value={newLevel.name}
-                    onChange={(e) => setNewLevel({ ...newLevel, name: e.target.value })}
-                    placeholder="e.g. Junior Secondary"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Key (optional)</Label>
-                  <Input
-                    value={newLevel.id}
-                    onChange={(e) => setNewLevel({ ...newLevel, id: e.target.value })}
-                    placeholder="junior_secondary"
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    Leave blank to generate it from the name. Existing keys are reused.
-                  </p>
-                </div>
-                <Button onClick={addEducationLevel} className="w-full">
-                  Save &amp; enable for this country
-                </Button>
+          {countryId && (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {curricula.map((c) => (
+                  <div
+                    key={c.id}
+                    className={`flex items-center justify-between gap-1 rounded-md border p-2 cursor-pointer ${curriculumId === c.id ? "border-primary bg-primary/5" : "border-border"}`}
+                    onClick={() => setCurriculumId(c.id)}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{c.name}</p>
+                      <p className="text-[11px] text-muted-foreground">{c.code}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="icon" className="h-7 w-7"
+                        onClick={(e) => { e.stopPropagation(); setEditCurriculum({ id: c.id, code: c.code, name: c.name, description: c.description ?? "" }); }}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7"
+                        onClick={async (e) => { e.stopPropagation(); if (await safeRemove("curriculum", c.id)) await refreshCurricula(); }}>
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {curricula.length === 0 && <p className="text-xs text-muted-foreground">No curricula for this country yet.</p>}
               </div>
-            </DialogContent>
-          </Dialog>
 
-          <Dialog open={!!editLevel} onOpenChange={(o) => !o && setEditLevel(null)}>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Edit Education Level</DialogTitle></DialogHeader>
-              <div className="space-y-3">
-                <Input value={editLevel?.name ?? ""} onChange={(e) => setEditLevel({ ...(editLevel as any), name: e.target.value })} />
-                <Button onClick={saveLevelName} className="w-full">Save</Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm"><Plus className="mr-1 h-4 w-4" /> New Curriculum</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>New Curriculum</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Code</Label>
+                      <Input value={newCurriculum.code} onChange={(e) => setNewCurriculum({ ...newCurriculum, code: e.target.value })} placeholder="CAIE" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Name</Label>
+                      <Input value={newCurriculum.name} onChange={(e) => setNewCurriculum({ ...newCurriculum, name: e.target.value })} placeholder="Cambridge International" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Description</Label>
+                      <Input value={newCurriculum.description} onChange={(e) => setNewCurriculum({ ...newCurriculum, description: e.target.value })} />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      After saving, attach the education levels it serves in step 3.
+                    </p>
+                    <Button onClick={addCurriculum} className="w-full">Create Curriculum</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
 
-          <p className="w-full text-[11px] text-muted-foreground">
-            Only the levels enabled here appear during signup for this country.
-          </p>
+              <Dialog open={!!editCurriculum} onOpenChange={(o) => !o && setEditCurriculum(null)}>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Edit Curriculum</DialogTitle></DialogHeader>
+                  <div className="space-y-3">
+                    <Input value={editCurriculum?.code ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), code: e.target.value })} placeholder="Code" />
+                    <Input value={editCurriculum?.name ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), name: e.target.value })} placeholder="Name" />
+                    <Input value={editCurriculum?.description ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), description: e.target.value })} placeholder="Description" />
+                    <Button onClick={saveCurriculum} className="w-full">Save</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        {/* Curricula */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base"><BookOpen className="h-4 w-4" /> Curricula</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="space-y-2">
-              {curricula.map((c) => (
-                <div
-                  key={c.id}
-                  className={`flex items-center justify-between gap-1 rounded-md border p-2 cursor-pointer ${curriculumId === c.id ? "border-primary bg-primary/5" : "border-border"}`}
-                  onClick={() => setCurriculumId(c.id)}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{c.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{c.code}</p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {defaultCurriculumId === c.id && <Badge variant="secondary" className="text-[10px]">Default</Badge>}
-                    <Button variant="ghost" size="icon" className="h-7 w-7"
-                      onClick={(e) => { e.stopPropagation(); setEditCurriculum({ id: c.id, code: c.code, name: c.name, description: c.description ?? "" }); }}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7"
-                      onClick={async (e) => { e.stopPropagation(); if (await safeRemove("curriculum", c.id)) await refreshCurricula(); }}>
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-              {curricula.length === 0 && <p className="text-xs text-muted-foreground">No curricula for this country + level.</p>}
-            </div>
+      {/* STEP 3 — Education levels of the curriculum */}
+      <Card>
+        <CardHeader className="pb-3">
+          <Step n={3} title={`Education Levels${selectedCurriculum ? ` in ${selectedCurriculum.name}` : ""}`} icon={<GraduationCap className="h-4 w-4" />} />
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!curriculumId && <p className="text-xs text-muted-foreground">Select a curriculum first.</p>}
 
-            <div className="space-y-2 rounded-md border border-dashed p-2">
-              <Label className="text-xs">Default curriculum for this Country + Level</Label>
-              <div className="flex gap-2">
-                <Select value={defaultDirty ?? ""} onValueChange={setDefaultDirty}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select default" /></SelectTrigger>
-                  <SelectContent className="bg-popover z-[60]">
-                    {curricula.map((c) => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Button size="sm" onClick={saveDefault} disabled={!defaultDirty}>Save</Button>
-              </div>
-            </div>
-
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full"><Plus className="mr-1 h-4 w-4" /> New Curriculum</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>New Curriculum</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Code</Label>
-                    <Input value={newCurriculum.code} onChange={(e) => setNewCurriculum({ ...newCurriculum, code: e.target.value })} placeholder="CAIE" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Name</Label>
-                    <Input value={newCurriculum.name} onChange={(e) => setNewCurriculum({ ...newCurriculum, name: e.target.value })} placeholder="Cambridge International" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Description</Label>
-                    <Input value={newCurriculum.description} onChange={(e) => setNewCurriculum({ ...newCurriculum, description: e.target.value })} />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Available for education levels</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {levelCatalogue.filter((l) => countryLevelIds.includes(l.id)).map((l) => {
-                        const on = curriculumLevels.includes(l.id);
-                        return (
-                          <Badge
-                            key={l.id}
-                            variant={on ? "default" : "outline"}
-                            className="cursor-pointer"
-                            onClick={() => setCurriculumLevels(on ? curriculumLevels.filter((x) => x !== l.id) : [...curriculumLevels, l.id])}
-                          >
-                            {l.name}
-                          </Badge>
-                        );
-                      })}
+          {curriculumId && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {levelCatalogue.map((l) => {
+                  const attached = curriculumLevelIds.includes(l.id);
+                  return (
+                    <div key={l.id} className="flex items-center gap-1 rounded-md border p-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={attached ? "default" : "ghost"}
+                        onClick={() => void toggleCurriculumLevel(l.id, !attached)}
+                      >
+                        {l.name}
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditLevel({ id: l.id, name: l.name })}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void removeLevel(l.id)}>
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      </Button>
                     </div>
-                  </div>
-                  <Button onClick={addCurriculum} className="w-full">Create Curriculum</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+                  );
+                })}
 
-            <Dialog open={!!editCurriculum} onOpenChange={(o) => !o && setEditCurriculum(null)}>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Edit Curriculum</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <Input value={editCurriculum?.code ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), code: e.target.value })} placeholder="Code" />
-                  <Input value={editCurriculum?.name ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), name: e.target.value })} placeholder="Name" />
-                  <Input value={editCurriculum?.description ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), description: e.target.value })} placeholder="Description" />
-                  <Button onClick={saveCurriculum} className="w-full">Save</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </CardContent>
-        </Card>
+                <Dialog open={levelDialogOpen} onOpenChange={setLevelDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button type="button" size="sm" variant="secondary">
+                      <Plus className="mr-1 h-4 w-4" /> Add Level
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader><DialogTitle>Add Education Level</DialogTitle></DialogHeader>
+                    <div className="space-y-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Level name</Label>
+                        <Input
+                          value={newLevel.name}
+                          onChange={(e) => setNewLevel({ ...newLevel, name: e.target.value })}
+                          placeholder="e.g. Junior Secondary"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Key (optional)</Label>
+                        <Input
+                          value={newLevel.id}
+                          onChange={(e) => setNewLevel({ ...newLevel, id: e.target.value })}
+                          placeholder="junior_secondary"
+                        />
+                        <p className="text-[11px] text-muted-foreground">
+                          Leave blank to generate it from the name. Existing keys are reused.
+                        </p>
+                      </div>
+                      <Button onClick={addEducationLevel} className="w-full">
+                        Save &amp; attach to this curriculum
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
 
-        {/* Classes */}
+                <Dialog open={!!editLevel} onOpenChange={(o) => !o && setEditLevel(null)}>
+                  <DialogContent>
+                    <DialogHeader><DialogTitle>Edit Education Level</DialogTitle></DialogHeader>
+                    <div className="space-y-3">
+                      <Input value={editLevel?.name ?? ""} onChange={(e) => setEditLevel({ ...(editLevel as any), name: e.target.value })} />
+                      <Button onClick={saveLevelName} className="w-full">Save</Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-3 rounded-md border border-dashed p-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">Working level (for classes &amp; subjects below)</Label>
+                  <Select value={educationLevel ?? ""} onValueChange={setEducationLevel}>
+                    <SelectTrigger className="h-8 w-[220px] text-xs"><SelectValue placeholder="Select level" /></SelectTrigger>
+                    <SelectContent className="bg-popover z-[60]">
+                      {levelCatalogue
+                        .filter((l) => curriculumLevelIds.includes(l.id))
+                        .map((l) => <SelectItem key={l.id} value={l.id} className="text-xs">{l.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button size="sm" variant="outline" onClick={makeDefault} disabled={!educationLevel}>
+                  <Star className="mr-1 h-3.5 w-3.5" /> Make default for this level
+                </Button>
+                {defaultCurriculumId === curriculumId && educationLevel && (
+                  <Badge variant="secondary" className="text-[10px]">Default for this level</Badge>
+                )}
+              </div>
+
+              <p className="text-[11px] text-muted-foreground">
+                Attaching a level here also enables it for {selectedCountry?.name ?? "this country"} during signup.
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* STEP 4 — Classes */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base"><GraduationCap className="h-4 w-4" /> Classes</CardTitle>
+            <Step n={4} title="Classes" icon={<GraduationCap className="h-4 w-4" />} />
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-2">
@@ -622,11 +638,12 @@ const CurriculumManager = () => {
                   </div>
                 </div>
               ))}
-              {curriculumId && classes.length === 0 && <p className="text-xs text-muted-foreground">No classes yet.</p>}
+              {curriculumId && educationLevel && classes.length === 0 && <p className="text-xs text-muted-foreground">No classes yet.</p>}
               {!curriculumId && <p className="text-xs text-muted-foreground">Select a curriculum first.</p>}
+              {curriculumId && !educationLevel && <p className="text-xs text-muted-foreground">Attach and pick an education level first.</p>}
             </div>
 
-            {curriculumId && (
+            {curriculumId && educationLevel && (
               <div className="space-y-2 rounded-md border border-dashed p-2">
                 <Input className="h-8 text-xs" placeholder="Class name (e.g. Year 10)" value={newClass.name}
                   onChange={(e) => setNewClass({ name: e.target.value, code: newClass.code || e.target.value })} />
@@ -649,10 +666,10 @@ const CurriculumManager = () => {
           </CardContent>
         </Card>
 
-        {/* Subjects */}
+        {/* STEP 5 — Subjects */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base"><Layers className="h-4 w-4" /> Subjects</CardTitle>
+            <Step n={5} title="Subjects" icon={<Layers className="h-4 w-4" />} />
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-2">
