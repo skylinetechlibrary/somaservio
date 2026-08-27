@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Star, MapPin, Eye, Share2, Users, Heart } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { siteUrl } from '@/lib/site-url';
 import OptimizedImage from '@/components/OptimizedImage';
 import { getOptimizedImageUrl } from '@/lib/image-utils';
 import { useUserLocation } from '@/hooks/useUserLocation';
@@ -35,15 +39,34 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
     </div>
   );
 
-  const handleShare = (e: React.MouseEvent) => {
+  const [shareCount, setShareCount] = useState(school.share_count || 0);
+
+  const handleShare = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const url = `${window.location.origin}/schools/${school.slug}`;
-    if (navigator.share) {
-      navigator.share({ title: school.name, url }).catch(() => {});
-    } else {
-      navigator.clipboard?.writeText(url);
+    const url = siteUrl(`schools/${school.slug}`);
+    let shared = false;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: school.name,
+          text: school.motto || `${school.name} on SOMA KONNECT`,
+          url,
+        });
+        shared = true;
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        shared = true;
+        toast.success('Link copied to clipboard');
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return; // user cancelled
     }
+
+    if (!shared) return;
+    setShareCount((c) => c + 1);
+    const { error } = await supabase.rpc('increment_school_share', { _school_id: school.id });
+    if (error) setShareCount((c) => Math.max(0, c - 1));
   };
 
   // ───────────── COMPACT (Trending Schools) — LANDSCAPE card, text overlaid on cover ─────────────
@@ -72,38 +95,9 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
           {/* Bottom gradient for legibility */}
           <div className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/90 via-black/55 to-transparent pointer-events-none" />
 
-          {/* Heart top-right */}
-          <button
-            type="button"
-            aria-label="Favorite"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-            className="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white hover:bg-black/60"
-          >
-            <Heart className="h-3.5 w-3.5" />
-          </button>
-
-          {/* Bottom overlay content */}
+          {/* Bottom overlay content: logo + identity + rating */}
           <div className="absolute inset-x-0 bottom-0 p-3 z-[1]">
-            <a
-              href={mapsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="flex items-center justify-center gap-1 text-[11px] sm:text-xs"
-            >
-              <MapPin className="h-3 w-3 text-red-400 shrink-0" />
-              <span className="text-white/95 font-medium">{school.district || 'Uganda'}</span>
-              <span className="text-white/60">•</span>
-              <span className="text-red-400 font-semibold">{distanceLabel}</span>
-            </a>
-
-            {school.motto && (
-              <p className="mt-1 text-center text-[11px] italic text-white/80 line-clamp-1">
-                "{school.motto}"
-              </p>
-            )}
-
-            <div className="mt-2 flex items-end justify-between gap-2">
+            <div className="flex items-end gap-2">
               {/* Logo bottom-left */}
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg border-2 border-white bg-white shadow-lg overflow-hidden shrink-0">
                 {school.logo_url ? (
@@ -119,8 +113,27 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
                 )}
               </div>
 
+              {/* Location + motto, right after the logo */}
+              <div className="min-w-0 flex-1">
+                <a
+                  href={mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center gap-1 text-[11px] sm:text-xs min-w-0"
+                >
+                  <MapPin className="h-3 w-3 text-red-400 shrink-0" />
+                  <span className="text-white/95 font-medium truncate">{school.district || 'Uganda'}</span>
+                  <span className="text-white/60">•</span>
+                  <span className="text-red-400 font-semibold shrink-0">{distanceLabel}</span>
+                </a>
+                {school.motto && (
+                  <p className="text-[11px] italic text-white/80 line-clamp-1">"{school.motto}"</p>
+                )}
+              </div>
+
               {/* Stars + rating + view */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 shrink-0">
                 <Stars size="h-3 w-3" />
                 <span className="text-[11px] text-white/95 font-medium">
                   {(school.average_rating || 0).toFixed(1)} ({school.ratings_count || 0})
@@ -208,7 +221,7 @@ const SchoolCard = ({ school, compact = false }: SchoolCardProps) => {
               aria-label="Share school"
             >
               <Share2 className="h-3 w-3" />
-              Share
+              Share{shareCount > 0 ? ` ${shareCount}` : ''}
             </button>
             <span className="inline-flex items-center gap-1 text-primary font-medium">
               <Eye className="h-3 w-3" />
