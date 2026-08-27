@@ -757,8 +757,14 @@ const SchoolHomeTab = ({
   );
 };
 
-const UpdateRow = ({ u }: { u: SchoolUpdate }) => (
-  <div className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]">
+const UpdateRow = ({ u, onOpen }: { u: SchoolUpdate; onOpen?: () => void }) => (
+  <div
+    role="button"
+    tabIndex={0}
+    onClick={onOpen}
+    onKeyDown={(e) => { if (e.key === 'Enter') onOpen?.(); }}
+    className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]"
+  >
     <div className="w-14 h-14 rounded-md overflow-hidden bg-muted shrink-0">
       {u.image_url ? (
         <img src={u.image_url} alt={u.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" />
