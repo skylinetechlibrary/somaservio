@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
@@ -18,6 +19,7 @@ const Navigation = () => {
   const unreadCount = useUnreadMessagesCount(menuOpen);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
 
   useEffect(() => {
     let active = true;
@@ -44,6 +46,7 @@ const Navigation = () => {
   const menuItems = [
     { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
     { path: "/profile", icon: User, label: "Profile" },
+    ...(coursesEnabled ? [{ path: "/courses", icon: GraduationCap, label: "Courses" }] : []),
     ...(canAccessMySchools ? [{ path: "/my-schools", icon: School, label: "My Schools", requiresAuth: true }] : []),
     ...(dashboardPath && (isLearner || isTeacher) ? [{ path: dashboardPath, icon: LayoutDashboard, label: "My Dashboard", requiresAuth: true }] : []),
     ...(hasOwnedSchool ? [{ path: "/school-dashboard", icon: Building2, label: "My School(s)", requiresAuth: true }] : []),
