@@ -27,7 +27,7 @@ import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
-import { useCountries, useCountryEducationLevels } from "@/hooks/useCurriculum";
+import { useCountries, useCurriculumEducationLevels } from "@/hooks/useCurriculum";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
@@ -71,7 +71,7 @@ const Auth = () => {
   const [signupPhone, setSignupPhone] = useState("");
   const { countries } = useCountries();
   const selectedCountry = countries.find((c) => c.id === signupCountryId) ?? null;
-  const { levels: countryLevels } = useCountryEducationLevels(signupCountryId);
+  const { levels: countryLevels } = useCurriculumEducationLevels(signupCountryId, signupCurriculumId);
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
@@ -753,19 +753,34 @@ const Auth = () => {
                     )}
                   </div>
 
-                  {/* 2. Education level — configured by SOMA Admin for this country */}
+                  {/* 2. Curriculum — configured by SOMA Admin for this country */}
+                  <div className="space-y-2">
+                    <CurriculumSelector
+                      value={{
+                        countryId: signupCountryId,
+                        educationLevel: signupLevel || null,
+                        curriculumId: signupCurriculumId,
+                      }}
+                      onChange={(v) => {
+                        setSignupCurriculumId(v.curriculumId);
+                        if (v.curriculumId !== signupCurriculumId) setSignupLevel("");
+                      }}
+                      showCountry={false}
+                      showEducationLevel={false}
+                      required
+                    />
+                  </div>
+
+                  {/* 3. Education level — offered by the selected curriculum */}
                   <div className="space-y-2">
                     <Label htmlFor="signup-level">Education Level</Label>
                     <Select
                       value={signupLevel}
-                      onValueChange={(v) => {
-                        setSignupLevel(v as EducationLevel);
-                        setSignupCurriculumId(null);
-                      }}
-                      disabled={!signupCountryId}
+                      onValueChange={(v) => setSignupLevel(v as EducationLevel)}
+                      disabled={!signupCurriculumId}
                     >
                       <SelectTrigger id="signup-level">
-                        <SelectValue placeholder={signupCountryId ? "Select your level" : "Select a country first"} />
+                        <SelectValue placeholder={signupCurriculumId ? "Select your level" : "Select a curriculum first"} />
                       </SelectTrigger>
                       <SelectContent className="bg-popover z-[60]">
                         {countryLevels.map((level) => (
@@ -777,20 +792,6 @@ const Auth = () => {
                     </Select>
                   </div>
 
-                  {/* 3. Curriculum — for the selected country + level */}
-                  <div className="space-y-2">
-                    <CurriculumSelector
-                      value={{
-                        countryId: signupCountryId,
-                        educationLevel: signupLevel || null,
-                        curriculumId: signupCurriculumId,
-                      }}
-                      onChange={(v) => setSignupCurriculumId(v.curriculumId)}
-                      showCountry={false}
-                      showEducationLevel={false}
-                      required
-                    />
-                  </div>
 
                   {/* 4. Role */}
                   <div className="space-y-2">
