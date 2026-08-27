@@ -2,10 +2,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TrendingUp } from 'lucide-react';
 import SchoolCard from './SchoolCard';
 import { useTrendingSchools } from '@/hooks/useSchools';
+import type { SchoolFilters } from './types';
 import { dedupeById } from '@/lib/stability';
 
-const TrendingSchools = () => {
-  const { schools, loading } = useTrendingSchools();
+const TrendingSchools = ({ filters }: { filters?: SchoolFilters }) => {
+  const { schools, loading } = useTrendingSchools(filters);
 
   if (loading) {
     return (

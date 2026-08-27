@@ -30,6 +30,7 @@ export interface School {
   is_verified: boolean;
   is_active: boolean;
   view_count: number;
+  share_count?: number;
   created_at: string;
   updated_at: string;
   average_rating?: number;

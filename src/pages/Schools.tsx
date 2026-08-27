@@ -128,7 +128,7 @@ const Schools = () => {
       </div>
 
       {/* Trending Schools */}
-      <TrendingSchools />
+      <TrendingSchools filters={filters} />
 
       {/* All Schools */}
       <section className="py-6">
