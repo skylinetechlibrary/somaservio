@@ -170,11 +170,11 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                   onClick={() => headTeacher.person && setSelected({ ...headTeacher.person, bio: headTeacher.message })}
                   className="mt-4 flex flex-col sm:flex-row gap-4 w-full text-left rounded-lg p-2 -m-2 hover:bg-muted/50 transition group"
                 >
-                  <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0 group-hover:ring-2 group-hover:ring-primary/40 transition">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0 group-hover:ring-2 group-hover:ring-primary/40 transition">
                     {headTeacher.person?.photo_url ? (
                       <img src={headTeacher.person.photo_url} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary font-bold">
+                      <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary font-bold text-center text-sm px-1">
                         {initials(headTeacher.person?.name || school.name)}
                       </div>
                     )}
