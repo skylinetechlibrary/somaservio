@@ -11,7 +11,7 @@ import CourseCard from "@/components/courses/CourseCard";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import { COURSE_TYPES, DIFFICULTIES, useCourseDiscovery, useRecommendedCourses, type CourseFilters } from "@/hooks/useCourses";
-import { useCountries, useCountryEducationLevels, useCurricula, useCurriculumClasses } from "@/hooks/useCurriculum";
+import { useCountries, useCurricula, useCurriculumEducationLevels, useCurriculumClasses } from "@/hooks/useCurriculum";
 
 /** Public courses marketplace: curriculum-aware discovery for every SOMA audience. */
 const Courses = () => {
@@ -19,8 +19,8 @@ const Courses = () => {
   const patch = (p: Partial<CourseFilters>) => setFilters((f) => ({ ...f, ...p }));
 
   const { countries } = useCountries();
-  const { levels } = useCountryEducationLevels(filters.countryId);
-  const { curricula } = useCurricula(filters.countryId, filters.educationLevel);
+  const { curricula } = useCurricula(filters.countryId, null);
+  const { levels } = useCurriculumEducationLevels(filters.countryId, filters.curriculumId);
   const { classes } = useCurriculumClasses(filters.curriculumId, filters.educationLevel);
 
   const { data: courses = [], isLoading } = useCourseDiscovery(filters);
@@ -92,19 +92,19 @@ const Courses = () => {
 
             {isAcademic && (
               <>
-                <Select value={filters.educationLevel ?? "all"} onValueChange={(v) => patch({ educationLevel: v === "all" ? null : v, curriculumId: null, classId: null })}>
-                  <SelectTrigger className="h-9 w-[140px]"><SelectValue placeholder="Level" /></SelectTrigger>
-                  <SelectContent className="bg-popover">
-                    <SelectItem value="all">All levels</SelectItem>
-                    {levels.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-
-                <Select value={filters.curriculumId ?? "all"} onValueChange={(v) => patch({ curriculumId: v === "all" ? null : v, classId: null })}>
+                <Select value={filters.curriculumId ?? "all"} onValueChange={(v) => patch({ curriculumId: v === "all" ? null : v, educationLevel: null, classId: null })}>
                   <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="Curriculum" /></SelectTrigger>
                   <SelectContent className="bg-popover">
                     <SelectItem value="all">All curricula</SelectItem>
                     {curricula.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+
+                <Select value={filters.educationLevel ?? "all"} onValueChange={(v) => patch({ educationLevel: v === "all" ? null : v, classId: null })} disabled={!filters.curriculumId}>
+                  <SelectTrigger className="h-9 w-[140px]"><SelectValue placeholder="Level" /></SelectTrigger>
+                  <SelectContent className="bg-popover">
+                    <SelectItem value="all">All levels</SelectItem>
+                    {levels.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
 
