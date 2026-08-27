@@ -648,10 +648,12 @@ const SchoolHomeTab = ({
               {reviews.length > 0 ? (
                 <div className="space-y-4">
                   {visibleReviews.map((review) => (
-                    <ReviewRow
+                    <SchoolReviewItem
                       key={review.id}
                       review={review}
-                      onOpenProfile={() => navigate(`/profile/${review.user_id}`)}
+                      schoolId={school.id}
+                      currentUserId={currentUserId}
+                      onOpenProfile={(uid) => navigate(`/profile/${uid}`)}
                       onExpand={() => setExpandedReview(review)}
                     />
                   ))}
