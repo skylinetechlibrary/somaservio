@@ -750,6 +750,47 @@ const SchoolHomeTab = ({
         </DialogContent>
       </Dialog>
 
+      {/* Full update */}
+      <Dialog open={!!expandedUpdate} onOpenChange={(o) => !o && setExpandedUpdate(null)}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="pr-6">{expandedUpdate?.title}</DialogTitle>
+          </DialogHeader>
+          {expandedUpdate && (
+            <div className="space-y-3">
+              {expandedUpdate.image_url && (
+                <img
+                  src={expandedUpdate.image_url}
+                  alt={expandedUpdate.title}
+                  className="w-full max-h-80 object-cover rounded-lg"
+                />
+              )}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {expandedUpdate.update_type && (
+                  <Badge variant="secondary" className="capitalize">{expandedUpdate.update_type}</Badge>
+                )}
+                <span>{format(new Date(expandedUpdate.created_at), 'MMM d, yyyy')}</span>
+                {(expandedUpdate as any).event_date && (
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    {format(new Date((expandedUpdate as any).event_date), 'MMM d, yyyy')}
+                    {(expandedUpdate as any).event_time ? ` · ${(expandedUpdate as any).event_time}` : ''}
+                  </span>
+                )}
+                {(expandedUpdate as any).event_location && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />{(expandedUpdate as any).event_location}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                {expandedUpdate.content}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <SchoolApplicationDialog
         school={school}
         open={showApplyDialog}
