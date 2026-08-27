@@ -27,7 +27,7 @@ import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
-import { useCountries, useCountryEducationLevels } from "@/hooks/useCurriculum";
+import { useCountries, useCurriculumEducationLevels } from "@/hooks/useCurriculum";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
@@ -71,7 +71,7 @@ const Auth = () => {
   const [signupPhone, setSignupPhone] = useState("");
   const { countries } = useCountries();
   const selectedCountry = countries.find((c) => c.id === signupCountryId) ?? null;
-  const { levels: countryLevels } = useCountryEducationLevels(signupCountryId);
+  const { levels: countryLevels } = useCurriculumEducationLevels(signupCountryId, signupCurriculumId);
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
