@@ -19,6 +19,7 @@ const Navigation = () => {
   const unreadCount = useUnreadMessagesCount(menuOpen);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
 
   useEffect(() => {
     let active = true;
