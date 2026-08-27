@@ -209,32 +209,33 @@ export const useCurriculumEducationLevels = (
   curriculumId?: string | null,
 ) => {
   const { levels: countryLevels, loading: loadingCountry } = useCountryEducationLevels(countryId);
-  const [levelIds, setLevelIds] = useState<string[] | null>(null);
+  const [curriculumLevels, setCurriculumLevels] = useState<EducationLevelRow[] | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    if (!curriculumId) { setLevelIds(null); return; }
+    if (!curriculumId) { setCurriculumLevels(null); setLoading(false); return; }
     setLoading(true);
     void (async () => {
       const { data } = await db
         .from("curriculum_education_levels")
-        .select("education_level")
+        .select("education_level, education_levels!inner(id, name, display_order, is_active)")
         .eq("curriculum_id", curriculumId);
       if (!alive) return;
-      const ids = ((data as any[]) || []).map((r) => r.education_level as string);
-      setLevelIds(ids.length ? ids : null);
+      const rows = ((data as any[]) || [])
+        .map((r) => r.education_levels as EducationLevelRow | null)
+        .filter((level): level is EducationLevelRow => Boolean(level))
+        .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name));
+      setCurriculumLevels(rows);
       setLoading(false);
     })();
     return () => { alive = false; };
   }, [curriculumId]);
 
-  const levels = useMemo(() => {
-    if (!levelIds) return countryLevels;
-    const allowed = new Set(levelIds);
-    const filtered = countryLevels.filter((l) => allowed.has(l.id));
-    return filtered.length ? filtered : countryLevels;
-  }, [countryLevels, levelIds]);
+  // A curriculum mapping is the authoritative source. Do not intersect it with
+  // the country/global active catalogue: that previously hid valid admin-set
+  // levels such as Primary and Cambridge Early Years.
+  const levels = curriculumLevels ?? countryLevels;
 
   return { levels, loading: loading || loadingCountry };
 };

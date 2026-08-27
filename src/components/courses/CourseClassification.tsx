@@ -4,8 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   useCountries,
-  useCountryEducationLevels,
   useCurricula,
+  useCurriculumEducationLevels,
   useCurriculumClasses,
   useCurriculumSubjects,
 } from "@/hooks/useCurriculum";
@@ -41,8 +41,8 @@ interface Props {
 const CourseClassification = ({ courseType, value, onChange, lockedCountryId, allowedCurriculumIds }: Props) => {
   const { countries } = useCountries();
   const countryId = lockedCountryId ?? value.country_id;
-  const { levels } = useCountryEducationLevels(countryId);
-  const { curricula } = useCurricula(countryId, value.education_level);
+  const { curricula } = useCurricula(countryId, null);
+  const { levels } = useCurriculumEducationLevels(countryId, value.curriculum_id);
   const { classes } = useCurriculumClasses(value.curriculum_id, value.education_level);
   const { subjects } = useCurriculumSubjects(value.curriculum_class_id);
 
@@ -84,29 +84,29 @@ const CourseClassification = ({ courseType, value, onChange, lockedCountryId, al
       {isAcademic ? (
         <>
           <div className="space-y-2">
-            <Label>Education Level *</Label>
+            <Label>Curriculum *</Label>
             <Select
-              value={value.education_level ?? ""}
+              value={value.curriculum_id ?? ""}
               disabled={!countryId}
-              onValueChange={(v) => onChange({ education_level: v, curriculum_id: null, curriculum_class_id: null, curriculum_subject_id: null })}
+              onValueChange={(v) => onChange({ curriculum_id: v, education_level: null, curriculum_class_id: null, curriculum_subject_id: null })}
             >
-              <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Select curriculum" /></SelectTrigger>
               <SelectContent className="bg-popover">
-                {levels.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
+                {visibleCurricula.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label>Curriculum *</Label>
+            <Label>Education Level *</Label>
             <Select
-              value={value.curriculum_id ?? ""}
-              disabled={!value.education_level}
-              onValueChange={(v) => onChange({ curriculum_id: v, curriculum_class_id: null, curriculum_subject_id: null })}
+              value={value.education_level ?? ""}
+              disabled={!value.curriculum_id}
+              onValueChange={(v) => onChange({ education_level: v, curriculum_class_id: null, curriculum_subject_id: null })}
             >
-              <SelectTrigger><SelectValue placeholder="Select curriculum" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
               <SelectContent className="bg-popover">
-                {visibleCurricula.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                {levels.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
