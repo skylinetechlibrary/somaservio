@@ -426,6 +426,16 @@ const DownloadsSection = ({ schoolId }: Props) => {
                 <Input type="file" onChange={handleFile} disabled={uploading} />
                 {edit.file_url && <p className="text-xs text-muted-foreground mt-1 truncate">Uploaded: {edit.file_name}</p>}
               </div>
+              <div className="flex items-center justify-between rounded-md border p-3">
+                <div>
+                  <Label className="text-sm">Allow download</Label>
+                  <p className="text-xs text-muted-foreground">If off, visitors can only preview this file.</p>
+                </div>
+                <Switch
+                  checked={edit.is_downloadable !== false}
+                  onCheckedChange={(v) => setEdit({ ...edit, is_downloadable: v })}
+                />
+              </div>
               <div><Label>Display Order</Label><Input type="number" value={edit.display_order ?? 0} onChange={e => setEdit({ ...edit, display_order: parseInt(e.target.value) || 0 })} /></div>
             </div>
             <DialogFooter><Button disabled={!edit.file_url || !edit.title} onClick={async () => { if (await save(edit)) setOpen(false); }}>Save</Button></DialogFooter>

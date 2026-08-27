@@ -43,6 +43,7 @@ import { toast } from 'sonner';
 import { SchoolApplicationDialog } from '../SchoolApplicationDialog';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { RequestToJoinButton } from '@/components/schools/RequestToJoinButton';
+import SchoolReviewItem from '@/components/schools/SchoolReviewItem';
 
 
 interface SchoolHomeTabProps {
@@ -84,6 +85,7 @@ const SchoolHomeTab = ({
   const [showMoreAdmins, setShowMoreAdmins] = useState(false);
   const [showMoreReviews, setShowMoreReviews] = useState(false);
   const [expandedReview, setExpandedReview] = useState<SchoolReview | null>(null);
+  const [expandedUpdate, setExpandedUpdate] = useState<SchoolUpdate | null>(null);
 
   // ---- Latest Updates: mobile shows 8 (category-diverse), desktop shows 15
   const UPDATES_LIMIT = isMobile ? 8 : 15;
@@ -140,6 +142,15 @@ const SchoolHomeTab = ({
     secondary: 'Secondary',
     mixed: 'Mixed',
   };
+
+  const curriculumLabels: Record<string, string> = {
+    local: 'Local Curriculum (UNEB)',
+    cambridge: 'Cambridge International',
+    international: 'International Baccalaureate',
+    mixed: 'Mixed Curriculum',
+  };
+  const curriculumLabel = curriculumLabels[school.curriculum as string] || 'Local Curriculum (UNEB)';
+
 
   const establishedYear = (school as any).established_year
     ?? (school.created_at ? new Date(school.created_at).getFullYear() : '—');
@@ -436,6 +447,10 @@ const SchoolHomeTab = ({
                     <div className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-3 w-3" />Location</div>
                     <div className="font-semibold mt-0.5 truncate">{school.district}</div>
                   </div>
+                  <div>
+                    <div className="flex items-center gap-1 text-muted-foreground"><FileText className="h-3 w-3" />Curriculum</div>
+                    <div className="font-semibold mt-0.5">{curriculumLabel}</div>
+                  </div>
                   {school.motto && (
                     <div>
                       <div className="flex items-center gap-1 text-muted-foreground"><Star className="h-3 w-3" />Motto</div>
@@ -456,7 +471,7 @@ const SchoolHomeTab = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {visibleUpdates.map((u) => (
-                    <UpdateRow key={u.id} u={u} />
+                    <UpdateRow key={u.id} u={u} onOpen={() => setExpandedUpdate(u)} />
                   ))}
                 </div>
                 {hiddenUpdates.length > 0 && (
@@ -648,10 +663,12 @@ const SchoolHomeTab = ({
               {reviews.length > 0 ? (
                 <div className="space-y-4">
                   {visibleReviews.map((review) => (
-                    <ReviewRow
+                    <SchoolReviewItem
                       key={review.id}
                       review={review}
-                      onOpenProfile={() => navigate(`/profile/${review.user_id}`)}
+                      schoolId={school.id}
+                      currentUserId={currentUserId}
+                      onOpenProfile={(uid) => navigate(`/profile/${uid}`)}
                       onExpand={() => setExpandedReview(review)}
                     />
                   ))}
@@ -679,7 +696,9 @@ const SchoolHomeTab = ({
             <DialogTitle>More Updates</DialogTitle>
           </DialogHeader>
           <div className="overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {hiddenUpdates.map((u) => <UpdateRow key={u.id} u={u} />)}
+            {hiddenUpdates.map((u) => (
+              <UpdateRow key={u.id} u={u} onOpen={() => { setShowMoreUpdates(false); setExpandedUpdate(u); }} />
+            ))}
           </div>
         </DialogContent>
       </Dialog>
@@ -704,10 +723,12 @@ const SchoolHomeTab = ({
           </DialogHeader>
           <div className="overflow-y-auto p-4 space-y-4">
             {hiddenReviews.map((review) => (
-              <ReviewRow
+              <SchoolReviewItem
                 key={review.id}
                 review={review}
-                onOpenProfile={() => navigate(`/profile/${review.user_id}`)}
+                schoolId={school.id}
+                currentUserId={currentUserId}
+                onOpenProfile={(uid) => navigate(`/profile/${uid}`)}
                 onExpand={() => setExpandedReview(review)}
               />
             ))}
@@ -729,6 +750,47 @@ const SchoolHomeTab = ({
         </DialogContent>
       </Dialog>
 
+      {/* Full update */}
+      <Dialog open={!!expandedUpdate} onOpenChange={(o) => !o && setExpandedUpdate(null)}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="pr-6">{expandedUpdate?.title}</DialogTitle>
+          </DialogHeader>
+          {expandedUpdate && (
+            <div className="space-y-3">
+              {expandedUpdate.image_url && (
+                <img
+                  src={expandedUpdate.image_url}
+                  alt={expandedUpdate.title}
+                  className="w-full max-h-80 object-cover rounded-lg"
+                />
+              )}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {expandedUpdate.update_type && (
+                  <Badge variant="secondary" className="capitalize">{expandedUpdate.update_type}</Badge>
+                )}
+                <span>{format(new Date(expandedUpdate.created_at), 'MMM d, yyyy')}</span>
+                {(expandedUpdate as any).event_date && (
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    {format(new Date((expandedUpdate as any).event_date), 'MMM d, yyyy')}
+                    {(expandedUpdate as any).event_time ? ` · ${(expandedUpdate as any).event_time}` : ''}
+                  </span>
+                )}
+                {(expandedUpdate as any).event_location && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />{(expandedUpdate as any).event_location}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                {expandedUpdate.content}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <SchoolApplicationDialog
         school={school}
         open={showApplyDialog}
@@ -738,8 +800,14 @@ const SchoolHomeTab = ({
   );
 };
 
-const UpdateRow = ({ u }: { u: SchoolUpdate }) => (
-  <div className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]">
+const UpdateRow = ({ u, onOpen }: { u: SchoolUpdate; onOpen?: () => void }) => (
+  <div
+    role="button"
+    tabIndex={0}
+    onClick={onOpen}
+    onKeyDown={(e) => { if (e.key === 'Enter') onOpen?.(); }}
+    className="group cursor-pointer flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:shadow-sm hover:border-border transition h-[76px]"
+  >
     <div className="w-14 h-14 rounded-md overflow-hidden bg-muted shrink-0">
       {u.image_url ? (
         <img src={u.image_url} alt={u.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" />
@@ -768,58 +836,8 @@ const AdminCard = ({ admin }: { admin: SchoolAdministration }) => (
   </div>
 );
 
-const ReviewRow = ({
-  review,
-  onOpenProfile,
-  onExpand,
-}: {
-  review: SchoolReview;
-  onOpenProfile: () => void;
-  onExpand: () => void;
-}) => {
-  const isLong = (review.content || '').length > 60;
-  return (
-    <div className="flex gap-3 min-w-0">
-      <button type="button" onClick={onOpenProfile} className="shrink-0" aria-label="View profile">
-        <Avatar className="h-9 w-9">
-          <AvatarImage src={review.user?.avatar_url || undefined} />
-          <AvatarFallback>{(review.user?.first_name?.[0] || 'U').toUpperCase()}</AvatarFallback>
-        </Avatar>
-      </button>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="font-medium text-sm truncate hover:underline text-left"
-          >
-            {review.user?.first_name} {review.user?.last_name}
-          </button>
-          <span className="text-[11px] text-muted-foreground shrink-0">
-            {format(new Date(review.created_at), 'MMM d, yyyy')}
-          </span>
-        </div>
-        <div className="flex items-center gap-0.5 mt-0.5">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Star key={i} className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground mt-1 break-words line-clamp-2 md:line-clamp-1">
-          {review.content}
-        </p>
-        {isLong && (
-          <button
-            type="button"
-            onClick={onExpand}
-            className="text-xs text-primary font-medium hover:underline mt-0.5"
-          >
-            ... More
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
+
+
 
 
 export default SchoolHomeTab;

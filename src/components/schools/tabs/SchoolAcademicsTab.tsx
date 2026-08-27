@@ -315,7 +315,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Learning Approach</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary">Our Approach</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">Our Approach</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
@@ -330,7 +330,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Academic Calendar</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary">View Term Dates</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">View Term Dates</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
@@ -347,16 +347,13 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <BookOpen className="h-5 w-5 text-primary" />
                 <h3 className="font-bold">Subjects Offered</h3>
               </div>
-              <div className="grid grid-cols-4 gap-2.5">
-                {subjects.slice(0, 12).map((subject, idx) => {
+              <div className="grid grid-cols-4 gap-2.5 max-h-[280px] overflow-y-auto pr-1">
+                {subjects.map((subject) => {
                   const key = subject.toLowerCase();
                   const meta = SUBJECT_ICONS[key] || { icon: BookOpen, color: 'text-slate-500', bg: 'bg-slate-50' };
                   const Icon = meta.icon;
                   return (
-                    <div
-                      key={subject}
-                      className={`flex-col items-center text-center ${idx >= 8 ? 'hidden lg:flex' : 'flex'}`}
-                    >
+                    <div key={subject} className="flex flex-col items-center text-center">
                       <div className={`w-12 h-12 rounded-lg ${meta.bg} flex items-center justify-center mb-1.5`}>
                         <Icon className={`h-5 w-5 ${meta.color}`} />
                       </div>
@@ -365,11 +362,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </div>
-              {subjects.length > 8 && (
-                <button onClick={() => setShowAllSubjects(true)} className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                  View all subjects <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
+
 
             </CardContent>
           </Card>
@@ -396,7 +389,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 </Select>
               </div>
 
-              <div className="overflow-x-auto -mx-1">
+              <div className="overflow-x-auto -mx-1 max-h-[280px] overflow-y-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="text-muted-foreground">
@@ -420,7 +413,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                     {unebRows.length === 0 && (
                       <tr><td colSpan={activeCols.length + 3} className="py-4 text-center text-muted-foreground">No records for this level yet.</td></tr>
                     )}
-                    {unebRows.slice(0, 5).map((r: any) => (
+                    {unebRows.map((r: any) => (
                       <tr key={r.id || r.year} className="border-t border-border/50">
                         <td className="py-2 px-1 font-semibold">{r.year}</td>
                         <td className="py-2 px-1">{r.candidates}</td>
@@ -434,11 +427,6 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 </table>
               </div>
 
-              {dbUneb.length > 0 && (
-                <button onClick={() => setShowAllUneb(true)} className="mt-3 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                  View full UNEB results <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
             </CardContent>
           </Card>
 
@@ -449,20 +437,15 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <FileText className="h-5 w-5 text-primary" />
                 <h3 className="font-bold">Admission Requirements</h3>
               </div>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
                 {requirements.length === 0 && <li className="text-sm text-muted-foreground">No requirements listed yet.</li>}
-                {requirements.slice(0, 6).map((req) => (
+                {requirements.map((req) => (
                   <li key={req} className="flex items-start gap-2 text-sm">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>{req}</span>
                   </li>
                 ))}
               </ul>
-              {requirements.length > 6 && (
-                <button onClick={() => setShowAllRequirements(true)} className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                  View full requirements <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
             </CardContent>
           </Card>
         </div>
@@ -476,9 +459,9 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <Wrench className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">School Facilities</h3>
               </div>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 max-h-[240px] overflow-y-auto pr-1">
                 {facilities.length === 0 && <li className="text-sm text-muted-foreground">No facilities yet.</li>}
-                {facilities.slice(0, 6).map((f) => {
+                {facilities.map((f) => {
                   const Icon = FACILITY_ICONS[f] || Home;
                   return (
                     <li key={f} className="flex items-center gap-2 text-sm">
@@ -488,24 +471,19 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </ul>
-              {facilities.length > 6 && (
-                <button onClick={() => setShowAllFacilities(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View more <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
             </CardContent>
           </Card>
 
-          {/* Downloads */}
+          {/* Important Files */}
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Download className="h-[18px] w-[18px] text-primary" />
-                <h3 className="font-bold text-sm">Downloads</h3>
+                <FileText className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">Important Files</h3>
               </div>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 max-h-[240px] overflow-y-auto pr-1">
                 {downloads.length === 0 && <li className="text-sm text-muted-foreground">No documents yet.</li>}
-                {downloads.slice(0, 8).map((d: any) => (
+                {downloads.map((d: any) => (
                   <li key={d.id}>
                     <button
                       onClick={() => setPreviewDoc(d)}
@@ -517,24 +495,19 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              {downloads.length > 8 && (
-                <button onClick={() => setShowAllDownloads(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View more <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
             </CardContent>
           </Card>
 
-          {/* Memo Board */}
+          {/* Notice Board */}
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
                 <BookMarked className="h-[18px] w-[18px] text-primary" />
-                <h3 className="font-bold text-sm">Memo Board</h3>
+                <h3 className="font-bold text-sm">Notice Board</h3>
               </div>
-              <ul className="space-y-3">
+              <ul className="space-y-3 max-h-[240px] overflow-y-auto pr-1">
                 {dbMemos.length === 0 && <li className="text-xs text-muted-foreground">No memos yet.</li>}
-                {dbMemos.slice(0, 4).map((m: any) => (
+                {dbMemos.map((m: any) => (
                   <li key={m.id} className="flex items-start gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
@@ -544,11 +517,6 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              {dbMemos.length > 4 && (
-                <button onClick={() => setShowAllMemos(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View more <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
             </CardContent>
           </Card>
 
@@ -949,27 +917,40 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             <div className="flex-1 min-h-[60vh] bg-muted rounded overflow-hidden">
               {previewDoc.mime_type?.startsWith('image/') ? (
                 <img src={previewDoc.file_url} alt={previewDoc.title} className="w-full h-full object-contain" />
-              ) : (
+              ) : previewDoc.mime_type === 'application/pdf' || /\.pdf($|\?)/i.test(previewDoc.file_url) ? (
                 <iframe src={previewDoc.file_url} title={previewDoc.title} className="w-full h-full border-0" />
+              ) : (
+                <iframe
+                  src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(previewDoc.file_url)}`}
+                  title={previewDoc.title}
+                  className="w-full h-full border-0"
+                />
               )}
             </div>
           )}
           <div className="pt-3 flex justify-end">
-            <Button
-              onClick={() => {
-                if (!previewDoc?.file_url) return;
-                const a = document.createElement('a');
-                a.href = previewDoc.file_url;
-                a.download = previewDoc.title || 'download';
-                a.rel = 'noreferrer';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-              }}
-            >
-              <Download className="h-4 w-4 mr-2" />Download
-            </Button>
+            {previewDoc?.is_downloadable === false ? (
+              <p className="text-xs text-muted-foreground text-center w-full">
+                This document is preview-only. Contact the School Admin if you need a downloadable copy.
+              </p>
+            ) : (
+              <Button
+                onClick={() => {
+                  if (!previewDoc?.file_url) return;
+                  const a = document.createElement('a');
+                  a.href = previewDoc.file_url;
+                  a.download = previewDoc.title || 'download';
+                  a.rel = 'noreferrer';
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                }}
+              >
+                <Download className="h-4 w-4 mr-2" />Download
+              </Button>
+            )}
           </div>
+
         </DialogContent>
       </Dialog>
 
