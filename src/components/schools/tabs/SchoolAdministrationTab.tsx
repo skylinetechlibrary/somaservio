@@ -34,6 +34,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
   const [selected, setSelected] = useState<any | null>(null);
   const [showAllValues, setShowAllValues] = useState(false);
   const [showAllLeaders, setShowAllLeaders] = useState(false);
+  const [showAllDepartments, setShowAllDepartments] = useState(false);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -120,7 +121,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>Departments</SectionTitle>
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {departments.map(d => (
+                  {(showAllDepartments ? departments : departments.slice(0, isMobile ? 5 : 4)).map(d => (
                     <div key={d.id} className="flex gap-3 items-start p-2 rounded-lg hover:bg-muted/50">
                       <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <Briefcase className="h-4 w-4" />
@@ -133,6 +134,13 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                     </div>
                   ))}
                 </div>
+                {departments.length > (isMobile ? 5 : 4) && (
+                  <div className="mt-4 text-center">
+                    <Button variant="outline" size="sm" onClick={() => setShowAllDepartments(true)}>
+                      View More ({departments.length - (isMobile ? 5 : 4)})
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
@@ -162,11 +170,11 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                   onClick={() => headTeacher.person && setSelected({ ...headTeacher.person, bio: headTeacher.message })}
                   className="mt-4 flex flex-col sm:flex-row gap-4 w-full text-left rounded-lg p-2 -m-2 hover:bg-muted/50 transition group"
                 >
-                  <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0 group-hover:ring-2 group-hover:ring-primary/40 transition">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0 group-hover:ring-2 group-hover:ring-primary/40 transition">
                     {headTeacher.person?.photo_url ? (
                       <img src={headTeacher.person.photo_url} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary font-bold">
+                      <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary font-bold text-center text-sm px-1">
                         {initials(headTeacher.person?.name || school.name)}
                       </div>
                     )}
@@ -190,18 +198,18 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
           {coreValues.length > 0 && (
             <Card className="lg:col-span-1">
-              <CardContent className="p-4 md:p-6 h-full">
-                <SectionTitle>Core Values</SectionTitle>
-                <div className="mt-4 grid grid-cols-2 gap-3">
+              <CardContent className="p-4 md:p-6 h-full flex flex-col">
+                <div className="flex items-center justify-between">
+                  <SectionTitle>Core Values</SectionTitle>
+                  {coreValues.length > 4 && (
+                    <Button variant="ghost" size="sm" className="text-primary -mr-2" onClick={() => setShowAllValues(true)}>
+                      View More
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 flex-1">
                   {coreValues.slice(0, 4).map(v => <CoreValueTile key={v.id} value={v} />)}
                 </div>
-                {coreValues.length > 4 && (
-                  <div className="mt-4 text-center">
-                    <Button variant="outline" size="sm" onClick={() => setShowAllValues(true)}>
-                      View More ({coreValues.length - 4})
-                    </Button>
-                  </div>
-                )}
               </CardContent>
             </Card>
           )}
@@ -230,6 +238,29 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
           </DialogHeader>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
             {coreValues.map(v => <CoreValueTile key={v.id} value={v} />)}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ALL DEPARTMENTS DIALOG */}
+      <Dialog open={showAllDepartments} onOpenChange={setShowAllDepartments}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-center">Departments</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+            {departments.map(d => (
+              <div key={d.id} className="flex gap-3 items-start p-3 rounded-lg border bg-card">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Briefcase className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-primary">{d.name}</p>
+                  {d.description && <p className="text-xs text-muted-foreground mt-0.5">{d.description}</p>}
+                  {d.head_name && <p className="text-[11px] mt-1">Head: <span className="font-medium">{d.head_name}</span></p>}
+                </div>
+              </div>
+            ))}
           </div>
         </DialogContent>
       </Dialog>
