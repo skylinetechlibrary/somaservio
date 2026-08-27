@@ -330,7 +330,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Academic Calendar</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary">View Term Dates</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">View Term Dates</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
