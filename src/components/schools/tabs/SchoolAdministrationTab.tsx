@@ -121,7 +121,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
               <CardContent className="p-4 md:p-6 h-full">
                 <SectionTitle>Departments</SectionTitle>
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {departments.map(d => (
+                  {(showAllDepartments ? departments : departments.slice(0, isMobile ? 5 : 4)).map(d => (
                     <div key={d.id} className="flex gap-3 items-start p-2 rounded-lg hover:bg-muted/50">
                       <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <Briefcase className="h-4 w-4" />
@@ -134,6 +134,13 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                     </div>
                   ))}
                 </div>
+                {departments.length > (isMobile ? 5 : 4) && (
+                  <div className="mt-4 text-center">
+                    <Button variant="outline" size="sm" onClick={() => setShowAllDepartments(true)}>
+                      View More ({departments.length - (isMobile ? 5 : 4)})
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
