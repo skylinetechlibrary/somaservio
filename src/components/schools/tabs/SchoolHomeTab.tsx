@@ -768,58 +768,8 @@ const AdminCard = ({ admin }: { admin: SchoolAdministration }) => (
   </div>
 );
 
-const ReviewRow = ({
-  review,
-  onOpenProfile,
-  onExpand,
-}: {
-  review: SchoolReview;
-  onOpenProfile: () => void;
-  onExpand: () => void;
-}) => {
-  const isLong = (review.content || '').length > 60;
-  return (
-    <div className="flex gap-3 min-w-0">
-      <button type="button" onClick={onOpenProfile} className="shrink-0" aria-label="View profile">
-        <Avatar className="h-9 w-9">
-          <AvatarImage src={review.user?.avatar_url || undefined} />
-          <AvatarFallback>{(review.user?.first_name?.[0] || 'U').toUpperCase()}</AvatarFallback>
-        </Avatar>
-      </button>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="font-medium text-sm truncate hover:underline text-left"
-          >
-            {review.user?.first_name} {review.user?.last_name}
-          </button>
-          <span className="text-[11px] text-muted-foreground shrink-0">
-            {format(new Date(review.created_at), 'MMM d, yyyy')}
-          </span>
-        </div>
-        <div className="flex items-center gap-0.5 mt-0.5">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Star key={i} className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground mt-1 break-words line-clamp-2 md:line-clamp-1">
-          {review.content}
-        </p>
-        {isLong && (
-          <button
-            type="button"
-            onClick={onExpand}
-            className="text-xs text-primary font-medium hover:underline mt-0.5"
-          >
-            ... More
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
+
+
 
 
 export default SchoolHomeTab;
