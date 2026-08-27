@@ -12,6 +12,7 @@ import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { useSchools } from '@/hooks/useSchools';
 import { supabase } from '@/integrations/supabase/client';
 import type { SchoolFilters } from '@/components/schools/types';
+import { useCountryCurriculumOptions } from '@/components/schools/curriculumOptions';
 
 const Schools = () => {
   const navigate = useNavigate();
@@ -25,6 +26,15 @@ const Schools = () => {
     district: 'all',
     curriculum: 'all',
   });
+
+  // Default the curriculum filter to the user's own curriculum (set at signup)
+  const { defaultValue: myCurriculum } = useCountryCurriculumOptions();
+  const [curriculumDefaulted, setCurriculumDefaulted] = useState(false);
+  useEffect(() => {
+    if (curriculumDefaulted || !myCurriculum) return;
+    setCurriculumDefaulted(true);
+    setFilters((prev) => (prev.curriculum === 'all' ? { ...prev, curriculum: myCurriculum } : prev));
+  }, [myCurriculum, curriculumDefaulted]);
 
   const { schools, loading } = useSchools(filters);
 
