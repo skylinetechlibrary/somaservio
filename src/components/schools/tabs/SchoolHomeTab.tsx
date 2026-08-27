@@ -706,10 +706,12 @@ const SchoolHomeTab = ({
           </DialogHeader>
           <div className="overflow-y-auto p-4 space-y-4">
             {hiddenReviews.map((review) => (
-              <ReviewRow
+              <SchoolReviewItem
                 key={review.id}
                 review={review}
-                onOpenProfile={() => navigate(`/profile/${review.user_id}`)}
+                schoolId={school.id}
+                currentUserId={currentUserId}
+                onOpenProfile={(uid) => navigate(`/profile/${uid}`)}
                 onExpand={() => setExpandedReview(review)}
               />
             ))}
