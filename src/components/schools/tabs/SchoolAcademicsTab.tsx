@@ -347,16 +347,13 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <BookOpen className="h-5 w-5 text-primary" />
                 <h3 className="font-bold">Subjects Offered</h3>
               </div>
-              <div className="grid grid-cols-4 gap-2.5">
-                {subjects.slice(0, 12).map((subject, idx) => {
+              <div className="grid grid-cols-4 gap-2.5 max-h-[280px] overflow-y-auto pr-1">
+                {subjects.map((subject) => {
                   const key = subject.toLowerCase();
                   const meta = SUBJECT_ICONS[key] || { icon: BookOpen, color: 'text-slate-500', bg: 'bg-slate-50' };
                   const Icon = meta.icon;
                   return (
-                    <div
-                      key={subject}
-                      className={`flex-col items-center text-center ${idx >= 8 ? 'hidden lg:flex' : 'flex'}`}
-                    >
+                    <div key={subject} className="flex flex-col items-center text-center">
                       <div className={`w-12 h-12 rounded-lg ${meta.bg} flex items-center justify-center mb-1.5`}>
                         <Icon className={`h-5 w-5 ${meta.color}`} />
                       </div>
@@ -365,11 +362,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </div>
-              {subjects.length > 8 && (
-                <button onClick={() => setShowAllSubjects(true)} className="mt-4 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                  View all subjects <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
+
 
             </CardContent>
           </Card>
