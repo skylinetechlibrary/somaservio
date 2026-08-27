@@ -198,7 +198,49 @@ export const useCurricula = (countryId?: string | null, educationLevel?: string 
   return { curricula, defaultCurriculumId, loading, refresh: load };
 };
 
+/**
+ * Education levels attached (by the SOMA admin) to a specific curriculum,
+ * narrowed to the levels enabled for the country. Used by the signup flow
+ * where the order is Country -> Curriculum -> Education Level.
+ * Falls back to the country levels when a curriculum has no explicit mapping.
+ */
+export const useCurriculumEducationLevels = (
+  countryId?: string | null,
+  curriculumId?: string | null,
+) => {
+  const { levels: countryLevels, loading: loadingCountry } = useCountryEducationLevels(countryId);
+  const [levelIds, setLevelIds] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    if (!curriculumId) { setLevelIds(null); return; }
+    setLoading(true);
+    void (async () => {
+      const { data } = await db
+        .from("curriculum_education_levels")
+        .select("education_level")
+        .eq("curriculum_id", curriculumId);
+      if (!alive) return;
+      const ids = ((data as any[]) || []).map((r) => r.education_level as string);
+      setLevelIds(ids.length ? ids : null);
+      setLoading(false);
+    })();
+    return () => { alive = false; };
+  }, [curriculumId]);
+
+  const levels = useMemo(() => {
+    if (!levelIds) return countryLevels;
+    const allowed = new Set(levelIds);
+    const filtered = countryLevels.filter((l) => allowed.has(l.id));
+    return filtered.length ? filtered : countryLevels;
+  }, [countryLevels, levelIds]);
+
+  return { levels, loading: loading || loadingCountry };
+};
+
 /** Classes belonging to a curriculum (optionally filtered by education level). */
+
 export const useCurriculumClasses = (curriculumId?: string | null, educationLevel?: string | null) => {
   const [classes, setClasses] = useState<CurriculumClass[]>([]);
   const [loading, setLoading] = useState(false);
