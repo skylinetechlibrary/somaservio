@@ -518,8 +518,6 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 ))}
               </ul>
             </CardContent>
-
-            </CardContent>
           </Card>
 
           {/* Contact Information */}
