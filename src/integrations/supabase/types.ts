@@ -4930,6 +4930,7 @@ export type Database = {
           file_size: number | null
           file_url: string
           id: string
+          is_downloadable: boolean
           mime_type: string | null
           school_id: string
           status: string
@@ -4945,6 +4946,7 @@ export type Database = {
           file_size?: number | null
           file_url: string
           id?: string
+          is_downloadable?: boolean
           mime_type?: string | null
           school_id: string
           status?: string
@@ -4960,6 +4962,7 @@ export type Database = {
           file_size?: number | null
           file_url?: string
           id?: string
+          is_downloadable?: boolean
           mime_type?: string | null
           school_id?: string
           status?: string
@@ -5662,6 +5665,70 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_review_likes: {
+        Row: {
+          created_at: string
+          id: string
+          review_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          review_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          review_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_review_likes_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "school_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_review_replies: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          review_id: string
+          school_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          review_id: string
+          school_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          review_id?: string
+          school_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_review_replies_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "school_reviews"
             referencedColumns: ["id"]
           },
         ]
