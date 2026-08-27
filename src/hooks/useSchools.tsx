@@ -16,7 +16,7 @@ export const useSchools = (filters?: SchoolFilters) => {
       setLoading(true);
       let query = supabase
         .from('schools')
-        .select('id, name, slug, district, category, curriculum, logo_url, cover_image_url, motto, view_count, is_active, created_at, address, location_lat, location_lng, boarding_type, gender_type')
+        .select('id, name, slug, district, category, curriculum, logo_url, cover_image_url, motto, view_count, share_count, is_active, created_at, address, location_lat, location_lng, boarding_type, gender_type')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
@@ -92,18 +92,34 @@ export const useSchools = (filters?: SchoolFilters) => {
   return { schools, loading, error, refetch: fetchSchools };
 };
 
-export const useTrendingSchools = () => {
+export const useTrendingSchools = (filters?: SchoolFilters) => {
   const [schools, setSchools] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
   const { run } = useStableAsync();
+  const filterKey = JSON.stringify(filters || {});
 
   useEffect(() => {
     const fetchTrending = async () => {
       await run(async (signal) => {
-        const { data, error } = await supabase
+        let query = supabase
           .from('schools')
-          .select('id, name, slug, district, category, logo_url, cover_image_url, motto, view_count, address, location_lat, location_lng, boarding_type, gender_type')
-          .eq('is_active', true)
+          .select('id, name, slug, district, category, curriculum, logo_url, cover_image_url, motto, view_count, share_count, address, location_lat, location_lng, boarding_type, gender_type')
+          .eq('is_active', true);
+
+        if (filters?.search) {
+          query = query.or(`name.ilike.%${filters.search}%,district.ilike.%${filters.search}%`);
+        }
+        if (filters?.category && filters.category !== 'all') {
+          query = query.eq('category', filters.category as any);
+        }
+        if (filters?.district && filters.district !== 'all') {
+          query = query.eq('district', filters.district);
+        }
+        if (filters?.curriculum && filters.curriculum !== 'all') {
+          query = query.eq('curriculum', filters.curriculum as any);
+        }
+
+        const { data, error } = await query
           .order('view_count', { ascending: false })
           .limit(10)
           .abortSignal(signal);
@@ -138,7 +154,7 @@ export const useTrendingSchools = () => {
         });
 
         setSchools(schoolsWithRatings as School[]);
-      }, { key: 'schools:trending', cancelPrevious: true }).catch((err) => {
+      }, { key: `schools:trending:${filterKey}`, cancelPrevious: true }).catch((err) => {
         console.error('Error fetching trending schools:', err);
       }).finally(() => {
         setLoading(false);
@@ -146,7 +162,7 @@ export const useTrendingSchools = () => {
     };
 
     fetchTrending();
-  }, [run]);
+  }, [run, filterKey]);
 
   return { schools, loading };
 };
