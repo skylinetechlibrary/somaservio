@@ -917,27 +917,40 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             <div className="flex-1 min-h-[60vh] bg-muted rounded overflow-hidden">
               {previewDoc.mime_type?.startsWith('image/') ? (
                 <img src={previewDoc.file_url} alt={previewDoc.title} className="w-full h-full object-contain" />
-              ) : (
+              ) : previewDoc.mime_type === 'application/pdf' || /\.pdf($|\?)/i.test(previewDoc.file_url) ? (
                 <iframe src={previewDoc.file_url} title={previewDoc.title} className="w-full h-full border-0" />
+              ) : (
+                <iframe
+                  src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(previewDoc.file_url)}`}
+                  title={previewDoc.title}
+                  className="w-full h-full border-0"
+                />
               )}
             </div>
           )}
           <div className="pt-3 flex justify-end">
-            <Button
-              onClick={() => {
-                if (!previewDoc?.file_url) return;
-                const a = document.createElement('a');
-                a.href = previewDoc.file_url;
-                a.download = previewDoc.title || 'download';
-                a.rel = 'noreferrer';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-              }}
-            >
-              <Download className="h-4 w-4 mr-2" />Download
-            </Button>
+            {previewDoc?.is_downloadable === false ? (
+              <p className="text-xs text-muted-foreground text-center w-full">
+                This document is preview-only. Contact the School Admin if you need a downloadable copy.
+              </p>
+            ) : (
+              <Button
+                onClick={() => {
+                  if (!previewDoc?.file_url) return;
+                  const a = document.createElement('a');
+                  a.href = previewDoc.file_url;
+                  a.download = previewDoc.title || 'download';
+                  a.rel = 'noreferrer';
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                }}
+              >
+                <Download className="h-4 w-4 mr-2" />Download
+              </Button>
+            )}
           </div>
+
         </DialogContent>
       </Dialog>
 
