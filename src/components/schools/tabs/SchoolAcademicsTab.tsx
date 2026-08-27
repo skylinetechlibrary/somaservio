@@ -459,9 +459,9 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                 <Wrench className="h-[18px] w-[18px] text-primary" />
                 <h3 className="font-bold text-sm">School Facilities</h3>
               </div>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 max-h-[240px] overflow-y-auto pr-1">
                 {facilities.length === 0 && <li className="text-sm text-muted-foreground">No facilities yet.</li>}
-                {facilities.slice(0, 6).map((f) => {
+                {facilities.map((f) => {
                   const Icon = FACILITY_ICONS[f] || Home;
                   return (
                     <li key={f} className="flex items-center gap-2 text-sm">
@@ -471,24 +471,19 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   );
                 })}
               </ul>
-              {facilities.length > 6 && (
-                <button onClick={() => setShowAllFacilities(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View more <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
             </CardContent>
           </Card>
 
-          {/* Downloads */}
+          {/* Important Files */}
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
-                <Download className="h-[18px] w-[18px] text-primary" />
-                <h3 className="font-bold text-sm">Downloads</h3>
+                <FileText className="h-[18px] w-[18px] text-primary" />
+                <h3 className="font-bold text-sm">Important Files</h3>
               </div>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 max-h-[240px] overflow-y-auto pr-1">
                 {downloads.length === 0 && <li className="text-sm text-muted-foreground">No documents yet.</li>}
-                {downloads.slice(0, 8).map((d: any) => (
+                {downloads.map((d: any) => (
                   <li key={d.id}>
                     <button
                       onClick={() => setPreviewDoc(d)}
@@ -500,24 +495,19 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              {downloads.length > 8 && (
-                <button onClick={() => setShowAllDownloads(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View more <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
             </CardContent>
           </Card>
 
-          {/* Memo Board */}
+          {/* Notice Board */}
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
                 <BookMarked className="h-[18px] w-[18px] text-primary" />
-                <h3 className="font-bold text-sm">Memo Board</h3>
+                <h3 className="font-bold text-sm">Notice Board</h3>
               </div>
-              <ul className="space-y-3">
+              <ul className="space-y-3 max-h-[240px] overflow-y-auto pr-1">
                 {dbMemos.length === 0 && <li className="text-xs text-muted-foreground">No memos yet.</li>}
-                {dbMemos.slice(0, 4).map((m: any) => (
+                {dbMemos.map((m: any) => (
                   <li key={m.id} className="flex items-start gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="min-w-0">
@@ -527,11 +517,8 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </li>
                 ))}
               </ul>
-              {dbMemos.length > 4 && (
-                <button onClick={() => setShowAllMemos(true)} className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
-                  View more <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
+            </CardContent>
+
             </CardContent>
           </Card>
 
