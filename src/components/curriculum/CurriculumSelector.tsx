@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCountries, useCurricula, useCountryEducationLevels } from "@/hooks/useCurriculum";
+import { useCountries, useCurricula, useCurriculumEducationLevels } from "@/hooks/useCurriculum";
 
 export interface CurriculumSelectionValue {
   countryId: string | null;
@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * Country -> Education Level -> Curriculum cascade.
+ * Country -> Curriculum -> Education Level cascade.
  * All options come from admin configuration in the database.
  */
 const CurriculumSelector = ({
@@ -36,8 +36,8 @@ const CurriculumSelector = ({
   labels,
 }: Props) => {
   const { countries } = useCountries();
-  const { levels } = useCountryEducationLevels(value.countryId);
-  const { curricula, defaultCurriculumId } = useCurricula(value.countryId, value.educationLevel);
+  const { curricula, defaultCurriculumId } = useCurricula(value.countryId, null);
+  const { levels } = useCurriculumEducationLevels(value.countryId, value.curriculumId);
 
   const visibleCurricula = restrictToCurriculumIds
     ? curricula.filter((c) => restrictToCurriculumIds.includes(c.id))
@@ -54,7 +54,16 @@ const CurriculumSelector = ({
         : visibleCurricula[0]?.id) ?? null;
     if (fallback !== value.curriculumId) onChange({ ...value, curriculumId: fallback });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleCurricula.map((c) => c.id).join(","), defaultCurriculumId, value.countryId, value.educationLevel]);
+  }, [visibleCurricula.map((c) => c.id).join(","), defaultCurriculumId, value.countryId]);
+
+  // Drop an education level that is not offered by the chosen curriculum.
+  useEffect(() => {
+    if (!value.educationLevel || !value.curriculumId || levels.length === 0) return;
+    if (!levels.some((l) => l.id === value.educationLevel)) {
+      onChange({ ...value, educationLevel: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levels.map((l) => l.id).join(","), value.curriculumId]);
 
   const cls = compact ? "h-8 text-xs" : "h-9 text-sm";
 
@@ -69,7 +78,7 @@ const CurriculumSelector = ({
           )}
           <Select
             value={value.countryId ?? ""}
-            onValueChange={(v) => onChange({ countryId: v, educationLevel: value.educationLevel, curriculumId: null })}
+            onValueChange={(v) => onChange({ countryId: v, educationLevel: null, curriculumId: null })}
           >
             <SelectTrigger className={cls}><SelectValue placeholder="Country" /></SelectTrigger>
             <SelectContent className="bg-popover z-[60]">
@@ -77,28 +86,6 @@ const CurriculumSelector = ({
                 <SelectItem key={c.id} value={c.id} className="text-xs">
                   {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      {showEducationLevel && (
-        <div className={compact ? "min-w-[130px]" : "space-y-1"}>
-          {!compact && (
-            <Label className="text-xs">
-              {labels?.level ?? "Education Level"} {required && <span className="text-destructive">*</span>}
-            </Label>
-          )}
-          <Select
-            value={value.educationLevel ?? ""}
-            onValueChange={(v) => onChange({ ...value, educationLevel: v, curriculumId: null })}
-            disabled={!value.countryId}
-          >
-            <SelectTrigger className={cls}><SelectValue placeholder="Education level" /></SelectTrigger>
-            <SelectContent className="bg-popover z-[60]">
-              {levels.map((l) => (
-                <SelectItem key={l.id} value={l.id} className="text-xs">{l.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -113,7 +100,7 @@ const CurriculumSelector = ({
         )}
         <Select
           value={value.curriculumId ?? ""}
-          onValueChange={(v) => onChange({ ...value, curriculumId: v })}
+          onValueChange={(v) => onChange({ ...value, curriculumId: v, educationLevel: null })}
           disabled={!value.countryId || visibleCurricula.length === 0}
         >
           <SelectTrigger className={cls}>
@@ -126,8 +113,33 @@ const CurriculumSelector = ({
           </SelectContent>
         </Select>
       </div>
+
+      {showEducationLevel && (
+        <div className={compact ? "min-w-[130px]" : "space-y-1"}>
+          {!compact && (
+            <Label className="text-xs">
+              {labels?.level ?? "Education Level"} {required && <span className="text-destructive">*</span>}
+            </Label>
+          )}
+          <Select
+            value={value.educationLevel ?? ""}
+            onValueChange={(v) => onChange({ ...value, educationLevel: v })}
+            disabled={!value.curriculumId}
+          >
+            <SelectTrigger className={cls}>
+              <SelectValue placeholder={value.curriculumId ? "Education level" : "Select a curriculum first"} />
+            </SelectTrigger>
+            <SelectContent className="bg-popover z-[60]">
+              {levels.map((l) => (
+                <SelectItem key={l.id} value={l.id} className="text-xs">{l.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
     </div>
   );
 };
+
 
 export default CurriculumSelector;
