@@ -43,6 +43,7 @@ import { toast } from 'sonner';
 import { SchoolApplicationDialog } from '../SchoolApplicationDialog';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { RequestToJoinButton } from '@/components/schools/RequestToJoinButton';
+import SchoolReviewItem from '@/components/schools/SchoolReviewItem';
 
 
 interface SchoolHomeTabProps {
