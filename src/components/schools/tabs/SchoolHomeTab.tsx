@@ -142,6 +142,15 @@ const SchoolHomeTab = ({
     mixed: 'Mixed',
   };
 
+  const curriculumLabels: Record<string, string> = {
+    local: 'Local Curriculum (UNEB)',
+    cambridge: 'Cambridge International',
+    international: 'International Baccalaureate',
+    mixed: 'Mixed Curriculum',
+  };
+  const curriculumLabel = curriculumLabels[school.curriculum as string] || 'Local Curriculum (UNEB)';
+
+
   const establishedYear = (school as any).established_year
     ?? (school.created_at ? new Date(school.created_at).getFullYear() : '—');
 
