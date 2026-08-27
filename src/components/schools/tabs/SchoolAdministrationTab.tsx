@@ -242,6 +242,29 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
         </DialogContent>
       </Dialog>
 
+      {/* ALL DEPARTMENTS DIALOG */}
+      <Dialog open={showAllDepartments} onOpenChange={setShowAllDepartments}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-center">Departments</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+            {departments.map(d => (
+              <div key={d.id} className="flex gap-3 items-start p-3 rounded-lg border bg-card">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Briefcase className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-primary">{d.name}</p>
+                  {d.description && <p className="text-xs text-muted-foreground mt-0.5">{d.description}</p>}
+                  {d.head_name && <p className="text-[11px] mt-1">Head: <span className="font-medium">{d.head_name}</span></p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* ALL LEADERSHIP DIALOG */}
       <Dialog open={showAllLeaders} onOpenChange={setShowAllLeaders}>
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
