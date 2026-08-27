@@ -85,6 +85,7 @@ const SchoolHomeTab = ({
   const [showMoreAdmins, setShowMoreAdmins] = useState(false);
   const [showMoreReviews, setShowMoreReviews] = useState(false);
   const [expandedReview, setExpandedReview] = useState<SchoolReview | null>(null);
+  const [expandedUpdate, setExpandedUpdate] = useState<SchoolUpdate | null>(null);
 
   // ---- Latest Updates: mobile shows 8 (category-diverse), desktop shows 15
   const UPDATES_LIMIT = isMobile ? 8 : 15;
