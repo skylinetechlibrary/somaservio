@@ -6102,6 +6102,7 @@ export type Database = {
           postal_address: string | null
           rejection_reason: string | null
           school_code: string | null
+          share_count: number
           slug: string
           status: string
           twitter: string | null
@@ -6166,6 +6167,7 @@ export type Database = {
           postal_address?: string | null
           rejection_reason?: string | null
           school_code?: string | null
+          share_count?: number
           slug: string
           status?: string
           twitter?: string | null
@@ -6230,6 +6232,7 @@ export type Database = {
           postal_address?: string | null
           rejection_reason?: string | null
           school_code?: string | null
+          share_count?: number
           slug?: string
           status?: string
           twitter?: string | null
@@ -7268,6 +7271,7 @@ export type Database = {
         Args: { resource_uuid: string }
         Returns: undefined
       }
+      increment_school_share: { Args: { _school_id: string }; Returns: number }
       increment_viewer_count: {
         Args: { session_id: string }
         Returns: undefined
