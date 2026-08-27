@@ -139,7 +139,7 @@ export const useCountryEducationLevels = (countryId?: string | null) => {
     const order = new Map(levelIds.map((id, i) => [id, i]));
     return allLevels
       .filter((l) => order.has(l.id))
-      .sort((a, b) => (order.get(a.id)! - order.get(b.id)!));
+      .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   }, [allLevels, levelIds]);
 
   return { levels, loading: loading || loadingAll };
