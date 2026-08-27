@@ -198,18 +198,18 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
           {coreValues.length > 0 && (
             <Card className="lg:col-span-1">
-              <CardContent className="p-4 md:p-6 h-full">
-                <SectionTitle>Core Values</SectionTitle>
-                <div className="mt-4 grid grid-cols-2 gap-3">
+              <CardContent className="p-4 md:p-6 h-full flex flex-col">
+                <div className="flex items-center justify-between">
+                  <SectionTitle>Core Values</SectionTitle>
+                  {coreValues.length > 4 && (
+                    <Button variant="ghost" size="sm" className="text-primary -mr-2" onClick={() => setShowAllValues(true)}>
+                      View More
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 flex-1">
                   {coreValues.slice(0, 4).map(v => <CoreValueTile key={v.id} value={v} />)}
                 </div>
-                {coreValues.length > 4 && (
-                  <div className="mt-4 text-center">
-                    <Button variant="outline" size="sm" onClick={() => setShowAllValues(true)}>
-                      View More ({coreValues.length - 4})
-                    </Button>
-                  </div>
-                )}
               </CardContent>
             </Card>
           )}
