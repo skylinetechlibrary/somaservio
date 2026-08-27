@@ -46,6 +46,7 @@ const Navigation = () => {
   const menuItems = [
     { path: "/messages", icon: MessageCircle, label: "Chats", requiresAuth: true, showBadge: true },
     { path: "/profile", icon: User, label: "Profile" },
+    ...(coursesEnabled ? [{ path: "/courses", icon: GraduationCap, label: "Courses" }] : []),
     ...(canAccessMySchools ? [{ path: "/my-schools", icon: School, label: "My Schools", requiresAuth: true }] : []),
     ...(dashboardPath && (isLearner || isTeacher) ? [{ path: dashboardPath, icon: LayoutDashboard, label: "My Dashboard", requiresAuth: true }] : []),
     ...(hasOwnedSchool ? [{ path: "/school-dashboard", icon: Building2, label: "My School(s)", requiresAuth: true }] : []),
