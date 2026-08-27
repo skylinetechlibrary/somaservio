@@ -437,6 +437,10 @@ const SchoolHomeTab = ({
                     <div className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-3 w-3" />Location</div>
                     <div className="font-semibold mt-0.5 truncate">{school.district}</div>
                   </div>
+                  <div>
+                    <div className="flex items-center gap-1 text-muted-foreground"><FileText className="h-3 w-3" />Curriculum</div>
+                    <div className="font-semibold mt-0.5">{curriculumLabel}</div>
+                  </div>
                   {school.motto && (
                     <div>
                       <div className="flex items-center gap-1 text-muted-foreground"><Star className="h-3 w-3" />Motto</div>
