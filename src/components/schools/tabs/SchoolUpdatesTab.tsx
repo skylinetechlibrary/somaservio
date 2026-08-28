@@ -277,9 +277,10 @@ const AnnouncementRow = ({
         <span className={`h-2 w-2 rounded-full ${accent} mt-1.5 shrink-0`} />
         <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
       </div>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
+      <p className="text-[11px] sm:text-xs font-semibold text-blue-600 mt-0.5 truncate">
         {format(new Date(u.event_date || u.created_at), 'MMMM d, yyyy')}
       </p>
+
       <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
         {u.content}
       </p>
@@ -328,9 +329,10 @@ const NoticeRow = ({ u, onClick }: { u: SchoolUpdate; onClick?: () => void }) =>
     </div>
     <div className="min-w-0 flex-1 overflow-hidden">
       <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
+      <p className="text-[11px] sm:text-xs font-semibold text-blue-600 mt-0.5 truncate">
         {format(new Date(u.event_date || u.created_at), 'MMMM d, yyyy')}
       </p>
+
       <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
         {u.content}
       </p>
