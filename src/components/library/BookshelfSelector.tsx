@@ -33,9 +33,12 @@ const formatBookName = (name: string) => {
   return { line1: name, line2: "" };
 };
 
-const BookshelfSelector = ({ educationLevel, onSelectClass, onBack }: BookshelfSelectorProps) => {
+const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass, onBack }: BookshelfSelectorProps) => {
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
-  const classes = (CLASS_LEVELS_BY_EDUCATION[educationLevel] || []) as readonly Tile[];
+  const classes = (classesProp && classesProp.length
+    ? classesProp
+    : ((CLASS_LEVELS_BY_EDUCATION as Record<string, readonly Tile[]>)[educationLevel] || [])) as readonly Tile[];
+
 
   const handleBookClick = (id: string) => {
     setSelectedBook(id);
