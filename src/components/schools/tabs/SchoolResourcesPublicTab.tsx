@@ -1,15 +1,15 @@
-import { useState, useEffect, useMemo } from 'react';
-import { FileText, FileSpreadsheet, FileImage, File as FileIco, Presentation, Eye, Download, Share2 } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { FileText } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { CLASS_LEVELS_BY_EDUCATION, RESOURCE_TYPES, TERMS, type EducationLevel } from '@/lib/constants';
 import { useSyllabusSubjects, useSyllabusThemes, useSyllabusTopics } from '@/hooks/useSyllabus';
+import { useResourceTypeFilters } from '@/hooks/useResourceTypeFilters';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { usePagination, PUBLIC_PAGE_SIZE } from '@/hooks/usePagination';
 import { useToast } from '@/hooks/use-toast';
-
+import SchoolResourceCard from '@/components/schools/SchoolResourceCard';
+import ResourcePreview from '@/components/library/ResourcePreview';
 
 interface Props { schoolId: string; }
 
@@ -21,92 +21,105 @@ interface SchoolResource {
   class_id: string | null;
   class_name: string | null;
   resource_type: string;
+  paper_category: string | null;
   file_path: string | null;
+  file_type: string | null;
   file_size: number | null;
+  thumbnail_path: string | null;
   is_free: boolean;
   created_at: string;
   teacher_id: string | null;
+  uploaded_by: string | null;
   term: string | null;
   theme: string | null;
   topic: string | null;
   download_count: number | null;
+  preview_count: number | null;
+  share_count: number | null;
 }
 
-interface TeacherInfo {
-  id: string;
-  full_name: string;
-  display_title: string | null;
+interface UploaderInfo {
+  name: string;
   photo_url: string | null;
 }
 
 const RESOURCE_TYPES_WITH_TOPICS = new Set(['lesson_notes', 'video_lessons', 'schemes_of_work', 'reading_books']);
 
-const getFileIcon = (path: string | null) => {
-  const ext = (path?.split('.').pop() || '').toLowerCase();
-  if (ext === 'pdf') return { Icon: FileText, color: 'text-red-400', ext: 'PDF' };
-  if (['doc', 'docx'].includes(ext)) return { Icon: FileText, color: 'text-blue-400', ext: ext.toUpperCase() };
-  if (['xls', 'xlsx', 'csv'].includes(ext)) return { Icon: FileSpreadsheet, color: 'text-green-400', ext: ext.toUpperCase() };
-  if (['ppt', 'pptx'].includes(ext)) return { Icon: Presentation, color: 'text-orange-400', ext: ext.toUpperCase() };
-  if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return { Icon: FileImage, color: 'text-purple-400', ext: ext.toUpperCase() };
-  return { Icon: FileIco, color: 'text-muted-foreground', ext: (ext || 'FILE').toUpperCase() };
-};
-
-const formatFileSize = (bytes: number | null) => {
-  if (!bytes) return '';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
-};
-
 const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
   const [resources, setResources] = useState<SchoolResource[]>([]);
-  const [teachers, setTeachers] = useState<Record<string, TeacherInfo>>({});
+  const [uploaders, setUploaders] = useState<Record<string, UploaderInfo>>({});
+  const [schoolSubjects, setSchoolSubjects] = useState<string[]>([]);
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const [loading, setLoading] = useState(true);
+  const [previewResource, setPreviewResource] = useState<SchoolResource | null>(null);
 
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedResourceType, setSelectedResourceType] = useState<string>('all');
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [selectedTerm, setSelectedTerm] = useState<string>('all');
+  const [selectedPaperCategory, setSelectedPaperCategory] = useState<string>('all');
   const [selectedTheme, setSelectedTheme] = useState<string>('all');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
 
   const { toast } = useToast();
 
-
-  // Load school + resources
+  // Load school + resources + school-defined subjects
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const [{ data: school }, { data: rows }] = await Promise.all([
+      const [{ data: school }, { data: rows }, { data: subjectRows }] = await Promise.all([
         supabase.from('schools').select('education_level').eq('id', schoolId).maybeSingle(),
-        supabase
+        (supabase as any)
           .from('school_resources')
-          .select('id, title, description, subject, class_id, class_name, resource_type, file_path, file_size, is_free, created_at, teacher_id, term, theme, topic, download_count')
+          .select('id, title, description, subject, class_id, class_name, resource_type, paper_category, file_path, file_type, file_size, thumbnail_path, is_free, created_at, teacher_id, uploaded_by, term, theme, topic, download_count, preview_count, share_count')
           .eq('school_id', schoolId)
           .eq('is_public', true)
           .eq('is_free', true)
           .order('created_at', { ascending: false }),
+        supabase
+          .from('school_subjects')
+          .select('name')
+          .eq('school_id', schoolId)
+          .eq('is_active', true)
+          .order('display_order')
+          .order('name'),
       ]);
       if (cancelled) return;
       setEducationLevel((school?.education_level as EducationLevel | null) ?? null);
+      setSchoolSubjects([...new Set(((subjectRows as any[]) || []).map((s) => s.name).filter(Boolean))]);
       const list = (rows as SchoolResource[]) || [];
       setResources(list);
 
       const teacherIds = [...new Set(list.map(r => r.teacher_id).filter(Boolean))] as string[];
-      if (teacherIds.length > 0) {
-        const { data: teacherData } = await supabase
-          .from('school_teachers')
-          .select('id, full_name, display_title, photo_url')
-          .in('id', teacherIds);
-        if (!cancelled) {
-          const map: Record<string, TeacherInfo> = {};
-          (teacherData || []).forEach((t: any) => { map[t.id] = t; });
-          setTeachers(map);
-        }
-      }
+      const userIds = [...new Set(list.map(r => r.uploaded_by).filter(Boolean))] as string[];
+
+      const [teacherRes, teacherByUserRes, adminRes] = await Promise.all([
+        teacherIds.length
+          ? supabase.from('school_teachers').select('id, full_name, display_title, photo_url').in('id', teacherIds)
+          : Promise.resolve({ data: [] as any[] }),
+        userIds.length
+          ? supabase.from('school_teachers').select('user_id, full_name, display_title, photo_url').eq('school_id', schoolId).in('user_id', userIds)
+          : Promise.resolve({ data: [] as any[] }),
+        userIds.length
+          ? supabase.from('school_administrators').select('user_id, name, role_title, photo_url').eq('school_id', schoolId).in('user_id', userIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+      if (cancelled) return;
+
+      const map: Record<string, UploaderInfo> = {};
+      ((teacherRes.data as any[]) || []).forEach((t) => {
+        map[t.id] = { name: `By ${t.display_title ? `${t.display_title} ` : 'Teacher '}${t.full_name}`.trim(), photo_url: t.photo_url ?? null };
+      });
+      ((teacherByUserRes.data as any[]) || []).forEach((t) => {
+        if (!t.user_id) return;
+        map[t.user_id] = { name: `By ${t.display_title ? `${t.display_title} ` : 'Teacher '}${t.full_name}`.trim(), photo_url: t.photo_url ?? null };
+      });
+      ((adminRes.data as any[]) || []).forEach((a) => {
+        if (!a.user_id || map[a.user_id]) return;
+        map[a.user_id] = { name: `By ${a.role_title ? `${a.role_title} ` : ''}${a.name}`.trim(), photo_url: a.photo_url ?? null };
+      });
+      setUploaders(map);
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -123,8 +136,14 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
     return m;
   }, [availableClasses]);
 
-  // Syllabus for theme/topic depends on selected class + subject + term
+  // Subjects come from the subjects the school defined in its dashboard.
+  // Fall back to the library syllabus only when the school has none configured.
   const { subjects: syllabusSubjects } = useSyllabusSubjects(selectedClass !== 'all' ? selectedClass : undefined);
+  const subjectOptions = useMemo(() => {
+    if (schoolSubjects.length > 0) return schoolSubjects;
+    return syllabusSubjects.map(s => s.name);
+  }, [schoolSubjects, syllabusSubjects]);
+
   const matchedSubjectId = useMemo(() => {
     if (selectedSubject === 'all') return undefined;
     return syllabusSubjects.find(s => s.name === selectedSubject)?.id;
@@ -141,6 +160,14 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
   );
 
   const showThemeTopic = RESOURCE_TYPES_WITH_TOPICS.has(selectedResourceType);
+  const isPastPapers = selectedResourceType === 'past_papers';
+
+  // Past-paper sub categories (BOT / MID / EOT, plus UNEB / MOCK where applicable)
+  const { options: paperCategoryOptions } = useResourceTypeFilters(
+    isPastPapers ? 'past_papers' : null,
+    'paper_category',
+    selectedClass !== 'all' ? [selectedClass] : null,
+  );
 
   // Filtering
   const filtered = useMemo(() => {
@@ -152,27 +179,28 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
       if (selectedResourceType !== 'all' && r.resource_type !== selectedResourceType) return false;
       if (selectedSubject !== 'all' && r.subject !== selectedSubject) return false;
       if (selectedTerm !== 'all' && r.term !== selectedTerm) return false;
+      if (isPastPapers && selectedPaperCategory !== 'all' && r.paper_category !== selectedPaperCategory) return false;
       if (showThemeTopic) {
         if (selectedTheme !== 'all' && r.theme !== selectedTheme) return false;
         if (selectedTopic !== 'all' && r.topic !== selectedTopic) return false;
       }
       return true;
     });
-  }, [resources, selectedClass, selectedResourceType, selectedSubject, selectedTerm, selectedTheme, selectedTopic, showThemeTopic, classIdToName]);
+  }, [resources, selectedClass, selectedResourceType, selectedSubject, selectedTerm, selectedPaperCategory, selectedTheme, selectedTopic, showThemeTopic, isPastPapers, classIdToName]);
 
   const { page, setPage, totalPages, pageItems, total } = usePagination(filtered, {
     pageSize: PUBLIC_PAGE_SIZE,
-    resetKey: `${schoolId}:${selectedClass}:${selectedResourceType}:${selectedSubject}:${selectedTerm}:${selectedTheme}:${selectedTopic}`,
+    resetKey: `${schoolId}:${selectedClass}:${selectedResourceType}:${selectedSubject}:${selectedTerm}:${selectedPaperCategory}:${selectedTheme}:${selectedTopic}`,
   });
 
   const handleResourceTypeChange = (v: string) => {
     setSelectedResourceType(v);
+    setSelectedPaperCategory('all');
     setSelectedTheme('all');
     setSelectedTopic('all');
   };
   const handleClassChange = (v: string) => {
     setSelectedClass(v);
-    setSelectedSubject('all');
     setSelectedTheme('all');
     setSelectedTopic('all');
   };
@@ -187,11 +215,19 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
     setSelectedTopic('all');
   };
 
-  const openPreview = async (r: SchoolResource) => {
+  /** Optimistically bump a counter, then persist it. */
+  const bump = useCallback(async (id: string, stat: 'preview' | 'share' | 'download') => {
+    const field = stat === 'preview' ? 'preview_count' : stat === 'share' ? 'share_count' : 'download_count';
+    setResources(prev => prev.map(r => r.id === id ? { ...r, [field]: (r[field as keyof SchoolResource] as number | null || 0) + 1 } as SchoolResource : r));
+    try {
+      await (supabase as any).rpc('increment_school_resource_stat', { _resource_id: id, _stat: stat });
+    } catch {}
+  }, []);
+
+  const openPreview = (r: SchoolResource) => {
     if (!r.file_path) return;
-    const { getR2OrSignedUrl } = await import('@/lib/r2');
-    const url = await getR2OrSignedUrl('school-resources', r.file_path, 3600);
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    setPreviewResource(r);
+    bump(r.id, 'preview');
   };
 
   const downloadResource = async (r: SchoolResource) => {
@@ -213,6 +249,7 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+      bump(r.id, 'download');
       toast({ title: 'Downloaded', description: r.title });
     } catch (e) {
       console.error(e);
@@ -220,26 +257,23 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
     }
   };
 
-  const shareResource = async (r: SchoolResource) => {
-    const url = `${window.location.origin}/school/${schoolId}?resource=${r.id}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: r.title, url }); return; } catch {}
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast({ title: 'Link copied' });
-    } catch {}
-  };
+  const shareUrlFor = (r: SchoolResource) =>
+    `${window.location.origin}${window.location.pathname}?tab=resources&resource=${r.id}`;
+
+  const uploaderFor = (r: SchoolResource): UploaderInfo =>
+    (r.teacher_id && uploaders[r.teacher_id]) ||
+    (r.uploaded_by && uploaders[r.uploaded_by]) ||
+    { name: 'By School Administration', photo_url: null };
 
   const filtersActive =
     selectedClass !== 'all' || selectedResourceType !== 'all' || selectedSubject !== 'all' ||
-    selectedTerm !== 'all' || selectedTheme !== 'all' || selectedTopic !== 'all';
+    selectedTerm !== 'all' || selectedPaperCategory !== 'all' || selectedTheme !== 'all' || selectedTopic !== 'all';
 
   return (
     <div className="min-h-[400px]">
       {/* Filter Bar */}
       <div className="sticky top-0 z-40 bg-card border-b border-border shadow-sm">
-        <div className="container mx-auto px-2 py-2 max-w-6xl">
+        <div className="container mx-auto px-2 py-2 max-w-7xl">
           <div className="flex items-center gap-1.5 lg:gap-2 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1 scrollbar-none">
             <Select value={selectedClass} onValueChange={handleClassChange}>
               <SelectTrigger className="h-8 text-xs min-w-[90px] w-auto flex-shrink-0">
@@ -270,14 +304,14 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
               </SelectContent>
             </Select>
 
-            <Select value={selectedSubject} onValueChange={handleSubjectChange} disabled={selectedClass === 'all'}>
+            <Select value={selectedSubject} onValueChange={handleSubjectChange}>
               <SelectTrigger className="h-8 text-xs min-w-[90px] w-auto flex-shrink-0">
-                <SelectValue placeholder={selectedClass === 'all' ? 'Pick class' : 'Subject'} />
+                <SelectValue placeholder="Subject" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-[60]">
                 <SelectItem value="all" className="text-xs">All Subjects</SelectItem>
-                {syllabusSubjects.map(s => (
-                  <SelectItem key={s.id} value={s.name} className="text-xs">{s.name}</SelectItem>
+                {subjectOptions.map(s => (
+                  <SelectItem key={s} value={s} className="text-xs">{s}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -293,6 +327,20 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
                 ))}
               </SelectContent>
             </Select>
+
+            {isPastPapers && paperCategoryOptions.length > 0 && (
+              <Select value={selectedPaperCategory} onValueChange={setSelectedPaperCategory}>
+                <SelectTrigger className="h-8 text-xs min-w-[110px] w-auto flex-shrink-0">
+                  <SelectValue placeholder="Paper Category" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-[60]">
+                  <SelectItem value="all" className="text-xs">All Papers</SelectItem>
+                  {paperCategoryOptions.map(o => (
+                    <SelectItem key={o.id} value={o.option_id} className="text-xs">{o.option_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
             {showThemeTopic && (
               <>
@@ -339,10 +387,10 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
         </div>
       </div>
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 md:pb-6 max-w-6xl">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 md:pb-6 max-w-7xl">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="rounded-2xl h-56 bg-card border border-border/50 animate-pulse" />
             ))}
           </div>
@@ -355,88 +403,20 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {pageItems.map((r) => {
-                const teacher = r.teacher_id ? teachers[r.teacher_id] : null;
-                const { Icon, color, ext } = getFileIcon(r.file_path);
+                const up = uploaderFor(r);
                 return (
-                  <div key={r.id} className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
-                    {/* Top: preview area */}
-                    <div className="p-2.5 pb-0 bg-slate-700">
-                      <div
-                        className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm flex flex-col items-center justify-center gap-2"
-                        onClick={() => openPreview(r)}
-                      >
-                        <Icon className={`h-14 w-14 ${color}`} />
-                        <span className={`text-xs font-semibold ${color}`}>{ext}</span>
-                      </div>
-                    </div>
-
-                    {/* Bottom: info panel */}
-                    <div className="p-2.5 pt-2 space-y-1.5 bg-slate-700">
-                      <div className="flex items-start gap-2.5">
-                        <Avatar className="h-9 w-9 flex-shrink-0">
-                          <AvatarImage src={teacher?.photo_url || ''} />
-                          <AvatarFallback className="text-xs bg-primary/10 text-primary">
-                            {teacher?.full_name?.split(' ').map(n => n[0]).slice(0, 2).join('') || 'T'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-semibold text-sm leading-tight line-clamp-1 text-border">
-                            {r.title}
-                          </h3>
-                          <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                            <span className="text-xs truncate text-slate-400">
-                              {teacher?.full_name || 'Teacher'}
-                              {teacher?.display_title ? `, ${teacher.display_title}` : ''}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1">
-                            {r.subject && (
-                              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300">
-                                {r.subject}
-                              </span>
-                            )}
-                            {r.class_name && (
-                              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300">
-                                {r.class_name}
-                              </span>
-                            )}
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300">
-                              {(r.resource_type || '').replace(/_/g, ' ')}
-                            </span>
-                            {r.file_size ? (
-                              <span className="text-[11px] text-slate-400">{formatFileSize(r.file_size)}</span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-slate-400">
-                        <button
-                          onClick={() => openPreview(r)}
-                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Eye className="h-4 w-4" />
-                          <span>Preview</span>
-                        </button>
-                        <button
-                          onClick={() => shareResource(r)}
-                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Share2 className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => downloadResource(r)}
-                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Download className="h-4 w-4" />
-                          <span>{r.download_count || 0}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                  <SchoolResourceCard
+                    key={r.id}
+                    resource={r}
+                    uploaderName={up.name}
+                    uploaderPhoto={up.photo_url}
+                    shareUrl={shareUrlFor(r)}
+                    onPreview={() => openPreview(r)}
+                    onDownload={() => downloadResource(r)}
+                    onShared={() => bump(r.id, 'share')}
+                  />
                 );
               })}
             </div>
@@ -452,6 +432,27 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
           </>
         )}
       </main>
+
+      {previewResource && (
+        <ResourcePreview
+          bucket="school-resources"
+          resource={{
+            id: previewResource.id,
+            title: previewResource.title,
+            class_level: previewResource.class_name || '',
+            resource_type: previewResource.resource_type,
+            subject: previewResource.subject || '',
+            source_name: uploaderFor(previewResource).name.replace(/^By\s+/i, ''),
+            file_path: previewResource.file_path || '',
+            file_type: previewResource.file_type || '',
+            file_size: previewResource.file_size || 0,
+            created_at: previewResource.created_at,
+            download_count: previewResource.download_count || 0,
+          }}
+          onClose={() => setPreviewResource(null)}
+          onDownload={() => downloadResource(previewResource)}
+        />
+      )}
     </div>
   );
 };
