@@ -28,6 +28,10 @@ import { matchClassLevelId } from "@/lib/school-taxonomy";
 import { useMyCurriculumContext } from "@/hooks/useCurriculum";
 import { useLevelClasses } from "@/hooks/useLevelClasses";
 
+/** Documents only — the library never accepts audio/video/archive uploads. */
+const ALLOWED_DOCUMENT_EXTENSIONS = ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv"];
+
+
 import { useFieldsDraft } from "@/hooks/useFormDraft";
 import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
 
