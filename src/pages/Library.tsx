@@ -290,20 +290,14 @@ const LibraryPage = () => {
   }
 
   // Resources phase (preserves existing logic)
-  const allClasses = educationLevel ? CLASS_LEVELS_BY_EDUCATION[educationLevel] : [];
+  const allClasses = levelClasses;
   const selectedResourceTypeName = selectedResourceType
     ? RESOURCE_TYPES.find(r => r.id === selectedResourceType)?.name
     : null;
   const selectedClassName = selectedClass
-    ? (allClasses as readonly { id: string; name: string; order: number }[]).find(c => c.id === selectedClass)?.name || selectedClass
+    ? allClasses.find(c => c.id === selectedClass)?.name || selectedClass
     : (selectedResourceTypeName || "Library");
 
-  // Viewer's curriculum: explicit choice > profile preference > admin default.
-  const activeCurriculumId =
-    (selectedCurriculum && curricula.some((c) => c.id === selectedCurriculum) ? selectedCurriculum : null) ??
-    (myCurriculumId && curricula.some((c) => c.id === myCurriculumId) ? myCurriculumId : null) ??
-    (defaultCurriculumId && curricula.some((c) => c.id === defaultCurriculumId) ? defaultCurriculumId : null) ??
-    curricula[0]?.id ?? null;
 
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
   const showUneb = selectedClass ? unebClasses.includes(selectedClass) : false;
