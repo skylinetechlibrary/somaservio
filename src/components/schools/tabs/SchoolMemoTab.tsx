@@ -9,9 +9,11 @@ import {
 } from '@/components/ui/select';
 import {
   Camera, Video, Search, ArrowUpDown, LayoutGrid, List, ImageIcon,
-  Play, Calendar, X, ChevronLeft, ChevronRight,
+  Play, Calendar, X, ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
+import { MemoMediaActions, type MemoStats } from '../MemoMediaActions';
 import type { SchoolMedia } from '../types';
 
 
