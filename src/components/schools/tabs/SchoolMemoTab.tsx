@@ -415,15 +415,33 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               </CardContent>
             </Card>
           ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div
+              className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${
+                sidebarHidden ? 'lg:grid-cols-5 xl:grid-cols-6' : 'lg:grid-cols-4'
+              }`}
+            >
               {filtered.map((item, idx) => (
-                <MediaTile key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
+                <MediaTile
+                  key={item.id}
+                  item={item}
+                  onOpen={() => setSelectedIndex(idx)}
+                  stats={statsFor(item.id)}
+                  userId={userId}
+                  onStats={patchStats}
+                />
               ))}
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className={`grid grid-cols-1 gap-2 ${sidebarHidden ? 'lg:grid-cols-2' : ''}`}>
               {filtered.map((item, idx) => (
-                <MediaRow key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
+                <MediaRow
+                  key={item.id}
+                  item={item}
+                  onOpen={() => setSelectedIndex(idx)}
+                  stats={statsFor(item.id)}
+                  userId={userId}
+                  onStats={patchStats}
+                />
               ))}
             </div>
           )}
