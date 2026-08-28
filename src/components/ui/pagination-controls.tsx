@@ -51,19 +51,14 @@ export function PaginationControls({
   return (
     <nav
       className={cn(
-        "flex flex-col sm:flex-row items-center justify-between gap-2 pt-4",
+        "flex flex-col items-center justify-center gap-2 pt-4",
         className
       )}
       aria-label="Pagination"
     >
-      {typeof totalItems === "number" && typeof pageSize === "number" && (
-        <p className="text-xs text-muted-foreground tabular-nums order-2 sm:order-1">
-          Showing {(page - 1) * pageSize + 1}
-          {"–"}
-          {Math.min(page * pageSize, totalItems)} of {totalItems}
-        </p>
-      )}
-      <div className="flex items-center gap-1 order-1 sm:order-2 mx-auto sm:mx-0">
+      {/* Controls stay centred on every breakpoint; the summary sits beneath. */}
+      <div className="flex items-center gap-1">
+
         <Button
           variant="outline"
           size="sm"
