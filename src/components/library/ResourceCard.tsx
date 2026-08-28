@@ -183,12 +183,22 @@ const ResourceCard = ({
   { name: "Email", icon: "📧", url: (t: string, u: string) => `mailto:?subject=${encodeURIComponent(t)}&body=${encodeURIComponent(`Download educational resources on SOMA: ${u}`)}`, color: "hover:bg-muted hover:text-foreground" }];
 
 
+  /** Optimistic share counter — persisted through the share RPC. */
+  const registerShare = async () => {
+    setShareCount((prev) => prev + 1);
+    try {
+      await supabase.rpc('increment_resource_share' as any, { resource_uuid: resource.id });
+    } catch {
+      setShareCount((prev) => Math.max(0, prev - 1));
+    }
+  };
+
   const handleShare = async () => {
     const shareUrl = generateShareLink();
-    const shareText = `Check out: ${resource.title}`;
     if (navigator.share && isMobile) {
       try {
         await navigator.share({ title: resource.title, text: "Download educational resources on SOMA", url: shareUrl });
+        void registerShare();
         return;
       } catch {}
     }
@@ -199,6 +209,7 @@ const ResourceCard = ({
     try {
       await navigator.clipboard.writeText(generateShareLink());
       setCopied(true);
+      void registerShare();
       toast({ title: "Link copied!" });
       setTimeout(() => setCopied(false), 2000);
       setTimeout(() => setShareOpen(false), 1000);
@@ -206,6 +217,7 @@ const ResourceCard = ({
       toast({ title: "Copy failed", variant: "destructive" });
     }
   };
+
 
   return (
     <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
