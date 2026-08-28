@@ -9,9 +9,11 @@ import {
 } from '@/components/ui/select';
 import {
   Camera, Video, Search, ArrowUpDown, LayoutGrid, List, ImageIcon,
-  Play, Calendar, X, ChevronLeft, ChevronRight,
+  Play, Calendar, X, ChevronLeft, ChevronRight, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
+import { MemoMediaActions, type MemoStats } from '../MemoMediaActions';
 import type { SchoolMedia } from '../types';
 
 
@@ -45,6 +47,62 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [stats, setStats] = useState<Record<string, MemoStats>>({});
+
+  // Seed stats from media rows
+  useEffect(() => {
+    setStats((prev) => {
+      const next: Record<string, MemoStats> = { ...prev };
+      for (const m of media) {
+        next[m.id] = {
+          likes: m.likes_count ?? 0,
+          shares: m.share_count ?? 0,
+          downloads: m.download_count ?? 0,
+          liked: prev[m.id]?.liked ?? false,
+        };
+      }
+      return next;
+    });
+  }, [media]);
+
+  // Current user + their likes
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      const uid = data.user?.id ?? null;
+      if (!active) return;
+      setUserId(uid);
+      if (!uid || media.length === 0) return;
+      const { data: likes } = await supabase
+        .from('school_media_likes')
+        .select('media_id')
+        .eq('user_id', uid)
+        .in('media_id', media.map((m) => m.id));
+      if (!active || !likes) return;
+      const likedIds = new Set(likes.map((l: any) => l.media_id));
+      setStats((prev) => {
+        const next = { ...prev };
+        for (const id of likedIds) {
+          next[id as string] = { ...(next[id as string] ?? { likes: 0, shares: 0, downloads: 0, liked: false }), liked: true };
+        }
+        return next;
+      });
+    })();
+    return () => { active = false; };
+  }, [media]);
+
+  const patchStats = useCallback((mediaId: string, next: Partial<MemoStats>) => {
+    setStats((prev) => ({
+      ...prev,
+      [mediaId]: { ...(prev[mediaId] ?? { likes: 0, shares: 0, downloads: 0, liked: false }), ...next },
+    }));
+  }, []);
+
+  const statsFor = (id: string): MemoStats => stats[id] ?? { likes: 0, shares: 0, downloads: 0, liked: false };
+
 
   // Category counts
   const categoryCounts = useMemo(() => {
@@ -143,13 +201,19 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
 
       {/* Main content */}
-      <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4 items-start">
+      <div className={`grid grid-cols-1 gap-4 items-start ${sidebarHidden ? 'md:grid-cols-1' : 'md:grid-cols-[280px_1fr]'}`}>
         {/* Left: Categories (PC only) — sticky */}
-        <Card className="hidden md:block border border-border/60 sticky top-[112px] max-h-[calc(100vh-8rem)] overflow-y-auto">
+        <Card className={`${sidebarHidden ? 'hidden' : 'hidden md:block'} border border-border/60 sticky top-[112px] max-h-[calc(100vh-8rem)] overflow-y-auto`}>
 
           <div className="p-4 border-b border-border/60 flex items-center justify-between">
             <h3 className="font-semibold text-sm">Memo Categories</h3>
-            <List className="h-4 w-4 text-muted-foreground" />
+            <Button
+              variant="ghost" size="icon" className="h-7 w-7"
+              onClick={() => setSidebarHidden(true)}
+              aria-label="Hide categories"
+            >
+              <PanelLeftClose className="h-4 w-4 text-muted-foreground" />
+            </Button>
           </div>
           <div className="p-2">
             {MEMO_CATEGORIES.map((cat) => {
@@ -255,6 +319,13 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
 
           {/* Desktop/tablet toolbar (unchanged) */}
           <div className="hidden md:flex md:flex-row md:items-center gap-3">
+            <Button
+              variant="outline" size="icon" className="h-10 w-10 shrink-0"
+              onClick={() => setSidebarHidden((v) => !v)}
+              aria-label={sidebarHidden ? 'Show categories' : 'Hide categories'}
+            >
+              {sidebarHidden ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </Button>
             <div className="relative flex-1 min-w-0">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -344,15 +415,33 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
               </CardContent>
             </Card>
           ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div
+              className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${
+                sidebarHidden ? 'lg:grid-cols-5 xl:grid-cols-6' : 'lg:grid-cols-4'
+              }`}
+            >
               {filtered.map((item, idx) => (
-                <MediaTile key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
+                <MediaTile
+                  key={item.id}
+                  item={item}
+                  onOpen={() => setSelectedIndex(idx)}
+                  stats={statsFor(item.id)}
+                  userId={userId}
+                  onStats={patchStats}
+                />
               ))}
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className={`grid grid-cols-1 gap-2 ${sidebarHidden ? 'lg:grid-cols-2' : ''}`}>
               {filtered.map((item, idx) => (
-                <MediaRow key={item.id} item={item} onOpen={() => setSelectedIndex(idx)} />
+                <MediaRow
+                  key={item.id}
+                  item={item}
+                  onOpen={() => setSelectedIndex(idx)}
+                  stats={statsFor(item.id)}
+                  userId={userId}
+                  onStats={patchStats}
+                />
               ))}
             </div>
           )}
@@ -440,13 +529,24 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   );
 };
 
-const MediaTile = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) => {
+interface TileProps {
+  item: SchoolMedia;
+  onOpen: () => void;
+  stats: MemoStats;
+  userId: string | null;
+  onStats: (mediaId: string, next: Partial<MemoStats>) => void;
+}
+
+const MediaTile = ({ item, onOpen, stats, userId, onStats }: TileProps) => {
   const isVideo = item.media_type === 'video';
   const cover = item.cover_url || (isVideo ? undefined : item.url);
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className="group relative aspect-square rounded-lg overflow-hidden bg-muted border border-border/60 text-left"
+      onKeyDown={(e) => { if (e.key === 'Enter') onOpen(); }}
+      className="group relative aspect-square rounded-lg overflow-hidden bg-muted border border-border/60 text-left cursor-pointer"
     >
       {cover ? (
         <img src={cover} alt={item.title || 'Memo'} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" loading="lazy" />
@@ -456,28 +556,30 @@ const MediaTile = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) 
         </div>
       )}
       {isVideo && (
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center">
             <Play className="h-5 w-5 ml-0.5" />
           </div>
         </div>
       )}
-      {item.title && (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2">
-          <p className="text-white text-xs font-medium truncate">{item.title}</p>
-        </div>
-      )}
-    </button>
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 space-y-1">
+        {item.title && <p className="text-white text-xs font-medium truncate">{item.title}</p>}
+        <MemoMediaActions item={item} stats={stats} userId={userId} onStats={onStats} variant="overlay" />
+      </div>
+    </div>
   );
 };
 
-const MediaRow = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) => {
+const MediaRow = ({ item, onOpen, stats, userId, onStats }: TileProps) => {
   const isVideo = item.media_type === 'video';
   const cover = item.cover_url || (isVideo ? undefined : item.url);
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className="w-full flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:bg-muted/50 text-left"
+      onKeyDown={(e) => { if (e.key === 'Enter') onOpen(); }}
+      className="w-full flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:bg-muted/50 text-left cursor-pointer"
     >
       <div className="h-16 w-16 rounded-md overflow-hidden bg-muted shrink-0 relative">
         {cover ? (
@@ -493,18 +595,19 @@ const MediaRow = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) =
           </div>
         )}
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 space-y-1">
         <p className="text-sm font-medium truncate">{item.title || 'Untitled'}</p>
         <p className="text-xs text-muted-foreground truncate">
           {item.event_name || (item.category ?? '').replace(/_/g, ' ')}
         </p>
+        <MemoMediaActions item={item} stats={stats} userId={userId} onStats={onStats} />
       </div>
       {item.event_date && (
         <span className="text-xs text-muted-foreground shrink-0 hidden sm:inline-flex items-center gap-1">
           <Calendar className="h-3 w-3" /> {format(new Date(item.event_date), 'MMM d')}
         </span>
       )}
-    </button>
+    </div>
   );
 };
 

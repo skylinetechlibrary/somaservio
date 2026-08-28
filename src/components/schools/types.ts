@@ -128,6 +128,10 @@ export interface SchoolMedia {
   cover_url?: string | null;
   sort_order?: number | null;
   image_path?: string | null;
+  is_downloadable?: boolean | null;
+  likes_count?: number | null;
+  share_count?: number | null;
+  download_count?: number | null;
   created_at: string;
   updated_at?: string;
 }
