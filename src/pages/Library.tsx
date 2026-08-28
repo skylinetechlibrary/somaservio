@@ -450,7 +450,7 @@ const LibraryPage = () => {
               <Select
                 value={selectedTopic || "all"}
                 onValueChange={handleTopicChange}
-                disabled={!selectedSubject || !selectedTerm || syllabusTopics.length === 0}
+                disabled={!selectedSubject || syllabusTopics.length === 0}
               >
                 <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
                   <SelectValue placeholder="Topic" />
