@@ -263,12 +263,24 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Library resources are documents only — no audio, video, archives, etc.
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (!ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
+      e.target.value = "";
+      toast({
+        title: "Unsupported file type",
+        description: "Only document files are allowed: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, CSV.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (file.size > 50 * 1024 * 1024) {
       toast({ title: "File too large", description: "Max 50MB.", variant: "destructive" });
       return;
     }
     setSelectedFile(file);
   };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
