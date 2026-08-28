@@ -47,6 +47,62 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [stats, setStats] = useState<Record<string, MemoStats>>({});
+
+  // Seed stats from media rows
+  useEffect(() => {
+    setStats((prev) => {
+      const next: Record<string, MemoStats> = { ...prev };
+      for (const m of media) {
+        next[m.id] = {
+          likes: m.likes_count ?? 0,
+          shares: m.share_count ?? 0,
+          downloads: m.download_count ?? 0,
+          liked: prev[m.id]?.liked ?? false,
+        };
+      }
+      return next;
+    });
+  }, [media]);
+
+  // Current user + their likes
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      const uid = data.user?.id ?? null;
+      if (!active) return;
+      setUserId(uid);
+      if (!uid || media.length === 0) return;
+      const { data: likes } = await supabase
+        .from('school_media_likes')
+        .select('media_id')
+        .eq('user_id', uid)
+        .in('media_id', media.map((m) => m.id));
+      if (!active || !likes) return;
+      const likedIds = new Set(likes.map((l: any) => l.media_id));
+      setStats((prev) => {
+        const next = { ...prev };
+        for (const id of likedIds) {
+          next[id as string] = { ...(next[id as string] ?? { likes: 0, shares: 0, downloads: 0, liked: false }), liked: true };
+        }
+        return next;
+      });
+    })();
+    return () => { active = false; };
+  }, [media]);
+
+  const patchStats = useCallback((mediaId: string, next: Partial<MemoStats>) => {
+    setStats((prev) => ({
+      ...prev,
+      [mediaId]: { ...(prev[mediaId] ?? { likes: 0, shares: 0, downloads: 0, liked: false }), ...next },
+    }));
+  }, []);
+
+  const statsFor = (id: string): MemoStats => stats[id] ?? { likes: 0, shares: 0, downloads: 0, liked: false };
+
 
   // Category counts
   const categoryCounts = useMemo(() => {
