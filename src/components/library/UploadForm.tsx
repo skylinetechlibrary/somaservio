@@ -755,7 +755,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                   )}
                   <input type="file" onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif" />
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv" />
                 </div>
               </div>
             </div>
