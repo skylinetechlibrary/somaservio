@@ -16,7 +16,6 @@ import { SchoolMediaTab } from '@/components/school-owner/SchoolMediaTab';
 import { SchoolAcademicsTab } from '@/components/school-owner/SchoolAcademicsTab';
 import { SchoolApplicationsTab } from '@/components/school-owner/SchoolApplicationsTab';
 import { SchoolClassesTab } from '@/components/school-owner/SchoolClassesTab';
-import { SchoolSubjectsTab } from '@/components/school-owner/SchoolSubjectsTab';
 import { SchoolLearnersTab } from '@/components/school-owner/SchoolLearnersTab';
 import { SchoolTeachersTab } from '@/components/school-owner/SchoolTeachersTab';
 import { SchoolResourcesTab } from '@/components/school-owner/SchoolResourcesTab';
@@ -36,8 +35,7 @@ const DASHBOARD_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'details', label: 'Details', icon: School },
   { id: 'admin', label: 'Team', icon: Users },
-  { id: 'classes', label: 'Classes', icon: Layers },
-  { id: 'subjects', label: 'Subjects', icon: BookOpen },
+  { id: 'classes', label: 'Classes & Subjects', icon: Layers },
   { id: 'learners', label: 'Learners', icon: GraduationCap },
   { id: 'teachers', label: 'Teachers', icon: UserCog },
   { id: 'updates', label: 'Updates', icon: FileText },
@@ -60,6 +58,7 @@ const SchoolOwnerDashboard = () => {
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<string | null>(isMobile ? null : 'overview');
   const [autoOpenAddResource, setAutoOpenAddResource] = useState(false);
+  const [activityFocus, setActivityFocus] = useState<{ userId: string; name: string } | null>(null);
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   
   
@@ -236,8 +235,15 @@ const SchoolOwnerDashboard = () => {
       case 'details': return <SchoolDetailsTab school={selectedSchool} onUpdate={refetch} />;
       case 'admin': return <SchoolAdminTab schoolId={selectedSchool.id} />;
       case 'classes': return <SchoolClassesTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
-      case 'subjects': return <SchoolSubjectsTab schoolId={selectedSchool.id} />;
-      case 'learners': return <SchoolLearnersTab schoolId={selectedSchool.id} schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'} schoolCategory={schoolCategory} />;
+      case 'learners': return (
+        <SchoolLearnersTab
+          schoolId={selectedSchool.id}
+          schoolCode={selectedSchool.school_code || selectedSchool.slug?.toUpperCase().replace(/-/g, '').slice(0, 6) || 'SCH'}
+          schoolCategory={schoolCategory}
+          school={selectedSchool as any}
+          onViewActivity={(userId, name) => { setActivityFocus({ userId, name }); setActiveTab('activity'); }}
+        />
+      );
       case 'teachers': return <SchoolTeachersTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
       case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
       case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
@@ -249,7 +255,14 @@ const SchoolOwnerDashboard = () => {
       case 'quizzes': return <SchoolQuizzesTab schoolId={selectedSchool.id} />;
       case 'academics': return <SchoolAcademicsTab schoolId={selectedSchool.id} />;
       case 'administrators': return <SchoolAdministratorsTab schoolId={selectedSchool.id} />;
-      case 'activity': return <SchoolActivityTab schoolId={selectedSchool.id} />;
+      case 'activity': return (
+        <SchoolActivityTab
+          schoolId={selectedSchool.id}
+          focusUserId={activityFocus?.userId ?? null}
+          focusName={activityFocus?.name ?? null}
+          onClearFocus={() => setActivityFocus(null)}
+        />
+      );
       case 'discipline': return <SchoolDisciplineTab schoolId={selectedSchool.id} />;
       case 'settings': return <SchoolSettingsTab school={selectedSchool} />;
       default: return null;
