@@ -3881,6 +3881,7 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           school_class_ids: string[]
+          share_count: number
           source_name: string | null
           source_ref_id: string | null
           source_type: string | null
@@ -3933,6 +3934,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           school_class_ids?: string[]
+          share_count?: number
           source_name?: string | null
           source_ref_id?: string | null
           source_type?: string | null
@@ -3985,6 +3987,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           school_class_ids?: string[]
+          share_count?: number
           source_name?: string | null
           source_ref_id?: string | null
           source_type?: string | null
@@ -7394,6 +7397,10 @@ export type Database = {
         Returns: boolean
       }
       increment_preview_count: {
+        Args: { resource_uuid: string }
+        Returns: undefined
+      }
+      increment_resource_share: {
         Args: { resource_uuid: string }
         Returns: undefined
       }
