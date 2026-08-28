@@ -7,9 +7,12 @@ import type { ClassLevel, EducationLevel } from "@/lib/constants";
 
 interface BookshelfSelectorProps {
   educationLevel: EducationLevel;
+  /** Admin-configured classes for the active curriculum + level. */
+  classes?: { id: string; name: string }[];
   onSelectClass: (cls: ClassLevel | string) => void;
   onBack: () => void;
 }
+
 
 type Tile = { id: string; name: string };
 
