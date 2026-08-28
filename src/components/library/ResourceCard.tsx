@@ -311,20 +311,20 @@ const ResourceCard = ({
         </div>
 
         {/* Engagement Actions Row */}
-        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-[sidebar-accent-foreground] text-slate-400">
+        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-white">
           <button
             onClick={handleLike}
             disabled={likeLoading}
             className="flex items-center gap-1 text-xs transition-colors hover:opacity-80">
             <Heart
-              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-            <span className={isLiked ? 'text-red-500 font-medium' : 'text-muted-foreground'}>
+              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-white'}`} />
+            <span className={isLiked ? 'text-red-500 font-medium' : 'text-white'}>
               {likeCount || 0}
             </span>
           </button>
           <button
             onClick={handlePreviewClick}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+            className="flex items-center gap-1 text-xs text-white hover:opacity-80 transition-colors">
             <Eye className="h-4 w-4" />
             <span>{resource.preview_count || 0}</span>
           </button>
@@ -332,8 +332,9 @@ const ResourceCard = ({
             <PopoverTrigger asChild>
               <button
                 onClick={handleShare}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                className="flex items-center gap-1 text-xs text-white hover:opacity-80 transition-colors">
                 <Share2 className="h-4 w-4" />
+                <span>{shareCount}</span>
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-72 p-3" align="center" sideOffset={8}>
@@ -349,7 +350,7 @@ const ResourceCard = ({
                   {socialPlatforms.map((p) =>
                   <Button key={p.name} variant="ghost" size="sm"
                   className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
-                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');setShareOpen(false);}}>
+                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');registerShare();setShareOpen(false);}}>
                       <span className="text-sm">{p.icon}</span>
                       <span>{p.name}</span>
                     </Button>
@@ -361,8 +362,9 @@ const ResourceCard = ({
               </div>
             </PopoverContent>
           </Popover>
-          <DownloadButton count={resource.download_count} onClick={onDownload} />
+          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-white" />
         </div>
+
       </div>
     </div>);
 
