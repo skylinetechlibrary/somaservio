@@ -148,7 +148,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     })();
   }, []);
 
-  const availableClasses = educationLevel ? (CLASS_LEVELS_BY_EDUCATION[educationLevel] || []) : [];
+  const { classes: availableClasses } = useLevelClasses(uploaderCurriculumId, educationLevel || null);
 
   // Subjects come ONLY from the admin-managed syllabus_subjects table (library taxonomy)
   // for the effective classes. When publishing for a school, the school's classes are
