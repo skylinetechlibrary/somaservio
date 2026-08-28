@@ -2,16 +2,18 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, BookOpen } from 'lucide-react';
+import { Plus, Trash2, BookOpen, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { getClassLevelsForCategory, type SchoolClassOption } from '@/lib/school-taxonomy';
+import { getClassLevelsForCategory } from '@/lib/school-taxonomy';
 import { CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
+import { SchoolSubjectsTab } from '@/components/school-owner/SchoolSubjectsTab';
 
 interface SchoolClass {
   id: string;
@@ -58,7 +60,8 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
 
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showAdd, setShowAdd] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [schoolSubjects, setSchoolSubjects] = useState<SchoolSubject[]>([]);
   const [librarySubjects, setLibrarySubjects] = useState<LibrarySubject[]>([]);
@@ -72,11 +75,8 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     () => new Set(classes.map((c) => c.class_level).filter(Boolean) as string[]),
     [classes],
   );
-  const availableClasses = useMemo(
-    () => libraryClasses.filter((c) => !usedClassLevels.has(c.id)),
-    [libraryClasses, usedClassLevels],
-  );
   const selectedClass = libraryClasses.find((c) => c.id === form.class_level) || null;
+  const isEditing = !!editingId;
 
   const toggleSubject = (name: string) => setForm((p) => ({
     ...p,
@@ -134,6 +134,25 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     setForm({ class_level: '', stream: '', description: '', subjects: [] });
     setCustomSubjects([]);
     setCustomSubject('');
+    setEditingId(null);
+  };
+
+  const openAdd = () => { resetForm(); setShowForm(true); };
+
+  const openEdit = (cls: SchoolClass) => {
+    const names = schoolSubjects
+      .filter((s) => (cls.subject_ids || []).includes(s.id))
+      .map((s) => s.name);
+    setEditingId(cls.id);
+    setCustomSubjects([]);
+    setCustomSubject('');
+    setForm({
+      class_level: cls.class_level || '',
+      stream: (cls.streams?.length ? cls.streams : cls.stream ? [cls.stream] : []).join(', '),
+      description: cls.description || '',
+      subjects: names,
+    });
+    setShowForm(true);
   };
 
   const addCustomSubject = () => {
@@ -177,14 +196,13 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     return ids;
   };
 
-  const addClass = async () => {
+  const saveClass = async () => {
     if (!selectedClass) { toast.error('Select a class'); return; }
     setSaving(true);
     try {
       const subjectIds = await ensureSchoolSubjects();
       const streams = parseStreams(form.stream);
-      const { error } = await (supabase.from('school_classes') as any).insert({
-        school_id: schoolId,
+      const payload = {
         name: selectedClass.name,
         class_level: selectedClass.id,
         level: autoLevel || levelLabelForClassId(selectedClass.id) || null,
@@ -192,14 +210,17 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
         streams,
         subject_ids: subjectIds,
         description: form.description.trim() || null,
-      });
+      };
+      const { error } = editingId
+        ? await (supabase.from('school_classes') as any).update(payload).eq('id', editingId)
+        : await (supabase.from('school_classes') as any).insert({ school_id: schoolId, ...payload });
       if (error) throw error;
-      toast.success('Class added');
+      toast.success(editingId ? 'Class updated' : 'Class added');
       resetForm();
-      setShowAdd(false);
+      setShowForm(false);
       await Promise.all([fetchClasses(), fetchSchoolSubjects()]);
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to add class');
+      toast.error(e?.message || 'Failed to save class');
     } finally {
       setSaving(false);
     }
@@ -216,130 +237,155 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     ...customSubjects.map((n) => ({ name: n, custom: true })),
   ];
 
+  const remainingClasses = libraryClasses.filter((c) => !usedClassLevels.has(c.id)).length;
+
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Classes</h2>
-        <Dialog open={showAdd} onOpenChange={(o) => { setShowAdd(o); if (!o) resetForm(); }}>
-          <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-1" />Add Class</Button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[85vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Add New Class</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div>
-                <Label>Class *</Label>
-                <Select
-                  value={form.class_level}
-                  onValueChange={(v) => setForm((p) => ({ ...p, class_level: v, subjects: [] }))}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select a class" /></SelectTrigger>
-                  <SelectContent>
-                    {availableClasses.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Classes come from the SOMA KONNECT curriculum. {availableClasses.length === 0 && 'All classes for your level have been added.'}
-                </p>
-              </div>
+      <Tabs defaultValue="classes">
+        <TabsList>
+          <TabsTrigger value="classes">Classes</TabsTrigger>
+          <TabsTrigger value="subjects">Subjects</TabsTrigger>
+        </TabsList>
 
-              <div>
-                <Label>Level</Label>
-                <Input value={autoLevel || (selectedClass ? levelLabelForClassId(selectedClass.id) : '')} readOnly disabled />
-                <p className="text-xs text-muted-foreground mt-1">Set automatically from the selected class.</p>
-              </div>
+        <TabsContent value="classes" className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold">Classes ({classes.length})</h2>
+            <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4 mr-1" />Add Class</Button>
+          </div>
 
-              <div>
-                <Label>Subjects offered in this class</Label>
-                {!form.class_level ? (
-                  <p className="text-xs text-muted-foreground mt-1">Select a class first.</p>
-                ) : loadingSubjects ? (
-                  <p className="text-xs text-muted-foreground mt-1">Loading curriculum subjects…</p>
-                ) : (
-                  <>
-                    {allSubjectOptions.length === 0 ? (
-                      <p className="text-xs text-muted-foreground mt-1">No curriculum subjects for this class yet — add your own below.</p>
-                    ) : (
-                      <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-border p-2 grid grid-cols-2 gap-2">
-                        {allSubjectOptions.map((s) => (
-                          <label key={s.name} className="flex items-center gap-2 text-sm">
-                            <Checkbox checked={form.subjects.includes(s.name)} onCheckedChange={() => toggleSubject(s.name)} />
-                            <span className="truncate">{s.name}</span>
-                            {s.custom && <Badge variant="secondary" className="text-[10px] px-1 py-0">School</Badge>}
-                          </label>
-                        ))}
+          <Dialog open={showForm} onOpenChange={(o) => { setShowForm(o); if (!o) resetForm(); }}>
+            <DialogContent className="max-h-[85vh] overflow-y-auto">
+              <DialogHeader><DialogTitle>{isEditing ? 'Edit Class' : 'Add New Class'}</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div>
+                  <Label>Class *</Label>
+                  <Select
+                    value={form.class_level}
+                    onValueChange={(v) => setForm((p) => ({ ...p, class_level: v, subjects: [] }))}
+                    disabled={isEditing}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Select a class" /></SelectTrigger>
+                    <SelectContent>
+                      {libraryClasses.map((c) => {
+                        const alreadyAdded = usedClassLevels.has(c.id) && c.id !== form.class_level;
+                        return (
+                          <SelectItem key={c.id} value={c.id} disabled={alreadyAdded}>
+                            {c.name}{alreadyAdded ? ' — already added' : ''}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Classes come from the SOMA KONNECT curriculum. {remainingClasses === 0 && !isEditing && 'All classes for your level have been added.'}
+                  </p>
+                </div>
+
+                <div>
+                  <Label>Level</Label>
+                  <Input value={autoLevel || (selectedClass ? levelLabelForClassId(selectedClass.id) : '')} readOnly disabled />
+                  <p className="text-xs text-muted-foreground mt-1">Set automatically from the selected class.</p>
+                </div>
+
+                <div>
+                  <Label>Subjects offered in this class</Label>
+                  {!form.class_level ? (
+                    <p className="text-xs text-muted-foreground mt-1">Select a class first.</p>
+                  ) : loadingSubjects ? (
+                    <p className="text-xs text-muted-foreground mt-1">Loading curriculum subjects…</p>
+                  ) : (
+                    <>
+                      {allSubjectOptions.length === 0 ? (
+                        <p className="text-xs text-muted-foreground mt-1">No curriculum subjects for this class yet — add your own below.</p>
+                      ) : (
+                        <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-border p-2 grid grid-cols-2 gap-2">
+                          {allSubjectOptions.map((s) => (
+                            <label key={s.name} className="flex items-center gap-2 text-sm">
+                              <Checkbox checked={form.subjects.includes(s.name)} onCheckedChange={() => toggleSubject(s.name)} />
+                              <span className="truncate">{s.name}</span>
+                              {s.custom && <Badge variant="secondary" className="text-[10px] px-1 py-0">School</Badge>}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex gap-2 mt-2">
+                        <Input
+                          placeholder="+ Add school subject"
+                          value={customSubject}
+                          onChange={(e) => setCustomSubject(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSubject(); } }}
+                        />
+                        <Button type="button" variant="outline" onClick={addCustomSubject}>Add</Button>
                       </div>
-                    )}
-                    <div className="flex gap-2 mt-2">
-                      <Input
-                        placeholder="+ Add school subject"
-                        value={customSubject}
-                        onChange={(e) => setCustomSubject(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSubject(); } }}
-                      />
-                      <Button type="button" variant="outline" onClick={addCustomSubject}>Add</Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">School subjects stay private to your school.</p>
-                  </>
-                )}
+                      <p className="text-xs text-muted-foreground mt-1">School subjects stay private to your school.</p>
+                    </>
+                  )}
+                </div>
+
+                <div>
+                  <Label>Streams (optional)</Label>
+                  <Input placeholder="e.g. East, West, Science" value={form.stream} onChange={(e) => setForm((p) => ({ ...p, stream: e.target.value }))} />
+                  <p className="text-xs text-muted-foreground mt-1">Separate multiple streams with commas.</p>
+                </div>
+
+                <div>
+                  <Label>Description</Label>
+                  <Input placeholder="Optional description" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+                </div>
+
+                <Button onClick={saveClass} disabled={saving || !form.class_level} className="w-full">
+                  {saving ? 'Saving…' : isEditing ? 'Save Changes' : 'Add Class'}
+                </Button>
               </div>
+            </DialogContent>
+          </Dialog>
 
-              <div>
-                <Label>Streams (optional)</Label>
-                <Input placeholder="e.g. East, West, Science" value={form.stream} onChange={(e) => setForm((p) => ({ ...p, stream: e.target.value }))} />
-                <p className="text-xs text-muted-foreground mt-1">Separate multiple streams with commas.</p>
-              </div>
-
-              <div>
-                <Label>Description</Label>
-                <Input placeholder="Optional description" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
-              </div>
-
-              <Button onClick={addClass} disabled={saving || !form.class_level} className="w-full">
-                {saving ? 'Adding…' : 'Add Class'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      {loading ? (
-        <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => (<div key={i} className="h-20 w-full rounded-md bg-muted animate-pulse" />))}</div>
-      ) : classes.length === 0 ? (
-        <Card>
-          <CardContent className="py-8 text-center">
-            <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No classes yet. Add your first class to organize learners.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {classes.map((cls) => (
-            <Card key={cls.id}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center justify-between">
-                  {cls.name}
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteClass(cls.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                {cls.level && <p className="text-xs text-muted-foreground">Level: {cls.level}</p>}
-                {(cls.streams?.length ? cls.streams : cls.stream ? [cls.stream] : []).length > 0 && (
-                  <p className="text-xs text-muted-foreground">Streams: {(cls.streams?.length ? cls.streams : [cls.stream!]).join(', ')}</p>
-                )}
-                {cls.subject_ids && cls.subject_ids.length > 0 && (
-                  <p className="text-xs text-muted-foreground">Subjects: {schoolSubjects.filter((s) => cls.subject_ids!.includes(s.id)).map((s) => s.name).join(', ') || cls.subject_ids.length}</p>
-                )}
-                {cls.description && <p className="text-xs text-muted-foreground mt-1">{cls.description}</p>}
+          {loading ? (
+            <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => (<div key={i} className="h-20 w-full rounded-md bg-muted animate-pulse" />))}</div>
+          ) : classes.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">No classes yet. Add your first class to organize learners.</p>
               </CardContent>
             </Card>
-          ))}
-        </div>
-      )}
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {classes.map((cls) => (
+                <Card key={cls.id}>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base flex items-center justify-between gap-1">
+                      <span className="truncate">{cls.name}</span>
+                      <span className="flex items-center shrink-0">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(cls)} title="Edit class">
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteClass(cls.id)} title="Delete class">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    {cls.level && <p className="text-xs text-muted-foreground">Level: {cls.level}</p>}
+                    {(cls.streams?.length ? cls.streams : cls.stream ? [cls.stream] : []).length > 0 && (
+                      <p className="text-xs text-muted-foreground">Streams: {(cls.streams?.length ? cls.streams : [cls.stream!]).join(', ')}</p>
+                    )}
+                    {cls.subject_ids && cls.subject_ids.length > 0 && (
+                      <p className="text-xs text-muted-foreground">Subjects: {schoolSubjects.filter((s) => cls.subject_ids!.includes(s.id)).map((s) => s.name).join(', ') || cls.subject_ids.length}</p>
+                    )}
+                    {cls.description && <p className="text-xs text-muted-foreground mt-1">{cls.description}</p>}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="subjects" className="pt-2">
+          <SchoolSubjectsTab schoolId={schoolId} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
