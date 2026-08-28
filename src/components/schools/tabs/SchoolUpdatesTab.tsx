@@ -361,10 +361,11 @@ const UpdateDetailDialog = ({
           <div className="p-5 sm:p-6 overflow-y-auto">
             <h2 className="text-xl sm:text-2xl font-bold leading-tight">{update.title}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1 font-semibold text-blue-600">
                 <Calendar className="h-3.5 w-3.5" />
                 {format(new Date(update.event_date || update.created_at), 'MMMM d, yyyy')}
               </span>
+
               {update.event_time && (
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" /> {update.event_time}
