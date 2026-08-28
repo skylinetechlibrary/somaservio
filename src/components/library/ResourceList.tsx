@@ -106,7 +106,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       if (!hasFetchedRef.current) setLoading(true);
       let query = supabase.
       from('resources').
-      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
+      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, share_count, exam_board_id').
       eq('status', 'approved').
       eq('public_library', true);
 
