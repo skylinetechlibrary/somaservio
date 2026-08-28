@@ -247,10 +247,14 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
     const cls = classes.find(c => c.id === form.class_id);
 
     if (toSchool) {
+      const { data: authUser } = await supabase.auth.getUser();
       const { error } = await (supabase.from('school_resources') as any).insert({
         school_id: schoolId,
+        uploaded_by: authUser?.user?.id ?? null,
+        file_type: file?.type || null,
         title: form.title.trim(),
         description: form.description.trim() || null,
+
         subject: form.subject.trim() || null,
         class_id: form.class_id || null,
         class_name: cls?.name || null,

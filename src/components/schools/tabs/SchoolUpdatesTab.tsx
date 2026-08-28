@@ -277,9 +277,10 @@ const AnnouncementRow = ({
         <span className={`h-2 w-2 rounded-full ${accent} mt-1.5 shrink-0`} />
         <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
       </div>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
+      <p className="text-[11px] sm:text-xs font-semibold text-blue-600 mt-0.5 truncate">
         {format(new Date(u.event_date || u.created_at), 'MMMM d, yyyy')}
       </p>
+
       <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
         {u.content}
       </p>
@@ -328,9 +329,10 @@ const NoticeRow = ({ u, onClick }: { u: SchoolUpdate; onClick?: () => void }) =>
     </div>
     <div className="min-w-0 flex-1 overflow-hidden">
       <h4 className="font-semibold text-sm leading-tight line-clamp-1">{u.title}</h4>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 truncate">
+      <p className="text-[11px] sm:text-xs font-semibold text-blue-600 mt-0.5 truncate">
         {format(new Date(u.event_date || u.created_at), 'MMMM d, yyyy')}
       </p>
+
       <p className="text-xs sm:text-[13px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
         {u.content}
       </p>
@@ -359,10 +361,11 @@ const UpdateDetailDialog = ({
           <div className="p-5 sm:p-6 overflow-y-auto">
             <h2 className="text-xl sm:text-2xl font-bold leading-tight">{update.title}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1 font-semibold text-blue-600">
                 <Calendar className="h-3.5 w-3.5" />
                 {format(new Date(update.event_date || update.created_at), 'MMMM d, yyyy')}
               </span>
+
               {update.event_time && (
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" /> {update.event_time}
