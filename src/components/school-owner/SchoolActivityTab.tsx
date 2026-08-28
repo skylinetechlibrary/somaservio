@@ -129,6 +129,15 @@ export const SchoolActivityTab = ({ schoolId, focusUserId, focusName, onClearFoc
         </CardContent>
       </Card>
 
+      {focusUserId && (
+        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+          <p className="text-sm">Showing activity for <span className="font-medium">{focusName || 'this member'}</span></p>
+          {onClearFocus && (
+            <Button variant="ghost" size="sm" onClick={onClearFocus}>Show all</Button>
+          )}
+        </div>
+      )}
+
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
         <Select value={userTypeFilter} onValueChange={setUserTypeFilter}>
