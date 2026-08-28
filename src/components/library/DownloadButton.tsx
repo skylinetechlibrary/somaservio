@@ -46,8 +46,9 @@ const DownloadButton = ({ count, onClick, className }: DownloadButtonProps) => {
   return (
     <button
       onClick={handleClick}
-      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+      className={`flex items-center gap-1 text-xs transition-colors hover:opacity-80 ${className || "text-muted-foreground hover:text-foreground"}`}
     >
+
       {state === "idle" && (
         <>
           <Download className="h-4 w-4" />
