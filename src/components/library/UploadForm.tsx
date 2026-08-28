@@ -26,6 +26,8 @@ import PublishAsSelector from "@/components/publish/PublishAsSelector";
 import { Switch } from "@/components/ui/switch";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
 import { useMyCurriculumContext } from "@/hooks/useCurriculum";
+import { useLevelClasses } from "@/hooks/useLevelClasses";
+
 import { useFieldsDraft } from "@/hooks/useFormDraft";
 import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
 
