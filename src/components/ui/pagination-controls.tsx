@@ -107,7 +107,15 @@ export function PaginationControls({
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
+      {typeof totalItems === "number" && typeof pageSize === "number" && (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Showing {(page - 1) * pageSize + 1}
+          {"–"}
+          {Math.min(page * pageSize, totalItems)} of {totalItems}
+        </p>
+      )}
     </nav>
+
   );
 }
 
