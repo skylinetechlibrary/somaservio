@@ -106,7 +106,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       if (!hasFetchedRef.current) setLoading(true);
       let query = supabase.
       from('resources').
-      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, exam_board_id').
+      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, share_count, exam_board_id').
       eq('status', 'approved').
       eq('public_library', true);
 
@@ -127,9 +127,15 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       }
 
       if (classLevel) {
-        // Match legacy single class OR multi-class array contains this class
-        query = query.or(`class_level.eq.${classLevel},class_levels.cs.{${classLevel}}`);
+        // Legacy `class_level` is a Postgres enum — only compare against it for
+        // known enum values, otherwise the query errors for curriculum classes
+        // that only exist in the text array (`class_levels`).
+        const { ENUM_CLASS_IDS } = await import("@/hooks/useLevelClasses");
+        query = ENUM_CLASS_IDS.has(classLevel as string)
+          ? query.or(`class_level.eq.${classLevel},class_levels.cs.{${classLevel}}`)
+          : query.contains('class_levels', [classLevel]);
       }
+
       if (resourceType) {
         query = query.eq('resource_type', resourceType as any);
       }

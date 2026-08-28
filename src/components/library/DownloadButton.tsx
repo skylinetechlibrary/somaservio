@@ -4,9 +4,12 @@ import { Download, Check } from "lucide-react";
 interface DownloadButtonProps {
   count: number;
   onClick: () => Promise<void> | void;
+  /** Optional colour override (e.g. white icons on dark cards). */
+  className?: string;
 }
 
-const DownloadButton = ({ count, onClick }: DownloadButtonProps) => {
+const DownloadButton = ({ count, onClick, className }: DownloadButtonProps) => {
+
   const [state, setState] = useState<"idle" | "downloading" | "done">("idle");
   const [progress, setProgress] = useState(0);
 
@@ -43,8 +46,9 @@ const DownloadButton = ({ count, onClick }: DownloadButtonProps) => {
   return (
     <button
       onClick={handleClick}
-      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+      className={`flex items-center gap-1 text-xs transition-colors hover:opacity-80 ${className || "text-muted-foreground hover:text-foreground"}`}
     >
+
       {state === "idle" && (
         <>
           <Download className="h-4 w-4" />

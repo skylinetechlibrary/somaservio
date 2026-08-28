@@ -26,6 +26,12 @@ import PublishAsSelector from "@/components/publish/PublishAsSelector";
 import { Switch } from "@/components/ui/switch";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
 import { useMyCurriculumContext } from "@/hooks/useCurriculum";
+import { useLevelClasses } from "@/hooks/useLevelClasses";
+
+/** Documents only — the library never accepts audio/video/archive uploads. */
+const ALLOWED_DOCUMENT_EXTENSIONS = ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv"];
+
+
 import { useFieldsDraft } from "@/hooks/useFormDraft";
 import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
 
@@ -148,7 +154,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     })();
   }, []);
 
-  const availableClasses = educationLevel ? (CLASS_LEVELS_BY_EDUCATION[educationLevel] || []) : [];
+  const { classes: availableClasses } = useLevelClasses(uploaderCurriculumId, educationLevel || null);
 
   // Subjects come ONLY from the admin-managed syllabus_subjects table (library taxonomy)
   // for the effective classes. When publishing for a school, the school's classes are
@@ -261,12 +267,24 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Library resources are documents only — no audio, video, archives, etc.
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (!ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
+      e.target.value = "";
+      toast({
+        title: "Unsupported file type",
+        description: "Only document files are allowed: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, CSV.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (file.size > 50 * 1024 * 1024) {
       toast({ title: "File too large", description: "Max 50MB.", variant: "destructive" });
       return;
     }
     setSelectedFile(file);
   };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -732,12 +750,12 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                     <>
                       <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                       <p className="text-sm text-muted-foreground mb-2">Click to select a file or drag and drop</p>
-                      <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, images (Max 50MB)</p>
+                      <p className="text-xs text-muted-foreground">Documents only — PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, CSV (Max 50MB)</p>
                     </>
                   )}
                   <input type="file" onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.gif" />
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv" />
                 </div>
               </div>
             </div>

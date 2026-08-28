@@ -26,6 +26,8 @@ interface ResourceCardProps {
     download_count: number;
     preview_count?: number;
     like_count?: number;
+    share_count?: number;
+
     thumbnail_path?: string;
     created_at: string;
     uploader_id?: string;
@@ -96,6 +98,8 @@ const ResourceCard = ({
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
   const [likeLoading, setLikeLoading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareCount, setShareCount] = useState(resource.share_count || 0);
+
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -183,12 +187,22 @@ const ResourceCard = ({
   { name: "Email", icon: "📧", url: (t: string, u: string) => `mailto:?subject=${encodeURIComponent(t)}&body=${encodeURIComponent(`Download educational resources on SOMA: ${u}`)}`, color: "hover:bg-muted hover:text-foreground" }];
 
 
+  /** Optimistic share counter — persisted through the share RPC. */
+  const registerShare = async () => {
+    setShareCount((prev) => prev + 1);
+    try {
+      await supabase.rpc('increment_resource_share' as any, { resource_uuid: resource.id });
+    } catch {
+      setShareCount((prev) => Math.max(0, prev - 1));
+    }
+  };
+
   const handleShare = async () => {
     const shareUrl = generateShareLink();
-    const shareText = `Check out: ${resource.title}`;
     if (navigator.share && isMobile) {
       try {
         await navigator.share({ title: resource.title, text: "Download educational resources on SOMA", url: shareUrl });
+        void registerShare();
         return;
       } catch {}
     }
@@ -199,6 +213,7 @@ const ResourceCard = ({
     try {
       await navigator.clipboard.writeText(generateShareLink());
       setCopied(true);
+      void registerShare();
       toast({ title: "Link copied!" });
       setTimeout(() => setCopied(false), 2000);
       setTimeout(() => setShareOpen(false), 1000);
@@ -206,6 +221,7 @@ const ResourceCard = ({
       toast({ title: "Copy failed", variant: "destructive" });
     }
   };
+
 
   return (
     <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
@@ -265,13 +281,10 @@ const ResourceCard = ({
                 {formatFileSize(resource.file_size)} · {fileExt}
               </span>
             </div>
-            {(resource.source_name || attachmentCount > 0 || relatedResources.length > 0) && (
+            {/* Source attribution now lives in the preview, not on the card. */}
+            {(attachmentCount > 0 || relatedResources.length > 0) && (
               <div className="mt-1 flex flex-wrap items-center gap-1">
-                {resource.source_name && (
-                  <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 truncate max-w-[160px]">
-                    Source: {resource.source_name}
-                  </span>
-                )}
+
                 {attachmentCount > 0 && (
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     <Paperclip className="h-2.5 w-2.5" /> {attachmentCount}
@@ -311,20 +324,20 @@ const ResourceCard = ({
         </div>
 
         {/* Engagement Actions Row */}
-        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-[sidebar-accent-foreground] text-slate-400">
+        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-white">
           <button
             onClick={handleLike}
             disabled={likeLoading}
             className="flex items-center gap-1 text-xs transition-colors hover:opacity-80">
             <Heart
-              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-            <span className={isLiked ? 'text-red-500 font-medium' : 'text-muted-foreground'}>
+              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-white'}`} />
+            <span className={isLiked ? 'text-red-500 font-medium' : 'text-white'}>
               {likeCount || 0}
             </span>
           </button>
           <button
             onClick={handlePreviewClick}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+            className="flex items-center gap-1 text-xs text-white hover:opacity-80 transition-colors">
             <Eye className="h-4 w-4" />
             <span>{resource.preview_count || 0}</span>
           </button>
@@ -332,8 +345,9 @@ const ResourceCard = ({
             <PopoverTrigger asChild>
               <button
                 onClick={handleShare}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                className="flex items-center gap-1 text-xs text-white hover:opacity-80 transition-colors">
                 <Share2 className="h-4 w-4" />
+                <span>{shareCount}</span>
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-72 p-3" align="center" sideOffset={8}>
@@ -349,7 +363,7 @@ const ResourceCard = ({
                   {socialPlatforms.map((p) =>
                   <Button key={p.name} variant="ghost" size="sm"
                   className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
-                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');setShareOpen(false);}}>
+                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');registerShare();setShareOpen(false);}}>
                       <span className="text-sm">{p.icon}</span>
                       <span>{p.name}</span>
                     </Button>
@@ -361,8 +375,9 @@ const ResourceCard = ({
               </div>
             </PopoverContent>
           </Popover>
-          <DownloadButton count={resource.download_count} onClick={onDownload} />
+          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-white" />
         </div>
+
       </div>
     </div>);
 

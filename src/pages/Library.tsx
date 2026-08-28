@@ -17,6 +17,8 @@ import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
 import { useCurricula, useMyCurriculumContext } from "@/hooks/useCurriculum";
 import { useSyllabusSubjects, useSyllabusTopics } from "@/hooks/useSyllabus";
+import { useLevelClasses } from "@/hooks/useLevelClasses";
+
 import { useResourceTypeFilters } from "@/hooks/useResourceTypeFilters";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { toast } from "sonner";
@@ -144,6 +146,18 @@ const LibraryPage = () => {
     undefined
   );
 
+  // Viewer's curriculum: explicit choice > profile preference > admin default.
+  const activeCurriculumId =
+    (selectedCurriculum && curricula.some((c) => c.id === selectedCurriculum) ? selectedCurriculum : null) ??
+    (myCurriculumId && curricula.some((c) => c.id === myCurriculumId) ? myCurriculumId : null) ??
+    (defaultCurriculumId && curricula.some((c) => c.id === defaultCurriculumId) ? defaultCurriculumId : null) ??
+    curricula[0]?.id ?? null;
+
+  // Classes come from the admin-managed curriculum configuration so newly
+  // added education levels always show their classes.
+  const { classes: levelClasses } = useLevelClasses(activeCurriculumId, educationLevel);
+
+
   const handleDoorOpen = () => {
     setPhase("shelf");
   };
@@ -269,29 +283,25 @@ const LibraryPage = () => {
       <div className="min-h-screen bg-background pb-20">
         <BookshelfSelector
           educationLevel={educationLevel}
+          classes={levelClasses}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
         />
+
         <Navigation />
       </div>
     );
   }
 
   // Resources phase (preserves existing logic)
-  const allClasses = educationLevel ? CLASS_LEVELS_BY_EDUCATION[educationLevel] : [];
+  const allClasses = levelClasses;
   const selectedResourceTypeName = selectedResourceType
     ? RESOURCE_TYPES.find(r => r.id === selectedResourceType)?.name
     : null;
   const selectedClassName = selectedClass
-    ? (allClasses as readonly { id: string; name: string; order: number }[]).find(c => c.id === selectedClass)?.name || selectedClass
+    ? allClasses.find(c => c.id === selectedClass)?.name || selectedClass
     : (selectedResourceTypeName || "Library");
 
-  // Viewer's curriculum: explicit choice > profile preference > admin default.
-  const activeCurriculumId =
-    (selectedCurriculum && curricula.some((c) => c.id === selectedCurriculum) ? selectedCurriculum : null) ??
-    (myCurriculumId && curricula.some((c) => c.id === myCurriculumId) ? myCurriculumId : null) ??
-    (defaultCurriculumId && curricula.some((c) => c.id === defaultCurriculumId) ? defaultCurriculumId : null) ??
-    curricula[0]?.id ?? null;
 
   const unebClasses = ['primary_seven', 'senior_four', 'senior_six'];
   const showUneb = selectedClass ? unebClasses.includes(selectedClass) : false;
@@ -440,7 +450,7 @@ const LibraryPage = () => {
               <Select
                 value={selectedTopic || "all"}
                 onValueChange={handleTopicChange}
-                disabled={!selectedSubject || !selectedTerm || syllabusTopics.length === 0}
+                disabled={!selectedSubject || syllabusTopics.length === 0}
               >
                 <SelectTrigger className="h-8 text-xs min-w-[80px] w-auto flex-shrink-0">
                   <SelectValue placeholder="Topic" />

@@ -409,9 +409,14 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
             <p className="text-xs text-muted-foreground truncate">
               {resource.class_level?.replace(/_/g, " ")} • {resource.resource_type?.replace(/_/g, " ")}
               {resource.subject && ` • ${resource.subject}`}
+              {resource.source_name && ` • Source: ${resource.source_name}`}
             </p>
           )}
+          {isMobile && resource.source_name && (
+            <p className="text-[11px] text-muted-foreground truncate">Source: {resource.source_name}</p>
+          )}
         </div>
+
         <div className="flex items-center gap-1 shrink-0">
           <Badge variant="outline" className="text-xs hidden sm:inline-flex">
             {resource.file_type?.toUpperCase() || "FILE"}{resource.file_size ? ` • ${formatFileSize(resource.file_size)}` : ""}

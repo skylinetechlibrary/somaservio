@@ -73,13 +73,16 @@ export const useSyllabusTopics = (subjectId?: string, term?: string, themeId?: s
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!subjectId || !term) { setTopics([]); return; }
+    if (!subjectId) { setTopics([]); return; }
     setLoading(true);
     let query = (supabase as any)
       .from("syllabus_topics")
       .select("id, subject_id, term, theme_id, name, display_order")
-      .eq("subject_id", subjectId)
-      .eq("term", term);
+      .eq("subject_id", subjectId);
+
+    // No term selected → show every topic in the subject.
+    if (term) query = query.eq("term", term);
+
 
     if (themeId) {
       query = query.eq("theme_id", themeId);
