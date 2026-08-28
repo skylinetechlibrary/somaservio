@@ -38,6 +38,7 @@ interface FormState {
   tags: string;
   is_featured: boolean;
   is_public: boolean;
+  is_downloadable: boolean;
   sort_order: number;
 }
 
@@ -57,6 +58,7 @@ const emptyForm: FormState = {
   tags: '',
   is_featured: false,
   is_public: true,
+  is_downloadable: false,
   sort_order: 0,
 };
 
@@ -118,6 +120,7 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
       tags: (item.tags ?? []).join(', '),
       is_featured: !!item.is_featured,
       is_public: item.is_public ?? true,
+      is_downloadable: !!item.is_downloadable,
       sort_order: item.sort_order ?? 0,
     });
     setDialogOpen(true);
@@ -175,6 +178,7 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
           : [],
         is_featured: form.is_featured,
         is_public: form.is_public,
+        is_downloadable: form.is_downloadable,
         sort_order: Number(form.sort_order) || 0,
       };
       if (editingId) {
@@ -352,6 +356,14 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
                     </div>
                     <Switch checked={form.is_featured} onCheckedChange={(v) => patch({ is_featured: v })} />
                   </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-md border px-3 py-2">
+                  <div>
+                    <Label className="text-sm">Allow downloads</Label>
+                    <p className="text-xs text-muted-foreground">Let visitors download this file from the Memo page</p>
+                  </div>
+                  <Switch checked={form.is_downloadable} onCheckedChange={(v) => patch({ is_downloadable: v })} />
                 </div>
 
                 <div className="space-y-1.5">
