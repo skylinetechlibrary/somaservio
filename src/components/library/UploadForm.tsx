@@ -750,7 +750,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
                     <>
                       <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                       <p className="text-sm text-muted-foreground mb-2">Click to select a file or drag and drop</p>
-                      <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, images (Max 50MB)</p>
+                      <p className="text-xs text-muted-foreground">Documents only — PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, CSV (Max 50MB)</p>
                     </>
                   )}
                   <input type="file" onChange={handleFileChange}
