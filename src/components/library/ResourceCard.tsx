@@ -26,6 +26,8 @@ interface ResourceCardProps {
     download_count: number;
     preview_count?: number;
     like_count?: number;
+    share_count?: number;
+
     thumbnail_path?: string;
     created_at: string;
     uploader_id?: string;
