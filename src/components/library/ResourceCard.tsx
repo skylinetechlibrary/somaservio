@@ -281,13 +281,10 @@ const ResourceCard = ({
                 {formatFileSize(resource.file_size)} · {fileExt}
               </span>
             </div>
-            {(resource.source_name || attachmentCount > 0 || relatedResources.length > 0) && (
+            {/* Source attribution now lives in the preview, not on the card. */}
+            {(attachmentCount > 0 || relatedResources.length > 0) && (
               <div className="mt-1 flex flex-wrap items-center gap-1">
-                {resource.source_name && (
-                  <span className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 truncate max-w-[160px]">
-                    Source: {resource.source_name}
-                  </span>
-                )}
+
                 {attachmentCount > 0 && (
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     <Paperclip className="h-2.5 w-2.5" /> {attachmentCount}
