@@ -96,6 +96,8 @@ const ResourceCard = ({
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
   const [likeLoading, setLikeLoading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareCount, setShareCount] = useState(resource.share_count || 0);
+
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
