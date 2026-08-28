@@ -127,9 +127,15 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       }
 
       if (classLevel) {
-        // Match legacy single class OR multi-class array contains this class
-        query = query.or(`class_level.eq.${classLevel},class_levels.cs.{${classLevel}}`);
+        // Legacy `class_level` is a Postgres enum — only compare against it for
+        // known enum values, otherwise the query errors for curriculum classes
+        // that only exist in the text array (`class_levels`).
+        const { ENUM_CLASS_IDS } = await import("@/hooks/useLevelClasses");
+        query = ENUM_CLASS_IDS.has(classLevel as string)
+          ? query.or(`class_level.eq.${classLevel},class_levels.cs.{${classLevel}}`)
+          : query.contains('class_levels', [classLevel]);
       }
+
       if (resourceType) {
         query = query.eq('resource_type', resourceType as any);
       }
