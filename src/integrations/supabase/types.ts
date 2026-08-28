@@ -5628,20 +5628,26 @@ export type Database = {
           education_level: string | null
           file_path: string | null
           file_size: number | null
+          file_type: string | null
           id: string
           is_free: boolean | null
           is_public: boolean | null
+          paper_category: string | null
+          preview_count: number
           price: number | null
           resource_type: string
           school_id: string
+          share_count: number
           stream: string | null
           subject: string | null
           teacher_id: string | null
           term: string | null
           theme: string | null
+          thumbnail_path: string | null
           title: string
           topic: string | null
           updated_at: string | null
+          uploaded_by: string | null
         }
         Insert: {
           class_id?: string | null
@@ -5653,20 +5659,26 @@ export type Database = {
           education_level?: string | null
           file_path?: string | null
           file_size?: number | null
+          file_type?: string | null
           id?: string
           is_free?: boolean | null
           is_public?: boolean | null
+          paper_category?: string | null
+          preview_count?: number
           price?: number | null
           resource_type?: string
           school_id: string
+          share_count?: number
           stream?: string | null
           subject?: string | null
           teacher_id?: string | null
           term?: string | null
           theme?: string | null
+          thumbnail_path?: string | null
           title: string
           topic?: string | null
           updated_at?: string | null
+          uploaded_by?: string | null
         }
         Update: {
           class_id?: string | null
@@ -5678,20 +5690,26 @@ export type Database = {
           education_level?: string | null
           file_path?: string | null
           file_size?: number | null
+          file_type?: string | null
           id?: string
           is_free?: boolean | null
           is_public?: boolean | null
+          paper_category?: string | null
+          preview_count?: number
           price?: number | null
           resource_type?: string
           school_id?: string
+          share_count?: number
           stream?: string | null
           subject?: string | null
           teacher_id?: string | null
           term?: string | null
           theme?: string | null
+          thumbnail_path?: string | null
           title?: string
           topic?: string | null
           updated_at?: string | null
+          uploaded_by?: string | null
         }
         Relationships: [
           {
@@ -7382,6 +7400,10 @@ export type Database = {
       increment_school_media_stat: {
         Args: { _media_id: string; _stat: string }
         Returns: undefined
+      }
+      increment_school_resource_stat: {
+        Args: { _resource_id: string; _stat: string }
+        Returns: number
       }
       increment_school_share: { Args: { _school_id: string }; Returns: number }
       increment_viewer_count: {
