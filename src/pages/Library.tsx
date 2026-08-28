@@ -283,9 +283,11 @@ const LibraryPage = () => {
       <div className="min-h-screen bg-background pb-20">
         <BookshelfSelector
           educationLevel={educationLevel}
+          classes={levelClasses}
           onSelectClass={handleClassSelect}
           onBack={handleBackToDoor}
         />
+
         <Navigation />
       </div>
     );
