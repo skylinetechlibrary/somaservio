@@ -529,13 +529,24 @@ const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
   );
 };
 
-const MediaTile = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) => {
+interface TileProps {
+  item: SchoolMedia;
+  onOpen: () => void;
+  stats: MemoStats;
+  userId: string | null;
+  onStats: (mediaId: string, next: Partial<MemoStats>) => void;
+}
+
+const MediaTile = ({ item, onOpen, stats, userId, onStats }: TileProps) => {
   const isVideo = item.media_type === 'video';
   const cover = item.cover_url || (isVideo ? undefined : item.url);
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className="group relative aspect-square rounded-lg overflow-hidden bg-muted border border-border/60 text-left"
+      onKeyDown={(e) => { if (e.key === 'Enter') onOpen(); }}
+      className="group relative aspect-square rounded-lg overflow-hidden bg-muted border border-border/60 text-left cursor-pointer"
     >
       {cover ? (
         <img src={cover} alt={item.title || 'Memo'} className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" loading="lazy" />
@@ -545,28 +556,30 @@ const MediaTile = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) 
         </div>
       )}
       {isVideo && (
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center">
             <Play className="h-5 w-5 ml-0.5" />
           </div>
         </div>
       )}
-      {item.title && (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-2">
-          <p className="text-white text-xs font-medium truncate">{item.title}</p>
-        </div>
-      )}
-    </button>
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 space-y-1">
+        {item.title && <p className="text-white text-xs font-medium truncate">{item.title}</p>}
+        <MemoMediaActions item={item} stats={stats} userId={userId} onStats={onStats} variant="overlay" />
+      </div>
+    </div>
   );
 };
 
-const MediaRow = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) => {
+const MediaRow = ({ item, onOpen, stats, userId, onStats }: TileProps) => {
   const isVideo = item.media_type === 'video';
   const cover = item.cover_url || (isVideo ? undefined : item.url);
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
-      className="w-full flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:bg-muted/50 text-left"
+      onKeyDown={(e) => { if (e.key === 'Enter') onOpen(); }}
+      className="w-full flex items-center gap-3 p-2 rounded-lg border border-border/60 bg-card hover:bg-muted/50 text-left cursor-pointer"
     >
       <div className="h-16 w-16 rounded-md overflow-hidden bg-muted shrink-0 relative">
         {cover ? (
@@ -582,18 +595,19 @@ const MediaRow = ({ item, onOpen }: { item: SchoolMedia; onOpen: () => void }) =
           </div>
         )}
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 space-y-1">
         <p className="text-sm font-medium truncate">{item.title || 'Untitled'}</p>
         <p className="text-xs text-muted-foreground truncate">
           {item.event_name || (item.category ?? '').replace(/_/g, ' ')}
         </p>
+        <MemoMediaActions item={item} stats={stats} userId={userId} onStats={onStats} />
       </div>
       {item.event_date && (
         <span className="text-xs text-muted-foreground shrink-0 hidden sm:inline-flex items-center gap-1">
           <Calendar className="h-3 w-3" /> {format(new Date(item.event_date), 'MMM d')}
         </span>
       )}
-    </button>
+    </div>
   );
 };
 
