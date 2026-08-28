@@ -49,16 +49,20 @@ const ACTIVITY_COLORS: Record<string, string> = {
 
 interface SchoolActivityTabProps {
   schoolId: string;
+  /** Optional: focus the timeline on a single learner/teacher account. */
+  focusUserId?: string | null;
+  focusName?: string | null;
+  onClearFocus?: () => void;
 }
 
-export const SchoolActivityTab = ({ schoolId }: SchoolActivityTabProps) => {
+export const SchoolActivityTab = ({ schoolId, focusUserId, focusName, onClearFocus }: SchoolActivityTabProps) => {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [userTypeFilter, setUserTypeFilter] = useState('all');
   const [activityFilter, setActivityFilter] = useState('all');
   const [profiles, setProfiles] = useState<Record<string, { first_name: string; last_name: string }>>({});
 
-  useEffect(() => { fetchLogs(); }, [schoolId, userTypeFilter, activityFilter]);
+  useEffect(() => { fetchLogs(); }, [schoolId, userTypeFilter, activityFilter, focusUserId]);
 
   const fetchLogs = async () => {
     setLoading(true);
@@ -70,6 +74,7 @@ export const SchoolActivityTab = ({ schoolId }: SchoolActivityTabProps) => {
         .order('created_at', { ascending: false })
         .limit(100);
 
+      if (focusUserId) query = query.eq('user_id', focusUserId);
       if (userTypeFilter !== 'all') query = query.eq('user_type', userTypeFilter);
       if (activityFilter !== 'all') query = query.eq('activity_type', activityFilter);
 
@@ -123,6 +128,15 @@ export const SchoolActivityTab = ({ schoolId }: SchoolActivityTabProps) => {
           </p>
         </CardContent>
       </Card>
+
+      {focusUserId && (
+        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+          <p className="text-sm">Showing activity for <span className="font-medium">{focusName || 'this member'}</span></p>
+          {onClearFocus && (
+            <Button variant="ghost" size="sm" onClick={onClearFocus}>Show all</Button>
+          )}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
