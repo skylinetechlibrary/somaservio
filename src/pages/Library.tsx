@@ -144,6 +144,18 @@ const LibraryPage = () => {
     undefined
   );
 
+  // Viewer's curriculum: explicit choice > profile preference > admin default.
+  const activeCurriculumId =
+    (selectedCurriculum && curricula.some((c) => c.id === selectedCurriculum) ? selectedCurriculum : null) ??
+    (myCurriculumId && curricula.some((c) => c.id === myCurriculumId) ? myCurriculumId : null) ??
+    (defaultCurriculumId && curricula.some((c) => c.id === defaultCurriculumId) ? defaultCurriculumId : null) ??
+    curricula[0]?.id ?? null;
+
+  // Classes come from the admin-managed curriculum configuration so newly
+  // added education levels always show their classes.
+  const { classes: levelClasses } = useLevelClasses(activeCurriculumId, educationLevel);
+
+
   const handleDoorOpen = () => {
     setPhase("shelf");
   };
