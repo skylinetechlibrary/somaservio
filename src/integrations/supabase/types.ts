@@ -5210,15 +5210,19 @@ export type Database = {
           cover_url: string | null
           created_at: string | null
           description: string | null
+          download_count: number
           event_date: string | null
           event_name: string | null
           id: string
           image_path: string | null
+          is_downloadable: boolean
           is_featured: boolean
           is_public: boolean
+          likes_count: number
           media_type: string
           owner_user_id: string | null
           school_id: string
+          share_count: number
           sort_order: number
           tags: string[]
           title: string | null
@@ -5232,15 +5236,19 @@ export type Database = {
           cover_url?: string | null
           created_at?: string | null
           description?: string | null
+          download_count?: number
           event_date?: string | null
           event_name?: string | null
           id?: string
           image_path?: string | null
+          is_downloadable?: boolean
           is_featured?: boolean
           is_public?: boolean
+          likes_count?: number
           media_type: string
           owner_user_id?: string | null
           school_id: string
+          share_count?: number
           sort_order?: number
           tags?: string[]
           title?: string | null
@@ -5254,15 +5262,19 @@ export type Database = {
           cover_url?: string | null
           created_at?: string | null
           description?: string | null
+          download_count?: number
           event_date?: string | null
           event_name?: string | null
           id?: string
           image_path?: string | null
+          is_downloadable?: boolean
           is_featured?: boolean
           is_public?: boolean
+          likes_count?: number
           media_type?: string
           owner_user_id?: string | null
           school_id?: string
+          share_count?: number
           sort_order?: number
           tags?: string[]
           title?: string | null
@@ -5275,6 +5287,35 @@ export type Database = {
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_media_likes: {
+        Row: {
+          created_at: string
+          id: string
+          media_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          media_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          media_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_media_likes_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "school_media"
             referencedColumns: ["id"]
           },
         ]
@@ -7336,6 +7377,10 @@ export type Database = {
       }
       increment_preview_count: {
         Args: { resource_uuid: string }
+        Returns: undefined
+      }
+      increment_school_media_stat: {
+        Args: { _media_id: string; _stat: string }
         Returns: undefined
       }
       increment_school_share: { Args: { _school_id: string }; Returns: number }
