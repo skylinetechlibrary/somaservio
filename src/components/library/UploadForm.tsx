@@ -26,7 +26,7 @@ import PublishAsSelector from "@/components/publish/PublishAsSelector";
 import { Switch } from "@/components/ui/switch";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
 import { useMyCurriculumContext } from "@/hooks/useCurriculum";
-import { useLevelClasses } from "@/hooks/useLevelClasses";
+import { useLevelClasses, ENUM_CLASS_IDS } from "@/hooks/useLevelClasses";
 
 /** Documents only — the library never accepts audio/video/archive uploads. */
 const ALLOWED_DOCUMENT_EXTENSIONS = ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv"];
@@ -350,11 +350,16 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       const libraryClasses = derivedLibraryClasses.length > 0
         ? derivedLibraryClasses
         : (fallbackClass ? [fallbackClass] : []);
+      // `class_level` is a legacy Postgres enum: admin-created curriculum classes
+      // (free-text codes) would be rejected, so only ever write an enum member.
+      const legacyClassLevel =
+        libraryClasses.find((c) => ENUM_CLASS_IDS.has(c)) ??
+        (fallbackClass && ENUM_CLASS_IDS.has(fallbackClass) ? fallbackClass : null);
 
       const payload: any = {
         title,
         education_level: educationLevel,
-        class_level: libraryClasses[0], // legacy single value for backward compat
+        class_level: legacyClassLevel, // legacy single value for backward compat
         class_levels: libraryClasses,
         resource_type: resourceType,
         subject: allSubjects ? 'all' : selectedSubjects[0],
