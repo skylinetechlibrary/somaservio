@@ -212,7 +212,53 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     setTeachers([...extra, ...records]);
     setSchoolCode(schoolRes.data?.school_code || '');
     setLoading(false);
+    void fetchAppeals();
   };
+
+  const fetchAppeals = async () => {
+    const { data } = await (supabase as any)
+      .from('school_member_appeals')
+      .select('id, user_id, message, status, admin_response, created_at')
+      .eq('school_id', schoolId)
+      .eq('member_type', 'teacher')
+      .order('created_at', { ascending: false });
+
+    const rows = ((data as Appeal[]) || []);
+    setAppeals(rows);
+
+    const ids = Array.from(new Set(rows.map((a) => a.user_id)));
+    if (ids.length > 0) {
+      const { data: profs } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name')
+        .in('id', ids);
+      const map: Record<string, string> = {};
+      (profs as any[] | null)?.forEach((p) => {
+        map[p.id] = [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || 'Teacher';
+      });
+      setAppealNames(map);
+    }
+  };
+
+  const resolveAppeal = async (appealId: string, status: 'accepted' | 'rejected' | 'reviewed') => {
+    const { error } = await (supabase as any)
+      .from('school_member_appeals')
+      .update({ status, reviewed_at: new Date().toISOString() })
+      .eq('id', appealId);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Appeal ${status}`);
+    await fetchAppeals();
+  };
+
+  const changeTeacherStatus = async (teacher: Teacher, status: string) => {
+    const { error } = teacher.from_employment
+      ? await supabase.rpc('set_teacher_employment_status', { _employment_id: teacher.id, _status: status })
+      : await supabase.rpc('set_school_teacher_status', { _teacher_id: teacher.id, _status: status });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Status updated');
+    await fetchData();
+  };
+
 
   const validateAssignments = (classIds: string[], subjects: string[]) => {
     if (classIds.length === 0) {
