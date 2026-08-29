@@ -430,12 +430,31 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
                 <p className="text-[11px] text-muted-foreground truncate">
                   {(item.category || 'others').replace(/_/g, ' ')}
                 </p>
-
+                <div className="flex items-center gap-2.5 pt-1 text-[11px] text-muted-foreground">
+                  <span className="flex items-center gap-1" title="Likes">
+                    <Heart className="h-3 w-3" /> {(item as any).likes_count ?? 0}
+                  </span>
+                  <span className="flex items-center gap-1" title="Shares">
+                    <Share2 className="h-3 w-3" /> {(item as any).share_count ?? 0}
+                  </span>
+                  <span className="flex items-center gap-1" title={item.media_type === 'video' ? 'Plays' : 'Views'}>
+                    <Eye className="h-3 w-3" /> {(item as any).view_count ?? 0}
+                  </span>
+                  <span className="flex items-center gap-1" title="Downloads">
+                    <Download className="h-3 w-3" /> {(item as any).download_count ?? 0}
+                  </span>
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
+
+      <div className="pt-6 border-t">
+        <h3 className="mb-3 text-base font-semibold">School Anthems</h3>
+        <AnthemsManager schoolOnly schoolName={schoolName} />
+      </div>
     </div>
   );
 };
+
