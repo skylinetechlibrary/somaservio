@@ -40,7 +40,6 @@ const DASHBOARD_TABS = [
   { id: 'teachers', label: 'Teachers', icon: UserCog },
   { id: 'updates', label: 'Updates', icon: FileText },
   { id: 'media', label: 'Media', icon: ImageIcon },
-  { id: 'anthems', label: 'Anthems', icon: Music },
   { id: 'applications', label: 'Applications', icon: ClipboardList },
   { id: 'resources', label: 'Resources', icon: FolderOpen },
   { id: 'videos', label: 'Videos', icon: Video },
@@ -253,8 +252,7 @@ const SchoolOwnerDashboard = () => {
       );
 
       case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
-      case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
-      case 'anthems': return <AnthemsManager schoolOnly schoolName={selectedSchool.name} />;
+      case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} schoolName={selectedSchool.name} />;
       case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
       case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} autoOpenAdd={autoOpenAddResource} />;
       case 'videos': return <SchoolVideosTab schoolId={selectedSchool.id} />;
