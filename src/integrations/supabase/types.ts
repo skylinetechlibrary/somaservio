@@ -5231,6 +5231,7 @@ export type Database = {
           title: string | null
           updated_at: string
           url: string
+          view_count: number
         }
         Insert: {
           album?: string | null
@@ -5257,6 +5258,7 @@ export type Database = {
           title?: string | null
           updated_at?: string
           url: string
+          view_count?: number
         }
         Update: {
           album?: string | null
@@ -5283,6 +5285,7 @@ export type Database = {
           title?: string | null
           updated_at?: string
           url?: string
+          view_count?: number
         }
         Relationships: [
           {
@@ -5319,6 +5322,56 @@ export type Database = {
             columns: ["media_id"]
             isOneToOne: false
             referencedRelation: "school_media"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_member_appeals: {
+        Row: {
+          admin_response: string | null
+          created_at: string
+          id: string
+          member_type: string
+          message: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          school_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_response?: string | null
+          created_at?: string
+          id?: string
+          member_type?: string
+          message: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          school_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_response?: string | null
+          created_at?: string
+          id?: string
+          member_type?: string
+          message?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          school_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_member_appeals_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
