@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Search, FileText, Trash2, Upload, Download, Eye } from 'lucide-react';
+import { Plus, Search, FileText, Trash2, Upload, Download, Eye, BarChart3, List, LayoutGrid } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2, deleteFromR2, getR2OrSignedUrl } from '@/lib/r2';
 import { toast } from 'sonner';
@@ -53,6 +54,8 @@ const FALLBACK_RESOURCE_TYPES: ResourceTypeOption[] = [
 ];
 
 export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => {
+  const navigate = useNavigate();
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderNames, setUploaderNames] = useState<Record<string, string>>({});
   const [classes, setClasses] = useState<SchoolClass[]>([]);
