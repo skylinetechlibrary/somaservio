@@ -244,7 +244,14 @@ const SchoolOwnerDashboard = () => {
           onViewActivity={(userId, name) => { setActivityFocus({ userId, name }); setActiveTab('activity'); }}
         />
       );
-      case 'teachers': return <SchoolTeachersTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
+      case 'teachers': return (
+        <SchoolTeachersTab
+          schoolId={selectedSchool.id}
+          schoolCategory={schoolCategory}
+          onViewActivity={(userId, name) => { setActivityFocus({ userId, name }); setActiveTab('activity'); }}
+        />
+      );
+
       case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
       case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
       case 'anthems': return <AnthemsManager schoolOnly schoolName={selectedSchool.name} />;
