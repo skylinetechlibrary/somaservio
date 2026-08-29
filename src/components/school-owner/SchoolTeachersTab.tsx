@@ -926,11 +926,119 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <div className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}>
           {filteredTeachers.map((teacher) => {
             const teacherClassNames = teacher.class_names?.length > 0
               ? teacher.class_names
               : getClassNamesByIds(teacher.class_ids, availableClasses);
+
+            const actions = (
+              <div className={view === 'grid' ? 'flex flex-wrap items-center gap-1' : 'flex shrink-0 flex-col gap-1'}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => openEditDialog(teacher)}
+                  title="Edit teacher"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                {teacher.user_id && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => onViewActivity?.(teacher.user_id!, teacher.full_name)}
+                    disabled={!onViewActivity}
+                    title="View teacher activity"
+                  >
+                    <Activity className="h-4 w-4" />
+                  </Button>
+                )}
+                {!ENDED_STATUSES.includes(teacher.status) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => void endEmployment(teacher)}
+                    title="End employment at this school"
+                  >
+                    <UserMinus className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-destructive disabled:opacity-40"
+                  disabled={!ENDED_STATUSES.includes(teacher.status)}
+                  onClick={() => void deleteTeacher(teacher)}
+                  title={ENDED_STATUSES.includes(teacher.status)
+                    ? 'Remove from this school'
+                    : 'End employment first'}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+
+            const statusPicker = (
+              <Select value={teacher.status} onValueChange={(value) => void changeTeacherStatus(teacher, value)}>
+                <SelectTrigger className="h-7 w-[140px] text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="suspended">Suspended</SelectItem>
+                  <SelectItem value="ended">Employment Ended</SelectItem>
+                  <SelectItem value="left">Left</SelectItem>
+                  <SelectItem value="retired">Retired</SelectItem>
+                </SelectContent>
+              </Select>
+            );
+
+            const meta = (
+              <div className="mt-1 space-y-1 text-xs text-muted-foreground">
+                {teacher.phone && <p>{teacher.phone}</p>}
+                {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
+                {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
+                {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
+                <p>Joined {new Date(teacher.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                {teacher.subjects?.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {teacher.subjects.map((subject) => (
+                      <Badge key={subject} variant="outline" className="text-[10px]">{subject}</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+
+            if (view === 'grid') {
+              return (
+                <Card key={teacher.id}>
+                  <CardContent className="space-y-2 p-4">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-12 w-12 shrink-0">
+                        {teacher.photo_url ? <AvatarImage src={teacher.photo_url} alt={teacher.full_name} /> : null}
+                        <AvatarFallback className="bg-muted text-xs">
+                          {teacher.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{teacher.full_name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{teacher.display_title || 'Teacher'}</p>
+                        <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="mt-1 text-[10px]">
+                          {teacher.status}
+                        </Badge>
+                      </div>
+                    </div>
+                    {meta}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {statusPicker}
+                      {actions}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            }
 
             return (
               <Card key={teacher.id}>
@@ -954,6 +1062,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
                           <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
                             {teacher.status}
                           </Badge>
+                          {statusPicker}
                         </div>
 
                       {teacher.teacher_uid && (
@@ -1007,56 +1116,11 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
                         </div>
                       )}
 
-                      <div className="mt-1 space-y-1 text-xs text-muted-foreground">
-                        {teacher.phone && <p>{teacher.phone}</p>}
-                        {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
-                        {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
-                        {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
-                        {teacher.subjects?.length > 0 && (
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {teacher.subjects.map((subject) => (
-                              <Badge key={subject} variant="outline" className="text-[10px]">{subject}</Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      {meta}
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-col gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => openEditDialog(teacher)}
-                        title="Edit teacher"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      {!ENDED_STATUSES.includes(teacher.status) && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          onClick={() => void endEmployment(teacher)}
-                          title="End employment at this school"
-                        >
-                          <UserMinus className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive disabled:opacity-40"
-                        disabled={!ENDED_STATUSES.includes(teacher.status)}
-                        onClick={() => void deleteTeacher(teacher)}
-                        title={ENDED_STATUSES.includes(teacher.status)
-                          ? 'Remove from this school'
-                          : 'End employment first'}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {actions}
                   </div>
                 </CardContent>
               </Card>
@@ -1064,6 +1128,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
           })}
         </div>
       )}
+
     </div>
   );
 };
