@@ -691,20 +691,75 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     <div className="container mx-auto space-y-4 px-4 py-6">
       <TeacherInvitations schoolId={schoolId} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Teachers ({teachers.length})</h2>
-        {/* Manual "Add Teacher" removed — teachers join through invitations only. */}
-
+        <h2 className="text-lg font-bold">
+          Teachers ({teachers.length}) <span className="text-xs font-normal text-muted-foreground">• {activeCount} active</span>
+        </h2>
+        <Button variant="outline" size="sm" onClick={() => setShowAppeals(true)}>
+          <Gavel className="mr-1.5 h-4 w-4" /> Appeals
+          {pendingAppeals > 0 && <Badge className="ml-1.5 h-4 px-1.5 text-[10px]">{pendingAppeals}</Badge>}
+        </Button>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search teachers..."
-          className="pl-8"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search teachers..."
+            className="pl-8"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+          <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="suspended">Suspended</SelectItem>
+            <SelectItem value="ended">Ended</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="flex rounded-md border">
+          <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setView('list')} title="List view">
+            <List className="h-4 w-4" />
+          </Button>
+          <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setView('grid')} title="Grid view">
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
+
+      <Dialog open={showAppeals} onOpenChange={setShowAppeals}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Teacher Appeals</DialogTitle></DialogHeader>
+          {appeals.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No appeals submitted yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {appeals.map((a) => (
+                <div key={a.id} className="rounded-lg border p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{appealNames[a.user_id] || 'Teacher'}</span>
+                    <Badge variant={a.status === 'pending' ? 'default' : 'secondary'} className="text-[10px]">{a.status}</Badge>
+                    <span className="text-[11px] text-muted-foreground">
+                      {new Date(a.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{a.message}</p>
+                  {a.status === 'pending' && (
+                    <div className="mt-2 flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => void resolveAppeal(a.id, 'accepted')}>Accept</Button>
+                      <Button size="sm" variant="outline" onClick={() => void resolveAppeal(a.id, 'rejected')}>Reject</Button>
+                      <Button size="sm" variant="ghost" onClick={() => void resolveAppeal(a.id, 'reviewed')}>Mark reviewed</Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
 
       <Dialog open={!!editingTeacher} onOpenChange={(open) => { if (!open) setEditingTeacher(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
