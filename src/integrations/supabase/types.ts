@@ -3849,7 +3849,7 @@ export type Database = {
       }
       resources: {
         Row: {
-          class_level: Database["public"]["Enums"]["class_level"]
+          class_level: Database["public"]["Enums"]["class_level"] | null
           class_levels: string[]
           country_id: string | null
           created_at: string
@@ -3902,7 +3902,7 @@ export type Database = {
           uploader_id: string | null
         }
         Insert: {
-          class_level: Database["public"]["Enums"]["class_level"]
+          class_level?: Database["public"]["Enums"]["class_level"] | null
           class_levels?: string[]
           country_id?: string | null
           created_at?: string
@@ -3955,7 +3955,7 @@ export type Database = {
           uploader_id?: string | null
         }
         Update: {
-          class_level?: Database["public"]["Enums"]["class_level"]
+          class_level?: Database["public"]["Enums"]["class_level"] | null
           class_levels?: string[]
           country_id?: string | null
           created_at?: string

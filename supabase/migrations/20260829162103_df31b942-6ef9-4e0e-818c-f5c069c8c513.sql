@@ -1,0 +1,1 @@
+ALTER TABLE public.resources ALTER COLUMN class_level DROP NOT NULL;
