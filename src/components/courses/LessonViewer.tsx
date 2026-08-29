@@ -85,6 +85,20 @@ const LessonViewer: React.FC<{ lesson: CourseLesson }> = ({ lesson }) => {
     );
   }
 
+  // Direct media links (.mp4, HLS, any unrecognised host) still play natively.
+  if (!lesson.file_path && lesson.video_url) {
+    return (
+      <video
+        key={lesson.video_url}
+        src={lesson.video_url}
+        controls
+        playsInline
+        preload="metadata"
+        className="aspect-video w-full bg-black"
+      />
+    );
+  }
+
   if (!lesson.file_path) {
     return (
       <div className="p-8 text-center text-sm text-muted-foreground">

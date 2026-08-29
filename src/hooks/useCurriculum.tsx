@@ -226,7 +226,9 @@ export const useCurriculumEducationLevels = (
         .map((r) => r.education_levels as EducationLevelRow | null)
         .filter((level): level is EducationLevelRow => Boolean(level))
         .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name));
-      setCurriculumLevels(rows);
+      // No mapping configured for this curriculum yet -> fall back to the
+      // country/global catalogue so the dropdown is never empty.
+      setCurriculumLevels(rows.length ? rows : null);
       setLoading(false);
     })();
     return () => { alive = false; };
