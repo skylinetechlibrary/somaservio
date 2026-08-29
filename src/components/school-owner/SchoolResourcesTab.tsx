@@ -599,6 +599,45 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
             <p className="text-muted-foreground">{resources.length === 0 ? 'No resources yet. Upload notes, homework, or exams.' : 'No resources match your filter.'}</p>
           </CardContent>
         </Card>
+      ) : view === 'grid' ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+          {filtered.map(res => (
+            <Card key={res.id} className="overflow-hidden">
+              <div className="flex aspect-[4/3] items-center justify-center bg-muted text-4xl">
+                {typeEmoji(res.resource_type)}
+              </div>
+              <CardContent className="space-y-1 p-3">
+                <p className="truncate text-sm font-medium">{res.title}</p>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {[typeLabel(res.resource_type), res.subject, res.class_name].filter(Boolean).join(' • ')}
+                </p>
+                {res.uploader_id && (
+                  <p className="truncate text-[11px] text-muted-foreground">By: {uploaderNames[res.uploader_id] || '—'}</p>
+                )}
+                <div className="flex items-center justify-between pt-1">
+                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Download className="h-3 w-3" /> {res.download_count}
+                  </span>
+                  <div className="flex gap-1">
+                    {res.file_path && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openFile(res.file_path!, res.origin)} title="Preview">
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/studio/analytics?resource=${res.id}`)} title="View analytics">
+                      <BarChart3 className="h-3.5 w-3.5" />
+                    </Button>
+                    {res.origin !== 'library' && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : (
         <div className="space-y-2">
           {filtered.map(res => (
@@ -634,6 +673,9 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
                     )}
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/studio/analytics?resource=${res.id}`)} title="View analytics">
+                      <BarChart3 className="h-3.5 w-3.5" />
+                    </Button>
                     {res.origin !== 'library' && (
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>
                         <Trash2 className="h-3.5 w-3.5" />
@@ -645,6 +687,7 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
             </Card>
           ))}
         </div>
+
       )}
     </div>
   );
