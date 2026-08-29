@@ -10,17 +10,20 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Trash2, ImageIcon, Video, Upload, Link as LinkIcon, Pencil, Star } from 'lucide-react';
+import { Plus, Trash2, ImageIcon, Video, Upload, Link as LinkIcon, Pencil, Star, Heart, Share2, Eye, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { startR2Upload } from '@/lib/r2-upload';
 import { r2PublicUrl, deleteFromR2 } from '@/lib/r2';
 import { MEMO_CATEGORIES } from '@/components/schools/tabs/SchoolMemoTab';
+import AnthemsManager from '@/components/anthems/AnthemsManager';
 import type { SchoolMedia } from '@/components/schools/types';
 
 interface SchoolMediaTabProps {
   schoolId: string;
+  schoolName?: string;
 }
+
 
 interface FormState {
   media_type: 'photo' | 'video';
@@ -62,7 +65,7 @@ const emptyForm: FormState = {
   sort_order: 0,
 };
 
-export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
+export const SchoolMediaTab = ({ schoolId, schoolName }: SchoolMediaTabProps) => {
   const [media, setMedia] = useState<SchoolMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -430,12 +433,31 @@ export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
                 <p className="text-[11px] text-muted-foreground truncate">
                   {(item.category || 'others').replace(/_/g, ' ')}
                 </p>
-
+                <div className="flex items-center gap-2.5 pt-1 text-[11px] text-muted-foreground">
+                  <span className="flex items-center gap-1" title="Likes">
+                    <Heart className="h-3 w-3" /> {(item as any).likes_count ?? 0}
+                  </span>
+                  <span className="flex items-center gap-1" title="Shares">
+                    <Share2 className="h-3 w-3" /> {(item as any).share_count ?? 0}
+                  </span>
+                  <span className="flex items-center gap-1" title={item.media_type === 'video' ? 'Plays' : 'Views'}>
+                    <Eye className="h-3 w-3" /> {(item as any).view_count ?? 0}
+                  </span>
+                  <span className="flex items-center gap-1" title="Downloads">
+                    <Download className="h-3 w-3" /> {(item as any).download_count ?? 0}
+                  </span>
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
+
+      <div className="pt-6 border-t">
+        <h3 className="mb-3 text-base font-semibold">School Anthems</h3>
+        <AnthemsManager schoolOnly schoolName={schoolName} />
+      </div>
     </div>
   );
 };
+

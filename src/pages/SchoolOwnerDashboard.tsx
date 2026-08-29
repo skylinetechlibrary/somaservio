@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Music, Video } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Video } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import { useMySchools } from '@/hooks/useMySchools';
@@ -26,7 +26,6 @@ import { SchoolSettingsTab } from '@/components/school-owner/SchoolSettingsTab';
 import { SchoolAdministratorsTab } from '@/components/school-owner/SchoolAdministratorsTab';
 import { SchoolActivityTab } from '@/components/school-owner/SchoolActivityTab';
 import { SchoolDisciplineTab } from '@/components/school-owner/SchoolDisciplineTab';
-import AnthemsManager from '@/components/anthems/AnthemsManager';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useCoursesEnabled } from '@/hooks/usePlatformFeatures';
@@ -40,7 +39,6 @@ const DASHBOARD_TABS = [
   { id: 'teachers', label: 'Teachers', icon: UserCog },
   { id: 'updates', label: 'Updates', icon: FileText },
   { id: 'media', label: 'Media', icon: ImageIcon },
-  { id: 'anthems', label: 'Anthems', icon: Music },
   { id: 'applications', label: 'Applications', icon: ClipboardList },
   { id: 'resources', label: 'Resources', icon: FolderOpen },
   { id: 'videos', label: 'Videos', icon: Video },
@@ -244,10 +242,16 @@ const SchoolOwnerDashboard = () => {
           onViewActivity={(userId, name) => { setActivityFocus({ userId, name }); setActiveTab('activity'); }}
         />
       );
-      case 'teachers': return <SchoolTeachersTab schoolId={selectedSchool.id} schoolCategory={schoolCategory} />;
+      case 'teachers': return (
+        <SchoolTeachersTab
+          schoolId={selectedSchool.id}
+          schoolCategory={schoolCategory}
+          onViewActivity={(userId, name) => { setActivityFocus({ userId, name }); setActiveTab('activity'); }}
+        />
+      );
+
       case 'updates': return <SchoolUpdatesTab schoolId={selectedSchool.id} />;
-      case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} />;
-      case 'anthems': return <AnthemsManager schoolOnly schoolName={selectedSchool.name} />;
+      case 'media': return <SchoolMediaTab schoolId={selectedSchool.id} schoolName={selectedSchool.name} />;
       case 'applications': return <SchoolApplicationsTab schoolId={selectedSchool.id} />;
       case 'resources': return <SchoolResourcesTab schoolId={selectedSchool.id} autoOpenAdd={autoOpenAddResource} />;
       case 'videos': return <SchoolVideosTab schoolId={selectedSchool.id} />;

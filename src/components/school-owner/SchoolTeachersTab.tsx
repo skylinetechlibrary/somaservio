@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera, UserMinus } from 'lucide-react';
+import { Plus, Trash2, UserCog, Search, Copy, RefreshCw, KeyRound, Pencil, Camera, UserMinus, Gavel, List, LayoutGrid, Activity } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
@@ -56,10 +56,21 @@ interface Teacher {
   streams?: string[];
 }
 
+interface Appeal {
+  id: string;
+  user_id: string;
+  message: string;
+  status: string;
+  admin_response: string | null;
+  created_at: string;
+}
+
 interface Props {
   schoolId: string;
   schoolCategory: string;
+  onViewActivity?: (userId: string, name: string) => void;
 }
+
 
 const uniqueStrings = (values: Array<string | null | undefined>) => Array.from(
   new Set(
@@ -91,12 +102,18 @@ const normalizeTeacher = (teacher: Teacher, availableClasses: SchoolClassOption[
   };
 };
 
-export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
+export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: Props) => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [appeals, setAppeals] = useState<Appeal[]>([]);
+  const [appealNames, setAppealNames] = useState<Record<string, string>>({});
+  const [showAppeals, setShowAppeals] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended' | 'ended'>('all');
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [schoolCode, setSchoolCode] = useState('');
+
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
@@ -195,7 +212,53 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     setTeachers([...extra, ...records]);
     setSchoolCode(schoolRes.data?.school_code || '');
     setLoading(false);
+    void fetchAppeals();
   };
+
+  const fetchAppeals = async () => {
+    const { data } = await (supabase as any)
+      .from('school_member_appeals')
+      .select('id, user_id, message, status, admin_response, created_at')
+      .eq('school_id', schoolId)
+      .eq('member_type', 'teacher')
+      .order('created_at', { ascending: false });
+
+    const rows = ((data as Appeal[]) || []);
+    setAppeals(rows);
+
+    const ids = Array.from(new Set(rows.map((a) => a.user_id)));
+    if (ids.length > 0) {
+      const { data: profs } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name')
+        .in('id', ids);
+      const map: Record<string, string> = {};
+      (profs as any[] | null)?.forEach((p) => {
+        map[p.id] = [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || 'Teacher';
+      });
+      setAppealNames(map);
+    }
+  };
+
+  const resolveAppeal = async (appealId: string, status: 'accepted' | 'rejected' | 'reviewed') => {
+    const { error } = await (supabase as any)
+      .from('school_member_appeals')
+      .update({ status, reviewed_at: new Date().toISOString() })
+      .eq('id', appealId);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Appeal ${status}`);
+    await fetchAppeals();
+  };
+
+  const changeTeacherStatus = async (teacher: Teacher, status: string) => {
+    const { error } = teacher.from_employment
+      ? await supabase.rpc('set_teacher_employment_status', { _employment_id: teacher.id, _status: status })
+      : await supabase.rpc('set_school_teacher_status', { _teacher_id: teacher.id, _status: status });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Status updated');
+    await fetchData();
+  };
+
 
   const validateAssignments = (classIds: string[], subjects: string[]) => {
     if (classIds.length === 0) {
@@ -531,11 +594,21 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     await fetchData();
   };
 
-  const filteredTeachers = teachers.filter((teacher) => (
+  const matchesStatus = (status: string) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'ended') return ['ended', 'left', 'retired'].includes(status);
+    return status === statusFilter;
+  };
+
+  const filteredTeachers = teachers.filter((teacher) => matchesStatus(teacher.status) && (
     teacher.full_name.toLowerCase().includes(search.toLowerCase())
       || teacher.subjects?.some((subject) => subject.toLowerCase().includes(search.toLowerCase()))
       || teacher.class_names?.some((className) => className.toLowerCase().includes(search.toLowerCase()))
   ));
+
+  const activeCount = teachers.filter((t) => t.status === 'active').length;
+  const pendingAppeals = appeals.filter((a) => a.status === 'pending').length;
+
 
   const renderAssignmentPicker = (
     subjects: string[],
@@ -618,20 +691,75 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
     <div className="container mx-auto space-y-4 px-4 py-6">
       <TeacherInvitations schoolId={schoolId} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Teachers ({teachers.length})</h2>
-        {/* Manual "Add Teacher" removed — teachers join through invitations only. */}
-
+        <h2 className="text-lg font-bold">
+          Teachers ({teachers.length}) <span className="text-xs font-normal text-muted-foreground">• {activeCount} active</span>
+        </h2>
+        <Button variant="outline" size="sm" onClick={() => setShowAppeals(true)}>
+          <Gavel className="mr-1.5 h-4 w-4" /> Appeals
+          {pendingAppeals > 0 && <Badge className="ml-1.5 h-4 px-1.5 text-[10px]">{pendingAppeals}</Badge>}
+        </Button>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search teachers..."
-          className="pl-8"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[180px] flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search teachers..."
+            className="pl-8"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+          <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="suspended">Suspended</SelectItem>
+            <SelectItem value="ended">Ended</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="flex rounded-md border">
+          <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setView('list')} title="List view">
+            <List className="h-4 w-4" />
+          </Button>
+          <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setView('grid')} title="Grid view">
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
+
+      <Dialog open={showAppeals} onOpenChange={setShowAppeals}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Teacher Appeals</DialogTitle></DialogHeader>
+          {appeals.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">No appeals submitted yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {appeals.map((a) => (
+                <div key={a.id} className="rounded-lg border p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{appealNames[a.user_id] || 'Teacher'}</span>
+                    <Badge variant={a.status === 'pending' ? 'default' : 'secondary'} className="text-[10px]">{a.status}</Badge>
+                    <span className="text-[11px] text-muted-foreground">
+                      {new Date(a.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{a.message}</p>
+                  {a.status === 'pending' && (
+                    <div className="mt-2 flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => void resolveAppeal(a.id, 'accepted')}>Accept</Button>
+                      <Button size="sm" variant="outline" onClick={() => void resolveAppeal(a.id, 'rejected')}>Reject</Button>
+                      <Button size="sm" variant="ghost" onClick={() => void resolveAppeal(a.id, 'reviewed')}>Mark reviewed</Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
 
       <Dialog open={!!editingTeacher} onOpenChange={(open) => { if (!open) setEditingTeacher(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -798,11 +926,119 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
+        <div className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}>
           {filteredTeachers.map((teacher) => {
             const teacherClassNames = teacher.class_names?.length > 0
               ? teacher.class_names
               : getClassNamesByIds(teacher.class_ids, availableClasses);
+
+            const actions = (
+              <div className={view === 'grid' ? 'flex flex-wrap items-center gap-1' : 'flex shrink-0 flex-col gap-1'}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => openEditDialog(teacher)}
+                  title="Edit teacher"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                {teacher.user_id && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => onViewActivity?.(teacher.user_id!, teacher.full_name)}
+                    disabled={!onViewActivity}
+                    title="View teacher activity"
+                  >
+                    <Activity className="h-4 w-4" />
+                  </Button>
+                )}
+                {!ENDED_STATUSES.includes(teacher.status) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => void endEmployment(teacher)}
+                    title="End employment at this school"
+                  >
+                    <UserMinus className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-destructive disabled:opacity-40"
+                  disabled={!ENDED_STATUSES.includes(teacher.status)}
+                  onClick={() => void deleteTeacher(teacher)}
+                  title={ENDED_STATUSES.includes(teacher.status)
+                    ? 'Remove from this school'
+                    : 'End employment first'}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+
+            const statusPicker = (
+              <Select value={teacher.status} onValueChange={(value) => void changeTeacherStatus(teacher, value)}>
+                <SelectTrigger className="h-7 w-[140px] text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="suspended">Suspended</SelectItem>
+                  <SelectItem value="ended">Employment Ended</SelectItem>
+                  <SelectItem value="left">Left</SelectItem>
+                  <SelectItem value="retired">Retired</SelectItem>
+                </SelectContent>
+              </Select>
+            );
+
+            const meta = (
+              <div className="mt-1 space-y-1 text-xs text-muted-foreground">
+                {teacher.phone && <p>{teacher.phone}</p>}
+                {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
+                {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
+                {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
+                <p>Joined {new Date(teacher.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                {teacher.subjects?.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {teacher.subjects.map((subject) => (
+                      <Badge key={subject} variant="outline" className="text-[10px]">{subject}</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+
+            if (view === 'grid') {
+              return (
+                <Card key={teacher.id}>
+                  <CardContent className="space-y-2 p-4">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-12 w-12 shrink-0">
+                        {teacher.photo_url ? <AvatarImage src={teacher.photo_url} alt={teacher.full_name} /> : null}
+                        <AvatarFallback className="bg-muted text-xs">
+                          {teacher.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{teacher.full_name}</p>
+                        <p className="truncate text-xs text-muted-foreground">{teacher.display_title || 'Teacher'}</p>
+                        <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="mt-1 text-[10px]">
+                          {teacher.status}
+                        </Badge>
+                      </div>
+                    </div>
+                    {meta}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {statusPicker}
+                      {actions}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            }
 
             return (
               <Card key={teacher.id}>
@@ -826,6 +1062,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                           <Badge variant={teacher.status === 'active' ? 'default' : 'secondary'} className="text-[10px]">
                             {teacher.status}
                           </Badge>
+                          {statusPicker}
                         </div>
 
                       {teacher.teacher_uid && (
@@ -879,56 +1116,11 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
                         </div>
                       )}
 
-                      <div className="mt-1 space-y-1 text-xs text-muted-foreground">
-                        {teacher.phone && <p>{teacher.phone}</p>}
-                        {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
-                        {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
-                        {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
-                        {teacher.subjects?.length > 0 && (
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {teacher.subjects.map((subject) => (
-                              <Badge key={subject} variant="outline" className="text-[10px]">{subject}</Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      {meta}
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-col gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => openEditDialog(teacher)}
-                        title="Edit teacher"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      {!ENDED_STATUSES.includes(teacher.status) && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          onClick={() => void endEmployment(teacher)}
-                          title="End employment at this school"
-                        >
-                          <UserMinus className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive disabled:opacity-40"
-                        disabled={!ENDED_STATUSES.includes(teacher.status)}
-                        onClick={() => void deleteTeacher(teacher)}
-                        title={ENDED_STATUSES.includes(teacher.status)
-                          ? 'Remove from this school'
-                          : 'End employment first'}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {actions}
                   </div>
                 </CardContent>
               </Card>
@@ -936,6 +1128,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
           })}
         </div>
       )}
+
     </div>
   );
 };

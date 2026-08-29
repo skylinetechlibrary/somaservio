@@ -359,57 +359,57 @@ export const SchoolUpdatesTab = ({ schoolId }: SchoolUpdatesTabProps) => {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {updates.map((update) => (
-            <Card key={update.id}>
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
+            <Card key={update.id} className="overflow-hidden">
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex items-start gap-3">
                   {update.image_url && (
-                    <img src={update.image_url} alt="" className="w-20 h-20 rounded-md object-cover shrink-0" loading="lazy" />
+                    <img
+                      src={update.image_url}
+                      alt=""
+                      className="h-16 w-16 shrink-0 rounded-lg object-cover sm:h-20 sm:w-20"
+                      loading="lazy"
+                    />
                   )}
-                  <div className="flex-1">
-
-                    <div className="flex items-center gap-2 mb-2">
-                      <Badge className={`${getTypeColor(update.update_type)} text-white text-xs`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge className={`${getTypeColor(update.update_type)} text-white text-[10px] capitalize`}>
                         {update.update_type}
                       </Badge>
                       {update.event_date && (
-                        <span className="text-xs text-muted-foreground flex items-center">
-                          <Calendar className="h-3 w-3 mr-1" />
+                        <span className="flex items-center text-[11px] font-semibold text-primary">
+                          <Calendar className="mr-1 h-3 w-3" />
                           {format(new Date(update.event_date), 'MMM d, yyyy')}
                         </span>
                       )}
                     </div>
-                    <h3 className="font-medium">{update.title}</h3>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{update.content}</p>
-                    <p className="text-xs text-muted-foreground mt-2">
+                    <h3 className="mt-1.5 text-sm font-semibold leading-snug break-words sm:text-base">{update.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground sm:text-sm">{update.content}</p>
+                    <p className="mt-1.5 text-[11px] text-muted-foreground">
                       Posted {format(new Date(update.created_at), 'MMM d, yyyy')}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEdit(update)}
-                      className="gap-1"
-                    >
-                      <Pencil className="h-4 w-4" />
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(update.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-end gap-2 border-t pt-2 sm:mt-2 sm:border-0 sm:pt-0">
+                  <Button variant="outline" size="sm" onClick={() => openEdit(update)} className="h-8 gap-1 text-xs">
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDelete(update.id)}
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
+
       )}
     </div>
   );
