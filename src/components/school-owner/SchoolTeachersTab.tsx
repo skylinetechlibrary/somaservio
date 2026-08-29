@@ -102,12 +102,18 @@ const normalizeTeacher = (teacher: Teacher, availableClasses: SchoolClassOption[
   };
 };
 
-export const SchoolTeachersTab = ({ schoolId, schoolCategory }: Props) => {
+export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: Props) => {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [appeals, setAppeals] = useState<Appeal[]>([]);
+  const [appealNames, setAppealNames] = useState<Record<string, string>>({});
+  const [showAppeals, setShowAppeals] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended' | 'ended'>('all');
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [schoolCode, setSchoolCode] = useState('');
+
   const [form, setForm] = useState({
     full_name: '',
     phone: '',
