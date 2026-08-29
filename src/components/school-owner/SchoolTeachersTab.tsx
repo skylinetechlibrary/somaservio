@@ -594,11 +594,21 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     await fetchData();
   };
 
-  const filteredTeachers = teachers.filter((teacher) => (
+  const matchesStatus = (status: string) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'ended') return ['ended', 'left', 'retired'].includes(status);
+    return status === statusFilter;
+  };
+
+  const filteredTeachers = teachers.filter((teacher) => matchesStatus(teacher.status) && (
     teacher.full_name.toLowerCase().includes(search.toLowerCase())
       || teacher.subjects?.some((subject) => subject.toLowerCase().includes(search.toLowerCase()))
       || teacher.class_names?.some((className) => className.toLowerCase().includes(search.toLowerCase()))
   ));
+
+  const activeCount = teachers.filter((t) => t.status === 'active').length;
+  const pendingAppeals = appeals.filter((a) => a.status === 'pending').length;
+
 
   const renderAssignmentPicker = (
     subjects: string[],
