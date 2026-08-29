@@ -579,7 +579,16 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
             {resourceTypes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
           </SelectContent>
         </Select>
+        <div className="flex rounded-md border">
+          <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setView('list')} title="List view">
+            <List className="h-4 w-4" />
+          </Button>
+          <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setView('grid')} title="Grid view">
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
+
 
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => (<div key={i} className="h-20 w-full rounded-md bg-muted animate-pulse" />))}</div>
