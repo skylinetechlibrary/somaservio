@@ -10,17 +10,20 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Trash2, ImageIcon, Video, Upload, Link as LinkIcon, Pencil, Star } from 'lucide-react';
+import { Plus, Trash2, ImageIcon, Video, Upload, Link as LinkIcon, Pencil, Star, Heart, Share2, Eye, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { startR2Upload } from '@/lib/r2-upload';
 import { r2PublicUrl, deleteFromR2 } from '@/lib/r2';
 import { MEMO_CATEGORIES } from '@/components/schools/tabs/SchoolMemoTab';
+import AnthemsManager from '@/components/anthems/AnthemsManager';
 import type { SchoolMedia } from '@/components/schools/types';
 
 interface SchoolMediaTabProps {
   schoolId: string;
+  schoolName?: string;
 }
+
 
 interface FormState {
   media_type: 'photo' | 'video';
