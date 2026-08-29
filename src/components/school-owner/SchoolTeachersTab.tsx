@@ -56,10 +56,21 @@ interface Teacher {
   streams?: string[];
 }
 
+interface Appeal {
+  id: string;
+  user_id: string;
+  message: string;
+  status: string;
+  admin_response: string | null;
+  created_at: string;
+}
+
 interface Props {
   schoolId: string;
   schoolCategory: string;
+  onViewActivity?: (userId: string, name: string) => void;
 }
+
 
 const uniqueStrings = (values: Array<string | null | undefined>) => Array.from(
   new Set(
