@@ -65,7 +65,7 @@ const emptyForm: FormState = {
   sort_order: 0,
 };
 
-export const SchoolMediaTab = ({ schoolId }: SchoolMediaTabProps) => {
+export const SchoolMediaTab = ({ schoolId, schoolName }: SchoolMediaTabProps) => {
   const [media, setMedia] = useState<SchoolMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
