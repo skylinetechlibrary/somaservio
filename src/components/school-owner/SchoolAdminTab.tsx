@@ -94,6 +94,7 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
           <MembersManager
             title="Leadership Members" category="leadership" roles={LEADERSHIP_ROLES}
             schoolId={schoolId} members={members.filter(m => (m.category || 'leadership') === 'leadership')}
+            departments={departments}
             onChanged={fetchAll} loading={loading} showLeadershipFields
           />
         </TabsContent>
