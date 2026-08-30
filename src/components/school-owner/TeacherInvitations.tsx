@@ -102,6 +102,13 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const pendingInvitations = invitations.filter((inv) => inv.status === 'pending');
 
   const load = useCallback(async () => {
+    void supabase
+      .from('school_departments')
+      .select('name')
+      .eq('school_id', schoolId)
+      .order('name')
+      .then(({ data }) => setDepartments(((data as any[]) || []).map((d) => d.name).filter(Boolean)));
+
     const [empRes, invRes] = await Promise.all([
       supabase
         .from('school_teacher_employments')
