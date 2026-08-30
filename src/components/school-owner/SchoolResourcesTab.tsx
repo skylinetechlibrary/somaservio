@@ -17,6 +17,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { getClassLevelsForCategory, getSubjectsForClassIds, matchClassLevelId } from '@/lib/school-taxonomy';
 import { TERMS } from '@/lib/constants';
 import ResourceSourcePicker, { type ResourceSource } from '@/components/library/ResourceSourcePicker';
+import SchoolResourceCard from '@/components/schools/SchoolResourceCard';
+import ResourcePreview from '@/components/library/ResourcePreview';
 import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from '@/components/library/ResourceAttachmentsEditor';
 import RelatedResourcesPicker, { persistRelations, type RelatedRef } from '@/components/library/RelatedResourcesPicker';
 
@@ -38,6 +40,11 @@ interface Resource {
   is_public: boolean;
   price: number;
   download_count: number;
+  file_type?: string | null;
+  file_size?: number | null;
+  thumbnail_path?: string | null;
+  preview_count?: number | null;
+  share_count?: number | null;
   created_at: string;
   uploader_id?: string | null;
   origin?: 'school' | 'library';
@@ -84,6 +91,7 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
   const [uploaderFilter, setUploaderFilter] = useState<'all' | 'admin' | 'teacher'>('all');
   // System-admin managed syllabus subjects, keyed by library class_level id.
   const [syllabusSubjects, setSyllabusSubjects] = useState<Record<string, string[]>>({});
+  const [previewResource, setPreviewResource] = useState<Resource | null>(null);
 
   useEffect(() => { fetchData(); }, [schoolId]);
 
@@ -114,6 +122,11 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
       is_public: r.is_public ?? true,
       price: r.price ?? 0,
       download_count: r.download_count ?? 0,
+      file_type: r.file_type ?? null,
+      file_size: r.file_size ?? null,
+      thumbnail_path: r.thumbnail_path ?? null,
+      preview_count: r.preview_count ?? 0,
+      share_count: r.share_count ?? 0,
       created_at: r.created_at,
       uploader_id: r.uploader_id ?? r.owner_user_id ?? null,
       origin: 'library' as const,
@@ -331,13 +344,43 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
     else { toast.success('Resource deleted'); fetchData(); }
   };
 
-  const openFile = async (path: string, origin: 'school' | 'library' = 'school') => {
+  const bucketFor = (res: Resource) => (res.origin === 'library' ? 'library-resources' : 'school-resources') as
+    'library-resources' | 'school-resources';
+
+  /** Optimistically bump a counter, then persist it for school-owned rows. */
+  const bump = (id: string, stat: 'preview' | 'share' | 'download', origin?: 'school' | 'library') => {
+    const field = stat === 'preview' ? 'preview_count' : stat === 'share' ? 'share_count' : 'download_count';
+    setResources(prev => prev.map(r => (r.id === id ? { ...r, [field]: ((r as any)[field] || 0) + 1 } : r)));
+    if (origin !== 'library') {
+      void (supabase as any).rpc('increment_school_resource_stat', { _resource_id: id, _stat: stat }).then(() => {}, () => {});
+    }
+  };
+
+  const openPreview = (res: Resource) => {
+    if (!res.file_path) return;
+    setPreviewResource(res);
+    bump(res.id, 'preview', res.origin);
+  };
+
+  const downloadResource = async (res: Resource) => {
+    if (!res.file_path) return;
     try {
-      const bucket = origin === 'library' ? 'library-resources' : 'school-resources';
-      const url = await getR2OrSignedUrl(bucket, path, 3600);
-      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      const url = await getR2OrSignedUrl(bucketFor(res), res.file_path, 3600);
+      if (!url) throw new Error('No URL');
+      const blob = await (await fetch(url)).blob();
+      const ext = (res.file_path.split('.').pop() || '').toLowerCase();
+      const hasExt = /\.[A-Za-z0-9]+$/.test(res.title || '');
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = hasExt ? res.title : ext ? `${res.title}.${ext}` : res.title;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+      bump(res.id, 'download', res.origin);
     } catch {
-      toast.error('Failed to open file');
+      toast.error('Download failed');
     }
   };
 
@@ -600,42 +643,41 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
           </CardContent>
         </Card>
       ) : view === 'grid' ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map(res => (
-            <Card key={res.id} className="overflow-hidden">
-              <div className="flex aspect-[4/3] items-center justify-center bg-muted text-4xl">
-                {typeEmoji(res.resource_type)}
-              </div>
-              <CardContent className="space-y-1 p-3">
-                <p className="truncate text-sm font-medium">{res.title}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {[typeLabel(res.resource_type), res.subject, res.class_name].filter(Boolean).join(' • ')}
-                </p>
-                {res.uploader_id && (
-                  <p className="truncate text-[11px] text-muted-foreground">By: {uploaderNames[res.uploader_id] || '—'}</p>
+            <div key={res.id} className="space-y-1">
+              <SchoolResourceCard
+                resource={{
+                  id: res.id,
+                  title: res.title,
+                  subject: res.subject,
+                  class_name: res.class_name,
+                  resource_type: res.resource_type,
+                  file_path: res.file_path,
+                  file_type: res.file_type ?? null,
+                  file_size: res.file_size ?? null,
+                  thumbnail_path: res.thumbnail_path ?? null,
+                  preview_count: res.preview_count ?? 0,
+                  share_count: res.share_count ?? 0,
+                  download_count: res.download_count ?? 0,
+                }}
+                uploaderName={res.uploader_id ? (uploaderNames[res.uploader_id] || 'By School Administration') : 'By School Administration'}
+                shareUrl={`${window.location.origin}/schools?resource=${res.id}`}
+                onPreview={() => openPreview(res)}
+                onDownload={() => downloadResource(res)}
+                onShared={() => bump(res.id, 'share', res.origin)}
+              />
+              <div className="flex justify-end gap-1">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/studio/analytics?resource=${res.id}`)} title="View analytics">
+                  <BarChart3 className="h-3.5 w-3.5" />
+                </Button>
+                {res.origin !== 'library' && (
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)} title="Delete">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 )}
-                <div className="flex items-center justify-between pt-1">
-                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Download className="h-3 w-3" /> {res.download_count}
-                  </span>
-                  <div className="flex gap-1">
-                    {res.file_path && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openFile(res.file_path!, res.origin)} title="Preview">
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/studio/analytics?resource=${res.id}`)} title="View analytics">
-                      <BarChart3 className="h-3.5 w-3.5" />
-                    </Button>
-                    {res.origin !== 'library' && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteResource(res.id, res.file_path)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
       ) : (
@@ -668,8 +710,7 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
                   </div>
                   <div className="flex gap-1 shrink-0">
                     {res.file_path && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7"
-                        onClick={() => openFile(res.file_path!, res.origin)}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openPreview(res)} title="Preview">
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
                     )}
@@ -688,6 +729,27 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
           ))}
         </div>
 
+      )}
+
+      {previewResource && (
+        <ResourcePreview
+          bucket={bucketFor(previewResource)}
+          resource={{
+            id: previewResource.id,
+            title: previewResource.title,
+            class_level: previewResource.class_name || '',
+            resource_type: previewResource.resource_type,
+            subject: previewResource.subject || '',
+            source_name: previewResource.uploader_id ? (uploaderNames[previewResource.uploader_id] || 'School Administration') : 'School Administration',
+            file_path: previewResource.file_path || '',
+            file_type: previewResource.file_type || '',
+            file_size: previewResource.file_size || 0,
+            created_at: previewResource.created_at,
+            download_count: previewResource.download_count || 0,
+          }}
+          onClose={() => setPreviewResource(null)}
+          onDownload={() => void downloadResource(previewResource)}
+        />
       )}
     </div>
   );
