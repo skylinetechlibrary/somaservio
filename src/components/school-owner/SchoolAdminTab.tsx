@@ -94,6 +94,7 @@ export const SchoolAdminTab = ({ schoolId }: Props) => {
           <MembersManager
             title="Leadership Members" category="leadership" roles={LEADERSHIP_ROLES}
             schoolId={schoolId} members={members.filter(m => (m.category || 'leadership') === 'leadership')}
+            departments={departments}
             onChanged={fetchAll} loading={loading} showLeadershipFields
           />
         </TabsContent>
@@ -132,7 +133,7 @@ const uploadPhoto = async (file: File, schoolId: string, folder: string): Promis
 };
 
 // ---------- Members Manager ----------
-const MembersManager = ({ title, category, roles, schoolId, members, onChanged, loading, showLeadershipFields }: any) => {
+const MembersManager = ({ title, category, roles, schoolId, members, departments = [], onChanged, loading, showLeadershipFields }: any) => {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
@@ -239,7 +240,16 @@ const MembersManager = ({ title, category, roles, schoolId, members, onChanged, 
                   <Field label="Qualifications"><Input value={form.qualifications} onChange={e => setForm({ ...form, qualifications: e.target.value })} placeholder="M.Ed, B.Ed" /></Field>
                   <Field label="Years Experience"><Input value={form.years_experience} onChange={e => setForm({ ...form, years_experience: e.target.value })} placeholder="10+ Years" /></Field>
                 </div>
-                <Field label="Department"><Input value={form.department} onChange={e => setForm({ ...form, department: e.target.value })} /></Field>
+                <Field label="Department">
+                  <Select value={form.department} onValueChange={v => setForm({ ...form, department: v })}>
+                    <SelectTrigger><SelectValue placeholder={departments.length ? 'Choose department' : 'No departments yet'} /></SelectTrigger>
+                    <SelectContent>
+                      {departments.map((d: Department) => (
+                        <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Email"><Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
                   <Field label="Phone"><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></Field>

@@ -97,8 +97,18 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [employments, setEmployments] = useState<Employment[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FoundUser>>({});
   const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
+  // Only pending invitations belong here — active teachers show in the teachers list.
+  const pendingInvitations = invitations.filter((inv) => inv.status === 'pending');
 
   const load = useCallback(async () => {
+    void supabase
+      .from('school_departments')
+      .select('name')
+      .eq('school_id', schoolId)
+      .order('name')
+      .then(({ data }) => setDepartments(((data as any[]) || []).map((d) => d.name).filter(Boolean)));
+
     const [empRes, invRes] = await Promise.all([
       supabase
         .from('school_teacher_employments')
@@ -386,7 +396,16 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                 </div>
                 <div>
                   <Label>Department</Label>
-                  <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Sciences" />
+                  <Select value={department} onValueChange={setDepartment}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={departments.length ? 'Choose department' : 'No departments yet'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {departments.map((d) => (
+                        <SelectItem key={d} value={d}>{d}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -484,42 +503,13 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          {employments.length === 0 && (
-            <p className="text-sm text-muted-foreground">No SOMA teacher accounts linked yet.</p>
-          )}
-          {employments.map((e) => (
-            <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-2">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={profiles[e.user_id]?.avatar_url ?? undefined} />
-                <AvatarFallback>{(profiles[e.user_id]?.first_name ?? '?').charAt(0)}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{nameOf(profiles[e.user_id])}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {[e.role_title, e.department].filter(Boolean).join(' · ') || 'Teacher'}
-                </p>
-              </div>
-              <Badge variant={STATUS_VARIANT[e.status] ?? 'secondary'} className="text-[10px] capitalize">
-                {e.status.replace('_', ' ')}
-              </Badge>
-              <Select value="" onValueChange={(v) => changeStatus(e.id, v)}>
-                <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Change" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Set active</SelectItem>
-                  <SelectItem value="suspended">Suspend</SelectItem>
-                  <SelectItem value="ended">End employment</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ))}
-        </div>
-
-        {invitations.length > 0 && (
+        {pendingInvitations.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No pending invitations. Active teachers appear in the teachers list below.</p>
+        ) : (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Invitations</p>
+            <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Pending invitations</p>
             <div className="space-y-2">
-              {invitations.map((inv) => (
+              {pendingInvitations.map((inv) => (
                 <div key={inv.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2 text-sm">
                   <span className="min-w-0 flex-1 truncate">
                     {[inv.first_name, inv.last_name].filter(Boolean).join(' ') || inv.email}

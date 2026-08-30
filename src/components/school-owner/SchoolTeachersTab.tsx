@@ -926,7 +926,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
           </CardContent>
         </Card>
       ) : (
-        <div className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}>
+        <div className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-2 lg:grid-cols-2'}>
           {filteredTeachers.map((teacher) => {
             const teacherClassNames = teacher.class_names?.length > 0
               ? teacher.class_names

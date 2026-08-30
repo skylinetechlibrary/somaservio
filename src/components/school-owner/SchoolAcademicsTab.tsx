@@ -8,6 +8,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { SchoolAcademics } from '@/components/schools/types';
 import { HeroBannerEditor } from '@/components/school-owner/HeroBannerEditor';
+import { Checkbox } from '@/components/ui/checkbox';
+import { uploadToR2 } from '@/lib/r2';
+import { Upload } from 'lucide-react';
 
 interface SchoolAcademicsTabProps {
   schoolId: string;
@@ -16,6 +19,8 @@ interface SchoolAcademicsTabProps {
 export const SchoolAcademicsTab = ({ schoolId }: SchoolAcademicsTabProps) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [schoolSubjects, setSchoolSubjects] = useState<string[]>([]);
+  const [uploadingFees, setUploadingFees] = useState(false);
   const [formData, setFormData] = useState({
     academic_year: '',
     subjects_offered: '',
@@ -26,7 +31,49 @@ export const SchoolAcademicsTab = ({ schoolId }: SchoolAcademicsTabProps) => {
 
   useEffect(() => {
     fetchAcademics();
+    void fetchSchoolSubjects();
   }, [schoolId]);
+
+  const fetchSchoolSubjects = async () => {
+    const { data } = await supabase
+      .from('school_subjects')
+      .select('name')
+      .eq('school_id', schoolId)
+      .eq('is_active', true)
+      .order('name');
+    const names = Array.from(new Set(((data as any[]) || []).map((s) => s.name).filter(Boolean)));
+    setSchoolSubjects(names);
+  };
+
+  const selectedSubjects = formData.subjects_offered
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const toggleSubject = (name: string) => {
+    const next = selectedSubjects.includes(name)
+      ? selectedSubjects.filter((s) => s !== name)
+      : [...selectedSubjects, name];
+    setFormData((prev) => ({ ...prev, subjects_offered: next.join(', ') }));
+  };
+
+  const handleFeesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingFees(true);
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+      const path = `academics/${schoolId}/fees-${Date.now()}-${safe}`;
+      const { publicUrl } = await uploadToR2('school-media', path, file, file.type);
+      setFormData((prev) => ({ ...prev, fees_structure_url: publicUrl }));
+      toast.success('Fees structure uploaded');
+    } catch (err: any) {
+      toast.error(err?.message || 'Upload failed');
+    } finally {
+      setUploadingFees(false);
+      e.target.value = '';
+    }
+  };
 
   const fetchAcademics = async () => {
     try {
@@ -128,18 +175,50 @@ export const SchoolAcademicsTab = ({ schoolId }: SchoolAcademicsTabProps) => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="fees_structure_url">Fees Structure URL</Label>
+                <Label htmlFor="fees_structure_url">Fees Structure (link or document)</Label>
                 <Input
                   id="fees_structure_url"
                   value={formData.fees_structure_url}
                   onChange={(e) => setFormData(prev => ({ ...prev, fees_structure_url: e.target.value }))}
                   placeholder="https://..."
                 />
+                <div className="flex items-center gap-2">
+                  <input
+                    id="fees_structure_file"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+                    className="hidden"
+                    onChange={handleFeesUpload}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={uploadingFees}
+                    onClick={() => document.getElementById('fees_structure_file')?.click()}
+                  >
+                    <Upload className="mr-1 h-3.5 w-3.5" />
+                    {uploadingFees ? 'Uploading…' : 'Upload document'}
+                  </Button>
+                </div>
               </div>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="subjects_offered">Subjects Offered</Label>
+              {schoolSubjects.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 rounded-md border border-border p-3 sm:grid-cols-3">
+                  {schoolSubjects.map((name) => (
+                    <label key={name} className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={selectedSubjects.includes(name)}
+                        onCheckedChange={() => toggleSubject(name)}
+                      />
+                      <span className="truncate">{name}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
               <Textarea
                 id="subjects_offered"
                 value={formData.subjects_offered}
@@ -147,7 +226,11 @@ export const SchoolAcademicsTab = ({ schoolId }: SchoolAcademicsTabProps) => {
                 placeholder="Enter subjects separated by commas (e.g., Mathematics, English, Science)"
                 rows={2}
               />
-              <p className="text-xs text-muted-foreground">Separate subjects with commas</p>
+              <p className="text-xs text-muted-foreground">
+                {schoolSubjects.length > 0
+                  ? 'Tick subjects set on the Subjects page, or edit the list manually.'
+                  : 'Separate subjects with commas'}
+              </p>
             </div>
 
             <div className="space-y-2">

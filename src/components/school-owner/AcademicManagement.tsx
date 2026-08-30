@@ -390,11 +390,11 @@ const DownloadsSection = ({ schoolId }: Props) => {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Downloads</CardTitle>
+        <CardTitle className="text-base">Important Files</CardTitle>
         <Button size="sm" onClick={() => { setEdit({ title: '', category: '', file_url: '', display_order: items.length }); setOpen(true); }}><Plus className="h-4 w-4 mr-1" />Add</Button>
       </CardHeader>
       <CardContent className="space-y-2">
-        {items.length === 0 && <p className="text-sm text-muted-foreground">No downloads yet.</p>}
+        {items.length === 0 && <p className="text-sm text-muted-foreground">No important files yet.</p>}
         {items.map(d => (
           <div key={d.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
             <div className="flex items-center gap-2 min-w-0">
@@ -409,7 +409,7 @@ const DownloadsSection = ({ schoolId }: Props) => {
         ))}
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent>
-            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Download</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit' : 'Add'} Important File</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div><Label>Title</Label><Input value={edit.title || ''} onChange={e => setEdit({ ...edit, title: e.target.value })} /></div>
               <div><Label>Category</Label>
