@@ -20,6 +20,7 @@ export interface Anthem {
   views: number;
   likes_count: number;
   downloads_count: number;
+  shares_count: number;
   created_at: string;
 }
 
@@ -30,8 +31,6 @@ export const ANTHEM_CATEGORIES = [
   { id: "school", label: "Schools" },
   { id: "traditional", label: "Traditional" },
   { id: "religious", label: "Religious" },
-  { id: "instrumental", label: "Instrumentals" },
-  { id: "trending", label: "Trending" },
 ];
 
 export function useAnthems(category: string = "all", search: string = "") {

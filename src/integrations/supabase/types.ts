@@ -202,6 +202,7 @@ export type Database = {
           lyrics: string | null
           meaning: string | null
           region: string | null
+          shares_count: number
           slug: string | null
           title: string
           translation: string | null
@@ -225,6 +226,7 @@ export type Database = {
           lyrics?: string | null
           meaning?: string | null
           region?: string | null
+          shares_count?: number
           slug?: string | null
           title: string
           translation?: string | null
@@ -248,6 +250,7 @@ export type Database = {
           lyrics?: string | null
           meaning?: string | null
           region?: string | null
+          shares_count?: number
           slug?: string | null
           title?: string
           translation?: string | null
@@ -7448,6 +7451,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_anthem_stat: {
+        Args: { _anthem_id: string; _stat: string }
+        Returns: undefined
       }
       increment_preview_count: {
         Args: { resource_uuid: string }
