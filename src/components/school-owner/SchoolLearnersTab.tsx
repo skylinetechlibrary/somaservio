@@ -453,7 +453,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
           ))}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {filtered.map(learner => (
             <Card key={learner.id}>
               <CardContent className="py-3 px-4">
