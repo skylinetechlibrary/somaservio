@@ -97,6 +97,9 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [employments, setEmployments] = useState<Employment[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FoundUser>>({});
   const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
+  // Only pending invitations belong here — active teachers show in the teachers list.
+  const pendingInvitations = invitations.filter((inv) => inv.status === 'pending');
 
   const load = useCallback(async () => {
     const [empRes, invRes] = await Promise.all([
