@@ -484,42 +484,13 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          {employments.length === 0 && (
-            <p className="text-sm text-muted-foreground">No SOMA teacher accounts linked yet.</p>
-          )}
-          {employments.map((e) => (
-            <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-2">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={profiles[e.user_id]?.avatar_url ?? undefined} />
-                <AvatarFallback>{(profiles[e.user_id]?.first_name ?? '?').charAt(0)}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{nameOf(profiles[e.user_id])}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {[e.role_title, e.department].filter(Boolean).join(' · ') || 'Teacher'}
-                </p>
-              </div>
-              <Badge variant={STATUS_VARIANT[e.status] ?? 'secondary'} className="text-[10px] capitalize">
-                {e.status.replace('_', ' ')}
-              </Badge>
-              <Select value="" onValueChange={(v) => changeStatus(e.id, v)}>
-                <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Change" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Set active</SelectItem>
-                  <SelectItem value="suspended">Suspend</SelectItem>
-                  <SelectItem value="ended">End employment</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ))}
-        </div>
-
-        {invitations.length > 0 && (
+        {pendingInvitations.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No pending invitations. Active teachers appear in the teachers list below.</p>
+        ) : (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Invitations</p>
+            <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Pending invitations</p>
             <div className="space-y-2">
-              {invitations.map((inv) => (
+              {pendingInvitations.map((inv) => (
                 <div key={inv.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2 text-sm">
                   <span className="min-w-0 flex-1 truncate">
                     {[inv.first_name, inv.last_name].filter(Boolean).join(' ') || inv.email}
