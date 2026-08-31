@@ -763,11 +763,6 @@ const Auth = () => {
                     {loading ? "Signing in…" : "Sign In"}
                   </Button>
 
-                  <div className="flex items-center gap-3">
-                    <span className="h-px flex-1 bg-border" />
-                    <span className="text-xs font-medium text-muted-foreground">OR</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
 
                   <GoogleAuthButton onClick={() => handleGoogleSignIn("login")} loading={loading} label="Continue with Google" />
 
