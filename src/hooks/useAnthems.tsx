@@ -19,6 +19,7 @@ export interface Anthem {
   is_published: boolean;
   views: number;
   likes_count: number;
+  saves_count: number;
   downloads_count: number;
   shares_count: number;
   created_at: string;
