@@ -202,6 +202,7 @@ export type Database = {
           lyrics: string | null
           meaning: string | null
           region: string | null
+          saves_count: number
           shares_count: number
           slug: string | null
           title: string
@@ -226,6 +227,7 @@ export type Database = {
           lyrics?: string | null
           meaning?: string | null
           region?: string | null
+          saves_count?: number
           shares_count?: number
           slug?: string | null
           title: string
@@ -250,6 +252,7 @@ export type Database = {
           lyrics?: string | null
           meaning?: string | null
           region?: string | null
+          saves_count?: number
           shares_count?: number
           slug?: string | null
           title?: string
