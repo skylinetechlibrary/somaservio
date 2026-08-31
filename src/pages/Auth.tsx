@@ -656,7 +656,7 @@ const Auth = () => {
         </ul>
       </div>
 
-      <div className="relative mt-6 hidden max-w-md rounded-2xl border border-white/15 bg-white/5 p-4 text-xs sm:block">
+      <div className="relative z-10 mt-6 hidden w-fit max-w-[58%] rounded-2xl border border-white/15 bg-white/10 p-4 text-xs backdrop-blur sm:block">
         <p className="font-medium text-auth-hero-muted">
           Trusted by <span className="text-[hsl(228_90%_75%)]">schools</span>,{" "}
           <span className="text-[hsl(145_70%_60%)]">Teachers</span>,{" "}
@@ -672,8 +672,9 @@ const Auth = () => {
         width={1024}
         height={1024}
         loading="lazy"
-        className="pointer-events-none absolute bottom-0 right-0 hidden h-[60%] w-auto object-contain sm:block lg:h-[55%]"
+        className="pointer-events-none absolute -right-6 bottom-0 hidden h-[46%] w-auto object-contain object-bottom opacity-95 sm:block lg:h-[52%]"
       />
+
     </div>
   );
 
