@@ -20,6 +20,8 @@ import LoadingScreen from "@/components/LoadingScreen";
 // Eager-loaded lightweight routes (instant nav, small bundles)
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
 import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
 import Jobs from "./pages/Jobs";
@@ -195,7 +197,9 @@ const App = () => (
               <Route path="/courses/:courseId" element={<FeatureGate feature="courses" name="Courses"><CourseDetail /></FeatureGate>} />
               <Route path="/courses/:courseId/learn" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><CourseLearn /></ProtectedRoute></FeatureGate>} />
              <Route path="/auth" element={<Auth />} />
-             <Route path="/login" element={<Auth />} />
+            <Route path="/login" element={<Auth />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
              <Route path="/verify-email" element={<VerifyEmail />} />
 
              <Route path="/register-school" element={<RegisterSchool />} />
