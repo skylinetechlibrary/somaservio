@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -21,10 +21,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Building2 } from "lucide-react";
+import { ArrowLeft, Building2, BookOpen, Users, School, ShieldCheck, Mail, User, Globe, GraduationCap, UserPlus, LogIn } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
+import authStudents from "@/assets/auth-students.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
 import { useCountries, useCurriculumEducationLevels } from "@/hooks/useCurriculum";
@@ -75,6 +77,9 @@ const Auth = () => {
   // Normal SOMA signup roles. These never create schools — the separate
   // "Register School" flow is the only path to a school_admin account.
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
+  // Terms & Conditions must be accepted before any account can be created.
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [authTab, setAuthTab] = useState<"login" | "signup">("login");
   const [redirecting, setRedirecting] = useState(false);
   // Blocking (manually dismissed) alert dialog
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
@@ -378,6 +383,13 @@ const Auth = () => {
 
   const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
     if (mode === "signup") {
+      if (!acceptedTerms) {
+        showAlert(
+          "Accept the Terms",
+          "Please read and accept the SOMA KONNECT Terms and Conditions and Privacy Policy before creating an account.",
+        );
+        return;
+      }
       if (!signupCountryId) {
         showAlert("Country Required", "Please select your country before continuing with Google signup.");
         return;
@@ -482,6 +494,10 @@ const Auth = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!acceptedTerms) {
+      toast.error("Please accept the SOMA KONNECT Terms and Conditions to continue");
+      return;
+    }
     if (!signupCountryId) {
       toast.error("Please select your country");
       return;
@@ -588,48 +604,134 @@ const Auth = () => {
     );
   }
 
+  const heroFeatures = [
+    { icon: BookOpen, tone: "bg-primary", title: "Learn Without Limits", text: "Access quality resources, video lessons, courses and live classes." },
+    { icon: Users, tone: "bg-accent", title: "Teach. Inspire. Impact.", text: "Empower educators with digital tools and resources to excel." },
+    { icon: School, tone: "bg-secondary", title: "Stronger Schools", text: "Manage learners, teachers, resources and performance seamlessly." },
+    { icon: ShieldCheck, tone: "bg-[hsl(32_95%_50%)]", title: "Safe. Secure. Reliable.", text: "Your data is protected with enterprise-grade security." },
+  ];
+
+  const brandPanel = (
+    <div className="relative flex h-full flex-col justify-between overflow-hidden px-6 py-8 text-auth-hero-foreground sm:px-10 lg:py-12" style={{ background: "var(--gradient-auth)" }}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-40"
+        style={{ background: "radial-gradient(circle, hsl(var(--auth-hero-2)) 0%, transparent 70%)" }}
+      />
+      <div className="relative space-y-6">
+        <div className="flex items-center gap-3">
+          <img src={somaLogo} alt="SOMA KONNECT logo" className="h-12 w-12 rounded-full sm:h-16 sm:w-16" />
+          <span className="text-2xl font-extrabold tracking-wide sm:text-3xl">
+            SOMA <span className="text-auth-hero-muted">KONNECT</span>
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          <h2 className="text-2xl font-extrabold leading-tight sm:text-3xl lg:text-4xl">
+            Empowering Education,
+            <br />
+            Lets <span className="text-[hsl(38_95%_58%)]">Learn</span> .
+            <span className="text-[hsl(145_70%_55%)]">Share</span> .
+            <span className="text-[hsl(22_92%_58%)]">Earn</span>
+            <br />&amp; <span className="text-[hsl(228_90%_72%)]">Grow</span> Together
+          </h2>
+          <p className="max-w-md text-sm text-auth-hero-muted sm:text-base">
+            SOMA KONNECT is your all-in-one digital platform for learning, teaching, collaboration, and school
+            management.
+          </p>
+        </div>
+
+        <ul className="hidden max-w-md space-y-4 lg:block">
+          {heroFeatures.map((f) => (
+            <li key={f.title} className="flex items-start gap-3">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${f.tone}`}>
+                <f.icon className="h-5 w-5 text-primary-foreground" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">{f.title}</span>
+                <span className="block text-xs text-auth-hero-muted">{f.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="relative z-10 mt-6 hidden w-fit max-w-[58%] rounded-2xl border border-white/15 bg-white/10 p-4 text-xs backdrop-blur sm:block">
+        <p className="font-medium text-auth-hero-muted">
+          Trusted by <span className="text-[hsl(228_90%_75%)]">schools</span>,{" "}
+          <span className="text-[hsl(145_70%_60%)]">Teachers</span>,{" "}
+          <span className="text-[hsl(268_80%_75%)]">learners</span>,{" "}
+          <span className="text-[hsl(32_95%_60%)]">creators</span> and{" "}
+          <span className="text-[hsl(187_80%_60%)]">Businesses</span>
+        </p>
+      </div>
+
+      <img
+        src={authStudents}
+        alt="Students learning with SOMA KONNECT"
+        width={1024}
+        height={1024}
+        loading="lazy"
+        className="pointer-events-none absolute -right-6 bottom-0 hidden h-[46%] w-auto object-contain object-bottom opacity-95 sm:block lg:h-[52%]"
+      />
+
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <Seo noindex title="Sign in or create an account" description="Access your SOMA KONNECT account." path="/auth" />
-      <header className="bg-card border-b border-border p-4 shadow-sm">
-        <div className="container mx-auto flex items-center gap-3">
-          <Link to="/onboarding">
-            <button className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 text-sm">
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </button>
-          </Link>
-          <img src={somaLogo} alt="SOMA" className="h-8 w-8 bg-card rounded-full border border-border shadow-sm" />
-          <h1 className="font-bold text-foreground text-xl">SOMA</h1>
-        </div>
-      </header>
 
-      <main className="container mx-auto p-6 flex items-center justify-center min-h-[calc(100vh-100px)]">
-        <Card className="w-full max-w-2xl shadow-elegant">
-          <CardHeader className="text-center">
-            <img src={somaLogo} alt="SOMA logo" className="mx-auto h-16 w-16 rounded-2xl border border-border bg-card shadow-sm mb-3" />
-            <CardTitle>Welcome to SOMA</CardTitle>
-            <CardDescription>Login or create an account to continue</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+      <main className="mx-auto grid min-h-screen w-full max-w-[1500px] grid-cols-1 lg:grid-cols-2">
+        {/* Brand panel — full column on desktop, compact hero on mobile/tablet */}
+        <div className="relative lg:sticky lg:top-0 lg:h-screen">
+          <Link
+            to="/onboarding"
+            className="absolute left-4 top-4 z-10 inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition hover:bg-white/20"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back
+          </Link>
+          {brandPanel}
+        </div>
+
+        {/* Form panel */}
+        <div className="flex items-start justify-center bg-card px-4 py-8 sm:px-8 lg:overflow-y-auto lg:py-12">
+          <div className="w-full max-w-xl">
+            <div className="mb-6 text-center">
+              <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+                Welcome to <span className="text-primary">SOMA KONNECT</span>
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">Login or create an account to continue</p>
+            </div>
+
+            <Tabs value={authTab} onValueChange={(v) => setAuthTab(v as "login" | "signup")} className="w-full">
+              <TabsList className="grid h-12 w-full grid-cols-2 rounded-xl bg-muted p-1">
+                <TabsTrigger value="login" className="h-10 rounded-lg text-sm font-semibold data-[state=active]:bg-card data-[state=active]:text-primary">
+                  Sign In
+                </TabsTrigger>
+                <TabsTrigger value="signup" className="h-10 rounded-lg text-sm font-semibold data-[state=active]:bg-card data-[state=active]:text-primary">
+                  Sign Up
+                </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="login">
+              <TabsContent value="login" className="mt-6">
+
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
-                    <Input
-                      id="login-email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      required
-                    />
+                    <Label htmlFor="login-email">Email Address</Label>
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="login-email"
+                        type="email"
+                        className="h-11 pl-10"
+                        placeholder="Enter your email address"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        required
+                      />
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -648,6 +750,8 @@ const Auth = () => {
                     </div>
                     <PasswordInput
                       id="login-password"
+                      className="h-11"
+                      placeholder="Enter your password"
                       autoComplete="current-password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
@@ -655,14 +759,24 @@ const Auth = () => {
                     />
                   </div>
 
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Signing in…" : "Login"}
+                  <Button type="submit" className="h-12 w-full gap-2 text-base font-semibold" disabled={loading}>
+                    <LogIn className="h-4 w-4" />
+                    {loading ? "Signing in…" : "Sign In"}
                   </Button>
+
+
                   <GoogleAuthButton onClick={() => handleGoogleSignIn("login")} loading={loading} label="Continue with Google" />
+
+                  <p className="text-center text-sm text-muted-foreground">
+                    Don't have an account?{" "}
+                    <button type="button" onClick={() => setAuthTab("signup")} className="font-semibold text-primary hover:underline">
+                      Sign up
+                    </button>
+                  </p>
                 </form>
               </TabsContent>
 
-              <TabsContent value="signup">
+              <TabsContent value="signup" className="mt-6">
                 <form onSubmit={handleSignup} className="space-y-4">
                   {signupDraft.hasDraft && (
                     <DraftRecoveryBar
@@ -671,39 +785,54 @@ const Auth = () => {
                       label="Restore the details you started entering? (Your password is never saved.)"
                     />
                   )}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="first-name">First Name</Label>
-                      <Input
-                        id="first-name"
-                        type="text"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="first-name"
+                          type="text"
+                          className="h-11 pl-10"
+                          placeholder="Enter your first name"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          required
+                        />
+                      </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="last-name">Last Name</Label>
-                      <Input
-                        id="last-name"
-                        type="text"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        required
-                      />
+                      <div className="relative">
+                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="last-name"
+                          type="text"
+                          className="h-11 pl-10"
+                          placeholder="Enter your last name"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          required
+                        />
+                      </div>
+
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
-                    <Input
-                      id="signup-email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={signupEmail}
-                      onChange={(e) => setSignupEmail(e.target.value)}
-                      required
-                    />
+                    <Label htmlFor="signup-email">Email Address</Label>
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="signup-email"
+                        type="email"
+                        className="h-11 pl-10"
+                        placeholder="Enter your email address"
+                        value={signupEmail}
+                        onChange={(e) => setSignupEmail(e.target.value)}
+                        required
+                      />
+                    </div>
                   </div>
 
                   {/* 1. Country (first field) */}
@@ -717,7 +846,8 @@ const Auth = () => {
                         setSignupCurriculumId(null);
                       }}
                     >
-                      <SelectTrigger id="signup-country">
+                      <SelectTrigger id="signup-country" className="h-11 pl-10">
+                        <Globe className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <SelectValue placeholder="Select your country" />
                       </SelectTrigger>
                       <SelectContent className="bg-popover z-[60]">
@@ -734,70 +864,79 @@ const Auth = () => {
                   <div className="space-y-2">
                     <Label htmlFor="signup-phone">Contact Number</Label>
                     <div className="flex items-center gap-2">
-                      <span className="inline-flex h-10 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
+                      <span className="inline-flex h-11 shrink-0 items-center gap-1 rounded-md border border-input bg-muted px-3 text-sm font-medium text-foreground">
+                        {selectedCountry?.flag_emoji ? <span>{selectedCountry.flag_emoji}</span> : null}
                         {selectedCountry?.dial_code || "+—"}
                       </span>
                       <Input
                         id="signup-phone"
                         type="tel"
+                        className="h-11"
                         inputMode="numeric"
-                        placeholder="700000000"
+                        placeholder="700 000000"
                         value={signupPhone}
                         onChange={(e) => setSignupPhone(e.target.value.replace(/[^\d]/g, ""))}
                         disabled={!signupCountryId}
                         required
                       />
                     </div>
-                    {!signupCountryId && (
-                      <p className="text-[11px] text-muted-foreground">Select your country first.</p>
-                    )}
+                    <p className="text-[11px] text-muted-foreground">
+                      {signupCountryId ? "We'll use this to keep you updated" : "Select your country first."}
+                    </p>
                   </div>
 
-                  {/* 2. Curriculum — configured by SOMA Admin for this country */}
-                  <div className="space-y-2">
-                    <CurriculumSelector
-                      value={{
-                        countryId: signupCountryId,
-                        educationLevel: signupLevel || null,
-                        curriculumId: signupCurriculumId,
-                      }}
-                      onChange={(v) => {
-                        setSignupCurriculumId(v.curriculumId);
-                        if (v.curriculumId !== signupCurriculumId) setSignupLevel("");
-                      }}
-                      showCountry={false}
-                      showEducationLevel={false}
-                      required
-                    />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {/* 2. Curriculum — configured by SOMA Admin for this country */}
+                    <div className="space-y-2">
+                      <CurriculumSelector
+                        value={{
+                          countryId: signupCountryId,
+                          educationLevel: signupLevel || null,
+                          curriculumId: signupCurriculumId,
+                        }}
+                        onChange={(v) => {
+                          setSignupCurriculumId(v.curriculumId);
+                          if (v.curriculumId !== signupCurriculumId) setSignupLevel("");
+                        }}
+                        showCountry={false}
+                        showEducationLevel={false}
+                        required
+                      />
+                    </div>
+
+                    {/* 3. Education level — offered by the selected curriculum */}
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-level">
+                        Education Level <span className="text-destructive">*</span>
+                      </Label>
+                      <Select
+                        value={signupLevel}
+                        onValueChange={(v) => setSignupLevel(v as EducationLevel)}
+                        disabled={!signupCurriculumId}
+                      >
+                        <SelectTrigger id="signup-level" className="h-11 pl-10">
+                          <GraduationCap className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <SelectValue placeholder={signupCurriculumId ? "Select education level" : "Select a curriculum first"} />
+                        </SelectTrigger>
+                        <SelectContent className="bg-popover z-[60]">
+                          {countryLevels.map((level) => (
+                            <SelectItem key={level.id} value={level.id}>
+                              {level.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
-                  {/* 3. Education level — offered by the selected curriculum */}
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-level">Education Level</Label>
-                    <Select
-                      value={signupLevel}
-                      onValueChange={(v) => setSignupLevel(v as EducationLevel)}
-                      disabled={!signupCurriculumId}
-                    >
-                      <SelectTrigger id="signup-level">
-                        <SelectValue placeholder={signupCurriculumId ? "Select your level" : "Select a curriculum first"} />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover z-[60]">
-                        {countryLevels.map((level) => (
-                          <SelectItem key={level.id} value={level.id}>
-                            {level.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
 
 
                   {/* 4. Role */}
                   <div className="space-y-2">
                     <Label htmlFor="signup-role">I am registering as</Label>
                     <Select value={signupRole} onValueChange={(v) => setSignupRole(v as typeof signupRole)}>
-                      <SelectTrigger id="signup-role">
+                      <SelectTrigger id="signup-role" className="h-11 pl-10">
+                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <SelectValue placeholder="Select your role" />
                       </SelectTrigger>
                       <SelectContent>
@@ -812,45 +951,86 @@ const Auth = () => {
                     </p>
                   </div>
 
-
-
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
                     <PasswordInput
                       id="signup-password"
+                      className="h-11"
+                      placeholder="Create a strong password"
                       autoComplete="new-password"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
                       required
                       minLength={6}
                     />
+                    <p className="text-[11px] text-muted-foreground">
+                      Use at least 8 characters with letters, numbers and symbols
+                    </p>
                   </div>
 
 
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Creating account…" : "Sign Up"}
+
+                  {/* Terms acceptance — required before an account can be created */}
+                  <label className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground cursor-pointer">
+                    <Checkbox
+                      id="accept-terms"
+                      checked={acceptedTerms}
+                      onCheckedChange={(v) => setAcceptedTerms(!!v)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      I have read and accept the SOMA KONNECT{" "}
+                      <Link to="/terms" target="_blank" className="font-semibold text-primary hover:underline">
+                        Terms and Conditions
+                      </Link>{" "}
+                      and{" "}
+                      <Link to="/privacy" target="_blank" className="font-semibold text-primary hover:underline">
+                        Privacy Policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
+
+                  <Button type="submit" className="h-12 w-full gap-2 text-base font-semibold" disabled={loading || !acceptedTerms}>
+                    <UserPlus className="h-4 w-4" />
+                    {loading ? "Creating account…" : "Create Account"}
                   </Button>
+
+
                   <GoogleAuthButton onClick={() => handleGoogleSignIn("signup")} loading={loading} label="Sign up with Google" />
+
+                  <p className="text-center text-sm text-muted-foreground">
+                    Already have an account?{" "}
+                    <button type="button" onClick={() => setAuthTab("login")} className="font-semibold text-primary hover:underline">
+                      Sign in
+                    </button>
+                  </p>
                 </form>
               </TabsContent>
             </Tabs>
 
-            <div className="mt-4 pt-4 border-t border-border space-y-2">
-              <p className="text-sm text-muted-foreground text-center">Registering an institution?</p>
+            <div className="mt-5 space-y-2 border-t border-border pt-5">
+              <p className="text-center text-sm text-muted-foreground">Registering an institution?</p>
               <Link to="/register-school" className="block">
-                <Button variant="default" className="w-full gap-2 h-11 text-base font-semibold">
+                <Button variant="outline" className="h-11 w-full gap-2 text-base font-semibold">
                   <Building2 className="h-4 w-4" />
                   Register School
                 </Button>
               </Link>
-              <p className="text-[11px] text-muted-foreground text-center">
+              <p className="text-center text-[11px] text-muted-foreground">
                 Creates a separate school owner account — your personal learner or teacher account stays untouched.
               </p>
             </div>
 
-          </CardContent>
-        </Card>
+            <p className="mt-5 text-center text-[11px] text-muted-foreground">
+              By continuing you agree to the SOMA KONNECT{" "}
+              <Link to="/terms" className="font-medium text-primary hover:underline">Terms of Service</Link> and{" "}
+              <Link to="/privacy" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
+            </p>
+          </div>
+        </div>
       </main>
+
 
       <AlertDialog open={!!alertInfo}>
         <AlertDialogContent onEscapeKeyDown={(e) => e.preventDefault()}>

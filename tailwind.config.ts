@@ -67,7 +67,13 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        "auth-hero": {
+          DEFAULT: "hsl(var(--auth-hero))",
+          foreground: "hsl(var(--auth-hero-foreground))",
+          muted: "hsl(var(--auth-hero-muted))",
+        },
       },
+
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
