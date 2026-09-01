@@ -330,8 +330,8 @@ const ResourceCard = ({
             disabled={likeLoading}
             className="flex items-center gap-1 text-xs transition-colors hover:text-slate-100">
             <Heart
-              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-slate-400'}`} />
-            <span className={isLiked ? 'text-red-500 font-medium' : 'text-slate-400'}>
+              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : ''}`} />
+            <span className={isLiked ? 'text-red-500 font-medium' : ''}>
               {likeCount || 0}
             </span>
           </button>
