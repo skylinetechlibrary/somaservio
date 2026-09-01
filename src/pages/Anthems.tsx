@@ -590,7 +590,7 @@ function AnthemActions({
 }: ActionsProps) {
   const stop = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
   const btn = cn(
-    "inline-flex items-center gap-1 rounded-full text-zinc-200 hover:text-white transition-colors",
+    "inline-flex items-center gap-1 rounded-full text-zinc-500 hover:text-zinc-200 transition-colors",
     size === "md" ? "text-xs px-2 py-1.5" : "text-[11px] px-1.5 py-1"
   );
   const icon = size === "md" ? "h-4 w-4" : "h-3.5 w-3.5";

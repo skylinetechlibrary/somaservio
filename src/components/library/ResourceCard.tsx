@@ -323,21 +323,21 @@ const ResourceCard = ({
           </div>
         </div>
 
-        {/* Engagement Actions Row */}
-        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-white">
+        {/* Engagement Actions Row — muted, professional; brighten on hover */}
+        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-slate-400">
           <button
             onClick={handleLike}
             disabled={likeLoading}
-            className="flex items-center gap-1 text-xs transition-colors hover:opacity-80">
+            className="flex items-center gap-1 text-xs transition-colors hover:text-slate-100">
             <Heart
-              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-white'}`} />
-            <span className={isLiked ? 'text-red-500 font-medium' : 'text-white'}>
+              className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : ''}`} />
+            <span className={isLiked ? 'text-red-500 font-medium' : ''}>
               {likeCount || 0}
             </span>
           </button>
           <button
             onClick={handlePreviewClick}
-            className="flex items-center gap-1 text-xs text-white hover:opacity-80 transition-colors">
+            className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-100 transition-colors">
             <Eye className="h-4 w-4" />
             <span>{resource.preview_count || 0}</span>
           </button>
@@ -345,7 +345,7 @@ const ResourceCard = ({
             <PopoverTrigger asChild>
               <button
                 onClick={handleShare}
-                className="flex items-center gap-1 text-xs text-white hover:opacity-80 transition-colors">
+                className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-100 transition-colors">
                 <Share2 className="h-4 w-4" />
                 <span>{shareCount}</span>
               </button>
@@ -375,7 +375,7 @@ const ResourceCard = ({
               </div>
             </PopoverContent>
           </Popover>
-          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-white" />
+          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-slate-400 hover:text-slate-100" />
         </div>
 
       </div>
