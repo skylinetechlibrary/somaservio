@@ -75,6 +75,9 @@ const VideoCard = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  // Portrait/square videos fill the screen (TikTok style); wide videos stay letterboxed.
+  const [fillScreen, setFillScreen] = useState(true);
+
   // User preference persisted across the session; default unmuted
   const [isMuted, setIsMuted] = useState(() => {
     if (typeof window === "undefined") return false;
