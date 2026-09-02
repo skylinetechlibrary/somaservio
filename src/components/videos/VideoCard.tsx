@@ -241,13 +241,20 @@ const VideoCard = ({
               src={isActive || !showPoster ? video.video_url : undefined}
               preload={isActive ? "auto" : "metadata"}
               className={cn(
-                "w-full h-full object-contain",
+                "w-full h-full",
+                fillScreen ? "object-cover" : "object-contain",
                 showPoster && !isActive && video.thumbnail_url && "opacity-0"
               )}
               loop
               muted={isMuted}
               playsInline
               poster={showPoster ? video.thumbnail_url || undefined : undefined}
+              onLoadedMetadata={(e) => {
+                const el = e.currentTarget;
+                if (el.videoWidth && el.videoHeight) {
+                  setFillScreen(el.videoWidth / el.videoHeight <= 1.1);
+                }
+              }}
               onWaiting={() => setIsBuffering(true)}
               onPlaying={() => setIsBuffering(false)}
             />
