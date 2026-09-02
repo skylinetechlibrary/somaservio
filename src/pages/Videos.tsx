@@ -470,18 +470,21 @@ const VideosPage = () => {
   }
 
   return (
-    <div className="h-[100dvh] bg-black flex flex-col pb-14">
+    <div className="relative h-[100dvh] overflow-hidden bg-black">
       {approvalDialog}
-      <VideoTabs
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onCategorySelect={setSelectedCategory}
-        liveCounts={liveSessions.length}
-      />
-      <div className="flex-1 overflow-hidden">
+      {/* Tabs float over the full-bleed feed so videos cover the entire screen */}
+      <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/80 to-transparent">
+        <VideoTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onCategorySelect={setSelectedCategory}
+          liveCounts={liveSessions.length}
+        />
+      </div>
+      <div className="absolute inset-0">
         <VideoFeed
           videos={filteredVideos}
           currentUser={user}
@@ -498,6 +501,7 @@ const VideosPage = () => {
         />
 
       </div>
+
       <VideoShareDialog
         isOpen={!!shareVideo}
         onClose={() => setShareVideo(null)}

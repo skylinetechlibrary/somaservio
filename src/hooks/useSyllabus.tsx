@@ -25,26 +25,93 @@ export interface SyllabusTopic {
   display_order: number;
 }
 
+/**
+ * Subjects for a class.
+ *
+ * Source of truth is the admin taxonomy: `curriculum_classes` → `curriculum_subjects`
+ * (this covers admin-created classes such as "Primary Stage 1"). The legacy
+ * `syllabus_subjects` table is merged in for the built-in class levels.
+ */
 export const useSyllabusSubjects = (classLevel?: string) => {
   const [subjects, setSubjects] = useState<SyllabusSubject[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!classLevel) { setSubjects([]); return; }
+    let cancelled = false;
     setLoading(true);
-    (supabase as any)
-      .from("syllabus_subjects")
-      .select("id, class_level, name, display_order")
-      .eq("class_level", classLevel)
-      .order("display_order")
-      .then(({ data }: any) => {
-        setSubjects((data as SyllabusSubject[]) || []);
-        setLoading(false);
-      });
+
+    void (async () => {
+      const merged = await fetchSubjectsForClasses([classLevel]);
+      if (cancelled) return;
+      setSubjects(merged);
+      setLoading(false);
+    })();
+
+    return () => { cancelled = true; };
   }, [classLevel]);
 
   return { subjects, loading };
 };
+
+/**
+ * Global subject resolver shared by library, videos, schools and upload forms.
+ * Accepts library class levels and/or admin-created class codes.
+ */
+export const fetchSubjectsForClasses = async (classIds: string[]): Promise<SyllabusSubject[]> => {
+  const ids = Array.from(new Set(classIds.filter(Boolean)));
+  if (ids.length === 0) return [];
+
+  const [legacyRes, classRes] = await Promise.all([
+    (supabase as any)
+      .from("syllabus_subjects")
+      .select("id, class_level, name, display_order")
+      .in("class_level", ids),
+    (supabase as any)
+      .from("curriculum_classes")
+      .select("id, code, legacy_class_level")
+      .eq("is_active", true)
+      .or(`code.in.(${ids.join(",")}),legacy_class_level.in.(${ids.join(",")})`),
+  ]);
+
+  const out: SyllabusSubject[] = ((legacyRes.data as any[]) || []).map((r) => ({
+    id: r.id,
+    class_level: r.class_level,
+    name: r.name,
+    display_order: r.display_order ?? 0,
+  }));
+
+  const classRows = (classRes.data as any[]) || [];
+  if (classRows.length > 0) {
+    const { data: cs } = await (supabase as any)
+      .from("curriculum_subjects")
+      .select("id, curriculum_class_id, name, syllabus_subject_id, display_order")
+      .in("curriculum_class_id", classRows.map((c) => c.id))
+      .eq("is_active", true);
+
+    const classById = new Map(classRows.map((c) => [c.id, c]));
+    ((cs as any[]) || []).forEach((r) => {
+      const cls = classById.get(r.curriculum_class_id);
+      out.push({
+        id: r.syllabus_subject_id || r.id,
+        class_level: (cls?.legacy_class_level || cls?.code || "") as string,
+        name: r.name,
+        display_order: r.display_order ?? 0,
+      });
+    });
+  }
+
+  const seen = new Set<string>();
+  return out
+    .filter((s) => {
+      const key = s.name.trim().toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => (a.display_order - b.display_order) || a.name.localeCompare(b.name));
+};
+
 
 export const useSyllabusThemes = (subjectId?: string, term?: string) => {
   const [themes, setThemes] = useState<SyllabusTheme[]>([]);

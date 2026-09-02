@@ -75,6 +75,9 @@ const VideoCard = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  // Portrait/square videos fill the screen (TikTok style); wide videos stay letterboxed.
+  const [fillScreen, setFillScreen] = useState(true);
+
   // User preference persisted across the session; default unmuted
   const [isMuted, setIsMuted] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -238,13 +241,20 @@ const VideoCard = ({
               src={isActive || !showPoster ? video.video_url : undefined}
               preload={isActive ? "auto" : "metadata"}
               className={cn(
-                "w-full h-full object-contain",
+                "w-full h-full",
+                fillScreen ? "object-cover" : "object-contain",
                 showPoster && !isActive && video.thumbnail_url && "opacity-0"
               )}
               loop
               muted={isMuted}
               playsInline
               poster={showPoster ? video.thumbnail_url || undefined : undefined}
+              onLoadedMetadata={(e) => {
+                const el = e.currentTarget;
+                if (el.videoWidth && el.videoHeight) {
+                  setFillScreen(el.videoWidth / el.videoHeight <= 1.1);
+                }
+              }}
               onWaiting={() => setIsBuffering(true)}
               onPlaying={() => setIsBuffering(false)}
             />
@@ -269,13 +279,13 @@ const VideoCard = ({
       {/* Mute button */}
       <button
         onClick={(e) => { e.stopPropagation(); toggleMute(); }}
-        className="absolute top-4 right-4 z-20 bg-black/50 rounded-full p-2"
+        className="absolute top-20 right-4 z-20 bg-black/50 rounded-full p-2"
       >
         {isMuted ? <VolumeX className="h-5 w-5 text-white" /> : <Volume2 className="h-5 w-5 text-white" />}
       </button>
 
       {/* Right side action icons */}
-      <div className="absolute right-2 bottom-24 flex flex-col items-center gap-4 z-20">
+      <div className="absolute right-2 bottom-32 flex flex-col items-center gap-4 z-20">
         {/* Profile */}
         <div className="relative">
           <button
@@ -344,7 +354,7 @@ const VideoCard = ({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-4 left-4 right-16 z-20">
+      <div className="absolute bottom-20 left-4 right-16 z-20">
         {/* Uploader name */}
         <div className="flex items-center gap-2 mb-2">
           <button
