@@ -473,8 +473,9 @@ const VideosPage = () => {
     <div className="relative h-[100dvh] overflow-hidden bg-black">
       {approvalDialog}
       {/* Tabs float over the full-bleed feed so videos cover the entire screen */}
-      <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/80 to-transparent">
+      <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/50 via-black/20 to-transparent pointer-events-none [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
         <VideoTabs
+          overlay
           activeTab={activeTab}
           onTabChange={setActiveTab}
           searchQuery={searchQuery}

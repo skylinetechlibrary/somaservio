@@ -16,6 +16,7 @@ interface VideoTabsProps {
   selectedCategory: string | null;
   onCategorySelect: (category: string | null) => void;
   liveCounts?: number;
+  overlay?: boolean;
 }
 
 const MORE_CATEGORIES = [
@@ -32,7 +33,8 @@ const VideoTabs = ({
   onSearchChange,
   selectedCategory,
   onCategorySelect,
-  liveCounts = 0
+  liveCounts = 0,
+  overlay = false
 }: VideoTabsProps) => {
   const [showSearch, setShowSearch] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -55,7 +57,7 @@ const VideoTabs = ({
   };
 
   return (
-    <div className="sticky top-0 z-30 bg-black/90 backdrop-blur-sm">
+    <div className={cn("z-30", overlay ? "bg-transparent" : "sticky top-0 bg-black/90 backdrop-blur-sm")}>
       {/* Search bar when active */}
       {showSearch ? (
         <div className="flex items-center gap-2 px-3 py-2">
