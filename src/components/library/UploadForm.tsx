@@ -179,22 +179,20 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     if (subjectClasses.length === 0) { setAvailableSubjects([]); return; }
     setLoadingSubjects(true);
     (async () => {
-      const { data, error } = await supabase
-        .from('syllabus_subjects' as any)
-        .select('name, class_level')
-        .in('class_level', subjectClasses);
-      if (cancelled) return;
-      if (error) {
-        console.error('Failed to load syllabus subjects:', error);
+      try {
+        const rows = await fetchSubjectsForClasses(subjectClasses);
+        if (cancelled) return;
+        setAvailableSubjects(Array.from(new Set(rows.map(r => r.name))).sort());
+      } catch (error) {
+        if (cancelled) return;
+        console.error('Failed to load subjects:', error);
         setAvailableSubjects([]);
-      } else {
-        const names = Array.from(new Set(((data || []) as any[]).map(r => r.name))).sort();
-        setAvailableSubjects(names);
       }
-      setLoadingSubjects(false);
+      if (!cancelled) setLoadingSubjects(false);
     })();
     return () => { cancelled = true; };
   }, [subjectClasses.join('|')]);
+
 
   // Load the authoritative academic configuration for every selected school
   useEffect(() => {
