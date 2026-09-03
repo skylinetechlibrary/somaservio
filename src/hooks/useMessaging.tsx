@@ -11,7 +11,7 @@ export interface Message {
   content: string;
   encrypted_content?: string;
   is_encrypted: boolean;
-  message_type: 'text' | 'image' | 'voice' | 'file';
+  message_type: 'text' | 'image' | 'voice' | 'file' | 'share';
   media_url?: string;
   file_name?: string;
   file_size?: number;
