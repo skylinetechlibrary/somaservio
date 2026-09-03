@@ -21,6 +21,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Terms from "./pages/Terms";
+import ShareRedirect from "./pages/ShareRedirect";
 import Privacy from "./pages/Privacy";
 import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
@@ -190,6 +191,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/s/:type/:id" element={<ShareRedirect />} />
               <Route path="/library" element={<Library />} />
               <Route path="/courses" element={<FeatureGate feature="courses" name="Courses"><Courses /></FeatureGate>} />
               <Route path="/courses/manage" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><CourseManager /></ProtectedRoute></FeatureGate>} />
