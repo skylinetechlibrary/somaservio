@@ -10,6 +10,8 @@ import {
 import { MoreVertical, Smile, Download, Play, Pause } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { Message } from '@/hooks/useMessaging';
+import ShareCard from '@/components/share/ShareCard';
+import { parseShareMessage } from '@/lib/share/shareContent';
 
 interface MessageBubbleProps {
   message: Message;
@@ -163,6 +165,11 @@ export const MessageBubble = ({
           )}
 
           {renderMedia()}
+
+          {message.message_type === 'share' && (() => {
+            const shared = parseShareMessage(message.content);
+            return shared ? <ShareCard meta={shared} /> : <p className="text-sm">Shared content</p>;
+          })()}
 
           {message.message_type === 'text' &&
             (isEditing ? (
