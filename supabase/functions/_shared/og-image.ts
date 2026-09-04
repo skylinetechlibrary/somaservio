@@ -53,3 +53,39 @@ export function generateOgSvg(opts: { title: string; label: string; subtitle?: s
   <text x="80" y="600" fill="#bfdbfe" font-family="Inter,Arial,sans-serif" font-size="26">somakonnect.com</text>
 </svg>`;
 }
+
+// ---------------------------------------------------------------------------
+// PNG rendering. Social crawlers (WhatsApp, Facebook, X) reject SVG, so the
+// fallback preview card is rasterised to a real 1200x630 PNG.
+
+import { initWasm, Resvg } from "npm:@resvg/resvg-wasm@2.6.2";
+
+let wasmReady: Promise<void> | null = null;
+let fontBuffer: Uint8Array | null = null;
+
+async function ensureReady() {
+  if (!wasmReady) {
+    wasmReady = initWasm(fetch("https://unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm"));
+  }
+  await wasmReady;
+  if (!fontBuffer) {
+    const res = await fetch(
+      "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/files/inter-latin-700-normal.woff",
+    );
+    fontBuffer = new Uint8Array(await res.arrayBuffer());
+  }
+}
+
+/** Rasterise the branded card to PNG. Returns null when rendering fails. */
+export async function renderOgPng(svg: string): Promise<Uint8Array | null> {
+  try {
+    await ensureReady();
+    const resvg = new Resvg(svg, {
+      font: { fontBuffers: fontBuffer ? [fontBuffer] : [], defaultFontFamily: "Inter", loadSystemFonts: false },
+      fitTo: { mode: "width", value: 1200 },
+    });
+    return resvg.render().asPng();
+  } catch (_e) {
+    return null;
+  }
+}
