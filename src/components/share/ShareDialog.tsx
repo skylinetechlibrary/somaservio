@@ -166,7 +166,7 @@ const ShareDialog = ({ open, onOpenChange, meta, row, onShared }: ShareDialogPro
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex-1 truncate rounded-lg bg-muted px-3 py-2 text-xs">{meta.url}</div>
+            <div className="flex-1 truncate rounded-lg bg-muted px-3 py-2 text-xs">{meta.previewUrl}</div>
             <Button variant="outline" size="sm" onClick={handleCopy}>
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>

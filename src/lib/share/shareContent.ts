@@ -108,7 +108,7 @@ export async function nativeShare(meta: ShareMetadata): Promise<boolean> {
 
 export async function copyShareLink(meta: ShareMetadata): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(meta.url);
+    await navigator.clipboard.writeText(meta.previewUrl);
     return true;
   } catch {
     return false;
