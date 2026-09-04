@@ -30,13 +30,10 @@ export function generateOgSvg(opts: { title: string; label: string; subtitle?: s
   const titleLines = wrap(opts.title || "SOMA KONNECT", 30, 3);
   const subtitle = opts.subtitle ? escapeXml(opts.subtitle.slice(0, 90)) : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1e3a8a"/>
-      <stop offset="100%" stop-color="#0e7490"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="#14357f"/>
+  <rect x="0" y="470" width="1200" height="160" fill="#0e5a8a"/>
+  <rect x="0" y="0" width="14" height="630" fill="#0e7490"/>
+
   <text x="80" y="120" fill="#93c5fd" font-family="Inter" font-size="30" letter-spacing="6">${escapeXml(
     opts.label.toUpperCase(),
   )}</text>
