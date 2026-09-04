@@ -10,7 +10,7 @@
 
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { SHARE_REGISTRY, SITE_NAME, SITE_URL } from "../_shared/share-registry.ts";
-import { generateOgSvg } from "../_shared/og-image.ts";
+import { generateOgSvg, renderOgPng } from "../_shared/og-image.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -50,6 +50,7 @@ function renderHtml(opts: {
   description: string;
   image: string;
   canonical: string;
+  ogUrl: string;
   label: string;
   redirect: boolean;
 }) {
@@ -68,7 +69,7 @@ function renderHtml(opts: {
 <meta property="og:title" content="${t}" />
 <meta property="og:description" content="${d}" />
 <meta property="og:image" content="${opts.image}" />
-<meta property="og:url" content="${opts.canonical}" />
+<meta property="og:url" content="${opts.ogUrl}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${t}" />
 <meta name="twitter:description" content="${d}" />
@@ -110,6 +111,16 @@ Deno.serve(async (req) => {
       title: row ? cfg.title(row) : "Content unavailable",
       subtitle: row ? cfg.description(row).slice(0, 80) : undefined,
     });
+    const png = await renderOgPng(svg);
+    if (png) {
+      return new Response(png, {
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    }
     return new Response(svg, {
       headers: {
         ...corsHeaders,
@@ -119,6 +130,7 @@ Deno.serve(async (req) => {
     });
   }
 
+  const selfUrl = `${SUPABASE_URL}/functions/v1/share-preview/${type}/${encodeURIComponent(id)}`;
   const ua = req.headers.get("user-agent") ?? "";
   const isCrawler = CRAWLER.test(ua);
 
@@ -128,6 +140,7 @@ Deno.serve(async (req) => {
       description: `This ${cfg.label.toLowerCase()} is private or no longer available on ${SITE_NAME}.`,
       image: `${SITE_URL}/og-image.png`,
       canonical: SITE_URL,
+      ogUrl: selfUrl,
       label: cfg.label,
       redirect: !isCrawler,
     });
@@ -141,13 +154,14 @@ Deno.serve(async (req) => {
   const contentImage = cfg.image?.(row, publicMedia);
   const image = contentImage && /^https?:\/\//i.test(contentImage)
     ? contentImage
-    : `${SITE_URL}/og-image.png`;
+    : `${SUPABASE_URL}/functions/v1/share-preview/og/${type}/${encodeURIComponent(id)}`;
 
   const html = renderHtml({
     title: cfg.title(row),
     description: cfg.description(row).slice(0, 200),
     image,
     canonical,
+    ogUrl: selfUrl,
     label: cfg.label,
     redirect: !isCrawler,
   });
