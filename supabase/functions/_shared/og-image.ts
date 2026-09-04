@@ -37,20 +37,20 @@ export function generateOgSvg(opts: { title: string; label: string; subtitle?: s
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
-  <text x="80" y="120" fill="#93c5fd" font-family="Inter,Arial,sans-serif" font-size="30" letter-spacing="6">${escapeXml(
+  <text x="80" y="120" fill="#93c5fd" font-family="Inter" font-size="30" letter-spacing="6">${escapeXml(
     opts.label.toUpperCase(),
   )}</text>
   ${titleLines
     .map(
       (l, i) =>
-        `<text x="80" y="${230 + i * 78}" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="66" font-weight="700">${escapeXml(
+        `<text x="80" y="${230 + i * 78}" fill="#ffffff" font-family="Inter" font-size="66" font-weight="700">${escapeXml(
           l,
         )}</text>`,
     )
     .join("\n  ")}
-  ${subtitle ? `<text x="80" y="${250 + titleLines.length * 78}" fill="#cbd5f5" font-family="Inter,Arial,sans-serif" font-size="34">${subtitle}</text>` : ""}
-  <text x="80" y="560" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="700">SOMA KONNECT</text>
-  <text x="80" y="600" fill="#bfdbfe" font-family="Inter,Arial,sans-serif" font-size="26">somakonnect.com</text>
+  ${subtitle ? `<text x="80" y="${250 + titleLines.length * 78}" fill="#cbd5f5" font-family="Inter" font-size="34">${subtitle}</text>` : ""}
+  <text x="80" y="560" fill="#ffffff" font-family="Inter" font-size="38" font-weight="700">SOMA KONNECT</text>
+  <text x="80" y="600" fill="#bfdbfe" font-family="Inter" font-size="26">somakonnect.com</text>
 </svg>`;
 }
 
