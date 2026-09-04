@@ -67,7 +67,7 @@ async function ensureReady() {
   await wasmReady;
   if (!fontBuffer) {
     const res = await fetch(
-      "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/files/inter-latin-700-normal.woff",
+      "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/files/inter-latin-700-normal.woff2",
     );
     fontBuffer = new Uint8Array(await res.arrayBuffer());
   }
