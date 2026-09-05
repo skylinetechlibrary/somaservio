@@ -147,45 +147,9 @@ const Index = () => {
         </div>
       </header>
 
-      {/* Hamburger Menu */}
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetHeader className="p-5 pb-3">
-            <SheetTitle className="text-left">Menu</SheetTitle>
-          </SheetHeader>
-          <div className="flex flex-col gap-1 px-3 pb-4">
-            {isAdmin && (
-              <Link to="/admin-dashboard" onClick={() => setMenuOpen(false)}>
-                <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted transition-colors text-sm font-medium">
-                  <GraduationCap className="h-4 w-4" /> Admin Dashboard
-                </div>
-              </Link>
-            )}
-            {isExamBoard && (
-              <Link to="/exam-board-dashboard" onClick={() => setMenuOpen(false)}>
-                <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted transition-colors text-sm font-medium">
-                  <BookOpen className="h-4 w-4" /> Exam Board
-                </div>
-              </Link>
-            )}
-            {quickAccessItems.map(item => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
-                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted transition-colors text-sm font-medium">
-                    <Icon className="h-4 w-4" /> {item.label}
-                  </div>
-                </Link>
-              );
-            })}
-            <Link to={user ? "/profile" : "/auth"} onClick={() => setMenuOpen(false)}>
-              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted transition-colors text-sm font-medium">
-                <ArrowRight className="h-4 w-4" /> {user ? "My Profile" : "Sign In"}
-              </div>
-            </Link>
-          </div>
-        </SheetContent>
-      </Sheet>
+      {/* Hamburger Menu — mirrors the desktop sidebar */}
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
+
 
       <PageContainer size="xl">
       {/* ── HERO SECTION ── */}
