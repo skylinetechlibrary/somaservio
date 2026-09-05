@@ -16,7 +16,6 @@ import Navigation from "@/components/Navigation";
 import MobileMenu from "@/components/layout/MobileMenu";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import PageContainer from "@/components/layout/PageContainer";
 import { cn } from "@/lib/utils";
