@@ -8,7 +8,7 @@ import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import MobileMenu from "@/components/layout/MobileMenu";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
 const Navigation = () => {
@@ -129,43 +129,8 @@ const Navigation = () => {
         </div>
       </nav>
 
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl pb-8">
-          <SheetHeader>
-            <SheetTitle>More</SheetTitle>
-          </SheetHeader>
-          <div className={cn(
-            "grid gap-3 pt-4",
-            visibleMenu.length <= 4 ? "grid-cols-2" : "grid-cols-3"
-          )}>
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
 
-            {visibleMenu.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.path;
-              return (
-                <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
-                  <div
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors",
-                      isActive ? "bg-accent/15 text-accent" : "bg-card/60 hover:bg-card text-foreground/70 hover:text-foreground"
-                    )}
-                  >
-                    <div className="relative">
-                      <Icon className="h-6 w-6" />
-                      {item.showBadge && unreadCount > 0 && (
-                        <Badge variant="destructive" className="absolute -top-1.5 -right-2.5 h-4 min-w-[16px] px-1 text-[9px] rounded-full p-0 flex items-center justify-center">
-                          {unreadCount > 99 ? "99+" : unreadCount}
-                        </Badge>
-                      )}
-                    </div>
-                    <span className="font-medium text-center leading-tight text-[11px]">{item.label}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </SheetContent>
-      </Sheet>
     </>
   );
 };
