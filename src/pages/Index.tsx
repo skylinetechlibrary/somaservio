@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import NotificationBell from "@/components/NotificationBell";
 import Navigation from "@/components/Navigation";
+import MobileMenu from "@/components/layout/MobileMenu";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
