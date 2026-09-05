@@ -8,7 +8,7 @@ import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import MobileMenu from "@/components/layout/MobileMenu";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
 const Navigation = () => {
