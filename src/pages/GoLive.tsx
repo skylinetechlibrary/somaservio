@@ -250,6 +250,15 @@ const GoLive = () => {
       <Navigation />
 
       <div className="container mx-auto px-4 py-6 max-w-lg">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-3 -ml-2 gap-1 text-muted-foreground"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+        >
+          <ArrowLeft className="h-4 w-4" /> Back
+        </Button>
+
         {existingSession && (
           <Alert className="mb-4 border-destructive">
             <AlertCircle className="h-4 w-4" />
