@@ -42,6 +42,7 @@ import {
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
 import NotificationBell from '@/components/NotificationBell';
+import LoadingScreen from "@/components/LoadingScreen";
 
 const LEVELS = ['Nursery', 'Primary', 'Secondary'];
 const CLASSES: Record<string, string[]> = {
@@ -151,9 +152,7 @@ const AITutor = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
+      <LoadingScreen />
     );
   }
 

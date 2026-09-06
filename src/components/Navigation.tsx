@@ -8,7 +8,7 @@ import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
-import MobileMenu from "@/components/layout/MobileMenu";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
 const Navigation = () => {
@@ -131,7 +131,39 @@ const Navigation = () => {
         </div>
       </nav>
 
-      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl p-0">
+          <SheetHeader className="px-4 pb-2 pt-4">
+            <SheetTitle className="text-left text-sm font-semibold">Menu</SheetTitle>
+          </SheetHeader>
+          <div className="grid grid-cols-4 gap-2 px-3 pb-6">
+            {visibleMenu.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link key={item.path} to={item.path} onClick={() => setMenuOpen(false)}>
+                  <div
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-xl px-1 py-3 transition-colors",
+                      isActive ? "bg-accent/15 text-accent" : "text-foreground hover:bg-muted"
+                    )}
+                  >
+                    <div className="relative">
+                      <Icon className="h-5 w-5" />
+                      {item.showBadge && unreadCount > 0 && (
+                        <Badge variant="destructive" className="absolute -right-3 -top-2 h-4 min-w-[16px] rounded-full p-0 px-1 text-[9px]">
+                          {unreadCount > 99 ? "99+" : unreadCount}
+                        </Badge>
+                      )}
+                    </div>
+                    <span className="text-center text-[10px] font-medium leading-tight">{item.label}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
 
     </>
   );

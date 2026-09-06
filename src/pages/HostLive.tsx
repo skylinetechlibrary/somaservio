@@ -11,6 +11,7 @@ import YouTubePlayer from "@/components/live/YouTubePlayer";
 import TeacherDashboard from "@/components/live/TeacherDashboard";
 import ReactionOverlay from "@/components/live/ReactionOverlay";
 import { useLiveClassroom } from "@/hooks/useLiveClassroom";
+import LoadingScreen from "@/components/LoadingScreen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -224,9 +225,7 @@ const HostLive = () => {
 
   if (loading || !session) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <LoadingScreen />
     );
   }
 

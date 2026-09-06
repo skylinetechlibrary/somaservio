@@ -11,6 +11,7 @@ import { MyExamsTab } from "@/components/exam-board/MyExamsTab";
 import { SetPricesTab } from "@/components/exam-board/SetPricesTab";
 import { OrdersTab } from "@/components/exam-board/OrdersTab";
 import { ProfileTab } from "@/components/exam-board/ProfileTab";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const ExamBoardDashboard = () => {
   const navigate = useNavigate();
@@ -146,9 +147,7 @@ const ExamBoardDashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
+      <LoadingScreen />
     );
   }
 

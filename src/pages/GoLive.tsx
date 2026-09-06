@@ -9,10 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CLASS_LEVELS, SUBJECTS } from "@/lib/constants";
-import { Video, Youtube, Radio, AlertCircle, Loader2 } from "lucide-react";
+import { Video, Youtube, Radio, AlertCircle, Loader2, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const GoLive = () => {
   const navigate = useNavigate();
@@ -221,9 +222,7 @@ const GoLive = () => {
 
   if (checkingExisting) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <LoadingScreen />
     );
   }
 
@@ -251,6 +250,15 @@ const GoLive = () => {
       <Navigation />
 
       <div className="container mx-auto px-4 py-6 max-w-lg">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-3 -ml-2 gap-1 text-muted-foreground"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+        >
+          <ArrowLeft className="h-4 w-4" /> Back
+        </Button>
+
         {existingSession && (
           <Alert className="mb-4 border-destructive">
             <AlertCircle className="h-4 w-4" />
