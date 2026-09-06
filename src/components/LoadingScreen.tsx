@@ -10,7 +10,7 @@ const LoadingScreen = ({ message = "Loading..." }: LoadingScreenProps) => {
       <div className="flex flex-col items-center gap-4">
         <img
           src={logo}
-          alt="SOMA Konnect"
+          alt="SOMA KONNECT"
           className="h-24 w-24 sm:h-28 sm:w-28 object-contain animate-pulse drop-shadow-md"
         />
         <div className="flex items-center gap-2">

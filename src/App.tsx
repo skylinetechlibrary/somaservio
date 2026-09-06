@@ -165,7 +165,7 @@ const persister = createSyncStoragePersister({
   throttleTime: 1000,
 });
 
-// Branded loading fallback — shows the SOMA Konnect logo
+// Branded loading fallback — shows the SOMA KONNECT logo
 const RouteFallback = () => <LoadingScreen />;
 
 const App = () => (

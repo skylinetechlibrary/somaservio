@@ -36,7 +36,7 @@ const CreatorLayout = () => {
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Back to Soma Konnect dashboard">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Back to SOMA KONNECT dashboard">
             <ArrowLeft className="h-5 w-5" />
           </Button>
 

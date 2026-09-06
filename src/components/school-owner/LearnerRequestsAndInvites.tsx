@@ -356,7 +356,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                   onClick={() =>
                     window.open(
                       `https://wa.me/${(phone || selected?.phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(
-                        `You have been invited to join ${schoolName} on SOMA Konnect: ${inviteLink}`,
+                        `You have been invited to join ${schoolName} on SOMA KONNECT: ${inviteLink}`,
                       )}`,
                       "_blank",
                     )

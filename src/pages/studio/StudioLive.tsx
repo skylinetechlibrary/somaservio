@@ -26,7 +26,7 @@ export default function StudioLive() {
         <Card className="p-5">
           <Video className="h-6 w-6 mb-2 text-emerald-500" />
           <div className="font-medium">Watch live</div>
-          <p className="text-xs text-muted-foreground mt-1">Browse what's live across Soma Konnect.</p>
+          <p className="text-xs text-muted-foreground mt-1">Browse what's live across SOMA KONNECT.</p>
           <Button asChild variant="outline" className="mt-3 w-full"><Link to="/live-now">Open</Link></Button>
         </Card>
       </div>

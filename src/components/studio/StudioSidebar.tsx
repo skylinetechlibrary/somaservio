@@ -50,7 +50,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Link to="/studio" className="flex items-center gap-2" onClick={onNavigate}>
           <div className="w-8 h-8 rounded-md bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-white font-bold text-sm">S</div>
           <div className="leading-tight">
-            <div className="text-sm font-semibold">Soma Konnect</div>
+            <div className="text-sm font-semibold">SOMA KONNECT</div>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Studio</div>
           </div>
         </Link>
@@ -72,7 +72,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
       <div className="p-3 border-t">
         <Button asChild variant="ghost" size="sm" className="w-full justify-start gap-2">
-          <Link to="/"><ArrowLeft className="h-4 w-4" /> Back to Soma Konnect</Link>
+          <Link to="/"><ArrowLeft className="h-4 w-4" /> Back to SOMA KONNECT</Link>
         </Button>
       </div>
     </aside>
