@@ -15,6 +15,7 @@ import { Package } from "lucide-react";
 import { r2PublicUrl } from "@/lib/r2";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
+import LoadingScreen from "@/components/LoadingScreen";
 interface ExamBoard {
   id: string;
   board_name: string;
@@ -116,9 +117,7 @@ const Exams = () => {
     setOrderDialogOpen(true);
   };
   if (loading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>;
+    return <LoadingScreen />;
   }
   return <div className="min-h-screen bg-background">
     <Seo title="Exams & Past Papers Marketplace" description="Order quality exams and mock papers set by verified examination boards for every class level." path="/exams" />

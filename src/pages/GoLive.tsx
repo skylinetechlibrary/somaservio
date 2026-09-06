@@ -13,6 +13,7 @@ import { Video, Youtube, Radio, AlertCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const GoLive = () => {
   const navigate = useNavigate();
@@ -221,9 +222,7 @@ const GoLive = () => {
 
   if (checkingExisting) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <LoadingScreen />
     );
   }
 
