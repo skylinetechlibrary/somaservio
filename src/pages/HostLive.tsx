@@ -11,8 +11,8 @@ import YouTubePlayer from "@/components/live/YouTubePlayer";
 import TeacherDashboard from "@/components/live/TeacherDashboard";
 import ReactionOverlay from "@/components/live/ReactionOverlay";
 import { useLiveClassroom } from "@/hooks/useLiveClassroom";
-import {
 import LoadingScreen from "@/components/LoadingScreen";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
