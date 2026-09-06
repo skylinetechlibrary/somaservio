@@ -15,7 +15,7 @@ import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useLearnerAccount } from "@/hooks/useLearnerAccount";
-import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
+import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
 import NotificationBell from "@/components/NotificationBell";
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -32,6 +32,7 @@ const MobileMenu = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
   const { enabled: coursesEnabled } = useCoursesEnabled();
+  const allowsPath = useFeatureAllowsPath();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const { canUpload } = useLearnerAccount();
 
@@ -141,13 +142,13 @@ const MobileMenu = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
               <>
                 {label("Quick Actions")}
                 <div className="space-y-2 px-1">
-                  <Button
+                  {allowsPath("/go-live") && <Button
                     className="h-9 w-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     onClick={() => { close(); if (requireApproval()) navigate("/go-live"); }}
                   >
                     <Radio className="h-4 w-4" /> Go Live
-                  </Button>
-                  {canUpload && (
+                  </Button>}
+                  {canUpload && allowsPath("/library") && (
                     <Button
                       variant="secondary"
                       className="h-9 w-full"
@@ -165,12 +166,12 @@ const MobileMenu = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
             )}
 
             {label("Explore")}
-            <div className="space-y-0.5">{explore.map(row)}</div>
+            <div className="space-y-0.5">{explore.filter((i) => allowsPath(i.to)).map(row)}</div>
 
             {workspaces.length > 0 && (
               <>
                 {label("Workspaces")}
-                <div className="space-y-0.5">{workspaces.map(row)}</div>
+                <div className="space-y-0.5">{workspaces.filter((i) => allowsPath(i.to)).map(row)}</div>
               </>
             )}
 

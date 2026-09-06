@@ -43,7 +43,7 @@ import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useLearnerAccount } from "@/hooks/useLearnerAccount";
-import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
+import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
 
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -64,6 +64,7 @@ export const AppSidebar = () => {
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
   const { enabled: coursesEnabled } = useCoursesEnabled();
+  const allowsPath = useFeatureAllowsPath();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const { canUpload } = useLearnerAccount();
 
@@ -134,7 +135,7 @@ export const AppSidebar = () => {
   if (isProvider) secondary.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
   if (isAdmin) secondary.push({ to: "/admin", label: "Admin Panel", icon: Shield });
 
-  const visiblePrimary = primary.filter((i) => !i.requiresAuth || isAuthenticated);
+  const visiblePrimary = primary.filter((i) => (!i.requiresAuth || isAuthenticated) && allowsPath(i.to));
 
   const renderItem = (item: NavItem) => {
     const Icon = item.icon;
@@ -229,14 +230,14 @@ export const AppSidebar = () => {
           <SidebarGroup className="py-0.5">
             {!collapsed && <SidebarGroupLabel className="h-6">Workspaces</SidebarGroupLabel>}
             <SidebarGroupContent>
-              <SidebarMenu className="gap-0">{secondary.map(renderItem)}</SidebarMenu>
+              <SidebarMenu className="gap-0">{secondary.filter((i) => allowsPath(i.to)).map(renderItem)}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border p-1.5">
-        {isAuthenticated && (
+        {isAuthenticated && allowsPath("/studio") && (
           <SidebarMenu>
             {renderItem({ to: "/studio", label: "Soma Konnect Studio", icon: Clapperboard })}
           </SidebarMenu>
