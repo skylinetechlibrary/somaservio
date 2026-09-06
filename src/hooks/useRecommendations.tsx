@@ -64,7 +64,7 @@ export interface RecommendedLive {
 }
 
 const nameOf = (p: any) =>
-  p ? [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "SOMA Konnect" : "SOMA Konnect";
+  p ? [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || "SOMA KONNECT" : "SOMA KONNECT";
 
 export const useRecommendedVideos = (
   surface: RecoSurface = "for_you",

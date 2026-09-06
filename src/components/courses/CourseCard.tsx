@@ -13,7 +13,7 @@ interface Props {
 const CourseCard = ({ course, progressPercent }: Props) => {
   const instructor = course.school?.name
     ?? `${course.owner?.first_name ?? ""} ${course.owner?.last_name ?? ""}`.trim()
-    ?? "SOMA Konnect";
+    ?? "SOMA KONNECT";
   const isAcademic = course.course_type === "academic";
 
   return (

@@ -446,7 +446,7 @@ export default function StudioVideos() {
                             <Button size="icon" variant="ghost" className="h-7 w-7" title="Comments" onClick={() => navigate(`/studio/comments?video=${v.id}`)}>
                               <MessageSquare className="h-3.5 w-3.5" />
                             </Button>
-                            <Button asChild size="icon" variant="ghost" className="h-7 w-7" title="View on Soma Konnect">
+                            <Button asChild size="icon" variant="ghost" className="h-7 w-7" title="View on SOMA KONNECT">
                               <Link to={`/videos?id=${v.id}`} target="_blank"><ExternalLink className="h-3.5 w-3.5" /></Link>
                             </Button>
                             <DropdownMenu>

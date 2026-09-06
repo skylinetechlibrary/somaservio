@@ -33,7 +33,7 @@ export const LearnerSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   return (
     <aside className="flex h-full w-60 flex-col border-r border-border/60 bg-card">
       <div className="flex items-center gap-2 px-4 py-4">
-        <img src={somaLogo} alt="Soma Konnect" className="h-7 w-7 rounded-md object-contain" />
+        <img src={somaLogo} alt="SOMA KONNECT" className="h-7 w-7 rounded-md object-contain" />
         <span className="text-sm font-semibold tracking-tight">Learner Portal</span>
       </div>
 

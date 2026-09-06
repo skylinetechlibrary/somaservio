@@ -57,7 +57,7 @@ const CreatorSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
     <aside className="flex h-full w-64 flex-col border-r border-border/60 bg-background">
       <div className="px-4 pt-5 pb-3">
         <Link to="/creator" onClick={onNavigate} className="flex items-center gap-2">
-          <img src={somaLogo} alt="Soma Konnect" className="h-9 w-9 rounded-lg object-contain" />
+          <img src={somaLogo} alt="SOMA KONNECT" className="h-9 w-9 rounded-lg object-contain" />
           <span className="text-base font-bold leading-tight tracking-tight">
             SOMA<span className="block text-[11px] font-medium tracking-[0.2em] text-muted-foreground">KONNECT</span>
           </span>
@@ -104,7 +104,7 @@ const CreatorSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
         ))}
 
         <Link to="/" onClick={onNavigate} className={cn(linkClass(false), "mt-2")}>
-          <ArrowLeft className="h-4 w-4" /> Back to Soma Konnect
+          <ArrowLeft className="h-4 w-4" /> Back to SOMA KONNECT
         </Link>
       </nav>
 

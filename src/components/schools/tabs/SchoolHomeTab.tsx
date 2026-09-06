@@ -159,7 +159,7 @@ const SchoolHomeTab = ({
     const shareUrl = `${window.location.origin}/schools/${school.slug}`;
     const shareData = {
       title: school.name,
-      text: `Check out ${school.name} on SOMA Konnect`,
+      text: `Check out ${school.name} on SOMA KONNECT`,
       url: shareUrl,
     };
     if (navigator.share) {

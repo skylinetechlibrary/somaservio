@@ -28,7 +28,7 @@ export function CopyrightGate({ onChange }: { onChange: (allAccepted: boolean) =
       </label>
       <label className="flex items-start gap-2 text-sm cursor-pointer">
         <Checkbox checked={c} onCheckedChange={(v) => update(a, b, !!v)} />
-        <span>I understand Soma Konnect's copyright policy and accept responsibility.</span>
+        <span>I understand SOMA KONNECT's copyright policy and accept responsibility.</span>
       </label>
     </div>
   );

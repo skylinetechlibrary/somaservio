@@ -270,7 +270,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       void navigator.clipboard.writeText(link);
       toast.success('Invitation link copied');
     } else if (channel === 'whatsapp') {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`You have been invited to join our school on SOMA Konnect: ${link}`)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(`You have been invited to join our school on SOMA KONNECT: ${link}`)}`, '_blank');
     } else {
       void emailInvitation(token, email ?? null);
     }

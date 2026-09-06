@@ -355,7 +355,7 @@ export default function StudioVideoUpload() {
           setCopyrightMsg(`You already uploaded "${dup.title}". Choose Replace, Keep both, or Cancel.`);
         } else {
           setCopyrightStatus("duplicate-other");
-          setCopyrightMsg("This video already exists on Soma Konnect and is owned by another creator.");
+          setCopyrightMsg("This video already exists on SOMA KONNECT and is owned by another creator.");
         }
         return;
       }
@@ -780,7 +780,7 @@ export default function StudioVideoUpload() {
               {(copyrightStatus === "clear" || copyrightStatus === "duplicate-self") && (
                 <label className="flex items-start gap-2 text-sm cursor-pointer pt-2 border-t">
                   <Checkbox checked={copyrightAck} onCheckedChange={(v) => setCopyrightAck(!!v)} />
-                  <span>I own this content or have permission to publish it, and I accept Soma Konnect's copyright policy.</span>
+                  <span>I own this content or have permission to publish it, and I accept SOMA KONNECT's copyright policy.</span>
                 </label>
               )}
             </Card>

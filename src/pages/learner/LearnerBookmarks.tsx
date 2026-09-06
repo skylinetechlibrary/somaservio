@@ -37,7 +37,7 @@ const LearnerBookmarks = () => {
         download_count: r.download_count || 0,
         created_at: r.created_at,
         uploader_id: r.owner_user_id,
-        uploader_name: r.source_name || "Soma Konnect",
+        uploader_name: r.source_name || "SOMA KONNECT",
         bucket: "library-resources" as const,
         source: "library" as const,
         source_name: r.source_name,

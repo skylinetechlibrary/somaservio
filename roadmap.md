@@ -1,3 +1,3 @@
-- [ ] Replace all displayed SOMA KONNECT logos with the approved transparent artwork
-- [ ] Standardize downloadable app name as SOMA KONNECT
+- [x] Replace all displayed SOMA KONNECT logos with the approved transparent artwork
+- [x] Standardize downloadable app name as SOMA KONNECT
 - [ ] Verify startup, installed app assets, and visible branding

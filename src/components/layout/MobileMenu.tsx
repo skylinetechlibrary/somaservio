@@ -81,7 +81,7 @@ const MobileMenu = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
   if (hasOwnedSchool) workspaces.push({ to: "/school-dashboard", label: "My School", icon: Building2 });
   if (isProvider) workspaces.push({ to: "/provider-dashboard", label: "Provider", icon: Wrench });
   if (isAdmin) workspaces.push({ to: "/admin", label: "Admin Panel", icon: Shield });
-  if (isAuthenticated) workspaces.push({ to: "/studio", label: "Soma Konnect Studio", icon: Clapperboard });
+  if (isAuthenticated) workspaces.push({ to: "/studio", label: "SOMA KONNECT Studio", icon: Clapperboard });
 
   const settingsPath = isLearner
     ? "/learner-portal/settings"
