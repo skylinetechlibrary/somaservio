@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
-import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
+import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
 import MobileMenu from "@/components/layout/MobileMenu";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
@@ -20,6 +20,7 @@ const Navigation = () => {
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
   const { enabled: coursesEnabled } = useCoursesEnabled();
+  const allowsPath = useFeatureAllowsPath();
 
   useEffect(() => {
     let active = true;
@@ -65,6 +66,7 @@ const Navigation = () => {
     if (item.requiresAuth && !isAuthenticated) return false;
     if (item.requiresAdmin && !isAdmin) return false;
     if (item.requiresExamBoard && !isExamBoard) return false;
+    if (!allowsPath(item.path)) return false;
     
     return true;
   };

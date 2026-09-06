@@ -36,6 +36,49 @@ export const useFeatureEnabled = (key: string) => {
 
 export const useCoursesEnabled = () => useFeatureEnabled("courses");
 
+/** Maps a route prefix to the platform feature that controls it. */
+export const FEATURE_BY_PATH: Record<string, string> = {
+  "/library": "library",
+  "/courses": "courses",
+  "/my-learning": "courses",
+  "/schools": "schools",
+  "/my-schools": "schools",
+  "/school-dashboard": "schools",
+  "/register-school": "schools",
+  "/videos": "videos",
+  "/anthems": "anthems",
+  "/ai-tutor": "ai_tutor",
+  "/messages": "messages",
+  "/exams": "exams",
+  "/exam-board": "exams",
+  "/services": "services",
+  "/provider-dashboard": "services",
+  "/jobs": "jobs",
+  "/saved-jobs": "jobs",
+  "/my-applications": "jobs",
+  "/job-seekers": "job_seekers",
+  "/job-seeker-profile": "job_seekers",
+  "/live-now": "live",
+  "/go-live": "live",
+  "/studio": "studio",
+  "/creator": "studio",
+};
+
+/**
+ * Returns a predicate that tells whether a navigation path is currently
+ * allowed by the SOMA Admin platform feature switches.
+ */
+export const useFeatureAllowsPath = () => {
+  const { data } = usePlatformFeatures();
+  return (path: string) => {
+    const key = FEATURE_BY_PATH[path];
+    if (!key) return true;
+    const row = data?.find((f) => f.key === key);
+    return row ? row.enabled : true;
+  };
+};
+
+
 /** Admin-only: flip a platform feature on or off. Never touches feature data. */
 export const useSetPlatformFeature = () => {
   const qc = useQueryClient();

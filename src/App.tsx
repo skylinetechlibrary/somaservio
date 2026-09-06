@@ -192,7 +192,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/s/:type/:id" element={<ShareRedirect />} />
-              <Route path="/library" element={<Library />} />
+              <Route path="/library" element={<FeatureGate feature="library" name="Library"><Library /></FeatureGate>} />
               <Route path="/courses" element={<FeatureGate feature="courses" name="Courses"><Courses /></FeatureGate>} />
               <Route path="/courses/manage" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><CourseManager /></ProtectedRoute></FeatureGate>} />
               <Route path="/my-learning" element={<FeatureGate feature="courses" name="Courses"><ProtectedRoute><MyLearning /></ProtectedRoute></FeatureGate>} />
@@ -206,35 +206,35 @@ const App = () => (
 
              <Route path="/register-school" element={<RegisterSchool />} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-              <Route path="/jobs" element={<Jobs />} />
-              <Route path="/job-seekers" element={<JobSeekers />} />
-              <Route path="/job-seeker/:userId" element={<JobSeekerPublicProfile />} />
-              <Route path="/job-seeker-profile" element={<ProtectedRoute><JobSeekerProfile /></ProtectedRoute>} />
-              <Route path="/my-applications" element={<ProtectedRoute><MyApplications /></ProtectedRoute>} />
-              <Route path="/saved-jobs" element={<ProtectedRoute><SavedJobs /></ProtectedRoute>} />
+              <Route path="/jobs" element={<FeatureGate feature="jobs" name="Jobs"><Jobs /></FeatureGate>} />
+              <Route path="/job-seekers" element={<FeatureGate feature="job_seekers" name="Job Seekers"><JobSeekers /></FeatureGate>} />
+              <Route path="/job-seeker/:userId" element={<FeatureGate feature="job_seekers" name="Job Seekers"><JobSeekerPublicProfile /></FeatureGate>} />
+              <Route path="/job-seeker-profile" element={<FeatureGate feature="job_seekers" name="Job Seekers"><ProtectedRoute><JobSeekerProfile /></ProtectedRoute></FeatureGate>} />
+              <Route path="/my-applications" element={<FeatureGate feature="jobs" name="Jobs"><ProtectedRoute><MyApplications /></ProtectedRoute></FeatureGate>} />
+              <Route path="/saved-jobs" element={<FeatureGate feature="jobs" name="Jobs"><ProtectedRoute><SavedJobs /></ProtectedRoute></FeatureGate>} />
               <Route path="/employer-dashboard" element={<ProtectedRoute><EmployerDashboard /></ProtectedRoute>} />
-              <Route path="/videos" element={<Videos />} />
-              <Route path="/exams" element={<Exams />} />
+              <Route path="/videos" element={<FeatureGate feature="videos" name="Videos"><Videos /></FeatureGate>} />
+              <Route path="/exams" element={<FeatureGate feature="exams" name="Exams"><Exams /></FeatureGate>} />
               <Route path="/exam-board-register" element={<ExamBoardRegister />} />
               <Route path="/exam-board" element={<ProtectedRoute requiredRole="exam_board" redirectTo="/"><ExamBoardDashboard /></ProtectedRoute>} />
               <Route path="/exam-board-dashboard" element={<ProtectedRoute requiredRole="exam_board" redirectTo="/"><ExamBoardDashboard /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute requiredRole="admin" redirectTo="/"><AdminDashboard /></ProtectedRoute>} />
               <Route path="/admin-dashboard" element={<ProtectedRoute requiredRole="admin" redirectTo="/"><AdminDashboard /></ProtectedRoute>} />
-              <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+              <Route path="/messages" element={<FeatureGate feature="messages" name="Chats"><ProtectedRoute><Messages /></ProtectedRoute></FeatureGate>} />
               <Route path="/profile/:userId" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
-              <Route path="/live-now" element={<LiveNow />} />
-              <Route path="/go-live" element={<ProtectedRoute><GoLive /></ProtectedRoute>} />
-              <Route path="/host-live/:sessionId" element={<ProtectedRoute><HostLive /></ProtectedRoute>} />
-              <Route path="/join-live/:sessionId" element={<JoinLive />} />
-              <Route path="/ai-tutor" element={<ProtectedRoute><AITutor /></ProtectedRoute>} />
-              <Route path="/schools" element={<Schools />} />
-              <Route path="/schools/:slug" element={<SchoolProfile />} />
+              <Route path="/live-now" element={<FeatureGate feature="live" name="Live lessons"><LiveNow /></FeatureGate>} />
+              <Route path="/go-live" element={<FeatureGate feature="live" name="Live lessons"><ProtectedRoute><GoLive /></ProtectedRoute></FeatureGate>} />
+              <Route path="/host-live/:sessionId" element={<FeatureGate feature="live" name="Live lessons"><ProtectedRoute><HostLive /></ProtectedRoute></FeatureGate>} />
+              <Route path="/join-live/:sessionId" element={<FeatureGate feature="live" name="Live lessons"><JoinLive /></FeatureGate>} />
+              <Route path="/ai-tutor" element={<FeatureGate feature="ai_tutor" name="AI Tutor"><ProtectedRoute><AITutor /></ProtectedRoute></FeatureGate>} />
+              <Route path="/schools" element={<FeatureGate feature="schools" name="Schools"><Schools /></FeatureGate>} />
+              <Route path="/schools/:slug" element={<FeatureGate feature="schools" name="Schools"><SchoolProfile /></FeatureGate>} />
               <Route path="/school-dashboard" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/school-owner" element={<ProtectedRoute><SchoolOwnerDashboard /></ProtectedRoute>} />
               <Route path="/invite/:token" element={<AcceptInvitation />} />
               <Route path="/invite" element={<AcceptInvitation />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/my-schools" element={<ProtectedRoute><MySchools /></ProtectedRoute>} />
+              <Route path="/my-schools" element={<FeatureGate feature="schools" name="Schools"><ProtectedRoute><MySchools /></ProtectedRoute></FeatureGate>} />
               <Route path="/teacher-dashboard" element={<ProtectedRoute><TeacherLayout /></ProtectedRoute>}>
                 <Route index element={<TeacherDashboard />} />
                 <Route path="classes" element={<TeacherClasses />} />
@@ -248,9 +248,9 @@ const App = () => (
                 <Route path="calendar" element={<TeacherCalendar />} />
                 <Route path="notifications" element={<TeacherNotifications />} />
               </Route>
-              <Route path="/services" element={<Services />} />
-              <Route path="/services/:slug" element={<ServiceProfile />} />
-              <Route path="/services/product/:productId" element={<ServiceDetail />} />
+              <Route path="/services" element={<FeatureGate feature="services" name="Services"><Services /></FeatureGate>} />
+              <Route path="/services/:slug" element={<FeatureGate feature="services" name="Services"><ServiceProfile /></FeatureGate>} />
+              <Route path="/services/product/:productId" element={<FeatureGate feature="services" name="Services"><ServiceDetail /></FeatureGate>} />
               <Route path="/provider-dashboard" element={<ProtectedRoute><ProviderDashboard /></ProtectedRoute>} />
               <Route path="/school-access" element={<Navigate to="/auth" replace />} />
               <Route path="/learner-login" element={<Navigate to="/auth" replace />} />
@@ -287,7 +287,7 @@ const App = () => (
                 <Route path="settings" element={<StudioSettings />} />
               </Route>
 
-              <Route path="/anthems" element={<Anthems />} />
+              <Route path="/anthems" element={<FeatureGate feature="anthems" name="Anthems"><Anthems /></FeatureGate>} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
                 <Route index element={<StudioDashboard />} />
                 <Route path="content" element={<Navigate to="/studio/videos" replace />} />
