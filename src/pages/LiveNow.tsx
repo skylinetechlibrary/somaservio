@@ -43,6 +43,14 @@ const LiveNow = () => {
       <Navigation />
       
       <div className="container mx-auto px-4 py-4 max-w-6xl">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-2 -ml-2 gap-1 text-muted-foreground"
+          onClick={() => navigate("/")}
+        >
+          <ArrowLeft className="h-4 w-4" /> Back
+        </Button>
         <div className="mb-4">
           <div className="flex items-center gap-2 mb-1">
             <h1 className="text-xl font-bold">Live Classes</h1>
