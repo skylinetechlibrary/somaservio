@@ -163,7 +163,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
 
           {headTeacher && (
             <Card>
-              <CardContent className="p-4 md:p-6 h-full">
+              <CardContent className="p-4 md:p-6 h-full flex flex-col">
                 <SectionTitle>Head Teacher's Message</SectionTitle>
                 <button
                   type="button"
@@ -180,7 +180,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-muted-foreground whitespace-pre-line break-words">{headTeacher.message}</p>
+                    <p className="text-sm text-muted-foreground whitespace-pre-line break-words lg:line-clamp-5">{headTeacher.message}</p>
                     {headTeacher.person && (
                       <p className="mt-2 text-sm font-semibold group-hover:text-primary transition">
                         – {headTeacher.person.name}
@@ -189,6 +189,13 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                     )}
                   </div>
                 </button>
+                {headTeacher.message.length > 160 && headTeacher.person && (
+                  <div className="mt-3 text-center">
+                    <Button variant="outline" size="sm" onClick={() => setSelected({ ...headTeacher.person, bio: headTeacher.message })}>
+                      View More
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}
