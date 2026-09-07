@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
+import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,7 @@ export default function StudioVideos() {
   const [page, setPage] = useState(1);
   const [now, setNow] = useState(Date.now());
   const [editVideoId, setEditVideoId] = useState<string | null>(null);
+  const [shareVideo, setShareVideo] = useState<any>(null);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -454,8 +456,8 @@ export default function StudioVideos() {
                                 <Button size="icon" variant="ghost" className="h-7 w-7" title="More"><MoreVertical className="h-3.5 w-3.5" /></Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="start">
-                                <DropdownMenuItem onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/videos?id=${v.id}`); toast.success("Link copied"); }}>
-                                  <Copy className="h-4 w-4 mr-2" />Copy link
+                                <DropdownMenuItem onClick={() => { setShareVideo(v); }}>
+                                  <Copy className="h-4 w-4 mr-2" />Share
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => changeVisibility(v.id, vis === "public" ? "private" : "public")}>
                                   {vis === "public" ? <Lock className="h-4 w-4 mr-2" /> : <Globe className="h-4 w-4 mr-2" />}
@@ -582,6 +584,12 @@ export default function StudioVideos() {
         onPageChange={setPage}
         totalItems={filtered.length}
         pageSize={PAGE_SIZE}
+      />
+
+      <VideoShareDialog
+        isOpen={!!shareVideo}
+        onClose={() => setShareVideo(null)}
+        video={shareVideo}
       />
 
       <EditVideoDialog

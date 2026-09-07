@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import ContactModal from "./ContactModal";
 import JobApplicationDialog from "./JobApplicationDialog";
+import ShareButton from "@/components/share/ShareButton";
 
 interface JobDetailDialogProps {
   job: any;
@@ -63,11 +64,6 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
       setIsSaved(true);
       toast.success("Job saved successfully");
     }
-  };
-
-  const handleShare = () => {
-    navigator.clipboard.writeText(`${window.location.origin}/jobs?job=${job.id}`);
-    toast.success("Link copied to clipboard!");
   };
 
   return (
@@ -142,9 +138,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
                 {isSaved ? <BookmarkCheck className="h-3.5 w-3.5 mr-1 text-primary" /> : <Bookmark className="h-3.5 w-3.5 mr-1" />}
                 {isSaved ? "Saved" : "Save Job"}
               </Button>
-              <Button variant="outline" size="sm" className="h-9 text-xs" onClick={handleShare}>
-                <Share2 className="h-3.5 w-3.5 mr-1" />Share
-              </Button>
+              <ShareButton type="job" row={job} variant="outline" size="sm" className="h-9 text-xs w-full" label="Share" />
             </div>
           </div>
         </DialogContent>
