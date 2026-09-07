@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Building2, BookOpen, Users, School, ShieldCheck, Mail, User, Globe, GraduationCap, UserPlus, LogIn } from "lucide-react";
+import { ArrowLeft, Building2, BookOpen, Users, School, ShieldCheck, Mail, User, GraduationCap, UserPlus, LogIn } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Link } from "react-router-dom";
@@ -857,8 +857,7 @@ const Auth = () => {
                         setSignupCurriculumId(null);
                       }}
                     >
-                      <SelectTrigger id="signup-country" className="h-11 pl-10">
-                        <Globe className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <SelectTrigger id="signup-country" className="h-11">
                         <SelectValue placeholder="Select your country" />
                       </SelectTrigger>
                       <SelectContent className="bg-popover z-[60]">

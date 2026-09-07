@@ -180,7 +180,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-muted-foreground whitespace-pre-line line-clamp-6">{headTeacher.message}</p>
+                    <p className="text-sm text-muted-foreground whitespace-pre-line break-words">{headTeacher.message}</p>
                     {headTeacher.person && (
                       <p className="mt-2 text-sm font-semibold group-hover:text-primary transition">
                         – {headTeacher.person.name}
