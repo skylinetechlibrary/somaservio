@@ -32,6 +32,7 @@ import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
 import { useCountries, useCurriculumEducationLevels } from "@/hooks/useCurriculum";
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import { useFeatureEnabled } from "@/hooks/usePlatformFeatures";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
 import {
   AlertDialog,

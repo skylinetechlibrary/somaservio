@@ -254,7 +254,7 @@ const GoLive = () => {
           variant="ghost"
           size="sm"
           className="mb-3 -ml-2 gap-1 text-muted-foreground"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+          onClick={() => navigate("/live-now")}
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </Button>
