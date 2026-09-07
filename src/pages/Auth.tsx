@@ -703,6 +703,13 @@ const Auth = () => {
         <div className="flex items-start justify-center bg-card px-4 py-8 sm:px-8 lg:overflow-y-auto lg:py-12">
           <div className="w-full max-w-xl">
             <div className="mb-6 text-center">
+              {!welcomeEnabled && (
+                <img
+                  src={somaLogo}
+                  alt="SOMA KONNECT logo"
+                  className="mx-auto mb-3 h-20 w-20 object-contain sm:h-24 sm:w-24"
+                />
+              )}
               <h1 className="text-xl font-bold text-foreground sm:text-2xl">
                 Welcome to <span className="text-primary">SOMA KONNECT</span>
               </h1>
