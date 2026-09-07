@@ -48,6 +48,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/;
 
 const Auth = () => {
   const navigate = useNavigate();
+  const { enabled: welcomeEnabled } = useFeatureEnabled("auth_welcome");
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
 
