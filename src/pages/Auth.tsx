@@ -682,8 +682,9 @@ const Auth = () => {
     <div className="min-h-screen bg-background">
       <Seo noindex title="Sign in or create an account" description="Access your SOMA KONNECT account." path="/auth" />
 
-      <main className="mx-auto grid min-h-screen w-full max-w-[1500px] grid-cols-1 lg:grid-cols-2">
+      <main className={`mx-auto grid min-h-screen w-full max-w-[1500px] grid-cols-1 ${welcomeEnabled ? "lg:grid-cols-2" : ""}`}>
         {/* Brand panel — full column on desktop, compact hero on mobile/tablet */}
+        {welcomeEnabled && (
         <div className="relative lg:sticky lg:top-0 lg:h-screen">
           <Link
             to="/onboarding"
@@ -694,6 +695,7 @@ const Auth = () => {
           </Link>
           {brandPanel}
         </div>
+        )}
 
         {/* Form panel */}
         <div className="flex items-start justify-center bg-card px-4 py-8 sm:px-8 lg:overflow-y-auto lg:py-12">
