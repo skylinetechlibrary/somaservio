@@ -168,7 +168,7 @@ const SchoolAdministrationTab = ({ school, administration }: Props) => {
                 <button
                   type="button"
                   onClick={() => headTeacher.person && setSelected({ ...headTeacher.person, bio: headTeacher.message })}
-                  className="mt-4 flex flex-col sm:flex-row gap-4 w-full text-left rounded-lg p-2 -m-2 hover:bg-muted/50 transition group"
+                  className="mt-4 flex flex-col sm:flex-row gap-4 w-full text-left rounded-lg p-2 -m-2 hover:bg-muted/50 transition group flex-1"
                 >
                   <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden bg-muted shrink-0 mx-auto sm:mx-0 group-hover:ring-2 group-hover:ring-primary/40 transition">
                     {headTeacher.person?.photo_url ? (
