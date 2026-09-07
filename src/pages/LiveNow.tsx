@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useUserRole } from "@/hooks/useUserRole";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Video, Youtube, Radio } from "lucide-react";
+import { Video, Youtube, Radio, ArrowLeft } from "lucide-react";
 
 const LiveNow = () => {
   const navigate = useNavigate();
