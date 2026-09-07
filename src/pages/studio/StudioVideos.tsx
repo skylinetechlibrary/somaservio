@@ -454,7 +454,7 @@ export default function StudioVideos() {
                                 <Button size="icon" variant="ghost" className="h-7 w-7" title="More"><MoreVertical className="h-3.5 w-3.5" /></Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="start">
-                                <DropdownMenuItem onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/videos?id=${v.id}`); toast.success("Link copied"); }}>
+                                <DropdownMenuItem onClick={() => { setShareVideo(v); }}>
                                   <Copy className="h-4 w-4 mr-2" />Copy link
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => changeVisibility(v.id, vis === "public" ? "private" : "public")}>
