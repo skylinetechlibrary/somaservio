@@ -13,8 +13,10 @@ const corsHeaders = {
  * old the auth user is.
  *
  *  - intent = "signup" + account already existed  -> reject (no duplicate account)
- *  - intent = "login"  + account was just created -> reject AND delete the account
- *    that Google just created, so no profile / login is left behind.
+ *  - intent = "login" + account was just created -> reject without mutating it.
+ *
+ * The login UI performs a server-side provider lookup before redirecting to Google.
+ * This callback guard is a final safety check and never deletes, links or edits users.
  */
 const NEW_ACCOUNT_WINDOW_MS = 5 * 60 * 1000;
 
@@ -28,7 +30,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { intent } = await req.json().catch(() => ({ intent: null }));
+    const { intent, expectedEmail } = await req.json().catch(() => ({ intent: null, expectedEmail: null }));
     if (intent !== "login" && intent !== "signup") {
       return json({ allowed: true, reason: "no_intent" });
     }
@@ -53,6 +55,16 @@ Deno.serve(async (req) => {
     ].filter(Boolean) as string[];
     if (!providers.includes("google")) return json({ allowed: true, reason: "not_google" });
 
+    const normalizedExpected = String(expectedEmail ?? "").trim().toLowerCase();
+    const normalizedActual = String(user.email ?? "").trim().toLowerCase();
+    if (normalizedExpected && normalizedExpected !== normalizedActual) {
+      return json({
+        allowed: false,
+        reason: "account_mismatch",
+        message: `Please continue with the Google account registered for ${normalizedExpected}.`,
+      });
+    }
+
     const ageMs = Date.now() - new Date(user.created_at).getTime();
     const isNewAccount = ageMs < NEW_ACCOUNT_WINDOW_MS;
 
@@ -65,21 +77,6 @@ Deno.serve(async (req) => {
     }
 
     if (intent === "login" && isNewAccount) {
-      // Safety: never remove an account that already carries data.
-      const [schools, resources, videos] = await Promise.all([
-        admin.from("schools").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
-        admin.from("resources").select("id", { count: "exact", head: true }).eq("uploader_id", user.id),
-        admin.from("videos").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-      ]);
-      const hasData =
-        (schools.count ?? 0) > 0 || (resources.count ?? 0) > 0 || (videos.count ?? 0) > 0;
-
-      if (!hasData) {
-        await admin.from("profiles").delete().eq("id", user.id);
-        const { error: delError } = await admin.auth.admin.deleteUser(user.id);
-        if (delError) console.error("google-auth-guard delete failed", delError);
-      }
-
       return json({
         allowed: false,
         reason: "account_not_found",

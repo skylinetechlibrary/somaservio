@@ -1,3 +1,5 @@
-- [x] Replace all displayed SOMA KONNECT logos with the approved transparent artwork
-- [x] Standardize downloadable app name as SOMA KONNECT
-- [x] Verify startup, installed app assets, and visible branding
+- [ ] Return verified account provider from the existing server-side email check
+- [ ] Remove destructive Google mismatch handling
+- [ ] Match the supplied Sign In and Sign Up visual references
+- [ ] Move Register School into the role selector
+- [ ] Verify desktop/mobile authentication flows and dynamic registration fields
