@@ -1,5 +1,5 @@
-- [ ] Return verified account provider from the existing server-side email check
-- [ ] Remove destructive Google mismatch handling
-- [ ] Match the supplied Sign In and Sign Up visual references
-- [ ] Move Register School into the role selector
-- [ ] Verify desktop/mobile authentication flows and dynamic registration fields
+- [x] Return verified account provider from the existing server-side email check
+- [x] Remove destructive Google mismatch handling
+- [x] Match the supplied Sign In and Sign Up visual references
+- [x] Move Register School into the role selector
+- [x] Verify desktop/mobile authentication flows and dynamic registration fields
