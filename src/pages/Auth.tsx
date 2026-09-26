@@ -688,10 +688,10 @@ const Auth = () => {
 
             <Tabs value={authTab} onValueChange={(v) => setAuthTab(v as "login" | "signup")} className="w-full">
               <TabsList className="mx-auto grid h-14 w-full max-w-xl grid-cols-2 rounded-full border border-border bg-muted p-1.5">
-                <TabsTrigger value="login" className="h-11 rounded-full text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
+                <TabsTrigger value="login" className="h-11 rounded-full text-sm font-semibold data-[state=active]:!bg-primary data-[state=active]:!text-primary-foreground data-[state=active]:shadow-md">
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger value="signup" className="h-11 rounded-full text-sm font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
+                <TabsTrigger value="signup" className="h-11 rounded-full text-sm font-semibold data-[state=active]:!bg-primary data-[state=active]:!text-primary-foreground data-[state=active]:shadow-md">
                   Sign Up
                 </TabsTrigger>
               </TabsList>
@@ -761,7 +761,7 @@ const Auth = () => {
                   )}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="first-name">First Name</Label>
+                      <Label htmlFor="first-name">First Name <span className="text-destructive">*</span></Label>
                       <div className="relative">
                         <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
@@ -776,7 +776,7 @@ const Auth = () => {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="last-name">Last Name</Label>
+                      <Label htmlFor="last-name">Last Name <span className="text-destructive">*</span></Label>
                       <div className="relative">
                         <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
@@ -794,7 +794,7 @@ const Auth = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email Address</Label>
+                    <Label htmlFor="signup-email">Email Address <span className="text-destructive">*</span></Label>
                     <div className="relative">
                       <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -812,39 +812,33 @@ const Auth = () => {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="signup-country">Country &amp; Contact Number <span className="text-destructive">*</span></Label>
-                    <Select
-                      value={signupCountryId ?? ""}
-                      onValueChange={(v) => {
-                        setSignupCountryId(v);
-                        setSignupLevel("");
-                        setSignupCurriculumId(null);
-                      }}
-                    >
-                      <SelectTrigger id="signup-country" className="h-12 rounded-xl border-auth-line bg-auth-field">
-                        <SelectValue placeholder="Select your country" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover z-[60]">
-                        {countries.map((c) => (
-                          <SelectItem key={c.id} value={c.id}>
-                            {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-phone">Phone Number <span className="text-destructive">*</span></Label>
                     <div className="flex items-center rounded-xl border border-auth-line bg-auth-field">
-                      <span className="inline-flex h-12 shrink-0 items-center gap-1 border-r border-auth-line px-3 text-sm font-medium text-foreground">
-                        {selectedCountry?.flag_emoji ? <span>{selectedCountry.flag_emoji}</span> : null}
-                        {selectedCountry?.dial_code || "+—"}
-                      </span>
+                      <Select
+                        value={signupCountryId ?? ""}
+                        onValueChange={(v) => {
+                          setSignupCountryId(v);
+                          setSignupLevel("");
+                          setSignupCurriculumId(null);
+                        }}
+                      >
+                        <SelectTrigger id="signup-country" className="relative h-12 w-[48%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
+                          <SelectValue placeholder="Country" />
+                        </SelectTrigger>
+                        <SelectContent className="z-[60] bg-popover">
+                          {countries.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <span className="px-2 text-xs font-semibold text-muted-foreground">{selectedCountry?.dial_code || "+—"}</span>
                       <Input
                         id="signup-phone"
                         type="tel"
                         className="h-12 border-0 bg-transparent shadow-none focus-visible:ring-0"
                         inputMode="numeric"
-                        placeholder="700 000000"
+                        placeholder="Phone number"
                         value={signupPhone}
                         onChange={(e) => setSignupPhone(e.target.value.replace(/[^\d]/g, ""))}
                         disabled={!signupCountryId}
@@ -852,11 +846,27 @@ const Auth = () => {
                       />
                     </div>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-role">I am registering as <span className="text-destructive">*</span></Label>
+                    <Select value={signupRole} onValueChange={(v) => v === "register_school" ? navigate("/register-school") : setSignupRole(v as typeof signupRole)}>
+                      <SelectTrigger id="signup-role" className="relative h-12 rounded-xl border-auth-line bg-auth-field pl-10">
+                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <SelectValue placeholder="Select your role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="teacher">Teacher</SelectItem>
+                        <SelectItem value="learner">Learner / Student</SelectItem>
+                        <SelectItem value="creator">Independent Creator</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="register_school">Register School</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {/* 2. Curriculum — configured by SOMA Admin for this country */}
-                    <div className="space-y-2">
+                    <div className="space-y-2 [&_button]:h-12 [&_button]:rounded-xl [&_button]:border-auth-line [&_button]:bg-auth-field">
                       <CurriculumSelector
                         value={{
                           countryId: signupCountryId,
@@ -883,7 +893,7 @@ const Auth = () => {
                         onValueChange={(v) => setSignupLevel(v as EducationLevel)}
                         disabled={!signupCurriculumId}
                       >
-                         <SelectTrigger id="signup-level" className="h-12 rounded-xl border-auth-line bg-auth-field pl-10">
+                         <SelectTrigger id="signup-level" className="relative h-12 rounded-xl border-auth-line bg-auth-field pl-10">
                           <GraduationCap className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                           <SelectValue placeholder={signupCurriculumId ? "Select education level" : "Select a curriculum first"} />
                         </SelectTrigger>
@@ -901,24 +911,7 @@ const Auth = () => {
 
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-role">I am registering as <span className="text-destructive">*</span></Label>
-                    <Select value={signupRole} onValueChange={(v) => v === "register_school" ? navigate("/register-school") : setSignupRole(v as typeof signupRole)}>
-                      <SelectTrigger id="signup-role" className="h-12 rounded-xl border-auth-line bg-auth-field pl-10">
-                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <SelectValue placeholder="Select your role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="teacher">Teacher</SelectItem>
-                        <SelectItem value="learner">Learner / Student</SelectItem>
-                        <SelectItem value="creator">Independent Creator</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                        <SelectItem value="register_school">Register School</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Password</Label>
+                    <Label htmlFor="signup-password">Password <span className="text-destructive">*</span></Label>
                     <PasswordInput
                       id="signup-password"
                       className="h-12 rounded-xl border-auth-line bg-auth-field"
