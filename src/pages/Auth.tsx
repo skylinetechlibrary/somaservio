@@ -21,12 +21,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Building2, BookOpen, Users, School, ShieldCheck, Mail, User, GraduationCap, UserPlus, LogIn } from "lucide-react";
+import { ArrowRight, BookOpen, GraduationCap, LockKeyhole, LogIn, Mail, Phone, User, UserPlus, Users } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
-import authStudents from "@/assets/auth-students.png";
 import { getRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import CurriculumSelector from "@/components/curriculum/CurriculumSelector";
 import { useCountries, useCurriculumEducationLevels } from "@/hooks/useCurriculum";
@@ -65,6 +64,9 @@ const Auth = () => {
   // Email may be prefilled (e.g. after invitation signup). The password never is.
   const [loginEmail, setLoginEmail] = useState(searchParams.get("email")?.trim().toLowerCase() ?? "");
   const [loginPassword, setLoginPassword] = useState("");
+  const [rememberEmail, setRememberEmail] = useState(false);
+  const [loginProvider, setLoginProvider] = useState<"email" | "google" | null>(null);
+  const [checkingProvider, setCheckingProvider] = useState(false);
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -111,6 +113,37 @@ const Auth = () => {
   );
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
+
+  useEffect(() => {
+    try {
+      const remembered = localStorage.getItem("soma_remembered_email");
+      if (remembered && !loginEmail) {
+        setLoginEmail(remembered);
+        setRememberEmail(true);
+      }
+    } catch {}
+  }, []);
+
+  const checkAccountProvider = async (rawEmail: string) => {
+    const normalized = rawEmail.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalized)) {
+      setLoginProvider(null);
+      return null;
+    }
+    setCheckingProvider(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("check-email", { body: { email: normalized } });
+      if (error) throw error;
+      const provider = data?.exists && data?.provider === "google" ? "google" : data?.exists ? "email" : null;
+      setLoginProvider(provider);
+      return provider;
+    } catch {
+      setLoginProvider(null);
+      return null;
+    } finally {
+      setCheckingProvider(false);
+    }
+  };
 
   /**
    * Sends a Supabase Auth recovery email. The response is intentionally
@@ -191,7 +224,10 @@ const Auth = () => {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
         try {
           const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
-            body: { intent: googleIntent },
+            body: {
+              intent: googleIntent,
+              expectedEmail: localStorage.getItem("soma_google_expected_email"),
+            },
           });
           if (guard && guard.allowed === false) {
             await supabase.auth.signOut({ scope: "local" }).catch(() => {});
@@ -295,6 +331,7 @@ const Auth = () => {
           localStorage.removeItem("soma_pending_country_id");
           localStorage.removeItem("soma_pending_curriculum_id");
           localStorage.removeItem("soma_pending_phone");
+          localStorage.removeItem("soma_google_expected_email");
         } catch {}
         if (needsLevel && pendingLevel) {
           try { localStorage.setItem("soma_education_level", pendingLevel); } catch {}
@@ -384,6 +421,23 @@ const Auth = () => {
 
 
   const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
+    if (mode === "login") {
+      const normalized = loginEmail.trim().toLowerCase();
+      if (!EMAIL_RE.test(normalized)) {
+        showAlert("Email Address Required", "Enter your account email first so we can confirm the correct sign-in method.");
+        return;
+      }
+      const provider = await checkAccountProvider(normalized);
+      if (provider === "email") {
+        showAlert("Use Email and Password", "This account was registered with email and password. Please sign in below.");
+        return;
+      }
+      if (!provider) {
+        showAlert("No Account Found", "No SOMA KONNECT account was found for this email. Please create an account first.");
+        return;
+      }
+      try { localStorage.setItem("soma_google_expected_email", normalized); } catch {}
+    }
     if (mode === "signup") {
       if (!acceptedTerms) {
         showAlert(
@@ -463,6 +517,15 @@ const Auth = () => {
     }
     setLoading(true);
     try {
+      const provider = await checkAccountProvider(normalizedLogin);
+      if (provider === "google") {
+        showAlert("Continue with Google", "This account was registered with Google. Please continue with Google.");
+        return;
+      }
+      if (!provider) {
+        showAlert("No Account Found", "No SOMA KONNECT account was found for this email. Please create an account first.");
+        return;
+      }
       const { error } = await supabase.auth.signInWithPassword({
         email: normalizedLogin,
         password: loginPassword,
@@ -478,6 +541,10 @@ const Auth = () => {
         throw error;
       }
       setRedirecting(true);
+      try {
+        if (rememberEmail) localStorage.setItem("soma_remembered_email", normalizedLogin);
+        else localStorage.removeItem("soma_remembered_email");
+      } catch {}
       toast.success("Logged in successfully!");
     } catch (error: any) {
       toast.error(error.message || "Failed to log in");

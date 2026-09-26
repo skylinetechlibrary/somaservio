@@ -70,6 +70,14 @@ All colors MUST be HSL.
     --auth-hero-foreground: 0 0% 100%;
     --auth-hero-muted: 214 40% 82%;
     --gradient-auth: linear-gradient(160deg, hsl(226 72% 14%) 0%, hsl(228 78% 22%) 55%, hsl(230 70% 30%) 100%);
+
+    /* Authentication page */
+    --auth-page: 210 100% 98%;
+    --auth-line: 215 82% 88%;
+    --auth-field: 214 100% 99%;
+    --auth-soft: 216 86% 96%;
+    --gradient-auth-page: linear-gradient(145deg, hsl(210 100% 98%) 0%, hsl(0 0% 100%) 50%, hsl(215 100% 96%) 100%);
+    --shadow-auth: 0 24px 70px -28px hsl(215 80% 45% / 0.28);
   }
 
 

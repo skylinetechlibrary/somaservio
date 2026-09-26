@@ -4,6 +4,8 @@ interface GoogleAuthButtonProps {
   onClick: () => void;
   loading?: boolean;
   label?: string;
+  showDivider?: boolean;
+  className?: string;
 }
 
 const GoogleIcon = () => (
@@ -15,21 +17,27 @@ const GoogleIcon = () => (
   </svg>
 );
 
-const GoogleAuthButton = ({ onClick, loading, label = "Continue with Google" }: GoogleAuthButtonProps) => {
+const GoogleAuthButton = ({
+  onClick,
+  loading,
+  label = "Continue with Google",
+  showDivider = true,
+  className,
+}: GoogleAuthButtonProps) => {
   return (
     <>
-      <div className="relative my-2">
+      {showDivider && <div className="relative my-2">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
           <span className="bg-card px-2 text-muted-foreground">Or</span>
         </div>
-      </div>
+      </div>}
       <Button
         type="button"
         variant="outline"
-        className="w-full gap-2"
+        className={className ?? "w-full gap-2"}
         onClick={onClick}
         disabled={loading}
       >
