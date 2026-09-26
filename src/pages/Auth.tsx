@@ -688,10 +688,10 @@ const Auth = () => {
 
             <Tabs value={authTab} onValueChange={(v) => setAuthTab(v as "login" | "signup")} className="w-full">
               <TabsList className="mx-auto grid h-14 w-full max-w-xl grid-cols-2 rounded-full border border-border bg-muted p-1.5">
-                <TabsTrigger value="login" className="h-11 rounded-full text-sm font-semibold data-[state=active]:!bg-primary data-[state=active]:!text-primary-foreground data-[state=active]:shadow-md">
+                <TabsTrigger value="login" className="auth-tab h-11 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger value="signup" className="h-11 rounded-full text-sm font-semibold data-[state=active]:!bg-primary data-[state=active]:!text-primary-foreground data-[state=active]:shadow-md">
+                <TabsTrigger value="signup" className="auth-tab h-11 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
                   Sign Up
                 </TabsTrigger>
               </TabsList>
