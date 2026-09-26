@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowRight, GraduationCap, Mail, Phone, User, UserPlus } from "lucide-react";
+import { ArrowRight, GraduationCap, Mail, User } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Link } from "react-router-dom";
@@ -714,7 +714,7 @@ const Auth = () => {
                       <Input
                         id="login-email"
                         type="email"
-                        className="h-13 rounded-xl border-auth-line bg-auth-field pl-10"
+                        className="h-14 rounded-xl border-auth-line bg-auth-field pl-10"
                         placeholder="Enter your email address"
                         value={loginEmail}
                         onChange={(e) => { setLoginEmail(e.target.value); setLoginProvider(null); }}
@@ -727,7 +727,7 @@ const Auth = () => {
                     <Label htmlFor="login-password">Password <span className="text-destructive">*</span></Label>
                     <PasswordInput
                       id="login-password"
-                      className="h-13 rounded-xl border-auth-line bg-auth-field"
+                      className="h-14 rounded-xl border-auth-line bg-auth-field"
                       placeholder="Enter your password"
                       autoComplete="current-password"
                       value={loginPassword}
@@ -851,7 +851,6 @@ const Auth = () => {
                         required
                       />
                     </div>
-                  </div>
                   </div>
                   </div>
 
