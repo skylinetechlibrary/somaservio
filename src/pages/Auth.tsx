@@ -222,10 +222,7 @@ const Auth = () => {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
         try {
           const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
-            body: {
-              intent: googleIntent,
-              expectedEmail: localStorage.getItem("soma_google_expected_email"),
-            },
+            body: { intent: googleIntent },
           });
           if (guard && guard.allowed === false) {
             await supabase.auth.signOut({ scope: "local" }).catch(() => {});
@@ -419,23 +416,9 @@ const Auth = () => {
 
 
   const handleGoogleSignIn = async (mode: "login" | "signup" = "login") => {
-    if (mode === "login") {
-      const normalized = loginEmail.trim().toLowerCase();
-      if (!EMAIL_RE.test(normalized)) {
-        showAlert("Email Address Required", "Enter your account email first so we can confirm the correct sign-in method.");
-        return;
-      }
-      const provider = await checkAccountProvider(normalized);
-      if (provider === "email") {
-        showAlert("Use Email and Password", "This account was registered with email and password. Please sign in below.");
-        return;
-      }
-      if (!provider) {
-        showAlert("No Account Found", "No SOMA KONNECT account was found for this email. Please create an account first.");
-        return;
-      }
-      try { localStorage.setItem("soma_google_expected_email", normalized); } catch {}
-    }
+    // Clear any stale value from earlier versions; Google login is not
+    // pre-blocked — the callback guard prevents creating new accounts on login.
+    try { localStorage.removeItem("soma_google_expected_email"); } catch {}
     if (mode === "signup") {
       if (!acceptedTerms) {
         showAlert(
@@ -515,19 +498,19 @@ const Auth = () => {
     }
     setLoading(true);
     try {
-      const provider = await checkAccountProvider(normalizedLogin);
-      if (provider === "google") {
-        showAlert("Continue with Google", "This account was registered with Google. Please continue with Google.");
-        return;
-      }
-      if (!provider) {
-        showAlert("No Account Found", "No SOMA KONNECT account was found for this email. Please create an account first.");
-        return;
-      }
+      // Always attempt password sign-in; the provider lookup is only used
+      // afterwards to give helpful guidance, never to block real accounts.
       const { error } = await supabase.auth.signInWithPassword({
         email: normalizedLogin,
         password: loginPassword,
       });
+      if (error && /invalid login credentials/i.test(error.message)) {
+        const provider = await checkAccountProvider(normalizedLogin);
+        if (provider === "google") {
+          showAlert("Continue with Google", "This account was registered with Google. Please continue with Google.");
+          return;
+        }
+      }
       if (error) {
         // Unverified accounts are never allowed in — the server is the source of truth.
         if (/email not confirmed|not confirmed|email_not_confirmed/i.test(error.message)) {
@@ -740,7 +723,7 @@ const Auth = () => {
                     <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={rememberEmail} onCheckedChange={(value) => setRememberEmail(Boolean(value))} />Remember me</label>
                     <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setForgotEmail(loginEmail); setForgotSent(false); setForgotOpen(true); }}>Forgot password?</Button>
                   </div>
-                  <Button type="submit" className="h-14 w-full gap-2 rounded-xl text-base font-semibold" disabled={loading || checkingProvider || loginProvider === "google"}>
+                  <Button type="submit" className="h-14 w-full gap-2 rounded-xl text-base font-semibold" disabled={loading || checkingProvider}>
                     {loading ? "Signing in…" : "Sign In"}<ArrowRight className="h-4 w-4" />
                   </Button>
                 </form>

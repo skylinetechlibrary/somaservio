@@ -151,9 +151,6 @@ export const SchoolVideosTab = ({ schoolId }: Props) => {
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                           <Eye className="h-3 w-3" /> {v.views_count ?? 0}
                         </span>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/studio/analytics?video=${v.id}`)} title="View analytics">
-                          <BarChart3 className="h-3.5 w-3.5" />
-                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -187,9 +184,6 @@ export const SchoolVideosTab = ({ schoolId }: Props) => {
                       </div>
                     </div>
                     <div className="flex shrink-0 gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigate(`/studio/analytics?video=${v.id}`)} title="View analytics">
-                        <BarChart3 className="h-3.5 w-3.5" />
-                      </Button>
                       <Button asChild variant="ghost" size="icon" className="h-7 w-7">
                         <a href={`/videos?v=${v.id}`} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="h-3.5 w-3.5" />
