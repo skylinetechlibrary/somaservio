@@ -45,6 +45,16 @@ import {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/;
 
+const getFlagCode = (flag: string | null) => {
+  if (!flag) return null;
+  const code = Array.from(flag)
+    .map((character) => character.codePointAt(0))
+    .filter((point): point is number => point !== undefined && point >= 0x1f1e6 && point <= 0x1f1ff)
+    .map((point) => String.fromCharCode(point - 0x1f1e6 + 97))
+    .join("");
+  return code.length === 2 ? code : null;
+};
+
 const MicrosoftIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M3 3h8v8H3V3Zm10 0h8v8h-8V3ZM3 13h8v8H3v-8Zm10 0h8v8h-8v-8Z" />
@@ -843,7 +853,7 @@ const Auth = () => {
                         <SelectTrigger id="signup-country" className="relative h-11 w-[42%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
                           {selectedCountry ? (
                             <span className="flex min-w-0 items-center gap-1.5">
-                              {selectedCountry.code && <span className={`fi fi-${selectedCountry.code.toLowerCase()} shrink-0`} aria-hidden="true" />}
+                              {getFlagCode(selectedCountry.flag_emoji) && <span className={`fi fi-${getFlagCode(selectedCountry.flag_emoji)} shrink-0`} aria-hidden="true" />}
                               <span className="truncate">{selectedCountry.name}</span>
                             </span>
                           ) : (
@@ -853,7 +863,7 @@ const Auth = () => {
                         <SelectContent className="z-[60] bg-popover">
                           {countries.map((c) => (
                             <SelectItem key={c.id} value={c.id}>
-                              {c.code && <span className={`fi fi-${c.code.toLowerCase()} mr-1`} aria-hidden="true" />}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
+                              {getFlagCode(c.flag_emoji) && <span className={`fi fi-${getFlagCode(c.flag_emoji)} mr-1`} aria-hidden="true" />}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
