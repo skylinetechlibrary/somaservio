@@ -148,11 +148,6 @@ All colors MUST be HSL.
 }
 
 @layer utilities {
-  .country-flag {
-    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-    font-variant-emoji: emoji;
-  }
-
   .auth-tab[data-state="active"] {
     background-color: hsl(var(--primary)) !important;
     color: hsl(var(--primary-foreground)) !important;
