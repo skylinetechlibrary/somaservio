@@ -657,37 +657,37 @@ const Auth = () => {
   return (
     <div className="min-h-screen bg-auth-page" style={{ background: "var(--gradient-auth-page)" }}>
       <Seo noindex title="Sign in or create an account" description="Access your SOMA KONNECT account." path="/auth" />
-      <main className="mx-auto flex min-h-screen w-full items-start justify-center px-3 py-5 sm:px-6 sm:py-10">
-        <section className="w-full max-w-4xl rounded-2xl border border-auth-line bg-card px-4 py-6 shadow-auth sm:px-10 sm:py-9">
-            <div className="mb-7 text-center">
-              <img src={somaLogo} alt="SOMA KONNECT logo" className="mx-auto mb-2 h-14 w-14 object-contain sm:h-16 sm:w-16" />
-              <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
+      <main className="mx-auto flex min-h-screen w-full items-start justify-center px-3 py-4 sm:px-6 sm:py-8">
+        <section className="w-full max-w-lg rounded-2xl border border-auth-line bg-card px-4 py-5 shadow-auth sm:px-8 sm:py-7">
+            <div className="mb-4 text-center">
+              <img src={somaLogo} alt="SOMA KONNECT logo" className="mx-auto mb-1.5 h-10 w-10 object-contain sm:h-12 sm:w-12" />
+              <h1 className="text-xl font-bold text-foreground sm:text-2xl">
                 Welcome to <span className="text-primary">SOMA KONNECT</span>
               </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                 {authTab === "login" ? "Sign in to your account to continue" : "Create your account to continue"}
               </p>
             </div>
 
             <Tabs value={authTab} onValueChange={(v) => setAuthTab(v as "login" | "signup")} className="w-full">
-              <TabsList className="mx-auto grid h-14 w-full max-w-xl grid-cols-2 rounded-full border border-border bg-muted p-1.5">
-                <TabsTrigger value="login" className="auth-tab h-11 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
+              <TabsList className="mx-auto grid h-10 w-full max-w-xs grid-cols-2 rounded-full border border-border bg-muted p-1">
+                <TabsTrigger value="login" className="auth-tab h-8 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger value="signup" className="auth-tab h-11 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
+                <TabsTrigger value="signup" className="auth-tab h-8 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
                   Sign Up
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="login" className="mt-8">
-                <form onSubmit={handleLogin} className="space-y-5">
+              <TabsContent value="login" className="mt-5">
+                <form onSubmit={handleLogin} className="space-y-4">
                   <p className="text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground">Quick sign in with</p>
                   <GoogleAuthButton
                     onClick={() => handleGoogleSignIn("login")}
                     loading={loading || checkingProvider}
                     label="Google"
                     showDivider={false}
-                    className="mx-auto h-12 w-full max-w-xs gap-3 rounded-xl border-auth-line"
+                    className="mx-auto h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line"
                   />
                   <div className="flex items-center gap-4 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or sign in with email</span><span className="h-px flex-1 bg-border" /></div>
                   <div className="space-y-2">
@@ -697,7 +697,7 @@ const Auth = () => {
                       <Input
                         id="login-email"
                         type="email"
-                        className="h-14 rounded-xl border-auth-line bg-auth-field pl-10"
+                        className="h-11 rounded-xl border-auth-line bg-auth-field pl-10"
                         placeholder="Enter your email address"
                         value={loginEmail}
                         onChange={(e) => { setLoginEmail(e.target.value); setLoginProvider(null); }}
@@ -710,7 +710,7 @@ const Auth = () => {
                     <Label htmlFor="login-password">Password <span className="text-destructive">*</span></Label>
                     <PasswordInput
                       id="login-password"
-                      className="h-14 rounded-xl border-auth-line bg-auth-field"
+                      className="h-11 rounded-xl border-auth-line bg-auth-field"
                       placeholder="Enter your password"
                       autoComplete="current-password"
                       value={loginPassword}
@@ -723,18 +723,18 @@ const Auth = () => {
                     <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={rememberEmail} onCheckedChange={(value) => setRememberEmail(Boolean(value))} />Remember me</label>
                     <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setForgotEmail(loginEmail); setForgotSent(false); setForgotOpen(true); }}>Forgot password?</Button>
                   </div>
-                  <Button type="submit" className="h-14 w-full gap-2 rounded-xl text-base font-semibold" disabled={loading || checkingProvider}>
+                  <Button type="submit" className="h-11 w-full gap-2 rounded-xl text-sm font-semibold" disabled={loading || checkingProvider}>
                     {loading ? "Signing in…" : "Sign In"}<ArrowRight className="h-4 w-4" />
                   </Button>
                 </form>
               </TabsContent>
 
-              <TabsContent value="signup" className="mt-8">
-                <form onSubmit={handleSignup} className="space-y-5">
+              <TabsContent value="signup" className="mt-5">
+                <form onSubmit={handleSignup} className="space-y-4">
                   <p className="text-center text-sm font-semibold text-muted-foreground">Sign up with</p>
-                  <GoogleAuthButton onClick={() => handleGoogleSignIn("signup")} loading={loading} label="Google" showDivider={false} className="mx-auto h-12 w-full max-w-xs gap-3 rounded-xl border-auth-line" />
+                  <GoogleAuthButton onClick={() => handleGoogleSignIn("signup")} loading={loading} label="Google" showDivider={false} className="mx-auto h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line" />
                   <div className="flex items-center gap-4 text-xs font-semibold text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>OR</span><span className="h-px flex-1 bg-border" /></div>
-                  <h2 className="text-base font-semibold">Sign up with email</h2>
+                  <h2 className="text-sm font-semibold">Sign up with email</h2>
                   {signupDraft.hasDraft && (
                     <DraftRecoveryBar
                       onRestore={signupDraft.restoreInto}
