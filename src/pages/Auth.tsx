@@ -804,7 +804,7 @@ const Auth = () => {
                           setSignupCurriculumId(null);
                         }}
                       >
-                        <SelectTrigger id="signup-country" className="relative h-11 w-[48%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
+                        <SelectTrigger id="signup-country" className="relative h-11 w-[42%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
                           <SelectValue placeholder="Country" />
                         </SelectTrigger>
                         <SelectContent className="z-[60] bg-popover">
@@ -815,7 +815,7 @@ const Auth = () => {
                           ))}
                         </SelectContent>
                       </Select>
-                      <span className="px-2 text-xs font-semibold text-muted-foreground">{selectedCountry?.dial_code || "+—"}</span>
+                      <span className="whitespace-nowrap px-2 text-xs font-semibold text-muted-foreground">{selectedCountry?.dial_code || "+—"}</span>
                       <Input
                         id="signup-phone"
                         type="tel"
