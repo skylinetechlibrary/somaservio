@@ -842,7 +842,7 @@ const Auth = () => {
                         <SelectTrigger id="signup-country" className="relative h-11 w-[42%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
                           {selectedCountry ? (
                             <span className="flex min-w-0 items-center gap-1.5">
-                              {selectedCountry.flag_emoji && <span className="shrink-0 text-base leading-none" aria-hidden="true">{selectedCountry.flag_emoji}</span>}
+                              {selectedCountry.flag_emoji && <span className="country-flag shrink-0 text-base leading-none" aria-hidden="true">{selectedCountry.flag_emoji}</span>}
                               <span className="truncate">{selectedCountry.name}</span>
                             </span>
                           ) : (
@@ -852,7 +852,7 @@ const Auth = () => {
                         <SelectContent className="z-[60] bg-popover">
                           {countries.map((c) => (
                             <SelectItem key={c.id} value={c.id}>
-                              {c.flag_emoji ? `${c.flag_emoji} ` : ""}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
+                              {c.flag_emoji && <span className="country-flag mr-1" aria-hidden="true">{c.flag_emoji}</span>}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
