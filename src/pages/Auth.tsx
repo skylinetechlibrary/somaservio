@@ -44,6 +44,24 @@ import {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@,]+\.[a-zA-Z]{2,}$/;
 
+const MicrosoftIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M3 3h8v8H3V3Zm10 0h8v8h-8V3ZM3 13h8v8H3v-8Zm10 0h8v8h-8v-8Z" />
+  </svg>
+);
+
+const FacebookIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M14 8.5V7c0-.7.5-1 1.2-1H17V3.1c-.8-.1-1.8-.1-2.6-.1C11.8 3 10 4.6 10 7.4v1.1H7V12h3v9h4v-9h2.8l.5-3.5H14Z" />
+  </svg>
+);
+
+const AppleIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M16.8 12.7c0-2.5 2.1-3.7 2.2-3.8a4.8 4.8 0 0 0-3.8-2c-1.6-.2-3.2 1-4 1-1 0-2.4-1-3.8-1-2 0-3.9 1.2-4.9 3-2.1 3.6-.5 9 1.5 11.9 1 1.4 2.1 3 3.6 2.9 1.4-.1 2-1 3.7-1s2.2 1 3.7 1c1.6 0 2.6-1.4 3.5-2.8 1.1-1.6 1.6-3.2 1.6-3.3-.1 0-3.3-1.3-3.3-4.9ZM14.1 5.2A4.4 4.4 0 0 0 15.2 2a4.5 4.5 0 0 0-3 1.5 4.1 4.1 0 0 0-1.1 3.1c1.1.1 2.2-.5 3-1.4Z" />
+  </svg>
+);
+
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -670,11 +688,11 @@ const Auth = () => {
             </div>
 
             <Tabs value={authTab} onValueChange={(v) => setAuthTab(v as "login" | "signup")} className="w-full">
-              <TabsList className="mx-auto grid h-10 w-full max-w-xs grid-cols-2 rounded-full border border-border bg-muted p-1">
-                <TabsTrigger value="login" className="auth-tab h-8 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
+              <TabsList className="mx-auto grid h-11 w-full max-w-xs grid-cols-2 rounded-xl border border-auth-line bg-muted p-0">
+                <TabsTrigger value="login" className="auth-tab h-10 rounded-l-xl rounded-r-none text-sm font-semibold data-[state=active]:shadow-sm">
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger value="signup" className="auth-tab h-8 rounded-full text-sm font-semibold data-[state=active]:shadow-md">
+                <TabsTrigger value="signup" className="auth-tab h-10 rounded-l-none rounded-r-xl text-sm font-semibold data-[state=active]:shadow-sm">
                   Sign Up
                 </TabsTrigger>
               </TabsList>
@@ -732,7 +750,24 @@ const Auth = () => {
               <TabsContent value="signup" className="mt-5">
                 <form onSubmit={handleSignup} className="space-y-4">
                   <p className="text-center text-sm font-semibold text-muted-foreground">Sign up with</p>
-                  <GoogleAuthButton onClick={() => handleGoogleSignIn("signup")} loading={loading} label="Google" showDivider={false} className="mx-auto h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line" />
+                  <div className="mx-auto grid w-full max-w-xs grid-cols-4 gap-2" aria-label="Sign up providers">
+                    <GoogleAuthButton
+                      onClick={() => handleGoogleSignIn("signup")}
+                      loading={loading}
+                      label=""
+                      showDivider={false}
+                      className="h-10 w-full rounded-lg border-auth-line px-0"
+                    />
+                    <Button type="button" variant="outline" className="h-10 w-full rounded-lg border-auth-line px-0 text-muted-foreground" disabled title="Microsoft sign-up is not available" aria-label="Microsoft sign-up is not available">
+                      <MicrosoftIcon />
+                    </Button>
+                    <Button type="button" variant="outline" className="h-10 w-full rounded-lg border-auth-line px-0 text-muted-foreground" disabled title="Facebook sign-up is not available" aria-label="Facebook sign-up is not available">
+                      <FacebookIcon />
+                    </Button>
+                    <Button type="button" variant="outline" className="h-10 w-full rounded-lg border-auth-line px-0 text-muted-foreground" disabled title="Apple sign-up is not available" aria-label="Apple sign-up is not available">
+                      <AppleIcon />
+                    </Button>
+                  </div>
                   <div className="flex items-center gap-4 text-xs font-semibold text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>OR</span><span className="h-px flex-1 bg-border" /></div>
                   <h2 className="text-sm font-semibold">Sign up with email</h2>
                   {signupDraft.hasDraft && (
@@ -805,7 +840,14 @@ const Auth = () => {
                         }}
                       >
                         <SelectTrigger id="signup-country" className="relative h-11 w-[42%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
-                          <SelectValue placeholder="Country" />
+                          {selectedCountry ? (
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              {selectedCountry.flag_emoji && <span className="shrink-0 text-base leading-none" aria-hidden="true">{selectedCountry.flag_emoji}</span>}
+                              <span className="truncate">{selectedCountry.name}</span>
+                            </span>
+                          ) : (
+                            <SelectValue placeholder="Country" />
+                          )}
                         </SelectTrigger>
                         <SelectContent className="z-[60] bg-popover">
                           {countries.map((c) => (
