@@ -33,6 +33,7 @@ import { useCountries, useCurriculumEducationLevels } from "@/hooks/useCurriculu
 import type { EducationLevel } from "@/lib/constants";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { sendVerificationCode, setPendingVerificationEmail } from "@/lib/email-verification";
+import { AFRICA_COUNTRIES } from "@/lib/africa-countries";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +55,11 @@ const getFlagCode = (flag: string | null) => {
     .join("");
   return code.length === 2 ? code : null;
 };
+
+const getCountryFlagCode = (country: { name: string; flag_emoji: string | null }) =>
+  getFlagCode(country.flag_emoji)
+  ?? AFRICA_COUNTRIES.find((item) => item.name.toLowerCase() === country.name.toLowerCase())?.code.toLowerCase()
+  ?? null;
 
 const MicrosoftIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -853,7 +859,7 @@ const Auth = () => {
                         <SelectTrigger id="signup-country" className="relative h-11 w-[42%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
                           {selectedCountry ? (
                             <span className="flex min-w-0 items-center gap-1.5">
-                              {getFlagCode(selectedCountry.flag_emoji) && <span className={`fi fi-${getFlagCode(selectedCountry.flag_emoji)} shrink-0`} aria-hidden="true" />}
+                              {getCountryFlagCode(selectedCountry) && <span className={`fi fi-${getCountryFlagCode(selectedCountry)} shrink-0`} aria-hidden="true" />}
                               <span className="truncate">{selectedCountry.name}</span>
                             </span>
                           ) : (
@@ -863,7 +869,7 @@ const Auth = () => {
                         <SelectContent className="z-[60] bg-popover">
                           {countries.map((c) => (
                             <SelectItem key={c.id} value={c.id}>
-                              {getFlagCode(c.flag_emoji) && <span className={`fi fi-${getFlagCode(c.flag_emoji)} mr-1`} aria-hidden="true" />}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
+                              {getCountryFlagCode(c) && <span className={`fi fi-${getCountryFlagCode(c)} mr-1`} aria-hidden="true" />}{c.name}{c.dial_code ? ` (${c.dial_code})` : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>
