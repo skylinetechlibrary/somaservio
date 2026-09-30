@@ -742,7 +742,7 @@ const Auth = () => {
                       label="Restore the details you started entering? (Your password is never saved.)"
                     />
                   )}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="first-name">First Name <span className="text-destructive">*</span></Label>
                       <div className="relative">
@@ -750,7 +750,7 @@ const Auth = () => {
                         <Input
                           id="first-name"
                           type="text"
-                          className="h-12 rounded-xl border-auth-line bg-auth-field pl-10"
+                          className="h-11 rounded-xl border-auth-line bg-auth-field pl-10"
                           placeholder="Enter your first name"
                           value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
@@ -765,7 +765,7 @@ const Auth = () => {
                         <Input
                           id="last-name"
                           type="text"
-                          className="h-12 rounded-xl border-auth-line bg-auth-field pl-10"
+                          className="h-11 rounded-xl border-auth-line bg-auth-field pl-10"
                           placeholder="Enter your last name"
                           value={lastName}
                           onChange={(e) => setLastName(e.target.value)}
@@ -783,7 +783,7 @@ const Auth = () => {
                       <Input
                         id="signup-email"
                         type="email"
-                        className="h-12 rounded-xl border-auth-line bg-auth-field pl-10"
+                        className="h-11 rounded-xl border-auth-line bg-auth-field pl-10"
                         placeholder="Enter your email address"
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
@@ -792,7 +792,7 @@ const Auth = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="signup-country">Country &amp; Contact Number <span className="text-destructive">*</span></Label>
                     <div className="flex items-center rounded-xl border border-auth-line bg-auth-field">
@@ -804,7 +804,7 @@ const Auth = () => {
                           setSignupCurriculumId(null);
                         }}
                       >
-                        <SelectTrigger id="signup-country" className="relative h-12 w-[48%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
+                        <SelectTrigger id="signup-country" className="relative h-11 w-[48%] shrink-0 rounded-l-xl rounded-r-none border-0 border-r border-auth-line bg-transparent px-2 shadow-none focus:ring-0">
                           <SelectValue placeholder="Country" />
                         </SelectTrigger>
                         <SelectContent className="z-[60] bg-popover">
@@ -819,7 +819,7 @@ const Auth = () => {
                       <Input
                         id="signup-phone"
                         type="tel"
-                        className="h-12 border-0 bg-transparent shadow-none focus-visible:ring-0"
+                        className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0"
                         inputMode="numeric"
                         placeholder="Phone number"
                         value={signupPhone}
@@ -832,7 +832,7 @@ const Auth = () => {
                   <div className="space-y-2">
                     <Label htmlFor="signup-role">I am registering as <span className="text-destructive">*</span></Label>
                     <Select value={signupRole} onValueChange={(v) => v === "register_school" ? navigate("/register-school") : setSignupRole(v as typeof signupRole)}>
-                      <SelectTrigger id="signup-role" className="relative h-12 rounded-xl border-auth-line bg-auth-field pl-10">
+                      <SelectTrigger id="signup-role" className="relative h-11 rounded-xl border-auth-line bg-auth-field pl-10">
                         <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <SelectValue placeholder="Select your role" />
                       </SelectTrigger>
@@ -847,9 +847,9 @@ const Auth = () => {
                   </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {/* 2. Curriculum — configured by SOMA Admin for this country */}
-                    <div className="space-y-2 [&_button]:h-12 [&_button]:rounded-xl [&_button]:border-auth-line [&_button]:bg-auth-field">
+                    <div className="space-y-2 [&_button]:h-11 [&_button]:rounded-xl [&_button]:border-auth-line [&_button]:bg-auth-field">
                       <CurriculumSelector
                         value={{
                           countryId: signupCountryId,
@@ -876,7 +876,7 @@ const Auth = () => {
                         onValueChange={(v) => setSignupLevel(v as EducationLevel)}
                         disabled={!signupCurriculumId}
                       >
-                         <SelectTrigger id="signup-level" className="relative h-12 rounded-xl border-auth-line bg-auth-field pl-10">
+                         <SelectTrigger id="signup-level" className="relative h-11 rounded-xl border-auth-line bg-auth-field pl-10">
                           <GraduationCap className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                           <SelectValue placeholder={signupCurriculumId ? "Select education level" : "Select a curriculum first"} />
                         </SelectTrigger>
@@ -897,7 +897,7 @@ const Auth = () => {
                     <Label htmlFor="signup-password">Password <span className="text-destructive">*</span></Label>
                     <PasswordInput
                       id="signup-password"
-                      className="h-12 rounded-xl border-auth-line bg-auth-field"
+                      className="h-11 rounded-xl border-auth-line bg-auth-field"
                       placeholder="Create a strong password"
                       autoComplete="new-password"
                       value={signupPassword}
@@ -913,7 +913,7 @@ const Auth = () => {
 
 
                   {/* Terms acceptance — required before an account can be created */}
-                   <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-auth-soft p-3 text-xs leading-relaxed text-muted-foreground">
+                   <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-auth-soft p-2.5 text-xs leading-relaxed text-muted-foreground">
                     <Checkbox
                       id="accept-terms"
                       checked={acceptedTerms}
@@ -933,7 +933,7 @@ const Auth = () => {
                     </span>
                   </label>
 
-                  <Button type="submit" className="h-14 w-full gap-2 rounded-xl text-base font-semibold" disabled={loading || !acceptedTerms}>
+                  <Button type="submit" className="h-11 w-full gap-2 rounded-xl text-sm font-semibold" disabled={loading || !acceptedTerms}>
                     {loading ? "Creating account…" : "Create Account"}<ArrowRight className="h-4 w-4" />
                   </Button>
                 </form>
