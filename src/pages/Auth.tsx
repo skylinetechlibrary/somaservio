@@ -815,7 +815,9 @@ const Auth = () => {
                           ))}
                         </SelectContent>
                       </Select>
-                      <span className="whitespace-nowrap px-2 text-xs font-semibold text-muted-foreground">{selectedCountry?.dial_code || "+—"}</span>
+                      {signupCountryId && selectedCountry?.dial_code && (
+                        <span className="whitespace-nowrap px-2 text-xs font-semibold text-muted-foreground">{selectedCountry.dial_code}</span>
+                      )}
                       <Input
                         id="signup-phone"
                         type="tel"
