@@ -717,13 +717,15 @@ const Auth = () => {
               <TabsContent value="login" className="mt-5">
                 <form onSubmit={handleLogin} className="space-y-4">
                   <p className="text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground">Quick sign in with</p>
-                  <GoogleAuthButton
-                    onClick={() => handleGoogleSignIn("login")}
-                    loading={loading || checkingProvider}
-                    label="Google"
-                    showDivider={false}
-                    className="mx-auto h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line"
-                  />
+                  <div className="flex justify-center">
+                    <GoogleAuthButton
+                      onClick={() => handleGoogleSignIn("login")}
+                      loading={loading || checkingProvider}
+                      label="Google"
+                      showDivider={false}
+                      className="h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line"
+                    />
+                  </div>
                   <div className="flex items-center gap-4 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or sign in with email</span><span className="h-px flex-1 bg-border" /></div>
                   <div className="space-y-2">
                     <Label htmlFor="login-email">Email Address <span className="text-destructive">*</span></Label>
@@ -758,7 +760,7 @@ const Auth = () => {
                     <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={rememberEmail} onCheckedChange={(value) => setRememberEmail(Boolean(value))} />Remember me</label>
                     <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setForgotEmail(loginEmail); setForgotSent(false); setForgotOpen(true); }}>Forgot password?</Button>
                   </div>
-                  <Button type="submit" className="h-11 w-full gap-2 rounded-xl text-sm font-semibold" disabled={loading || checkingProvider}>
+                  <Button type="submit" className="mx-auto flex h-11 w-full max-w-xs items-center justify-center gap-2 rounded-xl text-sm font-semibold" disabled={loading || checkingProvider}>
                     {loading ? "Signing in…" : "Sign In"}<ArrowRight className="h-4 w-4" />
                   </Button>
                 </form>
