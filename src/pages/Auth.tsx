@@ -722,7 +722,7 @@ const Auth = () => {
                     loading={loading || checkingProvider}
                     label="Google"
                     showDivider={false}
-                    className="mx-auto h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line"
+                    className="mx-auto block h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line"
                   />
                   <div className="flex items-center gap-4 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or sign in with email</span><span className="h-px flex-1 bg-border" /></div>
                   <div className="space-y-2">
