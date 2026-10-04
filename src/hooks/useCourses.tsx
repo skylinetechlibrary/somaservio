@@ -45,10 +45,17 @@ export interface Course {
   rating_avg: number;
   rating_count: number;
   enrollment_count: number;
+  view_count: number;
   created_at: string;
   updated_at: string;
   school?: { id: string; name: string; slug: string; logo_url: string | null } | null;
-  owner?: { id: string; first_name: string | null; last_name: string | null; avatar_url: string | null } | null;
+  owner?: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    avatar_url: string | null;
+    country?: { name: string; flag_emoji: string | null } | null;
+  } | null;
   curriculum?: { name: string } | null;
   klass?: { name: string } | null;
   subject?: { name: string } | null;
@@ -58,7 +65,7 @@ export interface Course {
 const COURSE_SELECT = `
   *,
   school:school_id ( id, name, slug, logo_url ),
-  owner:owner_id ( id, first_name, last_name, avatar_url ),
+  owner:owner_id ( id, first_name, last_name, avatar_url, country:country_id ( name, flag_emoji ) ),
   curriculum:curriculum_id ( name ),
   klass:curriculum_class_id ( name ),
   subject:curriculum_subject_id ( name ),

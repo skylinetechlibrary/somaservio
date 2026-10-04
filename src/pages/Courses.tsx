@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, Search, Plus } from "lucide-react";
+import { Bookmark, GraduationCap, Grid2X2, List, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import Seo from "@/components/seo/Seo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,6 +17,8 @@ import { useCountries, useCurricula, useCurriculumEducationLevels, useCurriculum
 /** Public courses marketplace: curriculum-aware discovery for every SOMA audience. */
 const Courses = () => {
   const [filters, setFilters] = useState<CourseFilters>({ courseType: "all", pricing: "all", sort: "new" });
+  const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const patch = (p: Partial<CourseFilters>) => setFilters((f) => ({ ...f, ...p }));
 
   const { countries } = useCountries();
@@ -38,49 +41,81 @@ const Courses = () => {
       />
 
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-          <div className="flex items-center gap-2">
-            <GraduationCap className="h-6 w-6 text-primary" />
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
+              <GraduationCap className="h-5 w-5" />
+            </span>
             <div>
-              <h1 className="text-lg font-bold leading-tight sm:text-xl">Courses</h1>
-              <p className="text-xs text-muted-foreground">Learn a syllabus topic or a life-changing skill</p>
+              <h1 className="text-xl font-bold leading-tight">Courses</h1>
+              <p className="text-xs text-muted-foreground">Learn a syllabus topic or life skill</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm"><Link to="/my-learning">My Learning</Link></Button>
-            <Button asChild size="sm"><Link to="/courses/manage"><Plus className="mr-1 h-4 w-4" />Create Course</Link></Button>
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm" className="rounded-xl border-0 bg-muted px-3 text-xs shadow-none">
+                <Link to="/my-learning"><Bookmark className="h-3.5 w-3.5 text-secondary" />My Learning</Link>
+              </Button>
+              <Button asChild size="sm" className="rounded-xl bg-gradient-to-r from-secondary to-primary px-4 text-xs shadow-md">
+                <Link to="/courses/manage"><Plus className="h-3.5 w-3.5" />Create</Link>
+              </Button>
+            </div>
+            <div className="hidden items-center rounded-xl bg-muted p-1 sm:flex">
+              <Button variant={viewMode === "grid" ? "outline" : "ghost"} size="icon" className="h-8 w-8 rounded-lg border-0" onClick={() => setViewMode("grid")} aria-label="Grid view"><Grid2X2 className="h-4 w-4" /></Button>
+              <Button variant={viewMode === "list" ? "outline" : "ghost"} size="icon" className="h-8 w-8 rounded-lg border-0" onClick={() => setViewMode("list")} aria-label="List view"><List className="h-4 w-4" /></Button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5">
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-4 sm:py-5">
         {recommended.length > 0 && (
           <section className="space-y-2">
             <h2 className="text-sm font-semibold">Recommended for you</h2>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {recommended.map((c) => <CourseCard key={c.id} course={c} />)}
             </div>
           </section>
         )}
 
         <section className="space-y-3">
-          <Tabs value={filters.courseType ?? "all"} onValueChange={(v) => patch({ courseType: v as any })}>
-            <TabsList className="flex w-full overflow-x-auto">
-              <TabsTrigger value="all">All</TabsTrigger>
-              {COURSE_TYPES.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
+          <Tabs value={filters.courseType ?? "all"} onValueChange={(v) => patch({ courseType: v as CourseFilters["courseType"] })}>
+            <TabsList className="flex h-auto w-full justify-start gap-1.5 overflow-x-auto bg-transparent p-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2">
+              <TabsTrigger value="all" className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background sm:px-4">All</TabsTrigger>
+              {COURSE_TYPES.filter((type) => ["academic", "vocational", "creative"].includes(type.value)).map((t) => <TabsTrigger key={t.value} value={t.value} className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background sm:px-4">{t.label}</TabsTrigger>)}
+              <TabsTrigger value="career" className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background sm:px-4">More</TabsTrigger>
             </TabsList>
           </Tabs>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[180px] flex-1">
-              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={filters.search ?? ""}
                 onChange={(e) => patch({ search: e.target.value })}
-                placeholder="Search courses"
-                className="h-9 pl-8"
+                placeholder="Search syllabus, topic..."
+                className="h-10 rounded-xl border-border bg-card pl-9 text-xs"
               />
             </div>
+
+            <Button size="sm" className="h-10 rounded-xl bg-gradient-to-r from-secondary to-accent px-3" onClick={() => patch({ sort: "rating" })}>
+              <Sparkles className="h-4 w-4" /> <span className="hidden min-[380px]:inline">AI</span>
+            </Button>
+            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" onClick={() => setShowFilters((value) => !value)} aria-label="Course filters">
+              <SlidersHorizontal className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {(filters.curriculumId || filters.educationLevel || filters.classId) && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {filters.curriculumId && <Badge variant="outline" className="shrink-0 border-secondary/30 bg-secondary/5 text-[10px] text-secondary">{curricula.find((c) => c.id === filters.curriculumId)?.name}<X className="ml-1 h-3 w-3" /></Badge>}
+              {filters.educationLevel && <Badge variant="outline" className="shrink-0 border-primary/20 bg-primary/5 text-[10px] text-primary">{levels.find((l) => l.id === filters.educationLevel)?.name}<X className="ml-1 h-3 w-3" /></Badge>}
+              {filters.classId && <Badge variant="outline" className="shrink-0 text-[10px]">{classes.find((c) => c.id === filters.classId)?.name}<X className="ml-1 h-3 w-3" /></Badge>}
+              <Button variant="link" size="sm" className="ml-auto h-6 px-1 text-[10px] text-muted-foreground" onClick={() => patch({ curriculumId: null, educationLevel: null, classId: null })}>Reset</Button>
+            </div>
+          )}
+
+          <div className={`${showFilters ? "flex" : "hidden"} flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 sm:flex sm:border-0 sm:bg-transparent sm:p-0`}>
 
             <Select value={filters.countryId ?? "all"} onValueChange={(v) => patch({ countryId: v === "all" ? null : v, curriculumId: null, educationLevel: null, classId: null })}>
               <SelectTrigger className="h-9 w-[150px]"><SelectValue placeholder="Country" /></SelectTrigger>
@@ -147,8 +182,8 @@ const Courses = () => {
         </section>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-xl" />)}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-[430px] rounded-2xl" />)}
           </div>
         ) : courses.length === 0 ? (
           <div className="rounded-xl border border-dashed p-10 text-center">
@@ -157,7 +192,7 @@ const Courses = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className={viewMode === "list" ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"}>
               {pageItems.map((c) => <CourseCard key={c.id} course={c} />)}
             </div>
             <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} />
