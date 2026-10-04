@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Award, CheckCircle2, FileText, Lock, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,7 +60,7 @@ const CourseLearn = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo title={`Learning: ${data.course.title}`} noindex path={`/courses/${courseId}/learn`} />
 
       <header className="flex items-center gap-3 border-b bg-card px-4 py-3">
@@ -147,6 +148,7 @@ const CourseLearn = () => {
           ))}
         </aside>
       </main>
+      <Navigation />
     </div>
   );
 };

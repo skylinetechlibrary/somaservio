@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Pencil, Plus, Users } from "lucide-react";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +22,7 @@ const CourseManager = () => {
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo title="Manage Courses" noindex path="/courses/manage" />
 
       <header className="border-b bg-card">
@@ -93,6 +94,7 @@ const CourseManager = () => {
         defaultSchoolId={schoolId}
         onOpenChange={(o) => { setCreating(o); if (!o) { setEditing(null); void refetch(); } }}
       />
+      <Navigation />
     </div>
   );
 };

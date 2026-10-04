@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, CheckCircle2, Clock, Lock, PlayCircle, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -49,7 +50,7 @@ const CourseDetail = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo
         title={course.title}
         description={course.subtitle ?? course.description ?? undefined}
@@ -215,6 +216,7 @@ const CourseDetail = () => {
           </CardContent></Card>
         </aside>
       </main>
+      <Navigation />
     </div>
   );
 };

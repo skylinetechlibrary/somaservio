@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, GraduationCap, Grid2X2, List, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, GraduationCap, Grid2X2, List, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import CourseCard from "@/components/courses/CourseCard";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
@@ -31,9 +33,12 @@ const Courses = () => {
   const { page, setPage, totalPages, pageItems } = usePagination(courses, { pageSize: PUBLIC_PAGE_SIZE, resetKey: filters });
 
   const isAcademic = filters.courseType === "academic" || filters.courseType === "all";
+  const mobilePrimaryTypes = COURSE_TYPES.filter((type) => ["academic", "vocational", "creative"].includes(type.value));
+  const mobileMoreTypes = COURSE_TYPES.filter((type) => ["professional", "career"].includes(type.value));
+  const isMoreActive = mobileMoreTypes.some((type) => type.value === filters.courseType);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo
         title="Courses — Academic, Professional & Vocational Learning"
         description="Browse curriculum-aligned academic courses plus professional and vocational skills training from schools, teachers and verified creators across Africa."
@@ -60,10 +65,6 @@ const Courses = () => {
                 <Link to="/courses/manage"><Plus className="h-3.5 w-3.5" />Create</Link>
               </Button>
             </div>
-            <div className="hidden items-center rounded-xl bg-muted p-1 sm:flex">
-              <Button variant={viewMode === "grid" ? "outline" : "ghost"} size="icon" className="h-8 w-8 rounded-lg border-0" onClick={() => setViewMode("grid")} aria-label="Grid view"><Grid2X2 className="h-4 w-4" /></Button>
-              <Button variant={viewMode === "list" ? "outline" : "ghost"} size="icon" className="h-8 w-8 rounded-lg border-0" onClick={() => setViewMode("list")} aria-label="List view"><List className="h-4 w-4" /></Button>
-            </div>
           </div>
         </div>
       </header>
@@ -73,17 +74,34 @@ const Courses = () => {
           <section className="space-y-2">
             <h2 className="text-sm font-semibold">Recommended for you</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {recommended.map((c) => <CourseCard key={c.id} course={c} />)}
+              {recommended.map((c) => <CourseCard key={c.id} course={c} displayMode={viewMode} />)}
             </div>
           </section>
         )}
 
         <section className="space-y-3">
           <Tabs value={filters.courseType ?? "all"} onValueChange={(v) => patch({ courseType: v as CourseFilters["courseType"] })}>
-            <TabsList className="flex h-auto w-full justify-start gap-1.5 overflow-x-auto bg-transparent p-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2">
+            <TabsList className="flex h-auto w-full justify-start gap-1.5 overflow-x-auto bg-transparent p-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:hidden">
               <TabsTrigger value="all" className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background sm:px-4">All</TabsTrigger>
-              {COURSE_TYPES.filter((type) => ["academic", "vocational", "creative"].includes(type.value)).map((t) => <TabsTrigger key={t.value} value={t.value} className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background sm:px-4">{t.label}</TabsTrigger>)}
-              <TabsTrigger value="career" className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background sm:px-4">More</TabsTrigger>
+              {mobilePrimaryTypes.map((t) => <TabsTrigger key={t.value} value={t.value} className="h-9 rounded-xl border border-border bg-card px-3 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">{t.label}</TabsTrigger>)}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className={cn("h-9 shrink-0 rounded-xl px-3 text-xs", isMoreActive && "border-foreground bg-foreground text-background hover:bg-foreground hover:text-background")}>
+                    More <ChevronDown className="h-3.5 w-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-44">
+                  {mobileMoreTypes.map((type) => (
+                    <DropdownMenuItem key={type.value} onSelect={() => patch({ courseType: type.value })} className="justify-between">
+                      {type.label}{filters.courseType === type.value && <Check className="h-4 w-4 text-primary" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </TabsList>
+            <TabsList className="hidden h-auto w-full justify-start gap-2 overflow-x-auto bg-transparent p-0 pb-1 sm:flex">
+              <TabsTrigger value="all" className="h-9 rounded-xl border border-border bg-card px-4 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">All</TabsTrigger>
+              {COURSE_TYPES.map((type) => <TabsTrigger key={type.value} value={type.value} className="h-9 rounded-xl border border-border bg-card px-4 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">{type.label}</TabsTrigger>)}
             </TabsList>
           </Tabs>
 
@@ -101,7 +119,11 @@ const Courses = () => {
             <Button size="sm" className="h-10 rounded-xl bg-gradient-to-r from-secondary to-accent px-3" onClick={() => patch({ sort: "rating" })}>
               <Sparkles className="h-4 w-4" /> <span className="hidden min-[380px]:inline">AI</span>
             </Button>
-            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" onClick={() => setShowFilters((value) => !value)} aria-label="Course filters">
+            <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border">
+              <Button variant={viewMode === "grid" ? "secondary" : "ghost"} size="icon" className="h-10 w-10 rounded-none" onClick={() => setViewMode("grid")} aria-label="Grid view"><Grid2X2 className="h-4 w-4" /></Button>
+              <Button variant={viewMode === "list" ? "secondary" : "ghost"} size="icon" className="h-10 w-10 rounded-none" onClick={() => setViewMode("list")} aria-label="List view"><List className="h-4 w-4" /></Button>
+            </div>
+            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl sm:hidden" onClick={() => setShowFilters((value) => !value)} aria-label="Course filters">
               <SlidersHorizontal className="h-4 w-4" />
             </Button>
           </div>
@@ -193,12 +215,13 @@ const Courses = () => {
         ) : (
           <>
             <div className={viewMode === "list" ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"}>
-              {pageItems.map((c) => <CourseCard key={c.id} course={c} />)}
+              {pageItems.map((c) => <CourseCard key={c.id} course={c} displayMode={viewMode} />)}
             </div>
             <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} />
           </>
         )}
       </main>
+      <Navigation />
     </div>
   );
 };
