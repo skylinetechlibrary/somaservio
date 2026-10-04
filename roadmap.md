@@ -3,3 +3,6 @@
 - [x] Match the supplied Sign In and Sign Up visual references
 - [x] Move Register School into the role selector
 - [x] Verify desktop/mobile authentication flows and dynamic registration fields
+- [x] Redesign the mobile Courses page to match the supplied reference
+- [x] Apply the redesigned course card across mobile and desktop
+- [x] Replace the course country code with the creator/uploader country flag
