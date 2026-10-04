@@ -83,8 +83,8 @@ const CourseCard = ({ course, progressPercent }: Props) => {
             {course.price === 0 ? "Free" : formatUGX(course.price, course.currency)}
           </Badge>
           <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-muted-foreground">
-            <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-            <strong className="text-warning">{Number(course.rating_avg || 0).toFixed(1)}</strong>
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+            <strong className="text-amber-500">{Number(course.rating_avg || 0).toFixed(1)}</strong>
             ({course.rating_count})
           </span>
         </div>

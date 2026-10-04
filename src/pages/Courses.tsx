@@ -4,6 +4,7 @@ import { Bookmark, GraduationCap, Grid2X2, List, Plus, Search, SlidersHorizontal
 import Seo from "@/components/seo/Seo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
