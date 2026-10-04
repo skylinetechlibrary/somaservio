@@ -82,7 +82,7 @@ const Courses = () => {
           <Tabs value={filters.courseType ?? "all"} onValueChange={(v) => patch({ courseType: v as CourseFilters["courseType"] })}>
             <TabsList className="flex h-auto w-full justify-start gap-2 overflow-x-auto bg-transparent p-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <TabsTrigger value="all" className="h-9 rounded-xl border border-border bg-card px-4 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">All</TabsTrigger>
-              {COURSE_TYPES.slice(0, 3).map((t) => <TabsTrigger key={t.value} value={t.value} className="h-9 rounded-xl border border-border bg-card px-4 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">{t.label}</TabsTrigger>)}
+              {COURSE_TYPES.filter((type) => ["academic", "vocational", "creative"].includes(type.value)).map((t) => <TabsTrigger key={t.value} value={t.value} className="h-9 rounded-xl border border-border bg-card px-4 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">{t.label}</TabsTrigger>)}
               <TabsTrigger value="career" className="h-9 rounded-xl border border-border bg-card px-4 text-xs data-[state=active]:border-foreground data-[state=active]:bg-foreground data-[state=active]:text-background">More</TabsTrigger>
             </TabsList>
           </Tabs>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import "flag-icons/css/flag-icons.min.css";
 import { ArrowRight, Briefcase, Eye, GraduationCap, Heart, MoreVertical, Star, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -13,6 +14,13 @@ interface Props {
   progressPercent?: number | null;
 }
 
+const getFlagCode = (flag: string | null | undefined) => {
+  if (!flag) return null;
+  const points = Array.from(flag).map((character) => character.codePointAt(0));
+  if (points.length !== 2 || points.some((point) => !point || point < 0x1f1e6 || point > 0x1f1ff)) return null;
+  return points.map((point) => String.fromCharCode((point as number) - 0x1f1e6 + 97)).join("");
+};
+
 const CourseCard = ({ course, progressPercent }: Props) => {
   const ownerName = `${course.owner?.first_name ?? ""} ${course.owner?.last_name ?? ""}`.trim();
   const instructor = course.school?.name || ownerName || "SOMA KONNECT";
@@ -20,6 +28,7 @@ const CourseCard = ({ course, progressPercent }: Props) => {
   const initials = instructor.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const creatorFlag = course.owner?.country?.flag_emoji || course.country?.flag_emoji;
   const creatorCountry = course.owner?.country?.name || course.country?.name;
+  const creatorFlagCode = getFlagCode(creatorFlag);
   const isAcademic = course.course_type === "academic";
   const taxonomy = [course.curriculum?.name, course.klass?.name, course.subject?.name].filter(Boolean).join(", ");
 
@@ -60,8 +69,8 @@ const CourseCard = ({ course, progressPercent }: Props) => {
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="line-clamp-2 min-w-0 flex-1 text-sm font-bold uppercase leading-snug text-foreground sm:text-[15px]">{course.title}</h3>
           {creatorFlag && (
-            <span className="shrink-0 text-base leading-none" title={creatorCountry || "Creator country"} aria-label={creatorCountry || "Creator country"}>
-              {creatorFlag}
+            <span className="flex h-5 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-muted text-base leading-none" title={creatorCountry || "Creator country"} aria-label={creatorCountry || "Creator country"}>
+              {creatorFlagCode ? <span className={`fi fi-${creatorFlagCode} h-full w-full bg-cover`} /> : creatorFlag}
             </span>
           )}
         </div>
