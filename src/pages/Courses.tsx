@@ -15,6 +15,7 @@ import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import { COURSE_TYPES, DIFFICULTIES, useCourseDiscovery, useRecommendedCourses, type CourseFilters } from "@/hooks/useCourses";
 import { useCountries, useCurricula, useCurriculumEducationLevels, useCurriculumClasses } from "@/hooks/useCurriculum";
+import { cn } from "@/lib/utils";
 
 /** Public courses marketplace: curriculum-aware discovery for every SOMA audience. */
 const Courses = () => {
