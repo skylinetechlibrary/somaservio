@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Award, GraduationCap } from "lucide-react";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +14,7 @@ const MyLearning = () => {
   const { data: certificates = [] } = useMyCertificates();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo title="My Learning" noindex path="/my-learning" />
 
       <header className="border-b bg-card">
@@ -28,7 +29,7 @@ const MyLearning = () => {
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-5">
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-xl" />)}
           </div>
         ) : enrollments.length === 0 ? (
@@ -38,7 +39,7 @@ const MyLearning = () => {
             <Button asChild size="sm"><Link to="/courses">Find a course</Link></Button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {enrollments.filter((e: any) => e.course).map((e: any) => (
               <CourseCard key={e.id} course={e.course} progressPercent={e.progress_percent ?? 0} />
             ))}
@@ -67,6 +68,7 @@ const MyLearning = () => {
           </section>
         )}
       </main>
+      <Navigation />
     </div>
   );
 };

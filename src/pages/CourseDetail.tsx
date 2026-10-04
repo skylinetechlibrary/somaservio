@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, CheckCircle2, Clock, Lock, PlayCircle, Star, Users } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,8 +31,8 @@ const CourseDetail = () => {
     return map;
   }, [data]);
 
-  if (isLoading) return <div className="mx-auto max-w-5xl space-y-4 p-4"><Skeleton className="h-56 w-full rounded-xl" /><Skeleton className="h-40 w-full" /></div>;
-  if (!course) return <div className="p-10 text-center text-sm text-muted-foreground">Course not found or not published.</div>;
+  if (isLoading) return <div className="min-h-screen bg-background pb-20 lg:pb-0"><div className="mx-auto max-w-5xl space-y-4 p-4"><Skeleton className="h-56 w-full rounded-xl" /><Skeleton className="h-40 w-full" /></div><Navigation /></div>;
+  if (!course) return <div className="min-h-screen bg-background pb-20 lg:pb-0"><div className="p-10 text-center text-sm text-muted-foreground">Course not found or not published.</div><Navigation /></div>;
 
   const enrolled = !!data?.enrollment && data.enrollment.status !== "revoked";
   const instructor = course.school?.name ?? `${course.owner?.first_name ?? ""} ${course.owner?.last_name ?? ""}`.trim();
@@ -49,7 +50,7 @@ const CourseDetail = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo
         title={course.title}
         description={course.subtitle ?? course.description ?? undefined}
@@ -215,6 +216,7 @@ const CourseDetail = () => {
           </CardContent></Card>
         </aside>
       </main>
+      <Navigation />
     </div>
   );
 };

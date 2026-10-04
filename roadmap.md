@@ -6,3 +6,7 @@
 - [x] Redesign the mobile Courses page to match the supplied reference
 - [x] Apply the redesigned course card across mobile and desktop
 - [x] Replace the course country code with the creator/uploader country flag
+- [x] Keep the mobile bottom navigation visible throughout Courses
+- [x] Match the Course grid/list switch to the School Memo control on phone and desktop
+- [x] Show all categories on desktop and remaining categories through More on mobile
+- [x] Preserve category-aware filters and improve course-price readability

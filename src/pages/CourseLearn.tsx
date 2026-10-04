@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Award, CheckCircle2, FileText, Lock, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/seo/Seo";
+import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,14 +34,17 @@ const CourseLearn = () => {
     if (!activeId && lessons.length) setActiveId(lessons[0].id);
   }, [lessons, activeId]);
 
-  if (isLoading) return <div className="space-y-3 p-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-72 w-full" /></div>;
-  if (!data?.course) return <div className="p-10 text-center text-sm text-muted-foreground">Course not found.</div>;
+  if (isLoading) return <div className="min-h-screen bg-background pb-20 lg:pb-0"><div className="space-y-3 p-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-72 w-full" /></div><Navigation /></div>;
+  if (!data?.course) return <div className="min-h-screen bg-background pb-20 lg:pb-0"><div className="p-10 text-center text-sm text-muted-foreground">Course not found.</div><Navigation /></div>;
   if (!enrolled) {
     return (
-      <div className="mx-auto max-w-md p-10 text-center">
-        <Lock className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-        <p className="mb-3 text-sm text-muted-foreground">Enroll in this course to access the lessons.</p>
-        <Button onClick={() => navigate(`/courses/${courseId}`)}>View course</Button>
+      <div className="min-h-screen bg-background pb-20 lg:pb-0">
+        <div className="mx-auto max-w-md p-10 text-center">
+          <Lock className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+          <p className="mb-3 text-sm text-muted-foreground">Enroll in this course to access the lessons.</p>
+          <Button onClick={() => navigate(`/courses/${courseId}`)}>View course</Button>
+        </div>
+        <Navigation />
       </div>
     );
   }
@@ -59,7 +63,7 @@ const CourseLearn = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 lg:pb-0">
       <Seo title={`Learning: ${data.course.title}`} noindex path={`/courses/${courseId}/learn`} />
 
       <header className="flex items-center gap-3 border-b bg-card px-4 py-3">
@@ -147,6 +151,7 @@ const CourseLearn = () => {
           ))}
         </aside>
       </main>
+      <Navigation />
     </div>
   );
 };

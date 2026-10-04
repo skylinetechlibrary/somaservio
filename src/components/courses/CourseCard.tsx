@@ -7,11 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import OptimizedImage from "@/components/OptimizedImage";
 import { getOptimizedImageUrl } from "@/lib/image-utils";
 import { formatUGX, type Course } from "@/hooks/useCourses";
+import { cn } from "@/lib/utils";
 
 interface Props {
   course: Course;
   /** Enrolled learners see their progress on the card. */
   progressPercent?: number | null;
+  displayMode?: "grid" | "list";
 }
 
 const getFlagCode = (flag: string | null | undefined) => {
@@ -21,7 +23,7 @@ const getFlagCode = (flag: string | null | undefined) => {
   return points.map((point) => String.fromCharCode((point as number) - 0x1f1e6 + 97)).join("");
 };
 
-const CourseCard = ({ course, progressPercent }: Props) => {
+const CourseCard = ({ course, progressPercent, displayMode = "grid" }: Props) => {
   const ownerName = `${course.owner?.first_name ?? ""} ${course.owner?.last_name ?? ""}`.trim();
   const instructor = course.school?.name || ownerName || "SOMA KONNECT";
   const avatarUrl = course.school?.logo_url || course.owner?.avatar_url || undefined;
@@ -35,9 +37,15 @@ const CourseCard = ({ course, progressPercent }: Props) => {
   return (
     <Link
       to={`/courses/${course.id}`}
-      className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg"
+      className={cn(
+        "group flex min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg",
+        displayMode === "list" ? "flex-row" : "flex-col",
+      )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted sm:aspect-video">
+      <div className={cn(
+        "relative overflow-hidden bg-muted",
+        displayMode === "list" ? "min-h-40 w-[38%] shrink-0 sm:aspect-video sm:min-h-0" : "aspect-[4/3] w-full sm:aspect-video",
+      )}>
         {course.cover_url ? (
           <OptimizedImage
             src={getOptimizedImageUrl(course.cover_url, { width: 720, quality: 76 })}
@@ -54,7 +62,7 @@ const CourseCard = ({ course, progressPercent }: Props) => {
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+      <div className={cn("flex min-w-0 flex-1 flex-col", displayMode === "list" ? "p-3" : "p-3.5 sm:p-4")}>
         <div className="mb-3 flex min-w-0 items-center gap-2">
           <Avatar className="h-7 w-7 border border-border">
             <AvatarImage src={avatarUrl} alt="" className="object-cover" />
@@ -88,7 +96,12 @@ const CourseCard = ({ course, progressPercent }: Props) => {
         )}
 
         <div className="mt-3 flex items-center justify-between gap-2">
-          <Badge variant={course.price === 0 ? "outline" : "secondary"} className="border-accent/50 bg-accent/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-accent-foreground">
+          <Badge variant="outline" className={cn(
+            "px-2.5 py-0.5 text-[11px] font-bold uppercase",
+            course.price === 0
+              ? "border-accent bg-accent text-accent-foreground group-hover:text-accent-foreground"
+              : "border-primary/30 bg-primary/10 text-primary group-hover:text-primary",
+          )}>
             {course.price === 0 ? "Free" : formatUGX(course.price, course.currency)}
           </Badge>
           <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-muted-foreground">
@@ -105,7 +118,7 @@ const CourseCard = ({ course, progressPercent }: Props) => {
           </div>
         )}
 
-        <div className="mt-3 flex items-center justify-around border-y border-border/70 py-2 text-[11px] text-muted-foreground">
+        <div className={cn("mt-3 items-center justify-around border-y border-border/70 py-2 text-[11px] text-muted-foreground", displayMode === "list" ? "hidden sm:flex" : "flex")}>
           <span className="flex items-center gap-1"><GraduationCap className="h-3.5 w-3.5 text-secondary" />{course.difficulty || "All levels"}</span>
           <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-primary" />{course.enrollment_count}</span>
           <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5 text-secondary" />{course.view_count || 0}</span>
