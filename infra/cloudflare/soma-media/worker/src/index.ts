@@ -26,7 +26,7 @@ export interface Env {
 export class SomaFfmpeg extends Container<Env> {
   defaultPort = 8080;
   sleepAfter = "5m";
-  constructor(ctx: DurableObjectState, env: Env) {
+  constructor(ctx: DurableObjectState<{}>, env: Env) {
     super(ctx, env);
     this.envVars = { CONTAINER_SHARED_SECRET: env.CONTAINER_SHARED_SECRET };
   }

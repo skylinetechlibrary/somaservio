@@ -11,7 +11,7 @@
       "name": "soma-ffmpeg",
       "class_name": "SomaFfmpeg",
       "image": "../container/Dockerfile",
-      "instance_type": "standard",
+      "instance_type": "standard-1",
       "max_instances": 3
     }
   ],
