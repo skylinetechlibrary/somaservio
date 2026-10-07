@@ -2669,6 +2669,114 @@ export type Database = {
           },
         ]
       }
+      media_processing_jobs: {
+        Row: {
+          completed_at: string | null
+          completed_outputs: Json
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          max_retries: number
+          media_id: string
+          processing_duration_ms: number | null
+          progress: number
+          queued_at: string | null
+          requested_outputs: Json
+          resource_type: string
+          retry_count: number
+          school_id: string | null
+          source_audio_codec: string | null
+          source_bitrate: number | null
+          source_bucket: string
+          source_duration: number | null
+          source_file_size: number | null
+          source_fps: number | null
+          source_height: number | null
+          source_mime_type: string | null
+          source_object_key: string
+          source_video_codec: string | null
+          source_width: number | null
+          stage: string
+          started_at: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          worker_job_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_outputs?: Json
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          max_retries?: number
+          media_id: string
+          processing_duration_ms?: number | null
+          progress?: number
+          queued_at?: string | null
+          requested_outputs?: Json
+          resource_type: string
+          retry_count?: number
+          school_id?: string | null
+          source_audio_codec?: string | null
+          source_bitrate?: number | null
+          source_bucket: string
+          source_duration?: number | null
+          source_file_size?: number | null
+          source_fps?: number | null
+          source_height?: number | null
+          source_mime_type?: string | null
+          source_object_key: string
+          source_video_codec?: string | null
+          source_width?: number | null
+          stage?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          worker_job_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          completed_outputs?: Json
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          max_retries?: number
+          media_id?: string
+          processing_duration_ms?: number | null
+          progress?: number
+          queued_at?: string | null
+          requested_outputs?: Json
+          resource_type?: string
+          retry_count?: number
+          school_id?: string | null
+          source_audio_codec?: string | null
+          source_bitrate?: number | null
+          source_bucket?: string
+          source_duration?: number | null
+          source_file_size?: number | null
+          source_fps?: number | null
+          source_height?: number | null
+          source_mime_type?: string | null
+          source_object_key?: string
+          source_video_codec?: string | null
+          source_width?: number | null
+          stage?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          worker_job_id?: string | null
+        }
+        Relationships: []
+      }
       message_reactions: {
         Row: {
           created_at: string | null
@@ -7016,16 +7124,22 @@ export type Database = {
           duration_seconds: number | null
           featured: boolean
           file_size: number | null
+          hls_master_key: string | null
           id: string
           is_draft: boolean
           language: string | null
           level: string | null
           likes_count: number | null
           notify_followers: boolean
+          original_cleanup_eligible: boolean
           original_filename: string | null
           owner_user_id: string | null
           ownership_type: string | null
           pinned: boolean
+          poster_url: string | null
+          processed_at: string | null
+          processed_size_bytes: number | null
+          processing_job_id: string | null
           processing_status: string | null
           published_as: string
           published_at: string | null
@@ -7036,7 +7150,14 @@ export type Database = {
           school_id: string | null
           shares_count: number
           show_likes: boolean
+          source_audio_codec: string | null
+          source_bitrate: number | null
+          source_fps: number | null
+          source_height: number | null
+          source_mime_type: string | null
+          source_width: number | null
           status: string
+          storage_savings_bytes: number | null
           subcategory: string | null
           subject: string | null
           subject_id: string | null
@@ -7080,16 +7201,22 @@ export type Database = {
           duration_seconds?: number | null
           featured?: boolean
           file_size?: number | null
+          hls_master_key?: string | null
           id?: string
           is_draft?: boolean
           language?: string | null
           level?: string | null
           likes_count?: number | null
           notify_followers?: boolean
+          original_cleanup_eligible?: boolean
           original_filename?: string | null
           owner_user_id?: string | null
           ownership_type?: string | null
           pinned?: boolean
+          poster_url?: string | null
+          processed_at?: string | null
+          processed_size_bytes?: number | null
+          processing_job_id?: string | null
           processing_status?: string | null
           published_as?: string
           published_at?: string | null
@@ -7100,7 +7227,14 @@ export type Database = {
           school_id?: string | null
           shares_count?: number
           show_likes?: boolean
+          source_audio_codec?: string | null
+          source_bitrate?: number | null
+          source_fps?: number | null
+          source_height?: number | null
+          source_mime_type?: string | null
+          source_width?: number | null
           status?: string
+          storage_savings_bytes?: number | null
           subcategory?: string | null
           subject?: string | null
           subject_id?: string | null
@@ -7144,16 +7278,22 @@ export type Database = {
           duration_seconds?: number | null
           featured?: boolean
           file_size?: number | null
+          hls_master_key?: string | null
           id?: string
           is_draft?: boolean
           language?: string | null
           level?: string | null
           likes_count?: number | null
           notify_followers?: boolean
+          original_cleanup_eligible?: boolean
           original_filename?: string | null
           owner_user_id?: string | null
           ownership_type?: string | null
           pinned?: boolean
+          poster_url?: string | null
+          processed_at?: string | null
+          processed_size_bytes?: number | null
+          processing_job_id?: string | null
           processing_status?: string | null
           published_as?: string
           published_at?: string | null
@@ -7164,7 +7304,14 @@ export type Database = {
           school_id?: string | null
           shares_count?: number
           show_likes?: boolean
+          source_audio_codec?: string | null
+          source_bitrate?: number | null
+          source_fps?: number | null
+          source_height?: number | null
+          source_mime_type?: string | null
+          source_width?: number | null
           status?: string
+          storage_savings_bytes?: number | null
           subcategory?: string | null
           subject?: string | null
           subject_id?: string | null
