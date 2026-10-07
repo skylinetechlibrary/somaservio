@@ -85,9 +85,11 @@ async function sb(env: Env, path: string, init: RequestInit = {}) {
   return res.json() as Promise<any[]>;
 }
 
-/** Atomically claim a job: only succeeds if it is still pending/queued. */
+/** Atomically claim a job. A single conditional UPDATE (row-locked in Postgres)
+ *  only succeeds while the job is pending/queued AND has not been inspected yet
+ *  (stage = queued). Concurrent or repeated submissions match zero rows → 409. */
 async function claimJob(env: Env, id: string): Promise<Job | null> {
-  const rows = await sb(env, `media_processing_jobs?id=eq.${id}&status=in.(pending,queued)`, {
+  const rows = await sb(env, `media_processing_jobs?id=eq.${id}&status=in.(pending,queued)&stage=eq.queued`, {
     method: "PATCH",
     body: JSON.stringify({ status: "processing", stage: "inspecting", error_message: null, error_code: null }),
   });
@@ -109,8 +111,13 @@ async function failJob(env: Env, job: Job, code: string, message: string) {
   });
 }
 
-// ---------- R2 presign (read-only, short-lived) ----------
+// ---------- R2 presign (GET only, 15 minutes) ----------
+// Logical folders that may hold original media in the existing SOMA R2 layout.
+const SOURCE_FOLDERS = new Set(["library-resources", "school-media", "school-resources", "anthem-audio"]);
+
 async function presignGet(env: Env, bucketFolder: string, key: string): Promise<string> {
+  if (!SOURCE_FOLDERS.has(bucketFolder)) throw new Error(`source_bucket not allowed: ${bucketFolder}`);
+  if (!key || key.includes("..") || key.startsWith("/")) throw new Error("invalid source_object_key");
   const accountId = env.R2_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID;
   const endpoint = env.R2_ENDPOINT || `https://${accountId}.r2.cloudflarestorage.com`;
   const objectKey = `${bucketFolder}/${key}`.replace(/\/+/g, "/").replace(/^\//, "");

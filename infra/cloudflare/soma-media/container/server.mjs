@@ -18,6 +18,15 @@ const WORK_DIR = process.env.WORK_DIR || "/tmp/soma-work";
 const SECRET = process.env.CONTAINER_SHARED_SECRET || "";
 const MAX_SKEW_SEC = 300;
 const MAX_BODY = 64 * 1024;
+// Replay protection: each signature is accepted once within its validity window.
+const seen = new Map(); // signature -> expiry ms
+function markSeen(sig) {
+  const now = Date.now();
+  for (const [k, exp] of seen) if (exp < now) seen.delete(k);
+  if (seen.has(sig)) return false;
+  seen.set(sig, now + MAX_SKEW_SEC * 2000);
+  return true;
+}
 
 const log = (level, msg, extra = {}) =>
   console.log(JSON.stringify({ ts: new Date().toISOString(), level, svc: "soma-ffmpeg", msg, ...extra }));
@@ -44,7 +53,8 @@ function verify(req, raw) {
   if (Math.abs(Date.now() / 1000 - Number(ts)) > MAX_SKEW_SEC) return "stale_signature";
   const expected = crypto.createHmac("sha256", SECRET).update(`${ts}.${raw}`).digest("hex");
   const a = Buffer.from(expected, "hex"), b = Buffer.from(sig, "hex");
-  return a.length === b.length && crypto.timingSafeEqual(a, b) ? null : "bad_signature";
+  if (!(a.length === b.length && crypto.timingSafeEqual(a, b))) return "bad_signature";
+  return markSeen(sig) ? null : "replayed_signature";
 }
 
 function run(cmd, args, timeoutMs = 120_000) {
@@ -104,7 +114,13 @@ const server = http.createServer(async (req, res) => {
       const started = Date.now();
       try {
         log("info", "probe_start", { reqId, job_id });
-        const r = await run("ffprobe", ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", source_url]);
+        const r = await run("ffprobe", [
+          "-v", "error",
+          "-protocol_whitelist", "https,tls,tcp",
+          "-rw_timeout", "30000000",
+          "-print_format", "json", "-show_format", "-show_streams",
+          source_url,
+        ]);
         if (r.code !== 0) {
           log("error", "probe_failed", { reqId, job_id, stderr: r.err.slice(0, 500) });
           return send(res, 422, { error: "probe_failed", error_code: "FFPROBE_ERROR", detail: r.err.slice(0, 500) });
