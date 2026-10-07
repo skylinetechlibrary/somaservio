@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "soma-media-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "containers": [
+    {
+      "name": "soma-ffmpeg",
+      "class_name": "SomaFfmpeg",
+      "image": "../container/Dockerfile",
+      "instance_type": "standard",
+      "max_instances": 3
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "FFMPEG", "class_name": "SomaFfmpeg" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SomaFfmpeg"] }],
+
+  // Kill switch: jobs are rejected until this is explicitly set to "true".
+  "vars": { "PROCESSING_ENABLED": "false" }
+
+  // Secrets (set with `wrangler secret put <NAME>`, never committed):
+  //   SOMA_WORKER_SECRET, CONTAINER_SHARED_SECRET,
+  //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+  //   R2_ACCOUNT_ID (or CLOUDFLARE_ACCOUNT_ID), R2_ENDPOINT,
+  //   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME
+}
