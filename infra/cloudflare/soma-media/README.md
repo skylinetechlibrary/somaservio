@@ -43,5 +43,26 @@ Supabase media_processing_jobs ──(HMAC-signed POST /jobs)──▶ soma-medi
 7. Leave `PROCESSING_ENABLED` as `"false"` until a later phase wires Supabase to call `/jobs`. To test manually, set it to `"true"`, insert one job row with the service role, and send a signed POST.
 8. Later phase: store the same `SOMA_WORKER_SECRET` and Worker URL as Supabase secrets for the enqueue function.
 
+## Local validation (no Cloudflare account needed)
+```sh
+cd infra/cloudflare/soma-media/worker
+npm install
+npx tsc --noEmit -p .
+npx wrangler deploy --dry-run --containers-rollout=none --outdir /tmp/soma-out   # no Docker needed
+docker build -t soma-ffmpeg:local ../container                                    # needs Docker
+docker run --rm -p 8080:8080 -e CONTAINER_SHARED_SECRET=localtest soma-ffmpeg:local
+curl http://localhost:8080/health
+npx wrangler dev   # create worker/.dev.vars first; never commit it
+```
+
+## Deploy (only when ready — keeps PROCESSING_ENABLED=false)
+```sh
+npx wrangler login
+npx wrangler secret put ...   # see step 4
+npx wrangler deploy --dry-run # with Docker running, validates the image build
+npx wrangler deploy
+curl https://soma-media-worker.<subdomain>.workers.dev/health
+```
+
 ## Not implemented yet
 Transcoding, HLS packaging, uploading outputs to R2, verification, cleanup, automatic job creation on upload, player changes.
