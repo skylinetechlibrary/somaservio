@@ -176,7 +176,8 @@ export async function processFile(src, outDir, cfg = settings(), log = () => {})
   const tl = top.width >= top.height;
   for (const [file, vf] of [
     [poster, `scale=${top.width}:${top.height}:flags=lanczos`],
-    [thumb, tl ? "scale=480:-2:flags=lanczos" : "scale=-2:480:flags=lanczos"],
+    // Thumbnail: 480px long side, never larger than the source frame.
+    [thumb, tl ? `scale=${Math.min(480, top.width)}:-2:flags=lanczos` : `scale=-2:${Math.min(480, top.height)}:flags=lanczos`],
   ]) {
     const r = await run("ffmpeg", ["-hide_banner", "-nostdin", "-y", "-ss", at, "-i", src, "-frames:v", "1", "-vf", vf, "-q:v", "3", file], 120_000);
     if (r.code !== 0) throw new EngineError("IMAGE_ERROR", r.err.slice(-400), 500);
