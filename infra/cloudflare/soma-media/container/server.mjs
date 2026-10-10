@@ -1,25 +1,45 @@
-// soma-ffmpeg processing API (no external dependencies).
-//   GET  /health   -> liveness + ffmpeg/ffprobe availability
-//   POST /probe    -> real ffprobe of a presigned source URL (signed requests only)
-//   POST /process  -> 501 until transcoding/HLS is implemented in a later phase
+// soma-ffmpeg processing API.
+//   GET  /health   -> liveness, ffmpeg/ffprobe versions, active jobs
+//   POST /probe    -> real ffprobe metadata (signed)
+//   POST /process  -> real H.264/AAC HLS ladder + MP4 + poster/thumbnail (signed)
 //
-// Auth: every non-health request must carry
-//   x-soma-timestamp: <unix seconds>
-//   x-soma-signature: hex(HMAC_SHA256(CONTAINER_SHARED_SECRET, `${timestamp}.${rawBody}`))
-// Requests older than 300s are rejected (replay protection).
+// Auth (unchanged): x-soma-timestamp + x-soma-signature =
+//   hex(HMAC_SHA256(CONTAINER_SHARED_SECRET, `${ts}.${rawBody}`)), 300s window, single use.
+//
+// Output destinations are NOT request input: OUTPUT_MODE=r2 writes to
+// <R2_OUTPUT_PREFIX>/<job_id>/ in the configured bucket; OUTPUT_MODE=local writes to
+// LOCAL_OUTPUT_DIR/<job_id>/ (testing only). Originals are only ever read.
 import http from "node:http";
 import crypto from "node:crypto";
-import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { mkdtemp, rm, mkdir, cp, stat } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import net from "node:net";
+import { run, probe, processFile, settings, EngineError } from "./engine.mjs";
+import { r2WriteConfig, r2PutVerified } from "./r2.mjs";
 
-const PORT = Number(process.env.PORT || 8080);
-const WORK_DIR = process.env.WORK_DIR || "/tmp/soma-work";
-const SECRET = process.env.CONTAINER_SHARED_SECRET || "";
+const env = process.env;
+const PORT = Number(env.PORT || 8080);
+const WORK_DIR = env.WORK_DIR || "/tmp/soma-work";
+const SECRET = env.CONTAINER_SHARED_SECRET || "";
 const MAX_SKEW_SEC = 300;
 const MAX_BODY = 64 * 1024;
-// Replay protection: each signature is accepted once within its validity window.
-const seen = new Map(); // signature -> expiry ms
+const MAX_INPUT_BYTES = Number(env.MAX_INPUT_BYTES || 2 * 1024 ** 3);
+const MAX_CONCURRENT_JOBS = Number(env.MAX_CONCURRENT_JOBS || 1);
+const OUTPUT_MODE = env.OUTPUT_MODE === "local" ? "local" : "r2";
+const LOCAL_OUTPUT_DIR = env.LOCAL_OUTPUT_DIR || "";
+const LOCAL_SOURCE_DIR = env.ALLOW_LOCAL_SOURCES === "1" ? env.LOCAL_SOURCE_DIR || "" : "";
+const OUTPUT_PREFIX = (env.R2_OUTPUT_PREFIX || "media-processed").replace(/^\/+|\/+$/g, "");
+const ALLOWED_HOSTS = (env.ALLOWED_SOURCE_HOSTS || ".r2.cloudflarestorage.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+const JOB_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+const log = (level, msg, extra = {}) =>
+  console.log(JSON.stringify({ ts: new Date().toISOString(), level, svc: "soma-ffmpeg", msg, ...extra }));
+const send = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+
+const seen = new Map();
 function markSeen(sig) {
   const now = Date.now();
   for (const [k, exp] of seen) if (exp < now) seen.delete(k);
@@ -27,14 +47,6 @@ function markSeen(sig) {
   seen.set(sig, now + MAX_SKEW_SEC * 2000);
   return true;
 }
-
-const log = (level, msg, extra = {}) =>
-  console.log(JSON.stringify({ ts: new Date().toISOString(), level, svc: "soma-ffmpeg", msg, ...extra }));
-
-const send = (res, status, body) => {
-  res.writeHead(status, { "content-type": "application/json" });
-  res.end(JSON.stringify(body));
-};
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -57,34 +69,71 @@ function verify(req, raw) {
   return markSeen(sig) ? null : "replayed_signature";
 }
 
-function run(cmd, args, timeoutMs = 120_000) {
-  return new Promise((resolve) => {
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"] });
-    let out = "", err = "";
-    const t = setTimeout(() => p.kill("SIGKILL"), timeoutMs);
-    p.stdout.on("data", (d) => (out += d));
-    p.stderr.on("data", (d) => (err += d));
-    p.on("close", (code) => { clearTimeout(t); resolve({ code, out, err }); });
-    p.on("error", (e) => { clearTimeout(t); resolve({ code: -1, out, err: String(e) }); });
-  });
+/** Only https URLs to allow-listed hostnames (no IP literals, no redirects). */
+function checkSourceUrl(u) {
+  let url; try { url = new URL(u); } catch { throw new EngineError("BAD_SOURCE", "invalid source_url", 400); }
+  const host = url.hostname.toLowerCase();
+  if (url.protocol !== "https:" || url.username || url.password || net.isIP(host.replace(/^\[|\]$/g, "")))
+    throw new EngineError("BAD_SOURCE", "source_url must be https to a named host", 400);
+  const ok = ALLOWED_HOSTS.some((h) => (h.startsWith(".") ? host.endsWith(h) : host === h));
+  if (!ok) throw new EngineError("SOURCE_NOT_ALLOWED", "source host not allowed", 403);
+  return url;
 }
 
-function summarize(probe) {
-  const v = probe.streams?.find((s) => s.codec_type === "video");
-  const a = probe.streams?.find((s) => s.codec_type === "audio");
-  const fps = v?.avg_frame_rate?.includes("/")
-    ? (([n, d]) => (Number(d) ? Number(n) / Number(d) : null))(v.avg_frame_rate.split("/")) : null;
-  return {
-    source_width: v?.width ?? null,
-    source_height: v?.height ?? null,
-    source_duration: probe.format?.duration ? Number(probe.format.duration) : null,
-    source_video_codec: v?.codec_name ?? null,
-    source_audio_codec: a?.codec_name ?? null,
-    source_bitrate: probe.format?.bit_rate ? Number(probe.format.bit_rate) : null,
-    source_fps: fps ? Math.round(fps * 1000) / 1000 : null,
-    source_file_size: probe.format?.size ? Number(probe.format.size) : null,
-    format_name: probe.format?.format_name ?? null,
-  };
+/** Resolve a local test source strictly inside LOCAL_SOURCE_DIR. */
+function localSource(p) {
+  if (!LOCAL_SOURCE_DIR) throw new EngineError("BAD_SOURCE", "local sources disabled", 400);
+  const root = path.resolve(LOCAL_SOURCE_DIR);
+  const full = path.resolve(root, String(p));
+  if (!full.startsWith(root + path.sep)) throw new EngineError("BAD_SOURCE", "source_path escapes source dir", 400);
+  return full;
+}
+
+async function download(url, dest) {
+  const res = await fetch(url, { redirect: "error" });
+  if (!res.ok || !res.body) throw new EngineError("SOURCE_FETCH_FAILED", `source fetch failed (${res.status})`, 502);
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > MAX_INPUT_BYTES) throw new EngineError("SOURCE_TOO_LARGE", `source exceeds ${MAX_INPUT_BYTES} bytes`, 413);
+  let n = 0;
+  const limiter = new TransformStream({ transform(chunk, c) { n += chunk.byteLength; if (n > MAX_INPUT_BYTES) c.error(new EngineError("SOURCE_TOO_LARGE", "source exceeds limit", 413)); else c.enqueue(chunk); } });
+  await pipeline(Readable.fromWeb(res.body.pipeThrough(limiter)), createWriteStream(dest));
+  return n;
+}
+
+const CT = { ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".mp4": "video/mp4", ".jpg": "image/jpeg" };
+
+async function publish(jobId, outDir, files) {
+  if (OUTPUT_MODE === "local") {
+    if (!LOCAL_OUTPUT_DIR) throw new EngineError("OUTPUT_NOT_CONFIGURED", "LOCAL_OUTPUT_DIR not set", 500);
+    const dest = path.join(path.resolve(LOCAL_OUTPUT_DIR), jobId);
+    await rm(dest, { recursive: true, force: true });
+    await cp(outDir, dest, { recursive: true });
+    return { mode: "local", location: dest, prefix: null, objects: files.length };
+  }
+  const { cfg, missing } = r2WriteConfig();
+  if (missing.length) throw new EngineError("OUTPUT_NOT_CONFIGURED", `missing R2 write config: ${missing.join(",")}`, 500);
+  const prefix = `${OUTPUT_PREFIX}/${jobId}`;
+  const uploaded = [];
+  for (const rel of files) {
+    const key = `${prefix}/${rel.split(path.sep).join("/")}`;
+    uploaded.push(await r2PutVerified(cfg, key, path.join(outDir, rel), CT[path.extname(rel)] || "application/octet-stream"));
+  }
+  return { mode: "r2", prefix, objects: uploaded.length, bytes: uploaded.reduce((s, u) => s + u.size, 0) };
+}
+
+let active = 0;
+const inFlight = new Set();
+
+async function withSource(body, dir, fn) {
+  let src;
+  if (body.source_path !== undefined) src = localSource(body.source_path);
+  else {
+    const url = checkSourceUrl(body.source_url);
+    src = path.join(dir, "source");
+    await download(url, src);
+  }
+  await stat(src).catch(() => { throw new EngineError("SOURCE_NOT_FOUND", "source not found", 404); });
+  return fn(src);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -92,11 +141,10 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === "GET" && req.url === "/health") {
       const [f, p] = await Promise.all([run("ffmpeg", ["-version"], 5000), run("ffprobe", ["-version"], 5000)]);
-      return send(res, f.code === 0 && p.code === 0 ? 200 : 503, {
-        ok: f.code === 0 && p.code === 0,
-        ffmpeg: f.out.split("\n")[0] || null,
-        ffprobe: p.out.split("\n")[0] || null,
-        auth_configured: !!SECRET,
+      const ok = f.code === 0 && p.code === 0;
+      return send(res, ok ? 200 : 503, {
+        ok, ffmpeg: f.out.split("\n")[0] || null, ffprobe: p.out.split("\n")[0] || null,
+        auth_configured: !!SECRET, output_mode: OUTPUT_MODE, active_jobs: active, max_concurrent_jobs: MAX_CONCURRENT_JOBS,
       });
     }
     if (req.method !== "POST") return send(res, 404, { error: "not_found" });
@@ -105,43 +153,50 @@ const server = http.createServer(async (req, res) => {
     const authErr = verify(req, raw);
     if (authErr) { log("warn", "auth_rejected", { reqId, reason: authErr }); return send(res, 401, { error: authErr }); }
     let body; try { body = JSON.parse(raw); } catch { return send(res, 400, { error: "invalid_json" }); }
+    if (!body?.job_id || !JOB_ID.test(String(body.job_id))) return send(res, 400, { error: "valid job_id required" });
+    const jobId = String(body.job_id);
+    if (req.url !== "/probe" && req.url !== "/process") return send(res, 404, { error: "not_found" });
 
-    if (req.url === "/probe") {
-      const { job_id, source_url } = body;
-      if (!job_id || typeof source_url !== "string" || !/^https:\/\//.test(source_url))
-        return send(res, 400, { error: "job_id and https source_url required" });
-      const dir = await mkdtemp(path.join(WORK_DIR, "job-"));
-      const started = Date.now();
-      try {
-        log("info", "probe_start", { reqId, job_id });
-        const r = await run("ffprobe", [
-          "-v", "error",
-          "-protocol_whitelist", "https,tls,tcp",
-          "-rw_timeout", "30000000",
-          "-print_format", "json", "-show_format", "-show_streams",
-          source_url,
-        ]);
-        if (r.code !== 0) {
-          log("error", "probe_failed", { reqId, job_id, stderr: r.err.slice(0, 500) });
-          return send(res, 422, { error: "probe_failed", error_code: "FFPROBE_ERROR", detail: r.err.slice(0, 500) });
-        }
-        const metadata = summarize(JSON.parse(r.out));
-        log("info", "probe_done", { reqId, job_id, ms: Date.now() - started });
-        return send(res, 200, { ok: true, job_id, metadata });
-      } finally {
-        await rm(dir, { recursive: true, force: true });
+    if (inFlight.has(jobId)) return send(res, 409, { error: "job_in_progress", error_code: "DUPLICATE_JOB" });
+    if (req.url === "/process" && active >= MAX_CONCURRENT_JOBS) return send(res, 429, { error: "busy", error_code: "CONCURRENCY_LIMIT" });
+
+    await mkdir(WORK_DIR, { recursive: true });
+    const dir = await mkdtemp(path.join(WORK_DIR, "job-"));
+    inFlight.add(jobId);
+    if (req.url === "/process") active++;
+    const started = Date.now();
+    try {
+      if (req.url === "/probe") {
+        const metadata = await withSource(body, dir, (src) => probe(src));
+        log("info", "probe_done", { reqId, job_id: jobId, ms: Date.now() - started });
+        return send(res, 200, { ok: true, job_id: jobId, metadata });
       }
+      log("info", "process_start", { reqId, job_id: jobId });
+      const result = await withSource(body, dir, async (src) => {
+        const out = path.join(dir, "out");
+        await mkdir(out, { recursive: true });
+        const r = await processFile(src, out, settings(), (m, x) => log("info", m, { reqId, job_id: jobId, ...x }));
+        r.output = await publish(jobId, out, r.files);
+        return r;
+      });
+      result.total_ms = Date.now() - started;
+      log("info", "process_done", { reqId, job_id: jobId, ms: result.total_ms, renditions: result.renditions.map((r) => r.name), mp4_bytes: result.mp4.size });
+      return send(res, 200, { ok: true, status: "completed", job_id: jobId, ...result });
+    } catch (e) {
+      const err = e instanceof EngineError ? e : new EngineError("INTERNAL", String(e?.message || e), 500);
+      log("error", "job_failed", { reqId, job_id: jobId, code: err.code, error: err.message.slice(0, 300) });
+      return send(res, err.status, { ok: false, status: "failed", job_id: jobId, error_code: err.code, error: err.message.slice(0, 600) });
+    } finally {
+      inFlight.delete(jobId);
+      if (req.url === "/process") active--;
+      await rm(dir, { recursive: true, force: true });
     }
-
-    if (req.url === "/process") {
-      return send(res, 501, { error: "not_implemented", error_code: "PROCESSING_NOT_IMPLEMENTED" });
-    }
-    return send(res, 404, { error: "not_found" });
   } catch (e) {
     log("error", "unhandled", { reqId, error: String(e?.message || e) });
     return send(res, 500, { error: "internal_error" });
   }
 });
 
-server.listen(PORT, () => log("info", "listening", { port: PORT, auth_configured: !!SECRET }));
+server.requestTimeout = 0; // long encodes; per-step ffmpeg timeouts apply instead
+server.listen(PORT, () => log("info", "listening", { port: PORT, auth_configured: !!SECRET, output_mode: OUTPUT_MODE }));
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => server.close(() => process.exit(0)));
