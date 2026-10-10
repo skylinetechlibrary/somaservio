@@ -13,7 +13,7 @@ ENV NODE_ENV=production \
     WORK_DIR=/tmp/soma-work
 
 WORKDIR /app
-COPY server.mjs ./server.mjs
+COPY server.mjs engine.mjs r2.mjs ./
 
 # Non-root runtime user with its own temp work directory.
 RUN groupadd --system soma && useradd --system --gid soma --home /app soma \
