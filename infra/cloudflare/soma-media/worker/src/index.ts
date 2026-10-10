@@ -1,10 +1,9 @@
 // soma-media-worker — receives processing jobs from Supabase, validates and
 // claims them idempotently, and invokes the soma-ffmpeg container.
 //
-// Phase 3 scope: only the "inspect" step (real ffprobe) is wired. Transcoding /
-// HLS is not implemented; jobs stop after inspection and are returned to
-// "queued" with stage "inspecting" so a later phase can continue them.
-// Nothing runs unless PROCESSING_ENABLED === "true".
+// Pipeline: claim -> /probe (ffprobe) -> /process (HLS ladder + MP4 + poster)
+// -> record verified outputs on the job. Nothing runs unless PROCESSING_ENABLED === "true".
+// This does not touch the videos table; wiring results into videos is a later phase.
 import { Container, getContainer } from "@cloudflare/containers";
 import { AwsClient } from "aws4fetch";
 
@@ -21,6 +20,10 @@ export interface Env {
   R2_ACCESS_KEY_ID: string;
   R2_SECRET_ACCESS_KEY: string;
   R2_BUCKET_NAME: string;
+  // Write-scoped R2 token used only by the container for the output prefix.
+  R2_WRITE_ACCESS_KEY_ID?: string;
+  R2_WRITE_SECRET_ACCESS_KEY?: string;
+  R2_OUTPUT_PREFIX?: string;
 }
 
 export class SomaFfmpeg extends Container<Env> {
@@ -28,7 +31,17 @@ export class SomaFfmpeg extends Container<Env> {
   sleepAfter = "5m";
   constructor(ctx: DurableObjectState<{}>, env: Env) {
     super(ctx, env);
-    this.envVars = { CONTAINER_SHARED_SECRET: env.CONTAINER_SHARED_SECRET };
+    this.envVars = {
+      CONTAINER_SHARED_SECRET: env.CONTAINER_SHARED_SECRET,
+      OUTPUT_MODE: "r2",
+      R2_ACCOUNT_ID: env.R2_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID || "",
+      R2_ENDPOINT: env.R2_ENDPOINT || "",
+      R2_BUCKET_NAME: env.R2_BUCKET_NAME,
+      R2_WRITE_ACCESS_KEY_ID: env.R2_WRITE_ACCESS_KEY_ID || "",
+      R2_WRITE_SECRET_ACCESS_KEY: env.R2_WRITE_SECRET_ACCESS_KEY || "",
+      R2_OUTPUT_PREFIX: env.R2_OUTPUT_PREFIX || "media-processed",
+      MAX_CONCURRENT_JOBS: "1",
+    };
   }
 }
 
@@ -157,18 +170,30 @@ async function handleJob(env: Env, jobId: string): Promise<Response> {
       return json(502, { error: "probe_failed", status: res.status });
     }
     const m = data.metadata || {};
-    // Inspection complete; transcoding is a later phase, so park the job back in the queue.
+    const meta = {
+      source_width: m.display_width, source_height: m.display_height,
+      source_duration: m.duration, source_video_codec: m.video_codec,
+      source_audio_codec: m.audio_codec, source_bitrate: m.bitrate,
+      source_fps: m.fps, source_file_size: m.file_size,
+    };
+    await updateJob(env, job.id, { ...meta, stage: "transcoding", progress: 15 });
+
+    const presigned = await presignGet(env, job.source_bucket, job.source_object_key);
+    const pr = await callContainer(env, job.id, "/process", { job_id: job.id, source_url: presigned });
+    const out: any = await pr.json().catch(() => ({}));
+    if (!pr.ok || out.status !== "completed") {
+      await failJob(env, job, out.error_code || `CONTAINER_${pr.status}`, out.error || "processing failed");
+      return json(502, { error: "process_failed", status: pr.status, error_code: out.error_code });
+    }
     await updateJob(env, job.id, {
-      status: "queued",
-      stage: "inspecting",
-      progress: 10,
-      source_width: m.source_width, source_height: m.source_height,
-      source_duration: m.source_duration, source_video_codec: m.source_video_codec,
-      source_audio_codec: m.source_audio_codec, source_bitrate: m.source_bitrate,
-      source_fps: m.source_fps, source_file_size: m.source_file_size,
+      status: "completed", stage: "completed", progress: 100,
+      completed_outputs: {
+        output: out.output, renditions: out.renditions, mp4: out.mp4,
+        poster: out.poster, thumbnail: out.thumbnail, sizes: out.sizes, hls: out.hls,
+      },
     });
-    log("info", "job_inspected", { jobId });
-    return json(200, { ok: true, job_id: job.id, stage: "inspecting", metadata: m });
+    log("info", "job_completed", { jobId, renditions: (out.renditions || []).map((r: any) => r.name) });
+    return json(200, { ok: true, job_id: job.id, status: "completed" });
   } catch (e: any) {
     log("error", "job_error", { jobId, error: String(e?.message || e) });
     await failJob(env, job, "WORKER_ERROR", String(e?.message || e)).catch(() => {});
