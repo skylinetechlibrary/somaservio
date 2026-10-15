@@ -37,8 +37,10 @@ export const SchoolOverviewTab = ({ school, onUploadResource }: SchoolOverviewTa
             <span className="text-2xl font-bold text-primary">{school.name.charAt(0)}</span>
           </div>
         )}
-        <div className="flex-1">
-          <h2 className="text-xl font-bold">{school.name}</h2>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-base sm:text-lg lg:text-xl font-bold whitespace-nowrap truncate">
+            {school.name}
+          </h2>
           <p className="text-sm text-muted-foreground">{school.district}</p>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant={school.is_active ? 'default' : 'secondary'}>
