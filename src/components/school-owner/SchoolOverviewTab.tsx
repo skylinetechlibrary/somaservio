@@ -51,7 +51,7 @@ export const SchoolOverviewTab = ({ school, onUploadResource }: SchoolOverviewTa
             )}
           </div>
         </div>
-        <Link to={`/schools/${school.slug}`}>
+        <Link to={`/schools/${school.slug}`} className="shrink-0">
           <Button variant="outline" size="sm">
             <ExternalLink className="h-4 w-4 mr-1" />
             View Profile
