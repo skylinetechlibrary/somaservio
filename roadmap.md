@@ -10,3 +10,6 @@
 - [x] Match the Course grid/list switch to the School Memo control on phone and desktop
 - [x] Show all categories on desktop and remaining categories through More on mobile
 - [x] Preserve category-aware filters and improve course-price readability
+- [ ] Expand Library resource previews into the space freed by the collapsed sidebar
+- [ ] Add a reversible Library-style card switch to related resources
+- [ ] Verify preview layout and related-resource switching on desktop and phone

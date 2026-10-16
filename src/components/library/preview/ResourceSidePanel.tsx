@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles, Link2, Paperclip, Pencil, Plus, MoreHorizontal, Send, Loader2,
   FileText, FileSearch, HelpCircle, Search, Lightbulb, Languages, ChevronRight,
-  Download, Eye, Bot,
+  Download, Eye, Bot, LayoutGrid, List,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getR2OrSignedUrl } from "@/lib/r2";
 import { useAIRouter } from "@/hooks/useAIRouter";
 import { toast } from "sonner";
+import PdfThumbnail from "@/components/library/PdfThumbnail";
+import { useR2Url } from "@/hooks/useR2Url";
 
 export type PanelTab = "ai" | "related" | "attached" | "edit";
 
@@ -48,7 +50,7 @@ const formatSize = (bytes?: number | null) => {
 const extOf = (path?: string | null, type?: string | null) => {
   const fromPath = (path || "").split(".").pop() || "";
   if (fromPath && fromPath.length <= 5) return fromPath.toUpperCase();
-  return (type || "FILE").split("/").pop()!.toUpperCase();
+  return ((type || "FILE").split("/").pop() || "FILE").toUpperCase();
 };
 
 const TABS: { id: PanelTab; label: string; icon: typeof Sparkles }[] = [
@@ -208,7 +210,30 @@ const AIAssistantPanel = ({ resource, currentPage }: { resource: PanelResource; 
 
 /* ------------------------------ Related panel ------------------------------ */
 
-const RelatedPanel = ({ resource, onSelectRelated }: { resource: PanelResource; onSelectRelated?: (id: string) => void }) => {
+const RelatedDocumentCard = ({ resource, onSelect }: { resource: PanelResource; onSelect: () => void }) => {
+  const isPdf = extOf(resource.file_path, resource.file_type) === "PDF";
+  const url = useR2Url("library-resources", isPdf ? resource.file_path || null : null);
+
+  return (
+    <Button variant="outline" onClick={onSelect} className="h-auto w-full flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal">
+      <div className="h-32 w-full overflow-hidden bg-muted/30">
+        {url ? <PdfThumbnail url={url} /> : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-primary">
+            <FileText className="h-9 w-9" />
+            <span className="text-[10px]">{extOf(resource.file_path, resource.file_type)}</span>
+          </div>
+        )}
+      </div>
+      <div className="space-y-1 border-t p-2.5">
+        <p className="line-clamp-2 text-xs font-semibold">{resource.title}</p>
+        <p className="truncate text-[10px] text-muted-foreground">{[resource.class_level?.replace(/_/g, " "), resource.subject].filter(Boolean).join(" • ")}</p>
+        <p className="text-[10px] text-muted-foreground">{extOf(resource.file_path, resource.file_type)}{resource.file_size ? ` • ${formatSize(resource.file_size)}` : ""}</p>
+      </div>
+    </Button>
+  );
+};
+
+const RelatedPanel = ({ resource, onSelectRelated, cardView, onToggleView }: { resource: PanelResource; onSelectRelated?: (id: string) => void; cardView: boolean; onToggleView: () => void }) => {
   const [items, setItems] = useState<PanelResource[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -265,14 +290,24 @@ const RelatedPanel = ({ resource, onSelectRelated }: { resource: PanelResource; 
   }
 
   return (
-    <ScrollArea className="h-full">
-      <div className="p-3 flex flex-col gap-2 animate-fade-in">
-        {items.map((r) => (
-          <button
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+        <span className="text-xs text-muted-foreground">{items.length} related resources</span>
+        <Button variant="outline" size="icon" className="h-7 w-7 shrink-0" onClick={onToggleView} aria-pressed={cardView} aria-label={cardView ? "Show related resources as a list" : "Show related resources as Library cards"} title={cardView ? "List view" : "Library card view"}>
+          {cardView ? <List className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}
+        </Button>
+      </div>
+      <ScrollArea className="flex-1 min-h-0">
+      <div className={`p-3 gap-2 animate-fade-in ${cardView ? "grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-1" : "flex flex-col"}`}>
+        {items.map((r) => cardView ? (
+          <RelatedDocumentCard key={r.id} resource={r} onSelect={() => onSelectRelated?.(r.id)} />
+        ) : (
+          <Button
             key={r.id}
             type="button"
+            variant="outline"
             onClick={() => onSelectRelated?.(r.id)}
-            className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2 text-left hover:bg-accent transition"
+            className="h-auto w-full justify-start gap-3 px-3 py-2 text-left"
           >
             <span className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <FileText className="h-4 w-4" />
@@ -286,10 +321,11 @@ const RelatedPanel = ({ resource, onSelectRelated }: { resource: PanelResource; 
             </span>
             <Badge variant="outline" className="text-[9px] shrink-0">{extOf(r.file_path, r.file_type)}</Badge>
             <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-          </button>
+          </Button>
         ))}
       </div>
-    </ScrollArea>
+      </ScrollArea>
+    </div>
   );
 };
 
@@ -400,15 +436,16 @@ const EditPanel = () => (
 
 const ResourceSidePanel = ({ resource, currentPage, onSelectRelated }: Props) => {
   const [tab, setTab] = useState<PanelTab>("ai");
+  const [relatedCardView, setRelatedCardView] = useState(false);
 
   const body = useMemo(() => {
     switch (tab) {
-      case "related": return <RelatedPanel resource={resource} onSelectRelated={onSelectRelated} />;
+      case "related": return <RelatedPanel resource={resource} onSelectRelated={onSelectRelated} cardView={relatedCardView} onToggleView={() => setRelatedCardView((value) => !value)} />;
       case "attached": return <AttachedPanel resourceId={resource.id} />;
       case "edit": return <EditPanel />;
       default: return <AIAssistantPanel resource={resource} currentPage={currentPage} />;
     }
-  }, [tab, resource, currentPage, onSelectRelated]);
+  }, [tab, resource, currentPage, onSelectRelated, relatedCardView]);
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-card">
