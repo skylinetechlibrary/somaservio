@@ -15,8 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getR2OrSignedUrl } from "@/lib/r2";
 import { useAIRouter } from "@/hooks/useAIRouter";
 import { toast } from "sonner";
-import PdfThumbnail from "@/components/library/PdfThumbnail";
-import { useR2Url } from "@/hooks/useR2Url";
+import ResourceCard from "@/components/library/ResourceCard";
+import type { ComponentProps } from "react";
 
 export type PanelTab = "ai" | "related" | "attached" | "edit";
 
@@ -37,6 +37,7 @@ interface Props {
   resource: PanelResource;
   currentPage?: number;
   onSelectRelated?: (id: string) => void;
+  onDownloadRelated?: (resource: PanelResource) => void;
 }
 
 const formatSize = (bytes?: number | null) => {
@@ -210,39 +211,21 @@ const AIAssistantPanel = ({ resource, currentPage }: { resource: PanelResource; 
 
 /* ------------------------------ Related panel ------------------------------ */
 
-const RelatedDocumentCard = ({ resource, onSelect }: { resource: PanelResource; onSelect: () => void }) => {
-  const isPdf = extOf(resource.file_path, resource.file_type) === "PDF";
-  const url = useR2Url("library-resources", isPdf ? resource.file_path || null : null);
+type RelatedResource = ComponentProps<typeof ResourceCard>["resource"] & PanelResource;
+type UploaderProfile = NonNullable<ComponentProps<typeof ResourceCard>["uploaderProfile"]>;
 
-  return (
-    <Button variant="outline" onClick={onSelect} className="h-auto w-full flex-col items-stretch gap-0 overflow-hidden p-0 text-left whitespace-normal">
-      <div className="h-32 w-full overflow-hidden bg-muted/30">
-        {url ? <PdfThumbnail url={url} /> : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-primary">
-            <FileText className="h-9 w-9" />
-            <span className="text-[10px]">{extOf(resource.file_path, resource.file_type)}</span>
-          </div>
-        )}
-      </div>
-      <div className="space-y-1 border-t p-2.5">
-        <p className="line-clamp-2 text-xs font-semibold">{resource.title}</p>
-        <p className="truncate text-[10px] text-muted-foreground">{[resource.class_level?.replace(/_/g, " "), resource.subject].filter(Boolean).join(" • ")}</p>
-        <p className="text-[10px] text-muted-foreground">{extOf(resource.file_path, resource.file_type)}{resource.file_size ? ` • ${formatSize(resource.file_size)}` : ""}</p>
-      </div>
-    </Button>
-  );
-};
-
-const RelatedPanel = ({ resource, onSelectRelated, cardView, onToggleView }: { resource: PanelResource; onSelectRelated?: (id: string) => void; cardView: boolean; onToggleView: () => void }) => {
-  const [items, setItems] = useState<PanelResource[]>([]);
+const RelatedPanel = ({ resource, onSelectRelated, onDownloadRelated, cardView, onToggleView }: { resource: PanelResource; onSelectRelated?: (id: string) => void; onDownloadRelated?: (resource: PanelResource) => void; cardView: boolean; onToggleView: () => void }) => {
+  const [items, setItems] = useState<RelatedResource[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, UploaderProfile>>({});
+  const [currentUserId, setCurrentUserId] = useState<string>();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const select = "id, title, class_level, subject, resource_type, file_size, file_type, file_path";
-      let results: PanelResource[] = [];
+      const select = "*";
+      let results: RelatedResource[] = [];
 
       // Priority 1: explicit relations created at upload time
       const { data: rel } = await (supabase.from("resource_relations" as any) as any)
@@ -277,7 +260,17 @@ const RelatedPanel = ({ resource, onSelectRelated, cardView, onToggleView }: { r
         results = (data as any[]) || [];
       }
 
-      if (!cancelled) { setItems(results); setLoading(false); }
+      const uploaderIds = [...new Set(results.map((item) => item.uploader_id || item.uploaded_by_user_id).filter((id): id is string => Boolean(id)))];
+      const [profileResult, authResult] = await Promise.all([
+        uploaderIds.length ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").in("id", uploaderIds) : Promise.resolve({ data: [] }),
+        supabase.auth.getUser(),
+      ]);
+      if (!cancelled) {
+        setProfiles(Object.fromEntries((profileResult.data || []).map((profile) => [profile.id, profile])));
+        setCurrentUserId(authResult.data.user?.id);
+        setItems(results);
+        setLoading(false);
+      }
     })();
     return () => { cancelled = true; };
   }, [resource.id, resource.class_level, resource.subject, resource.title]);
@@ -298,9 +291,16 @@ const RelatedPanel = ({ resource, onSelectRelated, cardView, onToggleView }: { r
         </Button>
       </div>
       <ScrollArea className="flex-1 min-h-0">
-      <div className={`p-3 gap-2 animate-fade-in ${cardView ? "grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-1" : "flex flex-col"}`}>
+      <div className={`p-3 gap-5 animate-fade-in ${cardView ? "grid grid-cols-1 w-full max-w-[344px] mx-auto" : "flex flex-col"}`}>
         {items.map((r) => cardView ? (
-          <RelatedDocumentCard key={r.id} resource={r} onSelect={() => onSelectRelated?.(r.id)} />
+          <ResourceCard
+            key={r.id}
+            resource={r}
+            uploaderProfile={profiles[r.uploader_id || r.uploaded_by_user_id || ""]}
+            currentUserId={currentUserId}
+            onPreview={() => onSelectRelated?.(r.id)}
+            onDownload={() => onDownloadRelated ? onDownloadRelated(r) : onSelectRelated?.(r.id)}
+          />
         ) : (
           <Button
             key={r.id}
@@ -434,18 +434,18 @@ const EditPanel = () => (
 
 /* ------------------------------ main component ----------------------------- */
 
-const ResourceSidePanel = ({ resource, currentPage, onSelectRelated }: Props) => {
+const ResourceSidePanel = ({ resource, currentPage, onSelectRelated, onDownloadRelated }: Props) => {
   const [tab, setTab] = useState<PanelTab>("ai");
   const [relatedCardView, setRelatedCardView] = useState(false);
 
   const body = useMemo(() => {
     switch (tab) {
-      case "related": return <RelatedPanel resource={resource} onSelectRelated={onSelectRelated} cardView={relatedCardView} onToggleView={() => setRelatedCardView((value) => !value)} />;
+      case "related": return <RelatedPanel resource={resource} onSelectRelated={onSelectRelated} onDownloadRelated={onDownloadRelated} cardView={relatedCardView} onToggleView={() => setRelatedCardView((value) => !value)} />;
       case "attached": return <AttachedPanel resourceId={resource.id} />;
       case "edit": return <EditPanel />;
       default: return <AIAssistantPanel resource={resource} currentPage={currentPage} />;
     }
-  }, [tab, resource, currentPage, onSelectRelated, relatedCardView]);
+  }, [tab, resource, currentPage, onSelectRelated, onDownloadRelated, relatedCardView]);
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-card">

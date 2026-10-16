@@ -451,6 +451,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
           onClose={() => setSelectedResource(null)}
           onDownload={() => handleDownload(selectedResource)}
           onSelectRelated={openRelatedById}
+          onDownloadRelated={(resource) => handleDownload(resource as Resource)}
         />
         <DownloadChoiceDialog
           open={!!downloadDialogFor}
