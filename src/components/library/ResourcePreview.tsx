@@ -12,6 +12,7 @@ import { usePageFlipSound } from "@/components/library/viewer/usePageFlipSound";
 import DocxViewer from "@/components/library/viewer/DocxViewer";
 import { trackView } from "@/lib/tracker";
 import ResourceSidePanel from "@/components/library/preview/ResourceSidePanel";
+import type { PanelResource } from "@/components/library/preview/ResourceSidePanel";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { PanelRightOpen } from "lucide-react";
 
@@ -43,6 +44,7 @@ interface ResourcePreviewProps {
   onClose: () => void;
   onDownload: () => void;
   onSelectRelated?: (id: string) => void;
+  onDownloadRelated?: (resource: PanelResource) => void;
   /** Storage bucket holding the file. School-owned files live in "school-resources". */
   bucket?: "library-resources" | "school-resources";
 }
@@ -53,7 +55,7 @@ interface ResourcePreviewProps {
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 const SIGNED_URL_TTL_MS = 55 * 60 * 1000;
 
-const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucket = "library-resources" }: ResourcePreviewProps) => {
+const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDownloadRelated, bucket = "library-resources" }: ResourcePreviewProps) => {
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -463,22 +465,24 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
 
         {showPager && (
           <>
-            <button
+            <Button
+              size="icon"
               onClick={handlePrev}
               disabled={currentPage <= 1 || flipping}
               aria-label="Previous page"
-              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition disabled:opacity-20 disabled:cursor-not-allowed shadow-lg z-10"
+              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 border-2 border-primary-foreground/80 transition disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 disabled:cursor-not-allowed shadow-lg z-10"
             >
               <ChevronLeft className="h-6 w-6" />
-            </button>
-            <button
+            </Button>
+            <Button
+              size="icon"
               onClick={handleNext}
               disabled={isLastView || flipping}
               aria-label="Next page"
-              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white flex items-center justify-center transition disabled:opacity-20 disabled:cursor-not-allowed shadow-lg z-10"
+              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 border-2 border-primary-foreground/80 transition disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 disabled:cursor-not-allowed shadow-lg z-10"
             >
               <ChevronRight className="h-6 w-6" />
-            </button>
+            </Button>
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md text-xs text-white shadow-lg z-10">
               <button
                 onClick={() => setSoundEnabled((s) => !s)}
@@ -499,6 +503,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
               resource={resource as any}
               currentPage={currentPage}
               onSelectRelated={onSelectRelated}
+              onDownloadRelated={onDownloadRelated}
             />
           </div>
         </aside>
@@ -511,6 +516,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
             resource={resource as any}
             currentPage={currentPage}
             onSelectRelated={(id) => { setPanelOpen(false); onSelectRelated?.(id); }}
+            onDownloadRelated={onDownloadRelated}
           />
         </SheetContent>
       </Sheet>

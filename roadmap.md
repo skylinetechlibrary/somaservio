@@ -13,3 +13,5 @@
 - [x] Expand Library resource previews into the space freed by the collapsed sidebar
 - [x] Add a reversible Library-style card switch to related resources
 - [x] Verify preview layout and related-resource switching on desktop and phone with isolated sample documents; real-account checks unavailable for external Supabase
+- [x] Match related grid cards exactly to Library cards
+- [x] Improve preview Previous/Next button contrast; desktop/phone sample checks passed, including page navigation; real-account checks unavailable
