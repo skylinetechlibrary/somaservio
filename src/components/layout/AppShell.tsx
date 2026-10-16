@@ -40,7 +40,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
   return (
     <SidebarProvider defaultOpen>
-      <div className="flex min-h-svh w-full bg-background">
+      <div className="flex min-h-svh w-full bg-background lg:[--resource-preview-left:var(--sidebar-width)] lg:[&:has([data-state=collapsed])]:[--resource-preview-left:var(--sidebar-width-icon)]">
         {/* Sidebar — visible on lg+ only; on tablet/mobile we keep the
             existing bottom nav from each page. */}
         <div className="hidden lg:block">

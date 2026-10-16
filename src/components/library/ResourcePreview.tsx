@@ -400,7 +400,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
   );
 
   return (
-    <div className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden lg:top-14 lg:left-[var(--sidebar-width,16rem)]">
+    <div className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden lg:top-14 lg:left-[var(--resource-preview-left,0px)]">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50 bg-card/80 backdrop-blur shrink-0">
         <div className="flex-1 min-w-0">
@@ -439,7 +439,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
       {/* Workspace: document (left) + context panel (right) */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
       <div
-        className="relative flex-1 min-h-0 overflow-hidden touch-pan-y lg:w-[68%]"
+        className="relative flex-1 min-w-0 min-h-0 overflow-hidden touch-pan-y"
         onTouchStart={(e) => {
           if (!isMobile || !showPager) return;
           const t = e.touches[0];
@@ -493,7 +493,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, bucke
         )}
       </div>
 
-        <aside className="hidden lg:flex lg:w-[32%] lg:min-w-[320px] lg:max-w-[420px] border-l border-border/60 min-h-0">
+        <aside className="hidden lg:flex lg:w-[36%] lg:min-w-[320px] lg:max-w-[480px] shrink-0 border-l border-border/60 min-h-0">
           <div className="w-full h-full">
             <ResourceSidePanel
               resource={resource as any}
