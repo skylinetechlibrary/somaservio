@@ -916,6 +916,75 @@ const Profile = () => {
               </CardContent>
             </Card>
 
+            {/* Appearance Section */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Palette className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-base">Appearance</CardTitle>
+                  </div>
+                  {!editingTheme ? (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(true)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(false)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!editingTheme ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <span className="text-sm font-medium">{theme === "dark" ? "Dark Mode" : "Light Mode"}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <div className="flex gap-1">
+                          {[getCurrentTheme().preview.primary, getCurrentTheme().preview.secondary, getCurrentTheme().preview.background].map((color, i) => (
+                            <div key={i} className="w-5 h-5 rounded-full border" style={{ backgroundColor: color }} />
+                          ))}
+                        </div>
+                        <span className="text-sm font-medium">{getCurrentTheme().name}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <div>
+                          <p className="text-sm font-medium">Dark Mode</p>
+                          <p className="text-xs text-muted-foreground">Toggle light/dark theme</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={theme === "dark"}
+                        onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                      />
+                    </div>
+                    <div className="p-3 rounded-lg border-2 border-primary bg-primary/5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex gap-0.5">
+                          {[colorThemes["elegant-dark"].preview.primary, colorThemes["elegant-dark"].preview.secondary, colorThemes["elegant-dark"].preview.background].map((color, i) => (
+                            <div key={i} className="w-4 h-4 rounded-full border" style={{ backgroundColor: color }} />
+                          ))}
+                        </div>
+                        <span className="text-xs font-medium">Elegant Dark</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {/* Social Links Section */}
             <Card>
               <CardHeader className="pb-2">
