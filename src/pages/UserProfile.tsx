@@ -1,4 +1,4 @@
-import ProfileSortSelect from "@/components/profile/ProfileSortSelect";
+import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
@@ -398,15 +398,17 @@ const UserProfile = () => {
             <Card>
               <CardHeader className="space-y-3">
                 <CardTitle>Uploaded Resources</CardTitle>
-                <ProfileSortSelect value={resourcesSort} onChange={setResourcesSort} label="resources" />
-                <div className="relative">
-                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search resources by title, subject..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9"
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search resources by title, subject..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <ProfileSortToggle value={resourcesSort} onChange={setResourcesSort} label="resources" />
                 </div>
               </CardHeader>
               <CardContent>
@@ -453,9 +455,11 @@ const UserProfile = () => {
 
           <TabsContent value="videos">
             <Card>
-              <CardHeader>
-                <CardTitle>Uploaded Videos</CardTitle>
-                <ProfileSortSelect value={videosSort} onChange={setVideosSort} label="videos" />
+              <CardHeader className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>Uploaded Videos</CardTitle>
+                  <ProfileSortToggle value={videosSort} onChange={setVideosSort} label="videos" />
+                </div>
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
