@@ -29,6 +29,8 @@ import MyProviderSection from "@/components/services/MyProviderSection";
 import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
+import ProfileSortSelect from "@/components/profile/ProfileSortSelect";
+import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -68,6 +70,10 @@ const Profile = () => {
   const [uploadsSearch, setUploadsSearch] = useState("");
   const [downloadsSearch, setDownloadsSearch] = useState("");
   const [videosSearch, setVideosSearch] = useState("");
+  const [uploadsSort, setUploadsSort] = useState<ProfileContentSort>("latest");
+  const [downloadsSort, setDownloadsSort] = useState<ProfileContentSort>("latest");
+  const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
+  const [savedSort, setSavedSort] = useState<ProfileContentSort>("latest");
   const [previewResource, setPreviewResource] = useState<any | null>(null);
 
   useEffect(() => {
@@ -133,6 +139,7 @@ const Profile = () => {
           logo_url,
           district,
           is_verified,
+          followers_count,
           category:service_categories(name)
         )
       `)
@@ -483,34 +490,38 @@ const Profile = () => {
 
   const filteredUploads = useMemo(() => {
     const q = uploadsSearch.trim().toLowerCase();
-    if (!q) return uploads;
-    return uploads.filter((r) =>
+    const matches = uploads.filter((r) => !q ||
       [r.title, r.subject, r.class, r.resource_type].some((f) => (f || "").toLowerCase().includes(q))
     );
-  }, [uploads, uploadsSearch]);
+    return sortProfileContent(matches, uploadsSort, (r) => r.created_at, (r) => r.download_count);
+  }, [uploads, uploadsSearch, uploadsSort]);
 
   const uploadsPagination = usePagination(filteredUploads, {
     pageSize: PUBLIC_PAGE_SIZE,
-    resetKey: `${uploadsSearch}:${filteredUploads.length}`,
+    resetKey: `${uploadsSearch}:${uploadsSort}:${filteredUploads.length}`,
   });
-
 
   const filteredDownloads = useMemo(() => {
     const q = downloadsSearch.trim().toLowerCase();
-    if (!q) return downloads;
-    return downloads.filter((d) => {
+    const matches = downloads.filter((d) => {
       const r = d.resources || {};
-      return [r.title, r.subject, r.class, r.resource_type].some((f: any) => (f || "").toLowerCase().includes(q));
+      return !q || [r.title, r.subject, r.class, r.resource_type].some((f: any) => (f || "").toLowerCase().includes(q));
     });
-  }, [downloads, downloadsSearch]);
+    return sortProfileContent(matches, downloadsSort, (d) => d.downloaded_at, (d) => d.resources?.download_count);
+  }, [downloads, downloadsSearch, downloadsSort]);
 
   const filteredVideos = useMemo(() => {
     const q = videosSearch.trim().toLowerCase();
-    if (!q) return videos;
-    return videos.filter((v) =>
+    const matches = videos.filter((v) => !q ||
       [v.title, v.subject, v.class, v.category, v.subcategory, v.topic].some((f: any) => (f || "").toLowerCase().includes(q))
     );
-  }, [videos, videosSearch]);
+    return sortProfileContent(matches, videosSort, (v) => v.created_at, (v) => v.views_count);
+  }, [videos, videosSearch, videosSort]);
+
+  const sortedSavedProviders = useMemo(() =>
+    sortProfileContent(savedProviders, savedSort, (s) => s.created_at, (s) => s.provider?.followers_count),
+    [savedProviders, savedSort],
+  );
 
   const getSocialLinks = () => {
     const links = [];
@@ -1029,6 +1040,7 @@ const Profile = () => {
                     className="pl-9"
                   />
                 </div>
+                <ProfileSortSelect value={downloadsSort} onChange={setDownloadsSort} label="downloads" />
               </CardHeader>
               <CardContent>
                 {downloads.length === 0 ? (
@@ -1079,6 +1091,7 @@ const Profile = () => {
                     className="pl-9"
                   />
                 </div>
+                <ProfileSortSelect value={uploadsSort} onChange={setUploadsSort} label="uploads" />
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
@@ -1140,6 +1153,7 @@ const Profile = () => {
                     className="pl-9"
                   />
                 </div>
+                <ProfileSortSelect value={videosSort} onChange={setVideosSort} label="videos" />
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
@@ -1171,6 +1185,7 @@ const Profile = () => {
                   Saved Providers
                 </CardTitle>
                 <CardDescription>Service providers you've bookmarked</CardDescription>
+                <ProfileSortSelect value={savedSort} onChange={setSavedSort} label="saved" />
               </CardHeader>
               <CardContent>
                 {savedProviders.length === 0 ? (
@@ -1179,7 +1194,7 @@ const Profile = () => {
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {savedProviders.map((saved) => (
+                    {sortedSavedProviders.map((saved) => (
                       <Link 
                         key={saved.id} 
                         to={`/services/${saved.provider?.slug}`}

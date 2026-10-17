@@ -15,3 +15,5 @@
 - [x] Verify preview layout and related-resource switching on desktop and phone with isolated sample documents; real-account checks unavailable for external Supabase
 - [x] Match related grid cards exactly to Library cards
 - [x] Improve preview Previous/Next button contrast; desktop/phone sample checks passed, including page navigation; real-account checks unavailable
+- [x] Add Popular, Latest, and Oldest sorting to personal and public profile content tabs without exposing private activity
+- [x] Verify profile sort ordering and controls with five passing tests and isolated browser samples; real-account checks unavailable for external Supabase

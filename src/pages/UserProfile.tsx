@@ -1,3 +1,5 @@
+import ProfileSortSelect from "@/components/profile/ProfileSortSelect";
+import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
@@ -29,6 +31,8 @@ const UserProfile = () => {
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [resourcesSort, setResourcesSort] = useState<ProfileContentSort>("latest");
+  const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
   const [selectedResource, setSelectedResource] = useState<any | null>(null);
 
   useEffect(() => {
@@ -160,20 +164,23 @@ const UserProfile = () => {
 
   const filteredUploads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return uploads;
-    return uploads.filter((r) =>
+    const matches = uploads.filter((r) => !q ||
       (r.title || "").toLowerCase().includes(q) ||
       (r.subject || "").toLowerCase().includes(q) ||
       (r.resource_type || "").toLowerCase().includes(q)
     );
-  }, [uploads, searchQuery]);
+    return sortProfileContent(matches, resourcesSort, (r) => r.created_at, (r) => r.download_count);
+  }, [uploads, searchQuery, resourcesSort]);
 
   const uploadsPagination = usePagination(filteredUploads, {
     pageSize: PUBLIC_PAGE_SIZE,
-    resetKey: `${searchQuery}:${filteredUploads.length}`,
+    resetKey: `${searchQuery}:${resourcesSort}:${filteredUploads.length}`,
   });
 
-
+  const sortedVideos = useMemo(() =>
+    sortProfileContent(videos, videosSort, (v) => v.created_at, (v) => v.views_count),
+    [videos, videosSort],
+  );
 
   const handleDownload = async (resource: any) => {
     if (!currentUser) {
@@ -391,6 +398,7 @@ const UserProfile = () => {
             <Card>
               <CardHeader className="space-y-3">
                 <CardTitle>Uploaded Resources</CardTitle>
+                <ProfileSortSelect value={resourcesSort} onChange={setResourcesSort} label="resources" />
                 <div className="relative">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -447,13 +455,14 @@ const UserProfile = () => {
             <Card>
               <CardHeader>
                 <CardTitle>Uploaded Videos</CardTitle>
+                <ProfileSortSelect value={videosSort} onChange={setVideosSort} label="videos" />
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
                   <p className="text-muted-foreground">No videos uploaded yet</p>
                 ) : (
                   <div className="grid md:grid-cols-2 gap-4">
-                    {videos.map((video) => (
+                    {sortedVideos.map((video) => (
                       <div key={video.id} className="border rounded-lg p-4">
                         <h3 className="font-semibold mb-2">{video.title}</h3>
                         <p className="text-sm text-muted-foreground">
