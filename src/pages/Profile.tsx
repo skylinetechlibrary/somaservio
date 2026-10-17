@@ -60,6 +60,11 @@ const Profile = () => {
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [activeTab, setActiveTab] = useState("overview");
+
   
   // Edit mode states
   const [editingBio, setEditingBio] = useState(false);
