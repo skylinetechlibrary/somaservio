@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Search } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Search, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, UploadCloud, School, Zap, Upload } from "lucide-react";
+import QRCode from "qrcode";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
@@ -59,6 +60,11 @@ const Profile = () => {
   const [followersCount, setFollowersCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [activeTab, setActiveTab] = useState("overview");
+
   
   // Edit mode states
   const [editingBio, setEditingBio] = useState(false);
@@ -362,6 +368,74 @@ const Profile = () => {
     }
   };
 
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a JPG, JPEG, or PNG image');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB');
+      return;
+    }
+    setUploadingCover(true);
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const filePath = `${user.id}/cover.${ext}`;
+      try {
+        const prev = profile?.banner_url as string | undefined;
+        if (prev && prev.includes('/r2-public/avatars/')) {
+          const prevPath = decodeURIComponent(prev.split('/r2-public/avatars/')[1]?.split('?')[0] || '');
+          if (prevPath && prevPath !== filePath) await deleteFromR2('avatars', prevPath);
+        }
+      } catch { /* ignore cleanup errors */ }
+      const up = await uploadToR2('avatars', filePath, file, file.type);
+      const publicUrl = `${up.publicUrl}?v=${Date.now()}`;
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ banner_url: publicUrl })
+        .eq('id', user.id);
+      if (updateError) throw updateError;
+      setProfile({ ...profile, banner_url: publicUrl });
+      toast.success('Cover updated successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to upload cover');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const profileUrl = `${window.location.origin}/profile/${user?.id}`;
+
+  const handleShareProfile = async () => {
+    const shareData = {
+      title: `${profile?.first_name} ${profile?.last_name} on SOMA KONNECT`,
+      text: `Check out ${profile?.first_name} ${profile?.last_name}'s profile on SOMA KONNECT`,
+      url: profileUrl,
+    };
+    if (navigator.share) {
+      try { await navigator.share(shareData); return; } catch { /* user cancelled */ }
+    }
+    try {
+      await navigator.clipboard.writeText(profileUrl);
+      toast.success('Profile link copied');
+    } catch {
+      toast.error('Failed to share profile');
+    }
+  };
+
+  const handleShowQr = async () => {
+    try {
+      const url = await QRCode.toDataURL(profileUrl, { width: 320, margin: 2 });
+      setQrDataUrl(url);
+      setQrOpen(true);
+    } catch {
+      toast.error('Failed to generate QR code');
+    }
+  };
+
   const handleDeleteResource = async (resourceId: string) => {
     const target = uploads.find(u => u.id === resourceId);
     if (!target) return;
@@ -572,68 +646,128 @@ const Profile = () => {
         </div>
       </header>
 
-      <main className="container mx-auto p-4 md:p-6 pb-24">
-        <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-6">
-            <TabsTrigger value="info" className="text-xs md:text-sm">Profile</TabsTrigger>
-            <TabsTrigger value="downloads" className="text-xs md:text-sm">Downloads</TabsTrigger>
-            <TabsTrigger value="uploads" className="text-xs md:text-sm">Uploads</TabsTrigger>
-            <TabsTrigger value="videos" className="text-xs md:text-sm">Videos</TabsTrigger>
-            <TabsTrigger value="saved" className="text-xs md:text-sm">Saved</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="info" className="space-y-4">
-            {/* Profile Header Card */}
-            <Card className="overflow-hidden">
-              <div className="h-20 bg-gradient-to-r from-primary via-secondary to-accent" />
-              <CardContent className="pt-0">
-                <div className="flex flex-col items-center -mt-12">
-                  <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
+      <main className="container mx-auto p-3 md:p-6 pb-24">
+        {/* Profile Header Card */}
+        <Card className="overflow-hidden mb-4">
+          {/* Cover */}
+          <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent">
+            {profile?.banner_url && (
+              <img src={profile.banner_url} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
+            )}
+            <div className="absolute top-2 right-2 md:top-3 md:right-3">
+              <Label htmlFor="cover-upload" className="cursor-pointer">
+                <Button type="button" variant="secondary" size="sm" disabled={uploadingCover} className="h-8 text-xs bg-background/90 hover:bg-background" asChild>
+                  <span><Camera className="h-3.5 w-3.5 mr-1.5" />{uploadingCover ? "Uploading..." : "Edit Cover"}</span>
+                </Button>
+              </Label>
+              <Input id="cover-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleCoverUpload} />
+            </div>
+          </div>
+          <CardContent className="pt-0 px-4 md:px-6 pb-4">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+              {/* Avatar + identity */}
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
+                <div className="relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
+                  <Avatar className="h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg">
                     <AvatarImage src={profile?.avatar_url || ""} />
                     <AvatarFallback className="text-2xl bg-muted">
                       {profile?.first_name?.[0]}{profile?.last_name?.[0]}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="text-center mt-3">
-                    <h2 className="text-xl font-bold inline-flex items-center gap-1">
-                      {profile?.first_name} {profile?.last_name}
-                      <VerifiedBadge isVerified={profile?.is_verified} />
-                    </h2>
-                    {profile?.title_at_workplace && (
-                      <p className="text-sm text-muted-foreground">{profile.title_at_workplace}</p>
+                  <Label htmlFor="avatar-upload" className="cursor-pointer absolute bottom-0 right-0">
+                    <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground border-2 border-background shadow">
+                      <Camera className="h-3.5 w-3.5" />
+                    </span>
+                  </Label>
+                  <Input id="avatar-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleAvatarUpload} />
+                </div>
+                <div className="text-center sm:text-left min-w-0 pb-1">
+                  <h2 className="text-lg md:text-xl font-bold inline-flex items-center gap-1">
+                    {profile?.first_name} {profile?.last_name}
+                    <VerifiedBadge isVerified={profile?.is_verified} />
+                  </h2>
+                  {profile?.email && (
+                    <p className="text-xs text-muted-foreground">@{profile.email.split('@')[0]}</p>
+                  )}
+                  {profile?.title_at_workplace && (
+                    <p className="text-sm font-medium mt-0.5">{profile.title_at_workplace}</p>
+                  )}
+                  {profile?.school_or_workplace && (
+                    <p className="text-xs text-muted-foreground flex items-center justify-center sm:justify-start gap-1">
+                      <Briefcase className="h-3 w-3" />{profile.school_or_workplace}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
+                    {profile?.created_at && (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        Joined {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                      </span>
                     )}
-                  </div>
-                  <div className="mt-2">
-                    <Label htmlFor="avatar-upload" className="cursor-pointer">
-                      <Button type="button" variant="outline" size="sm" disabled={uploadingAvatar} asChild>
-                        <span>{uploadingAvatar ? "Uploading..." : "Change Photo"}</span>
-                      </Button>
-                    </Label>
-                    <Input
-                      id="avatar-upload"
-                      type="file"
-                      accept="image/jpeg,image/jpg,image/png"
-                      className="hidden"
-                      onChange={handleAvatarUpload}
-                    />
-                  </div>
-                  <div className="flex gap-8 mt-4 pb-2">
-                    <div className="text-center">
-                      <p className="font-bold text-lg">{uploads.length}</p>
-                      <p className="text-xs text-muted-foreground">Resources</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="font-bold text-lg">{followersCount}</p>
-                      <p className="text-xs text-muted-foreground">Followers</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="font-bold text-lg">{followingCount}</p>
-                      <p className="text-xs text-muted-foreground">Following</p>
-                    </div>
+                    <span className="inline-flex items-center gap-1">
+                      <Globe className="h-3 w-3" />www.somakonnect.com
+                    </span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+              {/* Stats + actions */}
+              <div className="flex flex-col items-center md:items-end gap-2.5 flex-shrink-0">
+                <div className="flex gap-2 md:gap-3">
+                  <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-left"><p className="font-bold text-sm leading-none">{uploads.length}</p><p className="text-[10px] text-muted-foreground">Resources</p></div>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-left"><p className="font-bold text-sm leading-none">{followersCount}</p><p className="text-[10px] text-muted-foreground">Followers</p></div>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-left"><p className="font-bold text-sm leading-none">{followingCount}</p><p className="text-[10px] text-muted-foreground">Following</p></div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="h-8 text-xs" onClick={() => { setActiveTab("overview"); setEditingPersonal(true); }}>
+                    <Edit className="h-3.5 w-3.5 mr-1.5" />Edit Profile
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShareProfile}>
+                    <Share2 className="h-3.5 w-3.5 mr-1.5" />Share Profile
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShowQr}>
+                    <QrCode className="h-3.5 w-3.5 mr-1.5" />QR Code
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-6 mb-4 h-auto p-1">
+            <TabsTrigger value="overview" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Users className="h-3.5 w-3.5" />Overview
+            </TabsTrigger>
+            <TabsTrigger value="resources" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <FileText className="h-3.5 w-3.5" />Resources
+            </TabsTrigger>
+            <TabsTrigger value="downloads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Download className="h-3.5 w-3.5" />Downloads
+            </TabsTrigger>
+            <TabsTrigger value="uploads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <UploadCloud className="h-3.5 w-3.5" />Uploads
+            </TabsTrigger>
+            <TabsTrigger value="videos" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Eye className="h-3.5 w-3.5" />Videos
+            </TabsTrigger>
+            <TabsTrigger value="saved" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Bookmark className="h-3.5 w-3.5" />Saved
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              {/* Left column */}
+              <div className="space-y-4">
 
             {/* Bio Section */}
             <Card>
@@ -668,136 +802,6 @@ const Profile = () => {
                   <p className="text-sm text-muted-foreground">
                     {profile?.bio || "No bio added yet. Click edit to add your bio."}
                   </p>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* My Schools Section */}
-            {mySchools.length > 0 && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                      <CardTitle className="text-base">My Schools</CardTitle>
-                    </div>
-                    {mySchools.some((s: any) => s.status === 'approved') && (
-                      <Link to="/school-dashboard">
-                        <Button variant="ghost" size="sm">
-                          Manage All
-                        </Button>
-                      </Link>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {mySchools.map((school: any) => (
-                    <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                      <div className="flex items-center gap-3">
-                        {school.logo_url ? (
-                          <img src={school.logo_url} alt={school.name} className="w-10 h-10 rounded-lg object-cover" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                            <span className="text-sm font-bold text-primary">{school.name.charAt(0)}</span>
-                          </div>
-                        )}
-                        <div>
-                          <span className="font-medium text-sm">{school.name}</span>
-                          <Badge 
-                            variant={school.status === 'approved' ? 'default' : school.status === 'pending' ? 'secondary' : 'destructive'}
-                            className="ml-2 text-[10px]"
-                          >
-                            {school.status}
-                          </Badge>
-                        </div>
-                      </div>
-                      {school.status === 'approved' ? (
-                        <Link to="/school-dashboard">
-                          <Button variant="outline" size="sm">
-                            Dashboard
-                          </Button>
-                        </Link>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Pending review</span>
-                      )}
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* My Provider Section */}
-            <MyProviderSection userId={user?.id} />
-
-
-            <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Palette className="h-4 w-4 text-muted-foreground" />
-                    <CardTitle className="text-base">Appearance</CardTitle>
-                  </div>
-                  {!editingTheme ? (
-                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(true)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                  ) : (
-                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(false)}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Current Theme Display */}
-                {!editingTheme ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                      <div className="flex items-center gap-3">
-                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-                        <span className="text-sm font-medium">{theme === "dark" ? "Dark Mode" : "Light Mode"}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                      <div className="flex items-center gap-3">
-                        <div className="flex gap-1">
-                          {[getCurrentTheme().preview.primary, getCurrentTheme().preview.secondary, getCurrentTheme().preview.background].map((color, i) => (
-                            <div key={i} className="w-5 h-5 rounded-full border" style={{ backgroundColor: color }} />
-                          ))}
-                        </div>
-                        <span className="text-sm font-medium">{getCurrentTheme().name}</span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {/* Dark Mode Toggle */}
-                    <div className="flex items-center justify-between p-3 rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-                        <div>
-                          <p className="text-sm font-medium">Dark Mode</p>
-                          <p className="text-xs text-muted-foreground">Toggle light/dark theme</p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={theme === "dark"}
-                        onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
-                      />
-                    </div>
-                    
-                    {/* Active Theme */}
-                    <div className="p-3 rounded-lg border-2 border-primary bg-primary/5">
-                      <div className="flex items-center gap-2">
-                        <div className="flex gap-0.5">
-                          {[colorThemes["elegant-dark"].preview.primary, colorThemes["elegant-dark"].preview.secondary, colorThemes["elegant-dark"].preview.background].map((color, i) => (
-                            <div key={i} className="w-4 h-4 rounded-full border" style={{ backgroundColor: color }} />
-                          ))}
-                        </div>
-                        <span className="text-xs font-medium">Elegant Dark</span>
-                      </div>
-                    </div>
-                  </div>
                 )}
               </CardContent>
             </Card>
@@ -912,6 +916,75 @@ const Profile = () => {
               </CardContent>
             </Card>
 
+            {/* Appearance Section */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Palette className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-base">Appearance</CardTitle>
+                  </div>
+                  {!editingTheme ? (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(true)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => setEditingTheme(false)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!editingTheme ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <span className="text-sm font-medium">{theme === "dark" ? "Dark Mode" : "Light Mode"}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <div className="flex items-center gap-3">
+                        <div className="flex gap-1">
+                          {[getCurrentTheme().preview.primary, getCurrentTheme().preview.secondary, getCurrentTheme().preview.background].map((color, i) => (
+                            <div key={i} className="w-5 h-5 rounded-full border" style={{ backgroundColor: color }} />
+                          ))}
+                        </div>
+                        <span className="text-sm font-medium">{getCurrentTheme().name}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                        <div>
+                          <p className="text-sm font-medium">Dark Mode</p>
+                          <p className="text-xs text-muted-foreground">Toggle light/dark theme</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={theme === "dark"}
+                        onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                      />
+                    </div>
+                    <div className="p-3 rounded-lg border-2 border-primary bg-primary/5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex gap-0.5">
+                          {[colorThemes["elegant-dark"].preview.primary, colorThemes["elegant-dark"].preview.secondary, colorThemes["elegant-dark"].preview.background].map((color, i) => (
+                            <div key={i} className="w-4 h-4 rounded-full border" style={{ backgroundColor: color }} />
+                          ))}
+                        </div>
+                        <span className="text-xs font-medium">Elegant Dark</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {/* Social Links Section */}
             <Card>
               <CardHeader className="pb-2">
@@ -1020,6 +1093,150 @@ const Profile = () => {
                     ) : (
                       <p className="text-sm text-muted-foreground">No social links added yet. Click edit to add your links.</p>
                     )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+              </div>
+
+              {/* Right column */}
+              <div className="space-y-4">
+                {/* My Schools Section */}
+                {mySchools.length > 0 && (
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                          <CardTitle className="text-base">My Schools</CardTitle>
+                        </div>
+                        {mySchools.some((s: any) => s.status === 'approved') && (
+                          <Link to="/school-dashboard">
+                            <Button variant="ghost" size="sm" className="text-primary">
+                              Manage All
+                            </Button>
+                          </Link>
+                        )}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      {mySchools.map((school: any) => (
+                        <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {school.logo_url ? (
+                              <img src={school.logo_url} alt={school.name} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                                <span className="text-sm font-bold text-primary">{school.name.charAt(0)}</span>
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-medium text-sm truncate">{school.name}</span>
+                                <Badge
+                                  variant={school.status === 'approved' ? 'default' : school.status === 'pending' ? 'secondary' : 'destructive'}
+                                  className="text-[10px] flex-shrink-0"
+                                >
+                                  {school.status}
+                                </Badge>
+                              </div>
+                            </div>
+                          </div>
+                          {school.status === 'approved' ? (
+                            <Link to="/school-dashboard" className="flex-shrink-0">
+                              <Button variant="outline" size="sm">
+                                Dashboard
+                              </Button>
+                            </Link>
+                          ) : (
+                            <span className="text-xs text-muted-foreground flex-shrink-0">Pending review</span>
+                          )}
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* My Provider Section */}
+                <MyProviderSection userId={user?.id} />
+
+                {/* Quick Actions */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center gap-2">
+                      <Zap className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-base">Quick Actions</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link to="/library">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground p-3 h-full hover:bg-primary/90 transition-colors">
+                          <FileText className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Create Resource</span>
+                        </div>
+                      </Link>
+                      <Link to="/studio/videos/upload">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-secondary text-secondary-foreground p-3 h-full hover:bg-secondary/90 transition-colors">
+                          <Upload className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Upload Content</span>
+                        </div>
+                      </Link>
+                      <Link to="/school-dashboard">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-accent text-accent-foreground p-3 h-full hover:bg-accent/90 transition-colors">
+                          <School className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Manage Schools</span>
+                        </div>
+                      </Link>
+                      <Link to="/services">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary/80 text-primary-foreground p-3 h-full hover:bg-primary/70 transition-colors">
+                          <Briefcase className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Manage Services</span>
+                        </div>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="resources">
+            <Card>
+              <CardHeader className="space-y-3">
+                <div>
+                  <CardTitle>Your Resources</CardTitle>
+                  <CardDescription>Resources you have shared with the community</CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
+                      value={uploadsSearch}
+                      onChange={(e) => setUploadsSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="resources" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                {uploads.length === 0 ? (
+                  <p className="text-muted-foreground">No resources yet</p>
+                ) : filteredUploads.length === 0 ? (
+                  <p className="text-muted-foreground">No resources match "{uploadsSearch}"</p>
+                ) : (
+                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredUploads.map((upload: any) => (
+                      <ProfileResourceCard
+                        key={upload.id}
+                        resource={upload}
+                        currentUserId={user?.id}
+                        onPreview={() => setPreviewResource(upload)}
+                        onDownload={() => handleDownloadResource(upload)}
+                      />
+                    ))}
                   </div>
                 )}
               </CardContent>
@@ -1238,6 +1455,19 @@ const Profile = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* Profile QR Code Dialog */}
+      <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Profile QR Code</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-2">
+            {qrDataUrl && <img src={qrDataUrl} alt="Profile QR code" className="w-56 h-56 rounded-lg border" />}
+            <p className="text-xs text-muted-foreground text-center break-all">{profileUrl}</p>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Resource Dialog - full upload form pre-populated */}
       {editingResource && (
