@@ -1097,6 +1097,150 @@ const Profile = () => {
                 )}
               </CardContent>
             </Card>
+              </div>
+
+              {/* Right column */}
+              <div className="space-y-4">
+                {/* My Schools Section */}
+                {mySchools.length > 0 && (
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                          <CardTitle className="text-base">My Schools</CardTitle>
+                        </div>
+                        {mySchools.some((s: any) => s.status === 'approved') && (
+                          <Link to="/school-dashboard">
+                            <Button variant="ghost" size="sm" className="text-primary">
+                              Manage All
+                            </Button>
+                          </Link>
+                        )}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      {mySchools.map((school: any) => (
+                        <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {school.logo_url ? (
+                              <img src={school.logo_url} alt={school.name} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                                <span className="text-sm font-bold text-primary">{school.name.charAt(0)}</span>
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-medium text-sm truncate">{school.name}</span>
+                                <Badge
+                                  variant={school.status === 'approved' ? 'default' : school.status === 'pending' ? 'secondary' : 'destructive'}
+                                  className="text-[10px] flex-shrink-0"
+                                >
+                                  {school.status}
+                                </Badge>
+                              </div>
+                            </div>
+                          </div>
+                          {school.status === 'approved' ? (
+                            <Link to="/school-dashboard" className="flex-shrink-0">
+                              <Button variant="outline" size="sm">
+                                Dashboard
+                              </Button>
+                            </Link>
+                          ) : (
+                            <span className="text-xs text-muted-foreground flex-shrink-0">Pending review</span>
+                          )}
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* My Provider Section */}
+                <MyProviderSection userId={user?.id} />
+
+                {/* Quick Actions */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center gap-2">
+                      <Zap className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-base">Quick Actions</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link to="/library">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground p-3 h-full hover:bg-primary/90 transition-colors">
+                          <FileText className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Create Resource</span>
+                        </div>
+                      </Link>
+                      <Link to="/studio/videos/upload">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-secondary text-secondary-foreground p-3 h-full hover:bg-secondary/90 transition-colors">
+                          <Upload className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Upload Content</span>
+                        </div>
+                      </Link>
+                      <Link to="/school-dashboard">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-accent text-accent-foreground p-3 h-full hover:bg-accent/90 transition-colors">
+                          <School className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Manage Schools</span>
+                        </div>
+                      </Link>
+                      <Link to="/services">
+                        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary/80 text-primary-foreground p-3 h-full hover:bg-primary/70 transition-colors">
+                          <Briefcase className="h-5 w-5" />
+                          <span className="text-[11px] font-medium text-center">Manage Services</span>
+                        </div>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="resources">
+            <Card>
+              <CardHeader className="space-y-3">
+                <div>
+                  <CardTitle>Your Resources</CardTitle>
+                  <CardDescription>Resources you have shared with the community</CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
+                      value={uploadsSearch}
+                      onChange={(e) => setUploadsSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="resources" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                {uploads.length === 0 ? (
+                  <p className="text-muted-foreground">No resources yet</p>
+                ) : filteredUploads.length === 0 ? (
+                  <p className="text-muted-foreground">No resources match "{uploadsSearch}"</p>
+                ) : (
+                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredUploads.map((upload: any) => (
+                      <ProfileResourceCard
+                        key={upload.id}
+                        resource={upload}
+                        currentUserId={user?.id}
+                        onPreview={() => setPreviewResource(upload)}
+                        onDownload={() => handleDownloadResource(upload)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="downloads">
