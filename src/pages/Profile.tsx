@@ -368,6 +368,74 @@ const Profile = () => {
     }
   };
 
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a JPG, JPEG, or PNG image');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB');
+      return;
+    }
+    setUploadingCover(true);
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const filePath = `${user.id}/cover.${ext}`;
+      try {
+        const prev = profile?.banner_url as string | undefined;
+        if (prev && prev.includes('/r2-public/avatars/')) {
+          const prevPath = decodeURIComponent(prev.split('/r2-public/avatars/')[1]?.split('?')[0] || '');
+          if (prevPath && prevPath !== filePath) await deleteFromR2('avatars', prevPath);
+        }
+      } catch { /* ignore cleanup errors */ }
+      const up = await uploadToR2('avatars', filePath, file, file.type);
+      const publicUrl = `${up.publicUrl}?v=${Date.now()}`;
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ banner_url: publicUrl })
+        .eq('id', user.id);
+      if (updateError) throw updateError;
+      setProfile({ ...profile, banner_url: publicUrl });
+      toast.success('Cover updated successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to upload cover');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const profileUrl = `${window.location.origin}/profile/${user?.id}`;
+
+  const handleShareProfile = async () => {
+    const shareData = {
+      title: `${profile?.first_name} ${profile?.last_name} on SOMA KONNECT`,
+      text: `Check out ${profile?.first_name} ${profile?.last_name}'s profile on SOMA KONNECT`,
+      url: profileUrl,
+    };
+    if (navigator.share) {
+      try { await navigator.share(shareData); return; } catch { /* user cancelled */ }
+    }
+    try {
+      await navigator.clipboard.writeText(profileUrl);
+      toast.success('Profile link copied');
+    } catch {
+      toast.error('Failed to share profile');
+    }
+  };
+
+  const handleShowQr = async () => {
+    try {
+      const url = await QRCode.toDataURL(profileUrl, { width: 320, margin: 2 });
+      setQrDataUrl(url);
+      setQrOpen(true);
+    } catch {
+      toast.error('Failed to generate QR code');
+    }
+  };
+
   const handleDeleteResource = async (resourceId: string) => {
     const target = uploads.find(u => u.id === resourceId);
     if (!target) return;
