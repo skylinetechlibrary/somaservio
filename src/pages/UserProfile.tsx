@@ -1,4 +1,5 @@
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
@@ -33,6 +34,7 @@ const UserProfile = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [resourcesSort, setResourcesSort] = useState<ProfileContentSort>("latest");
   const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
+  const isMobile = useIsMobile();
   const [selectedResource, setSelectedResource] = useState<any | null>(null);
 
   useEffect(() => {

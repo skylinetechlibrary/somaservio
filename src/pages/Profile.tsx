@@ -30,6 +30,7 @@ import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 
 // TikTok icon component
@@ -74,6 +75,7 @@ const Profile = () => {
   const [downloadsSort, setDownloadsSort] = useState<ProfileContentSort>("latest");
   const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
   const [savedSort, setSavedSort] = useState<ProfileContentSort>("latest");
+  const isMobile = useIsMobile();
   const [previewResource, setPreviewResource] = useState<any | null>(null);
 
   useEffect(() => {
