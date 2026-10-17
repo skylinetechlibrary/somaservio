@@ -646,68 +646,128 @@ const Profile = () => {
         </div>
       </header>
 
-      <main className="container mx-auto p-4 md:p-6 pb-24">
-        <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-6">
-            <TabsTrigger value="info" className="text-xs md:text-sm">Profile</TabsTrigger>
-            <TabsTrigger value="downloads" className="text-xs md:text-sm">Downloads</TabsTrigger>
-            <TabsTrigger value="uploads" className="text-xs md:text-sm">Uploads</TabsTrigger>
-            <TabsTrigger value="videos" className="text-xs md:text-sm">Videos</TabsTrigger>
-            <TabsTrigger value="saved" className="text-xs md:text-sm">Saved</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="info" className="space-y-4">
-            {/* Profile Header Card */}
-            <Card className="overflow-hidden">
-              <div className="h-20 bg-gradient-to-r from-primary via-secondary to-accent" />
-              <CardContent className="pt-0">
-                <div className="flex flex-col items-center -mt-12">
-                  <Avatar className="h-24 w-24 border-4 border-background shadow-lg">
+      <main className="container mx-auto p-3 md:p-6 pb-24">
+        {/* Profile Header Card */}
+        <Card className="overflow-hidden mb-4">
+          {/* Cover */}
+          <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent">
+            {profile?.banner_url && (
+              <img src={profile.banner_url} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
+            )}
+            <div className="absolute top-2 right-2 md:top-3 md:right-3">
+              <Label htmlFor="cover-upload" className="cursor-pointer">
+                <Button type="button" variant="secondary" size="sm" disabled={uploadingCover} className="h-8 text-xs bg-background/90 hover:bg-background" asChild>
+                  <span><Camera className="h-3.5 w-3.5 mr-1.5" />{uploadingCover ? "Uploading..." : "Edit Cover"}</span>
+                </Button>
+              </Label>
+              <Input id="cover-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleCoverUpload} />
+            </div>
+          </div>
+          <CardContent className="pt-0 px-4 md:px-6 pb-4">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+              {/* Avatar + identity */}
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
+                <div className="relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
+                  <Avatar className="h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg">
                     <AvatarImage src={profile?.avatar_url || ""} />
                     <AvatarFallback className="text-2xl bg-muted">
                       {profile?.first_name?.[0]}{profile?.last_name?.[0]}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="text-center mt-3">
-                    <h2 className="text-xl font-bold inline-flex items-center gap-1">
-                      {profile?.first_name} {profile?.last_name}
-                      <VerifiedBadge isVerified={profile?.is_verified} />
-                    </h2>
-                    {profile?.title_at_workplace && (
-                      <p className="text-sm text-muted-foreground">{profile.title_at_workplace}</p>
+                  <Label htmlFor="avatar-upload" className="cursor-pointer absolute bottom-0 right-0">
+                    <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground border-2 border-background shadow">
+                      <Camera className="h-3.5 w-3.5" />
+                    </span>
+                  </Label>
+                  <Input id="avatar-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleAvatarUpload} />
+                </div>
+                <div className="text-center sm:text-left min-w-0 pb-1">
+                  <h2 className="text-lg md:text-xl font-bold inline-flex items-center gap-1">
+                    {profile?.first_name} {profile?.last_name}
+                    <VerifiedBadge isVerified={profile?.is_verified} />
+                  </h2>
+                  {profile?.email && (
+                    <p className="text-xs text-muted-foreground">@{profile.email.split('@')[0]}</p>
+                  )}
+                  {profile?.title_at_workplace && (
+                    <p className="text-sm font-medium mt-0.5">{profile.title_at_workplace}</p>
+                  )}
+                  {profile?.school_or_workplace && (
+                    <p className="text-xs text-muted-foreground flex items-center justify-center sm:justify-start gap-1">
+                      <Briefcase className="h-3 w-3" />{profile.school_or_workplace}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
+                    {profile?.created_at && (
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        Joined {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                      </span>
                     )}
-                  </div>
-                  <div className="mt-2">
-                    <Label htmlFor="avatar-upload" className="cursor-pointer">
-                      <Button type="button" variant="outline" size="sm" disabled={uploadingAvatar} asChild>
-                        <span>{uploadingAvatar ? "Uploading..." : "Change Photo"}</span>
-                      </Button>
-                    </Label>
-                    <Input
-                      id="avatar-upload"
-                      type="file"
-                      accept="image/jpeg,image/jpg,image/png"
-                      className="hidden"
-                      onChange={handleAvatarUpload}
-                    />
-                  </div>
-                  <div className="flex gap-8 mt-4 pb-2">
-                    <div className="text-center">
-                      <p className="font-bold text-lg">{uploads.length}</p>
-                      <p className="text-xs text-muted-foreground">Resources</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="font-bold text-lg">{followersCount}</p>
-                      <p className="text-xs text-muted-foreground">Followers</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="font-bold text-lg">{followingCount}</p>
-                      <p className="text-xs text-muted-foreground">Following</p>
-                    </div>
+                    <span className="inline-flex items-center gap-1">
+                      <Globe className="h-3 w-3" />www.somakonnect.com
+                    </span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+              {/* Stats + actions */}
+              <div className="flex flex-col items-center md:items-end gap-2.5 flex-shrink-0">
+                <div className="flex gap-2 md:gap-3">
+                  <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-left"><p className="font-bold text-sm leading-none">{uploads.length}</p><p className="text-[10px] text-muted-foreground">Resources</p></div>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-left"><p className="font-bold text-sm leading-none">{followersCount}</p><p className="text-[10px] text-muted-foreground">Followers</p></div>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-lg border px-3 py-1.5">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-left"><p className="font-bold text-sm leading-none">{followingCount}</p><p className="text-[10px] text-muted-foreground">Following</p></div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="h-8 text-xs" onClick={() => { setActiveTab("overview"); setEditingPersonal(true); }}>
+                    <Edit className="h-3.5 w-3.5 mr-1.5" />Edit Profile
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShareProfile}>
+                    <Share2 className="h-3.5 w-3.5 mr-1.5" />Share Profile
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShowQr}>
+                    <QrCode className="h-3.5 w-3.5 mr-1.5" />QR Code
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-6 mb-4 h-auto p-1">
+            <TabsTrigger value="overview" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Users className="h-3.5 w-3.5" />Overview
+            </TabsTrigger>
+            <TabsTrigger value="resources" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <FileText className="h-3.5 w-3.5" />Resources
+            </TabsTrigger>
+            <TabsTrigger value="downloads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Download className="h-3.5 w-3.5" />Downloads
+            </TabsTrigger>
+            <TabsTrigger value="uploads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <UploadCloud className="h-3.5 w-3.5" />Uploads
+            </TabsTrigger>
+            <TabsTrigger value="videos" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Eye className="h-3.5 w-3.5" />Videos
+            </TabsTrigger>
+            <TabsTrigger value="saved" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
+              <Bookmark className="h-3.5 w-3.5" />Saved
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              {/* Left column */}
+              <div className="space-y-4">
 
             {/* Bio Section */}
             <Card>
