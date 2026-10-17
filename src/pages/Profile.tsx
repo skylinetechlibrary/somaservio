@@ -1456,6 +1456,19 @@ const Profile = () => {
         </Tabs>
       </main>
 
+      {/* Profile QR Code Dialog */}
+      <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Profile QR Code</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-2">
+            {qrDataUrl && <img src={qrDataUrl} alt="Profile QR code" className="w-56 h-56 rounded-lg border" />}
+            <p className="text-xs text-muted-foreground text-center break-all">{profileUrl}</p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Edit Resource Dialog - full upload form pre-populated */}
       {editingResource && (
         <Dialog open={!!editingResource} onOpenChange={(open) => !open && setEditingResource(null)}>
