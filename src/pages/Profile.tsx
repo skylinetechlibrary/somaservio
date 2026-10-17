@@ -29,7 +29,7 @@ import MyProviderSection from "@/components/services/MyProviderSection";
 import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
-import ProfileSortSelect from "@/components/profile/ProfileSortSelect";
+import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 
 // TikTok icon component
@@ -1031,16 +1031,18 @@ const Profile = () => {
                   <CardTitle>Your Downloads</CardTitle>
                   <CardDescription>Resources you have downloaded</CardDescription>
                 </div>
-                <div className="relative">
-                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by title, subject, class, type..."
-                    value={downloadsSearch}
-                    onChange={(e) => setDownloadsSearch(e.target.value)}
-                    className="pl-9"
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by title, subject, class, type..."
+                      value={downloadsSearch}
+                      onChange={(e) => setDownloadsSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <ProfileSortToggle value={downloadsSort} onChange={setDownloadsSort} label="downloads" />
                 </div>
-                <ProfileSortSelect value={downloadsSort} onChange={setDownloadsSort} label="downloads" />
               </CardHeader>
               <CardContent>
                 {downloads.length === 0 ? (
@@ -1082,16 +1084,18 @@ const Profile = () => {
                     </Button>
                   </Link>
                 </div>
-                <div className="relative">
-                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by title, subject, class, type..."
-                    value={uploadsSearch}
-                    onChange={(e) => setUploadsSearch(e.target.value)}
-                    className="pl-9"
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by title, subject, class, type..."
+                      value={uploadsSearch}
+                      onChange={(e) => setUploadsSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="uploads" />
                 </div>
-                <ProfileSortSelect value={uploadsSort} onChange={setUploadsSort} label="uploads" />
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
@@ -1144,16 +1148,18 @@ const Profile = () => {
                     </Button>
                   </Link>
                 </div>
-                <div className="relative">
-                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by title, subject, class, category..."
-                    value={videosSearch}
-                    onChange={(e) => setVideosSearch(e.target.value)}
-                    className="pl-9"
-                  />
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by title, subject, class, category..."
+                      value={videosSearch}
+                      onChange={(e) => setVideosSearch(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  <ProfileSortToggle value={videosSort} onChange={setVideosSort} label="videos" />
                 </div>
-                <ProfileSortSelect value={videosSort} onChange={setVideosSort} label="videos" />
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
@@ -1179,13 +1185,17 @@ const Profile = () => {
 
           <TabsContent value="saved">
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bookmark className="h-5 w-5" />
-                  Saved Providers
-                </CardTitle>
-                <CardDescription>Service providers you've bookmarked</CardDescription>
-                <ProfileSortSelect value={savedSort} onChange={setSavedSort} label="saved" />
+              <CardHeader className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Bookmark className="h-5 w-5" />
+                      Saved Providers
+                    </CardTitle>
+                    <CardDescription>Service providers you've bookmarked</CardDescription>
+                  </div>
+                  <ProfileSortToggle value={savedSort} onChange={setSavedSort} label="saved" />
+                </div>
               </CardHeader>
               <CardContent>
                 {savedProviders.length === 0 ? (
