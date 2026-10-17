@@ -37,7 +37,7 @@ export default function ProfileSortToggle({ value, onChange, label, className }:
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-none transition-colors sm:px-3 sm:text-xs",
+              "whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium leading-none transition-colors sm:px-3 sm:text-xs",
               active
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-background hover:text-foreground"

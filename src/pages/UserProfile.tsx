@@ -404,7 +404,7 @@ const UserProfile = () => {
                   <div className="relative min-w-0 flex-1">
                     <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Search resources by title, subject..."
+                      placeholder={isMobile ? "Search..." : "Search resources by title, subject..."}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="pl-9"

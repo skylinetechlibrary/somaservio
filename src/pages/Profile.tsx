@@ -1037,7 +1037,7 @@ const Profile = () => {
                   <div className="relative min-w-0 flex-1">
                     <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Search by title, subject, class, type..."
+                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
                       value={downloadsSearch}
                       onChange={(e) => setDownloadsSearch(e.target.value)}
                       className="pl-9"
@@ -1090,7 +1090,7 @@ const Profile = () => {
                   <div className="relative min-w-0 flex-1">
                     <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Search by title, subject, class, type..."
+                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
                       value={uploadsSearch}
                       onChange={(e) => setUploadsSearch(e.target.value)}
                       className="pl-9"
@@ -1154,7 +1154,7 @@ const Profile = () => {
                   <div className="relative min-w-0 flex-1">
                     <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Search by title, subject, class, category..."
+                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, category..."}
                       value={videosSearch}
                       onChange={(e) => setVideosSearch(e.target.value)}
                       className="pl-9"

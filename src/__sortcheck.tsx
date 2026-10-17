@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 
 const ROWS = [
