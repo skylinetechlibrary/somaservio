@@ -24,7 +24,7 @@ export default function ProfileSortToggle({ value, onChange, label, className }:
       role="group"
       aria-label={`Sort ${label}`}
       className={cn(
-        "flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-muted/50 p-0.5",
+        "flex shrink-0 items-center gap-0 rounded-full border border-border bg-muted/50 p-0.5",
         className
       )}
     >
@@ -37,7 +37,7 @@ export default function ProfileSortToggle({ value, onChange, label, className }:
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium leading-none transition-colors sm:px-3 sm:text-xs",
+              "whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-medium leading-none transition-colors sm:px-3 sm:text-xs",
               active
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-background hover:text-foreground"
