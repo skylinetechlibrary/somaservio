@@ -31,6 +31,7 @@ import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
+import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 
