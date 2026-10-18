@@ -1,6 +1,5 @@
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import ProfileSearch from "@/components/profile/ProfileSearch";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
@@ -12,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, UserPlus, UserMinus, Search } from "lucide-react";
+import { ArrowLeft, MessageCircle, UserPlus, UserMinus } from "lucide-react";
 import { Youtube, Music, Facebook, Linkedin, Instagram, Twitter, MessageSquare } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -35,7 +34,6 @@ const UserProfile = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [resourcesSort, setResourcesSort] = useState<ProfileContentSort>("latest");
   const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
-  const isMobile = useIsMobile();
   const [selectedResource, setSelectedResource] = useState<any | null>(null);
 
   useEffect(() => {
