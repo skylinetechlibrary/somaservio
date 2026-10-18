@@ -17,6 +17,6 @@
 - [x] Improve preview Previous/Next button contrast; desktop/phone sample checks passed, including page navigation; real-account checks unavailable
 - [x] Add Popular, Latest, and Oldest sorting to personal and public profile content tabs without exposing private activity
 - [x] Verify profile sort ordering and controls with five passing tests and isolated browser samples; real-account checks unavailable for external Supabase
-- [ ] Match profile sort control to the neutral Latest / Popular / Oldest reference
-- [ ] Correct bookshelf container sizing, shelf alignment and three-row scroll threshold
-- [ ] Verify bookshelf at all requested widths, orientation changes and zoom equivalents
+- [x] Match profile sort control to the neutral Latest / Popular / Oldest reference; sample control verified
+- [x] Correct bookshelf container sizing, shelf alignment and three-row scroll threshold
+- [x] Verify bookshelf at all 12 requested widths, orientation changes, sidebar collapse and 125%/150% effective-viewport zoom equivalents; real Library class selection verified signed-out

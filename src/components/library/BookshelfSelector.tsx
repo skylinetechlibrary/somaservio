@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { CLASS_LEVELS_BY_EDUCATION } from "@/lib/constants";
 import type { ClassLevel, EducationLevel } from "@/lib/constants";
+import { groupShelfBooks, shelfNeedsScroll } from "@/lib/bookshelf-layout";
 
 interface BookshelfSelectorProps {
   educationLevel: EducationLevel;
@@ -20,12 +21,6 @@ const PRIMARY_EXTRAS: Tile[] = [
   { id: "__type_video_lessons__", name: "Video Lessons" },
   { id: "__type_work_books__", name: "Work Books" },
 ];
-
-const chunk = <T,>(arr: T[], size: number): T[][] => {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-};
 
 const formatBookName = (name: string) => {
   const parts = name.split(" ");
@@ -64,7 +59,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
   const tiles: Tile[] = isPrimary && classes.length >= 7
     ? [...classes, ...PRIMARY_EXTRAS]
     : [...classes];
-  const rows = chunk(tiles, columns);
+  const rows = groupShelfBooks(tiles, columns);
 
   const renderBook = (tile: Tile) => {
     const isSelected = selectedBook === tile.id;
@@ -193,7 +188,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
           className="bookshelf-stage"
           style={{ "--shelf-columns": columns, "--shelf-visible-rows": Math.min(3, Math.max(1, rows.length)) } as CSSProperties}
         >
-          <div className={`bookshelf-rows ${rows.length > 3 ? "bookshelf-scroll" : ""}`}>
+          <div className={`bookshelf-rows ${shelfNeedsScroll(rows.length) ? "bookshelf-scroll" : ""}`}>
             {rows.map((row, idx) => (
               <div key={idx} className="bookshelf-row">
                 <div className="bookshelf-books">

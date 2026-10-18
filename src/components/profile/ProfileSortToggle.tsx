@@ -23,7 +23,7 @@ export default function ProfileSortToggle({ value, onChange, label, className }:
     <div
       role="group"
       aria-label={`Sort ${label}`}
-      className={cn("flex h-8 shrink-0 items-center rounded-md bg-muted/60 p-0.5", className)}
+      className={cn("flex h-8 w-fit shrink-0 items-center rounded-md bg-muted/60 p-0.5", className)}
     >
       {SORT_OPTIONS.map((option) => {
         const active = value === option.value;
