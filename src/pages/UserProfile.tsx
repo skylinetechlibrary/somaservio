@@ -1,4 +1,5 @@
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
+import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
@@ -270,10 +271,16 @@ const UserProfile = () => {
       <Navigation />
 
       <div className="container mx-auto p-6">
-        <Card className="mb-6">
-          <CardContent className="pt-6">
+        <Card className="mb-6 overflow-hidden">
+          {/* Cover */}
+          <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent">
+            {profile.banner_url && (
+              <img src={profile.banner_url} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
+            )}
+          </div>
+          <CardContent className="pt-0">
             <div className="flex flex-col md:flex-row items-center gap-6">
-              <Avatar className="h-32 w-32">
+              <Avatar className="h-32 w-32 -mt-8 border-4 border-background shadow-lg">
                 <AvatarImage src={profile.avatar_url || ""} />
                 <AvatarFallback className="text-3xl">
                   {profile.first_name[0]}
@@ -401,15 +408,12 @@ const UserProfile = () => {
               <CardHeader className="space-y-3">
                 <CardTitle>Uploaded Resources</CardTitle>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search resources by title, subject..."}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Search resources by title, subject..."
+                    label="resources"
+                  />
                   <ProfileSortToggle value={resourcesSort} onChange={setResourcesSort} label="resources" />
                 </div>
               </CardHeader>
