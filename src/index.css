@@ -290,7 +290,7 @@ All colors MUST be HSL.
   --book-gap: clamp(10px, 3cqw, 28px);
   --shelf-edge: clamp(12px, 3cqw, 28px);
   --row-budget: calc((var(--library-height) - 160px - env(safe-area-inset-bottom, 0px)) / var(--shelf-visible-rows));
-  --book-width: min(140px, calc((100cqw - 2 * var(--shelf-edge) - (var(--shelf-columns) - 1) * var(--book-gap)) / var(--shelf-columns)), calc((var(--row-budget) - 34px) * .75));
+  --book-width: min(140px, calc((100cqw - 2 * var(--shelf-edge) - (var(--shelf-columns) - 1) * var(--book-gap)) / var(--shelf-columns)), calc(var(--row-budget) / 1.85));
   --plank-unit: calc(var(--book-width) / 10);
   display: flex;
   flex-direction: column;
