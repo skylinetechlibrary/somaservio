@@ -280,7 +280,7 @@ const LibraryPage = () => {
       );
     }
     return (
-      <div className="min-h-screen bg-background pb-20">
+      <div className="bg-background">
         <BookshelfSelector
           educationLevel={educationLevel}
           classes={levelClasses}

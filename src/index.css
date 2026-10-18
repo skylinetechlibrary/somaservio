@@ -78,6 +78,12 @@ All colors MUST be HSL.
     --auth-soft: 216 86% 96%;
     --gradient-auth-page: linear-gradient(145deg, hsl(210 100% 98%) 0%, hsl(0 0% 100%) 50%, hsl(215 100% 96%) 100%);
     --shadow-auth: 0 24px 70px -28px hsl(215 80% 45% / 0.28);
+    /* Existing wooden Library artwork, kept separate from app surfaces. */
+    --shelf-cover: linear-gradient(160deg, hsl(130 46% 33%) 0%, hsl(132 57% 24%) 40%, hsl(132 61% 20%) 70%, hsl(131 62% 15%) 100%);
+    --shelf-cover-shadow: 3px 3px 8px hsl(0 0% 0% / .35), inset -2px 0 4px hsl(0 0% 0% / .15);
+    --shelf-cover-selected-shadow: 4px 4px 15px hsl(0 0% 0% / .5), inset -2px 0 4px hsl(0 0% 0% / .2);
+    --shelf-logo-border: 43 96% 56%;
+    --shelf-label: 0 0% 100%;
   }
 
 
@@ -263,4 +269,93 @@ All colors MUST be HSL.
   -webkit-backface-visibility: hidden;
           backface-visibility: hidden;
   isolation: isolate;
+}
+
+/* One sizing system for books, wooden planks, supports and row spacing. */
+.wooden-library {
+  --library-height: 100svh;
+  height: var(--library-height);
+  min-height: 0;
+}
+.bookshelf-stage {
+  container-type: inline-size;
+  width: calc(100% - 1rem);
+  max-width: 960px;
+  margin-inline: auto;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+.bookshelf-rows {
+  --book-gap: clamp(10px, 3cqw, 28px);
+  --shelf-edge: clamp(12px, 3cqw, 28px);
+  --row-budget: calc((var(--library-height) - 160px - env(safe-area-inset-bottom, 0px)) / var(--shelf-visible-rows));
+  --book-width: min(140px, calc((100cqw - 2 * var(--shelf-edge) - (var(--shelf-columns) - 1) * var(--book-gap)) / var(--shelf-columns)), calc(var(--row-budget) / 1.85));
+  --plank-unit: calc(var(--book-width) / 10);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--book-width) * .13);
+  height: 100%;
+  padding-top: calc(var(--book-width) * .12);
+  align-items: center;
+  overflow: hidden;
+}
+.bookshelf-scroll { overflow-y: auto; }
+.bookshelf-row {
+  width: calc(var(--shelf-columns) * var(--book-width) + (var(--shelf-columns) - 1) * var(--book-gap) + 2 * var(--shelf-edge));
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.bookshelf-books {
+  display: grid;
+  grid-template-columns: repeat(var(--shelf-columns), minmax(0, var(--book-width)));
+  gap: var(--book-gap);
+  align-items: end;
+  padding-inline: var(--shelf-edge);
+  position: relative;
+  z-index: 10;
+}
+.shelf-book {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  white-space: normal;
+  transition: filter 250ms ease;
+  filter: drop-shadow(0 4px 8px hsl(0 0% 0% / .25));
+}
+.shelf-book:hover { background: transparent; filter: drop-shadow(0 4px 10px hsl(0 0% 0% / .4)); }
+.shelf-book-selected { filter: drop-shadow(0 8px 20px hsl(0 0% 0% / .4)); }
+.shelf-book-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 3px 6px 6px 3px;
+  background: var(--shelf-cover);
+  box-shadow: var(--shelf-cover-shadow);
+}
+.shelf-book-selected .shelf-book-cover { box-shadow: var(--shelf-cover-selected-shadow); }
+.shelf-book-spine { width: 3%; }
+.shelf-book-logo { width: 45%; aspect-ratio: 1; border: 2px solid hsl(var(--shelf-logo-border) / .8); }
+.shelf-book-title { color: hsl(var(--shelf-label)); font-size: clamp(9px, calc(var(--book-width) * .125), 18px); letter-spacing: 0; overflow-wrap: anywhere; }
+.shelf-book-subtitle { font-size: clamp(10px, calc(var(--book-width) * .14), 20px); }
+.shelf-book-footer { height: 9%; gap: calc(var(--book-width) * .08); padding-inline: 8%; }
+.shelf-book-dot { width: calc(var(--book-width) * .04); height: calc(var(--book-width) * .04); }
+.shelf-book-dash { width: calc(var(--book-width) * .11); height: 2px; }
+.shelf-support { top: calc(var(--plank-unit) * .43); width: calc(var(--plank-unit) * 1.57); height: calc(var(--plank-unit) * 2); }
+.shelf-support-left { left: 0; }
+.shelf-support-right { right: 0; }
+.shelf-plank-top { height: calc(var(--plank-unit) * .72); }
+.shelf-plank-front { height: calc(var(--plank-unit) * 1.29); }
+.shelf-plank-shadow { height: calc(var(--plank-unit) * 1.14); margin-inline: var(--shelf-edge); }
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-book-selected .shelf-book-cover { animation: shelf-select 400ms ease forwards; }
+  @keyframes shelf-select { to { transform: translateY(-8%); } }
+}
+@media (min-width: 1024px) {
+  .wooden-library { --library-height: calc(100svh - 3.5rem); }
+  .bookshelf-stage { padding-bottom: 1.5rem; }
 }

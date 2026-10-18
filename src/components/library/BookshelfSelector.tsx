@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { CLASS_LEVELS_BY_EDUCATION } from "@/lib/constants";
 import type { ClassLevel, EducationLevel } from "@/lib/constants";
+import { groupShelfBooks, shelfNeedsScroll } from "@/lib/bookshelf-layout";
 
 interface BookshelfSelectorProps {
   educationLevel: EducationLevel;
@@ -20,12 +21,6 @@ const PRIMARY_EXTRAS: Tile[] = [
   { id: "__type_video_lessons__", name: "Video Lessons" },
   { id: "__type_work_books__", name: "Work Books" },
 ];
-
-const chunk = <T,>(arr: T[], size: number): T[][] => {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-};
 
 const formatBookName = (name: string) => {
   const parts = name.split(" ");
@@ -47,55 +42,41 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
 
   const isPrimary = educationLevel === "primary";
 
-  // Mobile (≤md): 3 per row.
-  // Primary order: P1 P2 P3 / P4 P5 P6 / Video Lessons, P7, Work Books  → 9 tiles
-  const mobileTiles: Tile[] = isPrimary && classes.length >= 7
-    ? [
-        classes[0], classes[1], classes[2],
-        classes[3], classes[4], classes[5],
-        classes[6], PRIMARY_EXTRAS[0], PRIMARY_EXTRAS[1],
-      ]
-    : [...classes];
-  const mobileRows = chunk(mobileTiles, 3);
+  // Container width, not viewport width, determines row capacity.
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(3);
+  useEffect(() => {
+    const shelf = shelfRef.current;
+    if (!shelf) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setColumns(entry.contentRect.width >= 900 ? 4 : 3);
+    });
+    observer.observe(shelf);
+    return () => observer.disconnect();
+  }, []);
 
-  // Desktop (lg+): 4 per row.
-  // Primary order: P1..P4 / P5 P6 P7 Video Lessons  → 8 tiles
-  const desktopTiles: Tile[] = isPrimary && classes.length >= 7
-    ? [...classes, PRIMARY_EXTRAS[0]]
+  // Keep every existing tile once and in its original reading order.
+  const tiles: Tile[] = isPrimary && classes.length >= 7
+    ? [...classes, ...PRIMARY_EXTRAS]
     : [...classes];
-  const desktopRows = chunk(desktopTiles, 4);
+  const rows = groupShelfBooks(tiles, columns);
 
   const renderBook = (tile: Tile) => {
     const isSelected = selectedBook === tile.id;
     const { line1, line2 } = formatBookName(tile.name);
     return (
-      <button
+      <Button
         key={tile.id}
+        variant="ghost"
+        aria-label={tile.name}
         onClick={() => handleBookClick(tile.id)}
-        className={`relative w-full transition-all duration-300 ease-out ${
-          isSelected
-            ? "scale-110 -translate-y-6 z-20"
-            : "hover:scale-[1.08] hover:-translate-y-2 hover:z-20"
-        }`}
-        style={{
-          filter: isSelected
-            ? "drop-shadow(0 8px 20px rgba(0,0,0,0.4))"
-            : "drop-shadow(0 4px 8px rgba(0,0,0,0.25))",
-        }}
+        className={`shelf-book ${isSelected ? "shelf-book-selected" : ""}`}
       >
         <div
-          className="relative w-full overflow-hidden"
-          style={{
-            aspectRatio: "3/4",
-            background: "linear-gradient(160deg, #2d7a3a 0%, #1a5e28 40%, #145220 70%, #0f4018 100%)",
-            borderRadius: "3px 6px 6px 3px",
-            boxShadow: isSelected
-              ? "4px 4px 15px rgba(0,0,0,0.5), inset -2px 0 4px rgba(0,0,0,0.2)"
-              : "3px 3px 8px rgba(0,0,0,0.35), inset -2px 0 4px rgba(0,0,0,0.15)",
-          }}
+          className="shelf-book-cover"
         >
           <div
-            className="absolute left-0 top-0 bottom-0 w-[4px]"
+            className="shelf-book-spine absolute left-0 top-0 bottom-0"
             style={{ background: "linear-gradient(90deg, rgba(0,0,0,0.3) 0%, rgba(255,255,255,0.08) 50%, rgba(0,0,0,0.15) 100%)" }}
           />
           <div
@@ -105,62 +86,60 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
               backgroundSize: "8px 8px",
             }}
           />
-          <div className="absolute top-[10%] left-1/2 -translate-x-1/2 flex items-center justify-center">
+          <div className="absolute top-[10%] inset-x-0 flex items-center justify-center">
             <div
-              className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full overflow-hidden border-2 border-amber-400/80 shadow-lg"
+              className="shelf-book-logo rounded-full overflow-hidden shadow-lg"
               style={{ background: "linear-gradient(135deg, #fff 0%, #f0f0f0 100%)" }}
             >
-              <img src={somaLogo} alt="SOMA" className="w-full h-full object-contain p-1" />
+              <img src={somaLogo} alt="SOMA" className="w-full h-full object-contain p-[5%]" />
             </div>
           </div>
-          <div className="absolute inset-0 flex flex-col items-center justify-end pb-[18%] px-2">
-            <p className="text-white font-extrabold text-sm sm:text-base md:text-lg leading-tight text-center drop-shadow-lg uppercase tracking-wide">
+          <div className="shelf-book-label absolute inset-0 flex flex-col items-center justify-end pb-[18%] px-[4%]">
+            <p className="shelf-book-title font-extrabold leading-tight text-center drop-shadow-lg uppercase">
               {line1}
             </p>
             {line2 && (
-              <p className="text-white font-extrabold text-base sm:text-lg md:text-xl leading-tight text-center drop-shadow-lg uppercase tracking-wide">
+              <p className="shelf-book-title shelf-book-subtitle font-extrabold leading-tight text-center drop-shadow-lg uppercase">
                 {line2}
               </p>
             )}
           </div>
           <div
-            className="absolute bottom-0 left-0 right-0 h-[14px] flex items-center justify-center gap-3 px-3"
+            className="shelf-book-footer absolute bottom-0 left-0 right-0 flex items-center justify-center"
             style={{ background: "rgba(0,0,0,0.15)" }}
           >
             <div className="flex items-center gap-1">
-              <div className="w-[6px] h-[6px] rounded-full" style={{ background: "rgba(255,255,255,0.35)" }} />
-              <div className="w-[16px] h-[2px]" style={{ background: "rgba(255,255,255,0.2)" }} />
+              <div className="shelf-book-dot rounded-full" style={{ background: "rgba(255,255,255,0.35)" }} />
+              <div className="shelf-book-dash" style={{ background: "rgba(255,255,255,0.2)" }} />
             </div>
             <div className="flex items-center gap-1">
-              <div className="w-[6px] h-[6px] rounded-full" style={{ background: "rgba(255,255,255,0.35)" }} />
-              <div className="w-[16px] h-[2px]" style={{ background: "rgba(255,255,255,0.2)" }} />
+              <div className="shelf-book-dot rounded-full" style={{ background: "rgba(255,255,255,0.35)" }} />
+              <div className="shelf-book-dash" style={{ background: "rgba(255,255,255,0.2)" }} />
             </div>
           </div>
           <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: "rgba(255,255,255,0.1)" }} />
         </div>
-      </button>
+      </Button>
     );
   };
 
   const renderShelfBar = () => (
-    <div className="relative z-0 mx-2 sm:mx-4">
-      <div className="absolute -left-1 sm:left-0 top-[6px] z-30"
+    <div className="shelf-plank relative z-0">
+      <div className="shelf-support shelf-support-left absolute z-30"
         style={{
-          width: "22px", height: "28px",
           background: "linear-gradient(135deg, #d4923a 0%, #b87a30 40%, #9a6428 100%)",
           clipPath: "polygon(0 0, 100% 0, 100% 30%, 40% 100%, 0 100%)",
           boxShadow: "2px 2px 4px rgba(0,0,0,0.2)",
         }}
       />
-      <div className="absolute -right-1 sm:right-0 top-[6px] z-30"
+      <div className="shelf-support shelf-support-right absolute z-30"
         style={{
-          width: "22px", height: "28px",
           background: "linear-gradient(225deg, #d4923a 0%, #b87a30 40%, #9a6428 100%)",
           clipPath: "polygon(0 0, 100% 0, 100% 100%, 60% 100%, 0 30%)",
           boxShadow: "-2px 2px 4px rgba(0,0,0,0.2)",
         }}
       />
-      <div className="relative h-[10px] rounded-t-[2px] overflow-hidden"
+      <div className="shelf-plank-top relative rounded-t-[2px] overflow-hidden"
         style={{ background: "linear-gradient(180deg, #e8a845 0%, #d4923a 50%, #c8862f 100%)" }}
       >
         <div className="absolute inset-0"
@@ -170,7 +149,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
           style={{ background: "linear-gradient(90deg, rgba(255,220,150,0.5), rgba(255,220,150,0.8), rgba(255,220,150,0.5))" }}
         />
       </div>
-      <div className="relative h-[18px] overflow-hidden"
+      <div className="shelf-plank-front relative overflow-hidden"
         style={{ background: "linear-gradient(180deg, #c47e2a 0%, #b06a20 30%, #9a5a1a 60%, #8a4e18 100%)" }}
       >
         <div className="absolute inset-0"
@@ -179,7 +158,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
         <div className="absolute top-0 left-0 right-0 h-[1px]" style={{ background: "rgba(210,160,90,0.5)" }} />
         <div className="absolute bottom-0 left-0 right-0 h-[1px]" style={{ background: "rgba(60,30,10,0.4)" }} />
       </div>
-      <div className="h-4 mx-6"
+      <div className="shelf-plank-shadow"
         style={{
           background: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.04) 50%, transparent 100%)",
           borderRadius: "0 0 50% 50%",
@@ -188,32 +167,8 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
     </div>
   );
 
-  const renderShelves = (rows: Tile[][], cols: number) => (
-    <div className="flex flex-col h-full justify-between">
-      {rows.map((row, idx) => (
-        <div key={idx} className="relative flex-1 min-h-0 flex flex-col justify-end">
-          <div
-            className="grid justify-items-center items-end gap-2 sm:gap-3 md:gap-4 px-4 sm:px-8 pb-0 relative z-10"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-          >
-            {row.map((tile) => (
-              <div key={tile.id} className="w-full max-w-[110px] md:max-w-[140px] lg:max-w-[150px]">
-                {renderBook(tile)}
-              </div>
-            ))}
-            {row.length < cols &&
-              Array.from({ length: cols - row.length }).map((_, i) => (
-                <div key={`spacer-${i}`} className="w-full max-w-[110px] md:max-w-[140px] lg:max-w-[150px]" aria-hidden />
-              ))}
-          </div>
-          {renderShelfBar()}
-        </div>
-      ))}
-    </div>
-  );
-
   return (
-    <div className="h-[100svh] relative bg-background overflow-hidden flex flex-col">
+    <div className="wooden-library relative bg-background overflow-hidden flex flex-col">
       <div className="relative z-10 flex-1 flex flex-col min-h-0">
         <div className="flex items-center justify-between px-3 pt-2 pb-1 flex-shrink-0">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground hover:text-foreground hover:bg-muted">
@@ -228,14 +183,21 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
           </h2>
         </div>
 
-        {/* Mobile / Tablet shelves: 3 per row */}
-        <div className="lg:hidden flex-1 min-h-0 space-y-0 max-w-3xl w-full mx-auto px-2 pb-16 overflow-hidden">
-          {renderShelves(mobileRows, 3)}
-        </div>
-
-        {/* Desktop shelves: 4 per row */}
-        <div className="hidden lg:flex flex-1 min-h-0 flex-col space-y-0 max-w-5xl w-full mx-auto px-4 pb-6 overflow-hidden">
-          {renderShelves(desktopRows, 4)}
+        <div
+          ref={shelfRef}
+          className="bookshelf-stage"
+          style={{ "--shelf-columns": columns, "--shelf-visible-rows": Math.min(3, Math.max(1, rows.length)) } as CSSProperties}
+        >
+          <div className={`bookshelf-rows ${shelfNeedsScroll(rows.length) ? "bookshelf-scroll" : ""}`}>
+            {rows.map((row, idx) => (
+              <div key={idx} className="bookshelf-row">
+                <div className="bookshelf-books">
+                  {row.map((tile) => renderBook(tile))}
+                </div>
+                {renderShelfBar()}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
