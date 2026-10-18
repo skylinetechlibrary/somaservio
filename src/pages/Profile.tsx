@@ -1221,15 +1221,12 @@ const Profile = () => {
                   <CardDescription>Resources you have shared with the community</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
-                      value={uploadsSearch}
-                      onChange={(e) => setUploadsSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={uploadsSearch}
+                    onChange={setUploadsSearch}
+                    placeholder="Search by title, subject, class, type..."
+                    label="resources"
+                  />
                   <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="resources" />
                 </div>
               </CardHeader>
@@ -1263,15 +1260,12 @@ const Profile = () => {
                   <CardDescription>Resources you have downloaded</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
-                      value={downloadsSearch}
-                      onChange={(e) => setDownloadsSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={downloadsSearch}
+                    onChange={setDownloadsSearch}
+                    placeholder="Search by title, subject, class, type..."
+                    label="downloads"
+                  />
                   <ProfileSortToggle value={downloadsSort} onChange={setDownloadsSort} label="downloads" />
                 </div>
               </CardHeader>
@@ -1316,15 +1310,12 @@ const Profile = () => {
                   </Link>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
-                      value={uploadsSearch}
-                      onChange={(e) => setUploadsSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={uploadsSearch}
+                    onChange={setUploadsSearch}
+                    placeholder="Search by title, subject, class, type..."
+                    label="uploads"
+                  />
                   <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="uploads" />
                 </div>
               </CardHeader>
@@ -1380,15 +1371,12 @@ const Profile = () => {
                   </Link>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, category..."}
-                      value={videosSearch}
-                      onChange={(e) => setVideosSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={videosSearch}
+                    onChange={setVideosSearch}
+                    placeholder="Search by title, subject, class, category..."
+                    label="videos"
+                  />
                   <ProfileSortToggle value={videosSort} onChange={setVideosSort} label="videos" />
                 </div>
               </CardHeader>
