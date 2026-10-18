@@ -680,7 +680,7 @@ const Profile = () => {
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
               {/* Avatar + identity */}
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
-                <div className="relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
+                <div className="relative -mt-6 md:-mt-7 flex-shrink-0 self-center sm:self-auto">
                   <Avatar className="h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg">
                     <AvatarImage src={profile?.avatar_url || ""} />
                     <AvatarFallback className="text-2xl bg-muted">
@@ -740,13 +740,13 @@ const Profile = () => {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" className="h-8 text-xs" onClick={() => { setActiveTab("overview"); setEditingPersonal(true); }}>
+                  <Button size="sm" variant="outline" className="h-8 text-xs hover:bg-primary hover:text-primary-foreground hover:border-primary" onClick={() => { setActiveTab("overview"); setEditingPersonal(true); }}>
                     <Edit className="h-3.5 w-3.5 mr-1.5" />Edit Profile
                   </Button>
-                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShareProfile}>
+                  <Button size="sm" variant="outline" className="h-8 text-xs hover:bg-primary hover:text-primary-foreground hover:border-primary" onClick={handleShareProfile}>
                     <Share2 className="h-3.5 w-3.5 mr-1.5" />Share Profile
                   </Button>
-                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShowQr}>
+                  <Button size="sm" variant="outline" className="h-8 text-xs hover:bg-primary hover:text-primary-foreground hover:border-primary" onClick={handleShowQr}>
                     <QrCode className="h-3.5 w-3.5 mr-1.5" />QR Code
                   </Button>
                 </div>
