@@ -681,14 +681,21 @@ const Profile = () => {
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
               {/* Avatar + identity */}
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
-                <div className="relative -mt-6 md:-mt-7 flex-shrink-0 self-center sm:self-auto">
-                  <Avatar className="h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg">
+                <div className="relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
+                  <Avatar
+                    className="group h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg cursor-pointer"
+                    onClick={() => setShowAvatarEdit((v) => !v)}
+                  >
                     <AvatarImage src={profile?.avatar_url || ""} />
                     <AvatarFallback className="text-2xl bg-muted">
                       {profile?.first_name?.[0]}{profile?.last_name?.[0]}
                     </AvatarFallback>
                   </Avatar>
-                  <Label htmlFor="avatar-upload" className="cursor-pointer absolute bottom-0 right-0">
+                  <Label
+                    htmlFor="avatar-upload"
+                    className={`cursor-pointer absolute bottom-1 right-1 transition-opacity ${showAvatarEdit ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <span className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground border-2 border-background shadow">
                       <Camera className="h-3.5 w-3.5" />
                     </span>
@@ -757,7 +764,7 @@ const Profile = () => {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="flex w-full flex-wrap gap-1.5 md:gap-2 mb-4 h-auto p-0 bg-transparent">
+          <TabsList className="flex w-full flex-nowrap overflow-x-auto gap-1.5 md:gap-2 mb-4 h-auto p-0 bg-transparent">
             {[
               { value: "overview", label: "Overview", icon: Users },
               { value: "resources", label: "Resources", icon: FileText },
@@ -769,7 +776,7 @@ const Profile = () => {
               <TabsTrigger
                 key={value}
                 value={value}
-                className="flex-1 min-w-[30%] md:min-w-0 rounded-lg border border-border bg-card text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5 shadow-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary"
+                className="flex-1 shrink-0 min-w-fit rounded-lg border border-border bg-card text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5 px-2 shadow-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary"
               >
                 <Icon className="h-3.5 w-3.5" />{label}
               </TabsTrigger>
