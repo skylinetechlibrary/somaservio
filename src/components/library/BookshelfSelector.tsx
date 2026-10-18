@@ -206,12 +206,6 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
         </div>
       </div>
 
-        {/* Desktop shelves: 4 per row */}
-        <div className="hidden lg:flex flex-1 min-h-0 flex-col space-y-0 max-w-5xl w-full mx-auto px-4 pb-6 overflow-hidden">
-          {renderShelves(desktopRows, 4)}
-        </div>
-      </div>
-    </div>
   );
 };
 

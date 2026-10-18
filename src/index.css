@@ -273,7 +273,7 @@ All colors MUST be HSL.
 
 /* One sizing system for books, wooden planks, supports and row spacing. */
 .wooden-library {
-  --library-height: calc(100svh - 3.5rem);
+  --library-height: 100svh;
   height: var(--library-height);
   min-height: 0;
 }
@@ -356,5 +356,6 @@ All colors MUST be HSL.
   @keyframes shelf-select { to { transform: translateY(-8%); } }
 }
 @media (min-width: 1024px) {
+  .wooden-library { --library-height: calc(100svh - 3.5rem); }
   .bookshelf-stage { padding-bottom: 1.5rem; }
 }
