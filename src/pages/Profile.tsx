@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Search, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, UploadCloud, School, Zap, Upload } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, UploadCloud, School, Zap, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
@@ -31,6 +31,7 @@ import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
+import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 
@@ -81,6 +82,7 @@ const Profile = () => {
   const [downloadsSort, setDownloadsSort] = useState<ProfileContentSort>("latest");
   const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
   const [savedSort, setSavedSort] = useState<ProfileContentSort>("latest");
+  const [showCoverEdit, setShowCoverEdit] = useState(false);
   const isMobile = useIsMobile();
   const [previewResource, setPreviewResource] = useState<any | null>(null);
 
@@ -650,14 +652,26 @@ const Profile = () => {
         {/* Profile Header Card */}
         <Card className="overflow-hidden mb-4">
           {/* Cover */}
-          <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent">
+          <div
+            className="group relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent cursor-pointer"
+            onClick={() => setShowCoverEdit((v) => !v)}
+          >
             {profile?.banner_url && (
               <img src={profile.banner_url} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
             )}
-            <div className="absolute top-2 right-2 md:top-3 md:right-3">
-              <Label htmlFor="cover-upload" className="cursor-pointer">
-                <Button type="button" variant="secondary" size="sm" disabled={uploadingCover} className="h-8 text-xs bg-background/90 hover:bg-background" asChild>
-                  <span><Camera className="h-3.5 w-3.5 mr-1.5" />{uploadingCover ? "Uploading..." : "Edit Cover"}</span>
+            <div className={`absolute top-2 right-2 md:top-3 md:right-3 transition-opacity ${showCoverEdit ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+              <Label htmlFor="cover-upload" className="cursor-pointer" onClick={(e) => e.stopPropagation()}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  disabled={uploadingCover}
+                  aria-label="Edit cover"
+                  title="Edit cover"
+                  className="h-8 w-8 rounded-full bg-background/90 hover:bg-background"
+                  asChild
+                >
+                  <span><Camera className={`h-4 w-4 ${uploadingCover ? "animate-pulse" : ""}`} /></span>
                 </Button>
               </Label>
               <Input id="cover-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleCoverUpload} />
@@ -667,7 +681,7 @@ const Profile = () => {
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
               {/* Avatar + identity */}
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
-                <div className="relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
+                <div className="relative -mt-6 md:-mt-7 flex-shrink-0 self-center sm:self-auto">
                   <Avatar className="h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg">
                     <AvatarImage src={profile?.avatar_url || ""} />
                     <AvatarFallback className="text-2xl bg-muted">
@@ -727,13 +741,13 @@ const Profile = () => {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" className="h-8 text-xs" onClick={() => { setActiveTab("overview"); setEditingPersonal(true); }}>
+                  <Button size="sm" variant="outline" className="h-8 text-xs hover:bg-primary hover:text-primary-foreground hover:border-primary" onClick={() => { setActiveTab("overview"); setEditingPersonal(true); }}>
                     <Edit className="h-3.5 w-3.5 mr-1.5" />Edit Profile
                   </Button>
-                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShareProfile}>
+                  <Button size="sm" variant="outline" className="h-8 text-xs hover:bg-primary hover:text-primary-foreground hover:border-primary" onClick={handleShareProfile}>
                     <Share2 className="h-3.5 w-3.5 mr-1.5" />Share Profile
                   </Button>
-                  <Button size="sm" variant="outline" className="h-8 text-xs" onClick={handleShowQr}>
+                  <Button size="sm" variant="outline" className="h-8 text-xs hover:bg-primary hover:text-primary-foreground hover:border-primary" onClick={handleShowQr}>
                     <QrCode className="h-3.5 w-3.5 mr-1.5" />QR Code
                   </Button>
                 </div>
@@ -743,25 +757,23 @@ const Profile = () => {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-6 mb-4 h-auto p-1">
-            <TabsTrigger value="overview" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Users className="h-3.5 w-3.5" />Overview
-            </TabsTrigger>
-            <TabsTrigger value="resources" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <FileText className="h-3.5 w-3.5" />Resources
-            </TabsTrigger>
-            <TabsTrigger value="downloads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Download className="h-3.5 w-3.5" />Downloads
-            </TabsTrigger>
-            <TabsTrigger value="uploads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <UploadCloud className="h-3.5 w-3.5" />Uploads
-            </TabsTrigger>
-            <TabsTrigger value="videos" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Eye className="h-3.5 w-3.5" />Videos
-            </TabsTrigger>
-            <TabsTrigger value="saved" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Bookmark className="h-3.5 w-3.5" />Saved
-            </TabsTrigger>
+          <TabsList className="flex w-full flex-wrap gap-1.5 md:gap-2 mb-4 h-auto p-0 bg-transparent">
+            {[
+              { value: "overview", label: "Overview", icon: Users },
+              { value: "resources", label: "Resources", icon: FileText },
+              { value: "downloads", label: "Downloads", icon: Download },
+              { value: "uploads", label: "Uploads", icon: UploadCloud },
+              { value: "videos", label: "Videos", icon: Eye },
+              { value: "saved", label: "Saved", icon: Bookmark },
+            ].map(({ value, label, icon: Icon }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="flex-1 min-w-[30%] md:min-w-0 rounded-lg border border-border bg-card text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5 shadow-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary"
+              >
+                <Icon className="h-3.5 w-3.5" />{label}
+              </TabsTrigger>
+            ))}
           </TabsList>
 
           <TabsContent value="overview">
@@ -1209,15 +1221,12 @@ const Profile = () => {
                   <CardDescription>Resources you have shared with the community</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
-                      value={uploadsSearch}
-                      onChange={(e) => setUploadsSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={uploadsSearch}
+                    onChange={setUploadsSearch}
+                    placeholder="Search by title, subject, class, type..."
+                    label="resources"
+                  />
                   <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="resources" />
                 </div>
               </CardHeader>
@@ -1251,15 +1260,12 @@ const Profile = () => {
                   <CardDescription>Resources you have downloaded</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
-                      value={downloadsSearch}
-                      onChange={(e) => setDownloadsSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={downloadsSearch}
+                    onChange={setDownloadsSearch}
+                    placeholder="Search by title, subject, class, type..."
+                    label="downloads"
+                  />
                   <ProfileSortToggle value={downloadsSort} onChange={setDownloadsSort} label="downloads" />
                 </div>
               </CardHeader>
@@ -1304,15 +1310,12 @@ const Profile = () => {
                   </Link>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, type..."}
-                      value={uploadsSearch}
-                      onChange={(e) => setUploadsSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={uploadsSearch}
+                    onChange={setUploadsSearch}
+                    placeholder="Search by title, subject, class, type..."
+                    label="uploads"
+                  />
                   <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="uploads" />
                 </div>
               </CardHeader>
@@ -1368,15 +1371,12 @@ const Profile = () => {
                   </Link>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder={isMobile ? "Search..." : "Search by title, subject, class, category..."}
-                      value={videosSearch}
-                      onChange={(e) => setVideosSearch(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <ProfileSearch
+                    value={videosSearch}
+                    onChange={setVideosSearch}
+                    placeholder="Search by title, subject, class, category..."
+                    label="videos"
+                  />
                   <ProfileSortToggle value={videosSort} onChange={setVideosSort} label="videos" />
                 </div>
               </CardHeader>

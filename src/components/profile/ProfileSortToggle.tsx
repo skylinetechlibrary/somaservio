@@ -15,18 +15,15 @@ interface ProfileSortToggleProps {
 }
 
 /**
- * Inline Popular / Latest / Oldest picker. Renders as a single horizontal
- * pill group so it can sit on the same line as the search field.
+ * Inline Popular / Latest / Oldest picker. Each option is its own independent
+ * pill (not a single joined card) and the row matches the search field height.
  */
 export default function ProfileSortToggle({ value, onChange, label, className }: ProfileSortToggleProps) {
   return (
     <div
       role="group"
       aria-label={`Sort ${label}`}
-      className={cn(
-        "flex shrink-0 items-center gap-0 rounded-full border border-border bg-muted/50 p-0.5",
-        className
-      )}
+      className={cn("flex h-8 shrink-0 items-center gap-1", className)}
     >
       {SORT_OPTIONS.map((option) => {
         const active = value === option.value;
@@ -37,10 +34,10 @@ export default function ProfileSortToggle({ value, onChange, label, className }:
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-medium leading-none transition-colors sm:px-3 sm:text-xs",
+              "h-full whitespace-nowrap rounded-full border px-2 text-[10px] font-medium leading-none transition-colors sm:px-3 sm:text-xs",
               active
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-background hover:text-foreground"
+                ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
             )}
           >
             {option.label}
