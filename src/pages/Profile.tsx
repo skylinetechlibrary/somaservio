@@ -83,6 +83,7 @@ const Profile = () => {
   const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
   const [savedSort, setSavedSort] = useState<ProfileContentSort>("latest");
   const [showCoverEdit, setShowCoverEdit] = useState(false);
+  const [showAvatarEdit, setShowAvatarEdit] = useState(false);
   const isMobile = useIsMobile();
   const [previewResource, setPreviewResource] = useState<any | null>(null);
 
@@ -681,7 +682,7 @@ const Profile = () => {
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
               {/* Avatar + identity */}
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
-                <div className="relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
+                <div className="group relative -mt-12 md:-mt-14 flex-shrink-0 self-center sm:self-auto">
                   <Avatar
                     className="group h-24 w-24 md:h-28 md:w-28 border-4 border-background shadow-lg cursor-pointer"
                     onClick={() => setShowAvatarEdit((v) => !v)}
