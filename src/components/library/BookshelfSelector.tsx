@@ -205,7 +205,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
           </div>
         </div>
       </div>
-
+    </div>
   );
 };
 
