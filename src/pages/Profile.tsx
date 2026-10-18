@@ -756,25 +756,23 @@ const Profile = () => {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-6 mb-4 h-auto p-1">
-            <TabsTrigger value="overview" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Users className="h-3.5 w-3.5" />Overview
-            </TabsTrigger>
-            <TabsTrigger value="resources" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <FileText className="h-3.5 w-3.5" />Resources
-            </TabsTrigger>
-            <TabsTrigger value="downloads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Download className="h-3.5 w-3.5" />Downloads
-            </TabsTrigger>
-            <TabsTrigger value="uploads" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <UploadCloud className="h-3.5 w-3.5" />Uploads
-            </TabsTrigger>
-            <TabsTrigger value="videos" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Eye className="h-3.5 w-3.5" />Videos
-            </TabsTrigger>
-            <TabsTrigger value="saved" className="text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5">
-              <Bookmark className="h-3.5 w-3.5" />Saved
-            </TabsTrigger>
+          <TabsList className="flex w-full flex-wrap gap-1.5 md:gap-2 mb-4 h-auto p-0 bg-transparent">
+            {[
+              { value: "overview", label: "Overview", icon: Users },
+              { value: "resources", label: "Resources", icon: FileText },
+              { value: "downloads", label: "Downloads", icon: Download },
+              { value: "uploads", label: "Uploads", icon: UploadCloud },
+              { value: "videos", label: "Videos", icon: Eye },
+              { value: "saved", label: "Saved", icon: Bookmark },
+            ].map(({ value, label, icon: Icon }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="flex-1 min-w-[30%] md:min-w-0 rounded-lg border border-border bg-card text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5 shadow-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary"
+              >
+                <Icon className="h-3.5 w-3.5" />{label}
+              </TabsTrigger>
+            ))}
           </TabsList>
 
           <TabsContent value="overview">
