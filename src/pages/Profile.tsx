@@ -81,6 +81,7 @@ const Profile = () => {
   const [downloadsSort, setDownloadsSort] = useState<ProfileContentSort>("latest");
   const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
   const [savedSort, setSavedSort] = useState<ProfileContentSort>("latest");
+  const [showCoverEdit, setShowCoverEdit] = useState(false);
   const isMobile = useIsMobile();
   const [previewResource, setPreviewResource] = useState<any | null>(null);
 
@@ -650,14 +651,26 @@ const Profile = () => {
         {/* Profile Header Card */}
         <Card className="overflow-hidden mb-4">
           {/* Cover */}
-          <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent">
+          <div
+            className="group relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent cursor-pointer"
+            onClick={() => setShowCoverEdit((v) => !v)}
+          >
             {profile?.banner_url && (
               <img src={profile.banner_url} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
             )}
-            <div className="absolute top-2 right-2 md:top-3 md:right-3">
-              <Label htmlFor="cover-upload" className="cursor-pointer">
-                <Button type="button" variant="secondary" size="sm" disabled={uploadingCover} className="h-8 text-xs bg-background/90 hover:bg-background" asChild>
-                  <span><Camera className="h-3.5 w-3.5 mr-1.5" />{uploadingCover ? "Uploading..." : "Edit Cover"}</span>
+            <div className={`absolute top-2 right-2 md:top-3 md:right-3 transition-opacity ${showCoverEdit ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+              <Label htmlFor="cover-upload" className="cursor-pointer" onClick={(e) => e.stopPropagation()}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  disabled={uploadingCover}
+                  aria-label="Edit cover"
+                  title="Edit cover"
+                  className="h-8 w-8 rounded-full bg-background/90 hover:bg-background"
+                  asChild
+                >
+                  <span><Camera className={`h-4 w-4 ${uploadingCover ? "animate-pulse" : ""}`} /></span>
                 </Button>
               </Label>
               <Input id="cover-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleCoverUpload} />
