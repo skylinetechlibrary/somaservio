@@ -20,4 +20,4 @@
 - [x] Match profile sort control to the neutral Latest / Popular / Oldest reference; sample control verified
 - [x] Correct bookshelf container sizing, shelf alignment and three-row scroll threshold
 - [x] Verify bookshelf at all 12 requested widths, orientation changes, sidebar collapse and 125%/150% effective-viewport zoom equivalents; real Library class selection verified signed-out
-- [ ] Match personal and public profile video cards to the supplied reference and verify phone/tablet/desktop layouts.
+- [x] Match personal and public profile video cards to the supplied reference; isolated card checks passed at seven phone/tablet/desktop widths, including play/save/menu controls; real-account checks unavailable for external Supabase.
