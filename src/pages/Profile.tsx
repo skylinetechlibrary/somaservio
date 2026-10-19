@@ -1402,6 +1402,7 @@ const Profile = () => {
                         key={video.id}
                         video={video}
                         creator={profile}
+                        isOwner
                         isSaved={videoBookmarks.savedIds.includes(video.id)}
                         savePending={videoBookmarks.pendingId !== null}
                         onSave={() => videoBookmarks.toggle(video.id)}
