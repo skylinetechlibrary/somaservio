@@ -77,8 +77,11 @@ const ProfileVideoCard = ({ video, creator, onPlay, onDelete, onSave, isSaved = 
           </DropdownMenu>
         </div>
         <div className="flex items-center gap-2.5 min-w-0">
-          <OptimizedImage src={getOptimizedImageUrl(creator?.avatar_url, { width: 96 })} alt={creatorName} className="h-10 w-10 shrink-0 rounded-full object-cover" fallback={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{creatorName[0]}</span>} />
-          {!creator?.avatar_url && <span className="sr-only">{creatorName}</span>}
+          {creator?.avatar_url ? (
+            <OptimizedImage src={getOptimizedImageUrl(creator.avatar_url, { width: 96 })} alt={creatorName} className="h-10 w-10 shrink-0 rounded-full object-cover" fallback={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{creatorName[0]}</span>} />
+          ) : (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{creatorName[0]}</span>
+          )}
           <div className="flex min-w-0 items-center gap-1">
             <span className="truncate text-sm font-medium sm:text-base" title={creatorName}>{creatorName}</span>
             {creator?.is_verified && <CheckCircle2 aria-label="Verified creator" className="h-4 w-4 shrink-0 text-primary" />}
