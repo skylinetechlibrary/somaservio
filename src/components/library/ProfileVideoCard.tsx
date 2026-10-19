@@ -1,4 +1,10 @@
-import { Eye, Heart, PlayCircle, Calendar, Trash2 } from "lucide-react";
+import { Bookmark, CheckCircle2, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import OptimizedImage from "@/components/OptimizedImage";
+import { getOptimizedImageUrl } from "@/lib/image-utils";
+import { cn } from "@/lib/utils";
 
 interface ProfileVideoCardProps {
   video: {
@@ -9,66 +15,87 @@ interface ProfileVideoCardProps {
     views_count?: number | null;
     likes_count?: number | null;
     created_at?: string | null;
+    duration_seconds?: number | null;
   };
+  creator?: {
+    first_name?: string | null;
+    last_name?: string | null;
+    avatar_url?: string | null;
+    is_verified?: boolean | null;
+  } | null;
   onPlay: () => void;
   onDelete?: () => void;
+  onSave?: () => void;
+  isSaved?: boolean;
+  savePending?: boolean;
 }
 
 const formatUploadDate = (iso?: string | null) => {
   if (!iso) return "";
   const date = new Date(iso);
-  const now = new Date();
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const diffDays = Math.floor((startOfDay(now) - startOfDay(date)) / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+  return Number.isNaN(date.getTime()) ? "" : formatDistanceToNow(date, { addSuffix: true });
 };
 
-const ProfileVideoCard = ({ video, onPlay, onDelete }: ProfileVideoCardProps) => {
-  return (
-    <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
-      <div className="p-2.5 pb-0 bg-slate-700">
-        <div
-          className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-black border border-border/30 shadow-sm group"
-          onClick={onPlay}
-        >
-          {video.thumbnail_url ? (
-            <img src={video.thumbnail_url} alt={video.title} className="w-full h-full object-cover" loading="lazy" />
-          ) : (
-            <div className="flex items-center justify-center h-full bg-muted/30">
-              <PlayCircle className="h-14 w-14 text-muted-foreground" />
-            </div>
-          )}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
-            <PlayCircle className="h-12 w-12 text-white drop-shadow" />
-          </div>
-        </div>
-      </div>
+const ProfileVideoCard = ({ video, creator, onPlay, onDelete, onSave, isSaved = false, savePending = false }: ProfileVideoCardProps) => {
+  const creatorName = [creator?.first_name, creator?.last_name].filter(Boolean).join(" ") || "SOMA member";
+  const duration = video.duration_seconds;
+  const seconds = duration && Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : null;
+  const durationLabel = seconds === null ? null : seconds >= 3600
+    ? `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
+    : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const uploaded = formatUploadDate(video.created_at);
 
-      <div className="p-2.5 pt-2 space-y-1.5 bg-slate-700">
-        <h3 className="font-semibold text-sm leading-tight line-clamp-1 text-border">{video.title}</h3>
-        <div className="flex items-center justify-between gap-2 text-slate-400">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Calendar className="h-3 w-3 flex-shrink-0" />
-            <span className="text-xs truncate">Uploaded {formatUploadDate(video.created_at)}</span>
-          </div>
-          {onDelete && (
-            <button onClick={onDelete} className="p-1 rounded hover:bg-red-500/20 text-red-400 transition-colors flex-shrink-0" title="Delete">
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          )}
+  return (
+    <article className="min-w-0 w-full overflow-hidden rounded-xl bg-card text-card-foreground shadow-[var(--shadow-elegant)]">
+      <Button variant="ghost" onClick={onPlay} aria-label={`Play ${video.title}`} className="group relative block h-auto w-full aspect-video overflow-hidden rounded-xl p-0 hover:bg-muted">
+        {video.thumbnail_url ? (
+          <OptimizedImage src={getOptimizedImageUrl(video.thumbnail_url, { width: 640 })} alt={video.title} className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 bg-muted" />
+        )}
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-primary-foreground/80 bg-foreground/70 text-primary-foreground transition-transform motion-safe:group-hover:scale-105 sm:h-16 sm:w-16">
+            <Play className="!h-7 !w-7 fill-current ml-1" />
+          </span>
+        </span>
+        {durationLabel && <span className="absolute bottom-2 right-2 rounded-md bg-foreground/90 px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">{durationLabel}</span>}
+      </Button>
+      <div className="p-3 sm:p-4">
+        <div className="flex items-start gap-2 mb-3">
+          <Button variant="ghost" onClick={onPlay} title={video.title} className="block min-w-0 flex-1 h-auto whitespace-normal p-0 text-left text-base font-semibold leading-6 hover:bg-transparent hover:text-primary">
+            <span className="line-clamp-2 break-words [overflow-wrap:anywhere]">{video.title}</span>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-foreground hover:bg-muted hover:text-primary" aria-label={`Options for ${video.title}`}><MoreVertical className="!h-5 !w-5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onPlay}><Play className="mr-2 h-4 w-4" />Play</DropdownMenuItem>
+              {onSave && <DropdownMenuItem disabled={savePending} onSelect={onSave}><Bookmark className="mr-2 h-4 w-4" />{isSaved ? "Remove from saved" : "Save video"}</DropdownMenuItem>}
+              {onDelete && <DropdownMenuItem onSelect={onDelete} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-slate-400 text-xs">
-          <span className="flex items-center gap-1"><Eye className="h-4 w-4" />{video.views_count || 0}</span>
-          <span className="flex items-center gap-1"><Heart className="h-4 w-4" />{video.likes_count || 0}</span>
-          <button onClick={onPlay} className="flex items-center gap-1 hover:text-foreground transition-colors">
-            <PlayCircle className="h-4 w-4" />Play
-          </button>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {creator?.avatar_url ? (
+            <OptimizedImage src={getOptimizedImageUrl(creator.avatar_url, { width: 96 })} alt={creatorName} className="h-10 w-10 shrink-0 rounded-full object-cover" fallback={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{creatorName[0]}</span>} />
+          ) : (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{creatorName[0]}</span>
+          )}
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-sm font-medium sm:text-base" title={creatorName}>{creatorName}</span>
+            {creator?.is_verified && <CheckCircle2 aria-label="Verified creator" className="h-4 w-4 shrink-0 text-primary" />}
+          </div>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-2 pl-[3.125rem]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap"><Eye className="h-4 w-4 shrink-0" />{(video.views_count || 0).toLocaleString()} views</span>
+            {uploaded && <><span aria-hidden="true">•</span><span>{uploaded}</span></>}
+          </div>
+          {onSave && <Button variant="ghost" size="icon" onClick={onSave} disabled={savePending} aria-label={`${isSaved ? "Unsave" : "Save"} ${video.title}`} aria-pressed={isSaved} className={cn("h-8 w-8 shrink-0 hover:bg-muted hover:text-primary", isSaved && "text-primary")}><Bookmark className={cn("!h-5 !w-5", isSaved && "fill-current")} /></Button>}
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 

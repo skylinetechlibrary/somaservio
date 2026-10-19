@@ -5,3 +5,4 @@
 - Related-resource grids reuse ResourceCard itself and forward downloads to the Library download handler; this keeps card appearance, interactions and access flows consistent.
 - Profile content tabs share a non-mutating sort helper and selector, sorting authorized rows before pagination; private downloads and saved activity remain on the personal profile only.
 - BookshelfSelector renders one ordered book collection; container width determines row capacity and shared CSS sizing scales books and wooden decorations together, avoiding duplicated layouts and viewport-only sizing.
+- Personal and public profiles reuse ProfileVideoCard and user-scoped saved_videos actions, keeping video presentation and bookmarking consistent without changing content access or ownership.

@@ -15,6 +15,8 @@ import { Youtube, Music, Facebook, Linkedin, Instagram, Twitter, MessageSquare }
 import Navigation from "@/components/Navigation";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import ProfileResourceCard from "@/components/library/ProfileResourceCard";
+import ProfileVideoCard from "@/components/library/ProfileVideoCard";
+import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
 import ResourcePreview from "@/components/library/ResourcePreview";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
@@ -24,6 +26,7 @@ const UserProfile = () => {
   const navigate = useNavigate();
   const { userId } = useParams();
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const videoBookmarks = useProfileVideoBookmarks(currentUser?.id);
   const [profile, setProfile] = useState<any>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
@@ -468,14 +471,17 @@ const UserProfile = () => {
                 {videos.length === 0 ? (
                   <p className="text-muted-foreground">No videos uploaded yet</p>
                 ) : (
-                  <div className="grid md:grid-cols-2 gap-4">
+                  <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                     {sortedVideos.map((video) => (
-                      <div key={video.id} className="border rounded-lg p-4">
-                        <h3 className="font-semibold mb-2">{video.title}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Views: {video.views_count} | Likes: {video.likes_count}
-                        </p>
-                      </div>
+                      <ProfileVideoCard
+                        key={video.id}
+                        video={video}
+                        creator={profile}
+                        onPlay={() => window.open(video.video_url, "_blank", "noopener,noreferrer")}
+                        isSaved={videoBookmarks.savedIds.includes(video.id)}
+                        savePending={videoBookmarks.pendingId !== null}
+                        onSave={() => videoBookmarks.toggle(video.id)}
+                      />
                     ))}
                   </div>
                 )}

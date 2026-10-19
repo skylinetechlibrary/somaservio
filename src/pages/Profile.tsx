@@ -34,6 +34,7 @@ import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
+import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -50,6 +51,7 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+  const videoBookmarks = useProfileVideoBookmarks(user?.id);
   const [downloads, setDownloads] = useState<any[]>([]);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
@@ -1394,11 +1396,15 @@ const Profile = () => {
                 ) : filteredVideos.length === 0 ? (
                   <p className="text-muted-foreground">No videos match "{videosSearch}"</p>
                 ) : (
-                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                     {filteredVideos.map((video) => (
                       <ProfileVideoCard
                         key={video.id}
                         video={video}
+                        creator={profile}
+                        isSaved={videoBookmarks.savedIds.includes(video.id)}
+                        savePending={videoBookmarks.pendingId !== null}
+                        onSave={() => videoBookmarks.toggle(video.id)}
                         onPlay={() => window.open(video.video_url, "_blank")}
                         onDelete={() => handleDeleteVideo(video.id)}
                       />
