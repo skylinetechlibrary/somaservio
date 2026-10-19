@@ -353,7 +353,7 @@ const CreatorVideosPanel = ({
 }) => {
   const list = videos.filter((v) => v.id !== currentVideoId);
   return (
-    <ScrollArea className="h-full bg-zinc-950">
+    <ScrollArea className="h-full bg-zinc-950 [&_[data-radix-scroll-area-viewport]>div]:!block">
       <div className="p-3 space-y-3">
         {list.length === 0 && (
           <div className="text-xs text-white/50 text-center py-8">No related videos</div>
@@ -374,7 +374,7 @@ const CreatorVideosPanel = ({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold line-clamp-2 text-white group-hover:text-primary">
+              <div className="text-xs font-semibold line-clamp-2 break-words [overflow-wrap:anywhere] text-white group-hover:text-primary" title={v.title}>
                 {v.title}
               </div>
               <div className="text-[10px] text-white/50 mt-1">
@@ -927,20 +927,7 @@ const PortraitLayout = ({
       </div>
 
       {/* Right action bar: actions then prev/next */}
-      <div className="w-20 flex flex-col items-center justify-center gap-6 px-2 shrink-0">
-        <VerticalActions
-          video={video}
-          isLiked={isLiked}
-          isSaved={isSaved}
-          isFollowing={isFollowing}
-          currentUser={currentUser}
-          onLike={onLike}
-          onSave={onSave}
-          onShare={onShare}
-          onFollow={onFollow}
-          onUpload={onUpload}
-        />
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col items-center justify-center gap-3 px-1 shrink-0">
           <button
             disabled={!hasPrev}
             onClick={onPrev}
@@ -958,6 +945,20 @@ const PortraitLayout = ({
             <ChevronDown className="h-5 w-5 text-white" />
           </button>
         </div>
+
+      <div className="w-20 flex flex-col items-center justify-center gap-6 px-2 shrink-0">
+        <VerticalActions
+          video={video}
+          isLiked={isLiked}
+          isSaved={isSaved}
+          isFollowing={isFollowing}
+          currentUser={currentUser}
+          onLike={onLike}
+          onSave={onSave}
+          onShare={onShare}
+          onFollow={onFollow}
+          onUpload={onUpload}
+        />
       </div>
 
       {/* Right tabbed panel */}
