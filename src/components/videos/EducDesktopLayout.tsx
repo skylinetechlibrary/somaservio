@@ -360,7 +360,7 @@ const EducDesktopLayout = ({
           Related lessons on this topic
         </p>
       </div>
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
         <div className="p-2 space-y-2">
           {relatedVideos.length === 0 ? (
             <div className="text-xs text-white/40 text-center py-8 px-2">
@@ -404,7 +404,7 @@ const EducDesktopLayout = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold line-clamp-2 text-white group-hover:text-primary">
+                  <div className="text-xs font-semibold line-clamp-2 break-words [overflow-wrap:anywhere] text-white group-hover:text-primary" title={v.title}>
                     {v.title}
                   </div>
                   <div className="text-[10px] text-white/50 mt-0.5 truncate">
@@ -482,20 +482,7 @@ const EducDesktopLayout = ({
                 </div>
               </div>
             </div>
-            <div className="w-20 flex flex-col items-center justify-center gap-6 px-2 shrink-0">
-              <VerticalActions
-                video={current}
-                isLiked={isLiked}
-                isSaved={isSaved}
-                isFollowing={isFollowing}
-                currentUser={currentUser}
-                onLike={onLike}
-                onSave={onSave}
-                onShare={onShare}
-                onFollow={onFollow}
-                onUpload={onUpload}
-              />
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col items-center justify-center gap-3 px-1 shrink-0">
                 <button
                   disabled={!hasPrev}
                   onClick={onPrev}
@@ -513,6 +500,20 @@ const EducDesktopLayout = ({
                   <ChevronDown className="h-5 w-5 text-white" />
                 </button>
               </div>
+
+            <div className="w-20 flex flex-col items-center justify-center gap-6 px-2 shrink-0">
+              <VerticalActions
+                video={current}
+                isLiked={isLiked}
+                isSaved={isSaved}
+                isFollowing={isFollowing}
+                currentUser={currentUser}
+                onLike={onLike}
+                onSave={onSave}
+                onShare={onShare}
+                onFollow={onFollow}
+                onUpload={onUpload}
+              />
             </div>
           </div>
         ) : (
