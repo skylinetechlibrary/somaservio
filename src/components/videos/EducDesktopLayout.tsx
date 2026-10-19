@@ -22,6 +22,8 @@ import {
   Share2,
   Plus,
   ChevronUp,
+  PanelLeftClose,
+  PanelLeftOpen,
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -352,9 +354,18 @@ const EducDesktopLayout = ({
   );
 
   // ---- Left rail: More videos (related) ----
+  const [railOpen, setRailOpen] = useState(true);
   const MoreVideosRail = (
-    <aside className="w-72 shrink-0 hidden md:flex flex-col border-r border-white/10 bg-zinc-950">
-      <div className="p-3 border-b border-white/10">
+    <aside className={cn("w-72 shrink-0 hidden flex-col border-r border-white/10 bg-zinc-950", railOpen && "md:flex")}>
+      <div className="p-3 border-b border-white/10 relative pr-10">
+        <button
+          onClick={() => setRailOpen(false)}
+          title="Hide panel"
+          aria-label="Hide more videos panel"
+          className="absolute right-2 top-2.5 p-1.5 rounded-md text-white/70 hover:text-white hover:bg-white/10"
+        >
+          <PanelLeftClose className="h-4 w-4" />
+        </button>
         <h3 className="text-sm font-bold text-white">More videos</h3>
         <p className="text-[10px] text-white/40 mt-0.5">
           Related lessons on this topic
@@ -445,6 +456,16 @@ const EducDesktopLayout = ({
       {TopBar}
       <div className="flex-1 flex min-h-0">
         {MoreVideosRail}
+        {!railOpen && (
+          <button
+            onClick={() => setRailOpen(true)}
+            title="Show more videos"
+            aria-label="Show more videos panel"
+            className="hidden md:flex shrink-0 w-10 items-start justify-center pt-3 border-r border-white/10 bg-zinc-950 text-white/70 hover:text-white hover:bg-white/5"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        )}
 
         {/* Center stage */}
         {orientation === "portrait" ? (
@@ -457,8 +478,9 @@ const EducDesktopLayout = ({
                   isMuted={isMuted}
                   setIsMuted={setIsMuted}
                   className="w-full h-full"
+                  controls
                 />
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+                <div className="absolute bottom-12 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
                   <button
                     onClick={() =>
                       current.uploader &&
