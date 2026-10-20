@@ -498,7 +498,7 @@ const VideosPage = () => {
     return (
       <div className="h-[100dvh] bg-black flex flex-col">
         <VideoDesktopLayout
-            videos={filteredVideos}
+            videos={feedVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}
