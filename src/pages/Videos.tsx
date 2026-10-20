@@ -2,7 +2,7 @@ import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import VideoFeed from "@/components/videos/VideoFeed";
 import EducVideoFeed from "@/components/videos/EducVideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
@@ -19,6 +19,12 @@ import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const VideosPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Deep link support: /videos?v=<videoId>&u=<creatorId> opens a specific
+  // video (shared links and profile video cards) and, when `u` is present,
+  // keeps prev/next within that creator's accessible videos.
+  const startVideoId = searchParams.get("v");
+  const profileUserId = searchParams.get("u");
   const isMobile = useIsMobile();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [videos, setVideos] = useState<any[]>([]);
@@ -121,6 +127,42 @@ const VideosPage = () => {
     });
   }, [run]);
 
+
+  // Deep-linked video missing from the feed list (e.g. filtered out): load it
+  // directly by ID — preserving its real owner, school and metadata — and
+  // prepend it so the player opens on it. No duplicate records are created.
+  useEffect(() => {
+    if (!startVideoId || loading) return;
+    if (videos.some((v) => v.id === startVideoId)) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("videos")
+        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
+        .eq("id", startVideoId)
+        .eq("deleted", false)
+        .eq("is_draft", false)
+        .maybeSingle();
+      if (cancelled || error || !data) return;
+      const [uploaderRes, schoolRes] = await Promise.all([
+        data.user_id
+          ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").eq("id", data.user_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+        data.school_id
+          ? supabase.from("schools").select("id, name, logo_url, category").eq("id", data.school_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      if (cancelled) return;
+      setVideos((prev) =>
+        prev.some((v) => v.id === data.id)
+          ? prev
+          : [{ ...data, uploader: uploaderRes.data, school: schoolRes.data || null }, ...prev]
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [startVideoId, loading, videos]);
 
   const fetchLiveSessions = useCallback(async () => {
     await run(async (signal) => {
@@ -308,6 +350,20 @@ const VideosPage = () => {
     return dedupeById(filtered);
   }, [videos, activeTab, selectedCategory, searchQuery]);
 
+  // When opened from a profile or share link (?v=<id>&u=<creatorId>), start on
+  // that video and keep prev/next within that creator's accessible videos.
+  const feedVideos = useMemo(() => {
+    let list = filteredVideos;
+    if (profileUserId) {
+      list = list.filter((v) => v.user_id === profileUserId || v.id === startVideoId);
+    }
+    if (startVideoId) {
+      const idx = list.findIndex((v) => v.id === startVideoId);
+      if (idx > 0) list = [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
+    }
+    return list;
+  }, [filteredVideos, profileUserId, startVideoId]);
+
 
   if (activeTab === "live") {
     return (
@@ -442,7 +498,7 @@ const VideosPage = () => {
     return (
       <div className="h-[100dvh] bg-black flex flex-col">
         <VideoDesktopLayout
-            videos={filteredVideos}
+            videos={feedVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}
@@ -487,7 +543,7 @@ const VideosPage = () => {
       </div>
       <div className="absolute inset-0">
         <VideoFeed
-          videos={filteredVideos}
+           videos={feedVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}

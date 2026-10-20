@@ -3,7 +3,7 @@ import ProfileSearch from "@/components/profile/ProfileSearch";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +25,16 @@ import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 const UserProfile = () => {
   const navigate = useNavigate();
   const { userId } = useParams();
+  // Tab lives in the URL (?tab=...) so Back from a video restores it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "resources";
+  const handleTabChange = (tab: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("tab", tab);
+      return next;
+    }, { replace: true });
+  };
   const [currentUser, setCurrentUser] = useState<any>(null);
   const videoBookmarks = useProfileVideoBookmarks(currentUser?.id);
   const [profile, setProfile] = useState<any>(null);
@@ -397,7 +407,7 @@ const UserProfile = () => {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="resources">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
             <TabsTrigger value="resources">Resources ({uploads.length})</TabsTrigger>
             <TabsTrigger value="videos">Videos ({videos.length})</TabsTrigger>
@@ -477,7 +487,7 @@ const UserProfile = () => {
                         key={video.id}
                         video={video}
                         creator={profile}
-                        onPlay={() => window.open(video.video_url, "_blank", "noopener,noreferrer")}
+                        onPlay={() => navigate(`/videos?v=${video.id}&u=${userId}`)}
                         isSaved={videoBookmarks.savedIds.includes(video.id)}
                         savePending={videoBookmarks.pendingId !== null}
                         onSave={() => videoBookmarks.toggle(video.id)}
