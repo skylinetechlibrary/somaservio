@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteFromR2, uploadToR2, getR2OrSignedUrl } from "@/lib/r2";
@@ -1416,7 +1416,7 @@ const Profile = () => {
                         isSaved={videoBookmarks.savedIds.includes(video.id)}
                         savePending={videoBookmarks.pendingId !== null}
                         onSave={() => videoBookmarks.toggle(video.id)}
-                        onPlay={() => window.open(video.video_url, "_blank")}
+                        onPlay={() => navigate(`/videos?v=${video.id}${(video.user_id || user?.id) ? `&u=${video.user_id || user?.id}` : ""}`)}
                         onDelete={() => handleDeleteVideo(video.id)}
                       />
                     ))}
