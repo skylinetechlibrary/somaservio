@@ -543,7 +543,7 @@ const VideosPage = () => {
       </div>
       <div className="absolute inset-0">
         <VideoFeed
-          videos={filteredVideos}
+           videos={feedVideos}
           currentUser={user}
           likedVideos={likedVideos}
           savedVideos={savedVideos}
