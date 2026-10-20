@@ -2,7 +2,7 @@ import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import VideoFeed from "@/components/videos/VideoFeed";
 import EducVideoFeed from "@/components/videos/EducVideoFeed";
 import VideoTabs, { VideoTab } from "@/components/videos/VideoTabs";
@@ -19,6 +19,12 @@ import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 
 const VideosPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Deep link support: /videos?v=<videoId>&u=<creatorId> opens a specific
+  // video (shared links and profile video cards) and, when `u` is present,
+  // keeps prev/next within that creator's accessible videos.
+  const startVideoId = searchParams.get("v");
+  const profileUserId = searchParams.get("u");
   const isMobile = useIsMobile();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
   const [videos, setVideos] = useState<any[]>([]);
