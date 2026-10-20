@@ -3,7 +3,7 @@ import ProfileSearch from "@/components/profile/ProfileSearch";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -397,7 +397,7 @@ const UserProfile = () => {
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="resources">
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
             <TabsTrigger value="resources">Resources ({uploads.length})</TabsTrigger>
             <TabsTrigger value="videos">Videos ({videos.length})</TabsTrigger>
