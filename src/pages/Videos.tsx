@@ -350,6 +350,20 @@ const VideosPage = () => {
     return dedupeById(filtered);
   }, [videos, activeTab, selectedCategory, searchQuery]);
 
+  // When opened from a profile or share link (?v=<id>&u=<creatorId>), start on
+  // that video and keep prev/next within that creator's accessible videos.
+  const feedVideos = useMemo(() => {
+    let list = filteredVideos;
+    if (profileUserId) {
+      list = list.filter((v) => v.user_id === profileUserId || v.id === startVideoId);
+    }
+    if (startVideoId) {
+      const idx = list.findIndex((v) => v.id === startVideoId);
+      if (idx > 0) list = [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
+    }
+    return list;
+  }, [filteredVideos, profileUserId, startVideoId]);
+
 
   if (activeTab === "live") {
     return (
