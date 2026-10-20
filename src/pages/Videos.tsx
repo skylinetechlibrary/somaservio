@@ -128,6 +128,42 @@ const VideosPage = () => {
   }, [run]);
 
 
+  // Deep-linked video missing from the feed list (e.g. filtered out): load it
+  // directly by ID — preserving its real owner, school and metadata — and
+  // prepend it so the player opens on it. No duplicate records are created.
+  useEffect(() => {
+    if (!startVideoId || loading) return;
+    if (videos.some((v) => v.id === startVideoId)) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("videos")
+        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
+        .eq("id", startVideoId)
+        .eq("deleted", false)
+        .eq("is_draft", false)
+        .maybeSingle();
+      if (cancelled || error || !data) return;
+      const [uploaderRes, schoolRes] = await Promise.all([
+        data.user_id
+          ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").eq("id", data.user_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+        data.school_id
+          ? supabase.from("schools").select("id, name, logo_url, category").eq("id", data.school_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      if (cancelled) return;
+      setVideos((prev) =>
+        prev.some((v) => v.id === data.id)
+          ? prev
+          : [{ ...data, uploader: uploaderRes.data, school: schoolRes.data || null }, ...prev]
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [startVideoId, loading, videos]);
+
   const fetchLiveSessions = useCallback(async () => {
     await run(async (signal) => {
       const { data, error } = await supabase
