@@ -25,6 +25,16 @@ import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 const UserProfile = () => {
   const navigate = useNavigate();
   const { userId } = useParams();
+  // Tab lives in the URL (?tab=...) so Back from a video restores it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "resources";
+  const handleTabChange = (tab: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("tab", tab);
+      return next;
+    }, { replace: true });
+  };
   const [currentUser, setCurrentUser] = useState<any>(null);
   const videoBookmarks = useProfileVideoBookmarks(currentUser?.id);
   const [profile, setProfile] = useState<any>(null);
@@ -477,7 +487,7 @@ const UserProfile = () => {
                         key={video.id}
                         video={video}
                         creator={profile}
-                        onPlay={() => window.open(video.video_url, "_blank", "noopener,noreferrer")}
+                        onPlay={() => navigate(`/videos?v=${video.id}&u=${userId}`)}
                         isSaved={videoBookmarks.savedIds.includes(video.id)}
                         savePending={videoBookmarks.pendingId !== null}
                         onSave={() => videoBookmarks.toggle(video.id)}
