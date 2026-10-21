@@ -243,6 +243,8 @@ const Profile = () => {
       .eq("user_id", userId)
       .is("school_id", null)
       .is("published_school_id", null)
+      .eq("is_draft", false)
+      .eq("deleted", false)
       .order("created_at", { ascending: false });
 
     if (error) {

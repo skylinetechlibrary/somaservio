@@ -131,9 +131,14 @@ const VideosPage = () => {
   // Deep-linked video missing from the feed list (e.g. filtered out): load it
   // directly by ID — preserving its real owner, school and metadata — and
   // prepend it so the player opens on it. No duplicate records are created.
+  const deepLinkAttempted = useRef<string | null>(null);
   useEffect(() => {
     if (!startVideoId || loading) return;
     if (videos.some((v) => v.id === startVideoId)) return;
+    // Only attempt the direct fetch once per video ID — otherwise every
+    // `videos` change re-fires a query that already returned nothing.
+    if (deepLinkAttempted.current === startVideoId) return;
+    deepLinkAttempted.current = startVideoId;
     let cancelled = false;
     (async () => {
       const { data, error } = await supabase
