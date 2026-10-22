@@ -69,11 +69,12 @@ export const SHARE_REGISTRY: Record<ShareContentType, ShareTypeConfig> = {
   job: {
     label: "Job",
     table: "jobs",
-    select: "id, job_title, job_description, location, job_type, subject",
+    select: "id, job_title, job_description, location, job_type, subject, thumbnail_url",
     path: (r) => `/jobs?job=${r.id}`,
     title: (r) => clean(r.job_title) || "Job opportunity",
     description: (r) => clean(r.job_description) || "See this opportunity on SOMA KONNECT.",
     subtitle: (r) => join(r.location, r.job_type?.replace(/_/g, " ")),
+    image: (r) => r.thumbnail_url || undefined,
   },
   school: {
     label: "School",
