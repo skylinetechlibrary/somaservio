@@ -25,12 +25,19 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [applicationDialogOpen, setApplicationDialogOpen] = useState(false);
 
+  const isClosed =
+    !!job.application_deadline && new Date(job.application_deadline).getTime() < Date.now();
+
   const getJobTypeLabel = (type: string) => {
     const labels: Record<string, string> = { full_time: "Full-time", part_time: "Part-time", remote: "Remote", contract: "Contract" };
     return labels[type] || type;
   };
 
   const handleApplyClick = async () => {
+    if (isClosed) {
+      toast.error("Applications for this job are closed");
+      return;
+    }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { 
       toast.error("Please login to apply"); 
@@ -133,8 +140,8 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
             )}
             
             <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
-              <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick}>
-                <Send className="h-4 w-4 mr-2" />Apply Now
+              <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick} disabled={isClosed}>
+                <Send className="h-4 w-4 mr-2" />{isClosed ? "Closed" : "Apply Now"}
               </Button>
               <Button variant="outline" className="w-full sm:w-auto h-10" onClick={() => setContactModalOpen(true)}>
                 <Phone className="h-4 w-4 mr-2" />Contact
