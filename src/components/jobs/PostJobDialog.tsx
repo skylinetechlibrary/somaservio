@@ -7,9 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, X } from "lucide-react";
+import { Plus, X, ImagePlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
+import { uploadToR2 } from "@/lib/r2";
+
+const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
+const THUMBNAIL_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const CLASS_LEVELS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "S1", "S2", "S3", "S4", "S5", "S6"];
 
@@ -28,6 +32,27 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     subject: "", class_level: "", application_deadline: "",
     phone_numbers: [""], emails: [""], contact_instructions: ""
   });
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+
+  const handleThumbnailSelect = (file: File | null) => {
+    if (!file) return;
+    if (!THUMBNAIL_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG or WebP image");
+      return;
+    }
+    if (file.size > MAX_THUMBNAIL_BYTES) {
+      toast.error("Image must be 5MB or smaller");
+      return;
+    }
+    setThumbnailFile(file);
+    setThumbnailPreview(URL.createObjectURL(file));
+  };
+
+  const clearThumbnail = () => {
+    setThumbnailFile(null);
+    setThumbnailPreview(null);
+  };
 
   useEffect(() => { fetchCategories(); }, []);
   useEffect(() => { if (formData.category_id) fetchSubcategories(formData.category_id); }, [formData.category_id]);
@@ -60,6 +85,19 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     try {
       const validPhones = formData.phone_numbers.filter(p => p.trim() !== "");
       const validEmails = formData.emails.filter(e => e.trim() !== "");
+
+      let thumbnailUrl: string | null = null;
+      if (thumbnailFile) {
+        const ext = thumbnailFile.name.split(".").pop()?.toLowerCase() || "jpg";
+        const uploaded = await uploadToR2(
+          "thumbnails",
+          `jobs/${session.user.id}/${crypto.randomUUID()}.${ext}`,
+          thumbnailFile,
+          thumbnailFile.type
+        );
+        thumbnailUrl = uploaded.publicUrl;
+      }
+
       const jobData = {
         job_title: formData.job_title, job_description: formData.job_description,
         requirements: formData.requirements || null, responsibilities: formData.responsibilities || null,
@@ -73,6 +111,7 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
         phone_numbers: validPhones.length > 0 ? validPhones : null,
         emails: validEmails.length > 0 ? validEmails : null,
         contact_instructions: formData.contact_instructions || null,
+        thumbnail_url: thumbnailUrl,
         user_id: session.user.id
       };
       const { error } = await supabase.from("jobs").insert(jobData);
@@ -80,6 +119,7 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
       toast.success("Job posted successfully!");
       setOpen(false);
       setFormData({ job_title: "", category_id: "", subcategory_id: "", job_description: "", requirements: "", responsibilities: "", location: "", salary_min: "", salary_max: "", job_type: "full_time", subject: "", class_level: "", application_deadline: "", phone_numbers: [""], emails: [""], contact_instructions: "" });
+      clearThumbnail();
       onJobPosted();
     } catch (error: any) { toast.error(error.message || "Failed to post job"); }
     finally { setLoading(false); }
@@ -100,6 +140,36 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
           <div className="space-y-2">
             <Label htmlFor="job_title">Job Title *</Label>
             <Input id="job_title" value={formData.job_title} onChange={(e) => setFormData({ ...formData, job_title: e.target.value })} placeholder="e.g., Mathematics Teacher" required />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Job Thumbnail (optional)</Label>
+            {thumbnailPreview ? (
+              <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                <img src={thumbnailPreview} alt="Job thumbnail preview" className="h-full w-full object-cover" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="absolute right-2 top-2 h-7 w-7 rounded-full p-0 shadow"
+                  onClick={clearThumbnail}
+                  aria-label="Remove thumbnail"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted">
+                <ImagePlus className="h-6 w-6" />
+                <span className="text-xs">Add a cover image (JPG, PNG or WebP, max 5MB)</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => handleThumbnailSelect(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
