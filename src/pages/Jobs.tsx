@@ -309,6 +309,16 @@ const Jobs = () => {
                 <SelectItem value="contract">Contract</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="h-9 text-xs sm:text-sm col-span-2 sm:col-span-1">
+                <SelectValue placeholder="Sort" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Newest first</SelectItem>
+                <SelectItem value="oldest">Oldest first</SelectItem>
+                <SelectItem value="deadline">Deadline soonest</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
            <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
             <span>{filteredJobs.length} jobs found</span>
@@ -338,7 +348,7 @@ const Jobs = () => {
               <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
-          </Card> : <JobsPaged jobs={filteredJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType })} />}
+          </Card> : <JobsPaged jobs={sortedJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} currentUserId={user?.id ?? null} onDeleted={fetchJobs} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType, sortBy })} />}
       </main>
 
       {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => {
@@ -365,10 +375,12 @@ interface JobsPagedProps {
   onView: (j: any) => void;
   onApply: (j: any) => void;
   onContact: (j: any) => void;
+  currentUserId: string | null;
+  onDeleted: () => void;
   resetKey: string;
 }
 
-const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, resetKey }: JobsPagedProps) => {
+const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, currentUserId, onDeleted, resetKey }: JobsPagedProps) => {
   const { page, setPage, totalPages, pageItems, total } = usePagination(jobs, {
     pageSize: PUBLIC_PAGE_SIZE,
     resetKey,
@@ -376,7 +388,7 @@ const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, rese
   return (
     <>
       <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} />)}
+        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} currentUserId={currentUserId} onDeleted={onDeleted} />)}
       </div>
       <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={PUBLIC_PAGE_SIZE} />
     </>
