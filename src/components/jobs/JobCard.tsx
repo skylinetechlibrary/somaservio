@@ -45,6 +45,8 @@ import { toast } from "sonner";
 import DeadlineCountdown from "./DeadlineCountdown";
 import ContactModal from "./ContactModal";
 import ReportJobDialog from "./ReportJobDialog";
+import PostJobDialog from "./PostJobDialog";
+import { deleteFromR2 } from "@/lib/r2";
 import ShareDialog from "@/components/share/ShareDialog";
 import { buildShareMetadata, copyShareLink } from "@/lib/share/shareContent";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -82,6 +84,7 @@ const JobCard = ({
   const [shareOpen, setShareOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -111,6 +114,12 @@ const JobCard = ({
     if (error) {
       toast.error("Could not delete the job");
       return;
+    }
+    // Best-effort cleanup of this job's thumbnail. Each thumbnail has a unique
+    // per-job path, so it is never shared with other content.
+    const thumbPath = job.thumbnail_url?.split("/r2-public/thumbnails/")[1];
+    if (thumbPath) {
+      deleteFromR2("thumbnails", decodeURIComponent(thumbPath)).catch(() => {});
     }
     toast.success("Job deleted");
     onDeleted?.();
@@ -311,7 +320,7 @@ const JobCard = ({
                 {isOwner && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate("/employer-dashboard")}>
+                    <DropdownMenuItem onClick={() => setEditOpen(true)}>
                       <Pencil className="mr-2 h-4 w-4" />
                       Edit Job
                     </DropdownMenuItem>
@@ -333,6 +342,14 @@ const JobCard = ({
       <ShareDialog open={shareOpen} onOpenChange={setShareOpen} meta={shareMeta} row={job} />
       <ContactModal isOpen={contactOpen} onClose={() => setContactOpen(false)} job={job} />
       <ReportJobDialog job={job} isOpen={reportOpen} onClose={() => setReportOpen(false)} />
+      {isOwner && (
+        <PostJobDialog
+          editJob={job}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          onJobPosted={() => onDeleted?.()}
+        />
+      )}
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
