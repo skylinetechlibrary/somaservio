@@ -140,8 +140,8 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
             )}
             
             <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
-              <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick}>
-                <Send className="h-4 w-4 mr-2" />Apply Now
+              <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick} disabled={isClosed}>
+                <Send className="h-4 w-4 mr-2" />{isClosed ? "Closed" : "Apply Now"}
               </Button>
               <Button variant="outline" className="w-full sm:w-auto h-10" onClick={() => setContactModalOpen(true)}>
                 <Phone className="h-4 w-4 mr-2" />Contact
