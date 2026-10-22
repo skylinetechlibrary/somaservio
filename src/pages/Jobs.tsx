@@ -34,6 +34,7 @@ const Jobs = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedJobType, setSelectedJobType] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("newest");
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [contactJob, setContactJob] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -64,7 +65,7 @@ const Jobs = () => {
       const {
         data: jobsData,
         error
-      } = await supabase.from("jobs").select(`id, job_title, job_description, job_type, location, contact, salary_min, salary_max, salary_scale, subject, class_level, requirements, responsibilities, application_deadline, created_at, user_id, category_id, subcategory_id, contact_instructions, emails, phone_numbers, job_categories(name), job_subcategories(name)`).order("created_at", {
+      } = await supabase.from("jobs").select(`id, job_title, job_description, job_type, location, contact, salary_min, salary_max, salary_scale, subject, class_level, requirements, responsibilities, application_deadline, created_at, thumbnail_url, user_id, category_id, subcategory_id, contact_instructions, emails, phone_numbers, job_categories(name), job_subcategories(name)`).order("created_at", {
         ascending: false
       }).abortSignal(signal);
       if (error) throw error;
@@ -74,7 +75,7 @@ const Jobs = () => {
 
       const [profilesRes, appsRes] = await Promise.all([
         userIds.length > 0
-          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", userIds).abortSignal(signal)
+          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace, avatar_url, is_verified").in("id", userIds).abortSignal(signal)
           : Promise.resolve({ data: [] as any[] }),
         jobIds.length > 0
           ? supabase.from("job_applications").select("job_id").in("job_id", jobIds).abortSignal(signal)
@@ -181,10 +182,20 @@ const Jobs = () => {
     }
   };
   const filteredJobs = jobs.filter(job => {
-    const matchesSearch = job.job_title?.toLowerCase().includes(searchQuery.toLowerCase()) || job.job_description?.toLowerCase().includes(searchQuery.toLowerCase()) || job.subject?.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = job.job_title?.toLowerCase().includes(q) || job.job_description?.toLowerCase().includes(q) || job.subject?.toLowerCase().includes(q) || job.location?.toLowerCase().includes(q);
     const matchesCategory = selectedCategory === "all" || job.category_id === selectedCategory;
     const matchesJobType = selectedJobType === "all" || job.job_type === selectedJobType;
     return matchesSearch && matchesCategory && matchesJobType;
+  });
+  const sortedJobs = [...filteredJobs].sort((a, b) => {
+    if (sortBy === "oldest") return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    if (sortBy === "deadline") {
+      const da = a.application_deadline ? new Date(a.application_deadline).getTime() : Number.POSITIVE_INFINITY;
+      const db = b.application_deadline ? new Date(b.application_deadline).getTime() : Number.POSITIVE_INFINITY;
+      return da - db;
+    }
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
   const NavLinks = ({
     onNavigate
@@ -276,7 +287,7 @@ const Jobs = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search jobs..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 h-10" />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger className="h-9 text-xs sm:text-sm">
                 <SelectValue placeholder="Category" />
@@ -296,6 +307,16 @@ const Jobs = () => {
                 <SelectItem value="part_time">Part-time</SelectItem>
                 <SelectItem value="remote">Remote</SelectItem>
                 <SelectItem value="contract">Contract</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="h-9 text-xs sm:text-sm col-span-2 sm:col-span-1">
+                <SelectValue placeholder="Sort" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Newest first</SelectItem>
+                <SelectItem value="oldest">Oldest first</SelectItem>
+                <SelectItem value="deadline">Deadline soonest</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -327,7 +348,7 @@ const Jobs = () => {
               <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
-          </Card> : <JobsPaged jobs={filteredJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType })} />}
+          </Card> : <JobsPaged jobs={sortedJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} currentUserId={user?.id ?? null} onDeleted={fetchJobs} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType, sortBy })} />}
       </main>
 
       {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => {
@@ -354,10 +375,12 @@ interface JobsPagedProps {
   onView: (j: any) => void;
   onApply: (j: any) => void;
   onContact: (j: any) => void;
+  currentUserId: string | null;
+  onDeleted: () => void;
   resetKey: string;
 }
 
-const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, resetKey }: JobsPagedProps) => {
+const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, currentUserId, onDeleted, resetKey }: JobsPagedProps) => {
   const { page, setPage, totalPages, pageItems, total } = usePagination(jobs, {
     pageSize: PUBLIC_PAGE_SIZE,
     resetKey,
@@ -365,7 +388,7 @@ const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, rese
   return (
     <>
       <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} />)}
+        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} currentUserId={currentUserId} onDeleted={onDeleted} />)}
       </div>
       <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={PUBLIC_PAGE_SIZE} />
     </>

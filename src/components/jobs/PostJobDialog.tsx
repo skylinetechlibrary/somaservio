@@ -7,18 +7,35 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, X } from "lucide-react";
+import { Plus, X, ImagePlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
+import { uploadToR2 } from "@/lib/r2";
+
+const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
+const THUMBNAIL_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const CLASS_LEVELS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "S1", "S2", "S3", "S4", "S5", "S6"];
 
-interface PostJobDialogProps { onJobPosted: () => void; }
+interface PostJobDialogProps {
+  onJobPosted: () => void;
+  /** When provided, the dialog edits this job instead of creating a new one. */
+  editJob?: any | null;
+  /** Controlled open state (used together with editJob, without the built-in trigger). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
 
-const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
+const PostJobDialog = ({ onJobPosted, editJob, open: controlledOpen, onOpenChange }: PostJobDialogProps) => {
   const navigate = useNavigate();
   const { isBlocked, requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (v: boolean) => {
+    if (isControlled) onOpenChange?.(v);
+    else setInternalOpen(v);
+  };
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
   const [subcategories, setSubcategories] = useState<any[]>([]);
@@ -28,6 +45,56 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     subject: "", class_level: "", application_deadline: "",
     phone_numbers: [""], emails: [""], contact_instructions: ""
   });
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const [thumbnailRemoved, setThumbnailRemoved] = useState(false);
+
+  const handleThumbnailSelect = (file: File | null) => {
+    if (!file) return;
+    if (!THUMBNAIL_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG or WebP image");
+      return;
+    }
+    if (file.size > MAX_THUMBNAIL_BYTES) {
+      toast.error("Image must be 5MB or smaller");
+      return;
+    }
+    setThumbnailFile(file);
+    setThumbnailPreview(URL.createObjectURL(file));
+    setThumbnailRemoved(false);
+  };
+
+  const clearThumbnail = () => {
+    setThumbnailFile(null);
+    setThumbnailPreview(null);
+    setThumbnailRemoved(true);
+  };
+
+  // Prefill the form when editing an existing job
+  useEffect(() => {
+    if (!editJob || !open) return;
+    setFormData({
+      job_title: editJob.job_title || "",
+      category_id: editJob.category_id || "",
+      subcategory_id: editJob.subcategory_id || "",
+      job_description: editJob.job_description || "",
+      requirements: editJob.requirements || "",
+      responsibilities: editJob.responsibilities || "",
+      location: editJob.location || "",
+      salary_min: editJob.salary_min?.toString() || "",
+      salary_max: editJob.salary_max?.toString() || "",
+      job_type: editJob.job_type || "full_time",
+      subject: editJob.subject || "",
+      class_level: editJob.class_level || "",
+      application_deadline: editJob.application_deadline || "",
+      phone_numbers: editJob.phone_numbers?.length ? editJob.phone_numbers : [""],
+      emails: editJob.emails?.length ? editJob.emails : [""],
+      contact_instructions: editJob.contact_instructions || "",
+    });
+    setThumbnailFile(null);
+    setThumbnailPreview(editJob.thumbnail_url || null);
+    setThumbnailRemoved(false);
+  }, [editJob, open]);
 
   useEffect(() => { fetchCategories(); }, []);
   useEffect(() => { if (formData.category_id) fetchSubcategories(formData.category_id); }, [formData.category_id]);
@@ -60,6 +127,22 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     try {
       const validPhones = formData.phone_numbers.filter(p => p.trim() !== "");
       const validEmails = formData.emails.filter(e => e.trim() !== "");
+
+      // undefined = leave the stored thumbnail untouched (edit mode, no change)
+      let thumbnailUrl: string | null | undefined = undefined;
+      if (thumbnailFile) {
+        const ext = thumbnailFile.name.split(".").pop()?.toLowerCase() || "jpg";
+        const uploaded = await uploadToR2(
+          "thumbnails",
+          `jobs/${session.user.id}/${crypto.randomUUID()}.${ext}`,
+          thumbnailFile,
+          thumbnailFile.type
+        );
+        thumbnailUrl = uploaded.publicUrl;
+      } else if (editJob && thumbnailRemoved) {
+        thumbnailUrl = null;
+      }
+
       const jobData = {
         job_title: formData.job_title, job_description: formData.job_description,
         requirements: formData.requirements || null, responsibilities: formData.responsibilities || null,
@@ -73,13 +156,16 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
         phone_numbers: validPhones.length > 0 ? validPhones : null,
         emails: validEmails.length > 0 ? validEmails : null,
         contact_instructions: formData.contact_instructions || null,
-        user_id: session.user.id
+        ...(thumbnailUrl !== undefined ? { thumbnail_url: thumbnailUrl } : {}),
       };
-      const { error } = await supabase.from("jobs").insert(jobData);
+      const { error } = editJob
+        ? await supabase.from("jobs").update(jobData).eq("id", editJob.id)
+        : await supabase.from("jobs").insert({ ...jobData, user_id: session.user.id });
       if (error) throw error;
-      toast.success("Job posted successfully!");
+      toast.success(editJob ? "Job updated successfully!" : "Job posted successfully!");
       setOpen(false);
       setFormData({ job_title: "", category_id: "", subcategory_id: "", job_description: "", requirements: "", responsibilities: "", location: "", salary_min: "", salary_max: "", job_type: "full_time", subject: "", class_level: "", application_deadline: "", phone_numbers: [""], emails: [""], contact_instructions: "" });
+      clearThumbnail();
       onJobPosted();
     } catch (error: any) { toast.error(error.message || "Failed to post job"); }
     finally { setLoading(false); }
@@ -89,17 +175,49 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
     <>
       {approvalDialog}
       <Dialog open={open} onOpenChange={(v) => { if (v) { if (!requireApproval()) return; } setOpen(v); }}>
-        <DialogTrigger asChild>
-          <Button size="sm" className="h-8 text-xs">
-            <Plus className="h-3 w-3 mr-1" />Post Job
-          </Button>
-        </DialogTrigger>
+        {!isControlled && (
+          <DialogTrigger asChild>
+            <Button size="sm" className="h-8 text-xs">
+              <Plus className="h-3 w-3 mr-1" />Post Job
+            </Button>
+          </DialogTrigger>
+        )}
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Post a Job</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{editJob ? "Edit Job" : "Post a Job"}</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="job_title">Job Title *</Label>
             <Input id="job_title" value={formData.job_title} onChange={(e) => setFormData({ ...formData, job_title: e.target.value })} placeholder="e.g., Mathematics Teacher" required />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Job Thumbnail (optional)</Label>
+            {thumbnailPreview ? (
+              <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                <img src={thumbnailPreview} alt="Job thumbnail preview" className="h-full w-full object-cover" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="absolute right-2 top-2 h-7 w-7 rounded-full p-0 shadow"
+                  onClick={clearThumbnail}
+                  aria-label="Remove thumbnail"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted">
+                <ImagePlus className="h-6 w-6" />
+                <span className="text-xs">Add a cover image (JPG, PNG or WebP, max 5MB)</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => handleThumbnailSelect(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -215,7 +333,7 @@ const PostJobDialog = ({ onJobPosted }: PostJobDialogProps) => {
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={loading || isBlocked}>{loading ? "Posting..." : "Post Job"}</Button>
+          <Button type="submit" className="w-full" disabled={loading || isBlocked}>{loading ? (editJob ? "Saving..." : "Posting...") : (editJob ? "Save Changes" : "Post Job")}</Button>
         </form>
       </DialogContent>
     </Dialog>

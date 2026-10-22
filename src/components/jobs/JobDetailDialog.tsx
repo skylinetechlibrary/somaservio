@@ -10,6 +10,7 @@ import { formatDistanceToNow } from "date-fns";
 import ContactModal from "./ContactModal";
 import JobApplicationDialog from "./JobApplicationDialog";
 import ShareButton from "@/components/share/ShareButton";
+import OptimizedImage from "@/components/OptimizedImage";
 
 interface JobDetailDialogProps {
   job: any;
@@ -74,6 +75,13 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
             <DialogTitle className="text-base sm:text-lg pr-8 leading-tight">{job.job_title}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {job.thumbnail_url && (
+              <OptimizedImage
+                src={job.thumbnail_url}
+                alt={job.job_title}
+                className="aspect-video w-full rounded-lg object-cover"
+              />
+            )}
             <p className="text-xs sm:text-sm text-muted-foreground">
               {job.profiles?.first_name} {job.profiles?.last_name}
               {job.profiles?.school_or_workplace && ` • ${job.profiles.school_or_workplace}`}

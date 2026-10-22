@@ -2235,6 +2235,7 @@ export type Database = {
           salary_scale: string | null
           subcategory_id: string | null
           subject: string | null
+          thumbnail_url: string | null
           updated_at: string | null
           user_id: string
         }
@@ -2259,6 +2260,7 @@ export type Database = {
           salary_scale?: string | null
           subcategory_id?: string | null
           subject?: string | null
+          thumbnail_url?: string | null
           updated_at?: string | null
           user_id: string
         }
@@ -2283,6 +2285,7 @@ export type Database = {
           salary_scale?: string | null
           subcategory_id?: string | null
           subject?: string | null
+          thumbnail_url?: string | null
           updated_at?: string | null
           user_id?: string
         }
