@@ -25,6 +25,9 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [applicationDialogOpen, setApplicationDialogOpen] = useState(false);
 
+  const isClosed =
+    !!job.application_deadline && new Date(job.application_deadline).getTime() < Date.now();
+
   const getJobTypeLabel = (type: string) => {
     const labels: Record<string, string> = { full_time: "Full-time", part_time: "Part-time", remote: "Remote", contract: "Contract" };
     return labels[type] || type;
