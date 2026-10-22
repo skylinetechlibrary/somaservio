@@ -22,3 +22,6 @@
 - [x] Verify bookshelf at all 12 requested widths, orientation changes, sidebar collapse and 125%/150% effective-viewport zoom equivalents; real Library class selection verified signed-out
 - [x] Match personal and public profile video cards to the supplied reference; isolated card checks passed at seven phone/tablet/desktop widths, including play/save/menu controls; real-account checks unavailable for external Supabase.
 - [x] Open profile videos in the existing in-app player (same tab) via /videos?v=<id>&u=<creatorId>; deep-link fallback fetch, creator-scoped prev/next, URL-synced profile tabs for Back; verified on desktop and phone deep links — signed-in profile-click check unavailable (external Supabase)
+- [ ] Verify and correct last-day job application availability.
+- [ ] Verify and correct job report persistence without changing existing feedback permissions.
+- [ ] Verify and prevent deep-linked profile videos disappearing on interaction or feed refresh.
