@@ -1,5 +1,5 @@
 import Seo from "@/components/seo/Seo";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -16,6 +16,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
+import { includeDeepLinkedVideo } from "@/lib/video-deep-link";
 
 const VideosPage = () => {
   const navigate = useNavigate();
@@ -116,7 +117,31 @@ const VideosPage = () => {
         school: v.school_id ? schoolMap.get(v.school_id) || null : null,
       }));
 
-      setVideos(videosWithUploaders);
+      // Resolve the selected video on every feed refresh using the same RLS-
+      // protected client. Apply both results together, so a refresh never drops
+      // an authorized profile-only video or cancels its lookup on state updates.
+      const completeVideos = await includeDeepLinkedVideo<any>(videosWithUploaders, startVideoId, async (id) => {
+        const { data: selected, error: selectedError } = await supabase
+          .from("videos")
+          .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
+          .eq("id", id)
+          .eq("deleted", false)
+          .eq("is_draft", false)
+          .abortSignal(signal)
+          .maybeSingle();
+        if (selectedError || !selected) return null;
+        const [uploaderRes, schoolRes] = await Promise.all([
+          selected.user_id
+            ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").eq("id", selected.user_id).abortSignal(signal).maybeSingle()
+            : Promise.resolve({ data: null }),
+          selected.school_id
+            ? supabase.from("schools").select("id, name, logo_url, category").eq("id", selected.school_id).abortSignal(signal).maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        return { ...selected, uploader: uploaderRes.data, school: schoolRes.data || null };
+      });
+      if (signal.aborted) return;
+      setVideos(completeVideos);
       // Only clear loading once fresh data is actually applied. Doing this in
       // `finally` also fires for superseded/aborted runs, which caused the
       // "No videos found" flash on first paint.
@@ -125,49 +150,7 @@ const VideosPage = () => {
       console.error("Error fetching videos:", error);
       if (error?.name !== "AbortError") setLoading(false);
     });
-  }, [run]);
-
-
-  // Deep-linked video missing from the feed list (e.g. filtered out): load it
-  // directly by ID — preserving its real owner, school and metadata — and
-  // prepend it so the player opens on it. No duplicate records are created.
-  const deepLinkAttempted = useRef<string | null>(null);
-  useEffect(() => {
-    if (!startVideoId || loading) return;
-    if (videos.some((v) => v.id === startVideoId)) return;
-    // Only attempt the direct fetch once per video ID — otherwise every
-    // `videos` change re-fires a query that already returned nothing.
-    if (deepLinkAttempted.current === startVideoId) return;
-    deepLinkAttempted.current = startVideoId;
-    let cancelled = false;
-    (async () => {
-      const { data, error } = await supabase
-        .from("videos")
-        .select("id, title, description, video_url, thumbnail_url, user_id, views_count, likes_count, comments_count, bookmarks_count, shares_count, level, class, subject, topic, subtopic, category, subcategory, school_id, created_at")
-        .eq("id", startVideoId)
-        .eq("deleted", false)
-        .eq("is_draft", false)
-        .maybeSingle();
-      if (cancelled || error || !data) return;
-      const [uploaderRes, schoolRes] = await Promise.all([
-        data.user_id
-          ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").eq("id", data.user_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-        data.school_id
-          ? supabase.from("schools").select("id, name, logo_url, category").eq("id", data.school_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      if (cancelled) return;
-      setVideos((prev) =>
-        prev.some((v) => v.id === data.id)
-          ? prev
-          : [{ ...data, uploader: uploaderRes.data, school: schoolRes.data || null }, ...prev]
-      );
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [startVideoId, loading, videos]);
+  }, [run, startVideoId]);
 
   const fetchLiveSessions = useCallback(async () => {
     await run(async (signal) => {

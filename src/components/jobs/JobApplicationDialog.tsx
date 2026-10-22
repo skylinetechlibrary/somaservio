@@ -13,6 +13,7 @@ import { uploadToR2 } from "@/lib/r2";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
+import { isJobClosed } from "@/lib/job-rules";
 
 interface JobApplicationDialogProps {
   job: any;
@@ -92,6 +93,10 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
   };
 
   const handleSubmit = async () => {
+    if (isJobClosed(job?.application_deadline)) {
+      toast.error("Applications for this job are closed");
+      return;
+    }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
       toast.error("Please login to apply");
@@ -161,6 +166,9 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
       }
 
       // Insert application
+      if (isJobClosed(job?.application_deadline)) {
+        throw new Error("Applications for this job are closed");
+      }
       const { error } = await supabase.from("job_applications").insert({
         job_id: job.id,
         user_id: session.user.id,
@@ -452,7 +460,7 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
           <Button
             className="w-full h-10"
             onClick={handleSubmit}
-            disabled={submitting || !isFormValid()}
+            disabled={submitting || isJobClosed(job?.application_deadline) || !isFormValid()}
           >
             {submitting ? (
               <>

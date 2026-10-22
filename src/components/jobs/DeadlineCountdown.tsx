@@ -1,6 +1,7 @@
 import { useEffect, useState, memo } from "react";
 import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { jobDeadlineCutoff } from "@/lib/job-rules";
 
 interface Props {
   deadline?: string | null;
@@ -39,7 +40,8 @@ const DeadlineCountdown = memo(({ deadline, className, iconClassName }: Props) =
 
   useEffect(() => {
     if (!deadline) return;
-    const target = new Date(deadline).getTime();
+    const target = jobDeadlineCutoff(deadline);
+    if (target === null) return;
     const remaining = target - Date.now();
     if (remaining <= 0) return;
     // tick frequency depends on remaining time to avoid rerender storms
@@ -53,7 +55,8 @@ const DeadlineCountdown = memo(({ deadline, className, iconClassName }: Props) =
   }, [deadline, now]);
 
   if (!deadline) return null;
-  const target = new Date(deadline).getTime();
+  const target = jobDeadlineCutoff(deadline);
+  if (target === null) return null;
   const { label, tone } = formatRemaining(target - now);
 
   return (

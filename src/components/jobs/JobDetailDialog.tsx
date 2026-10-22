@@ -11,6 +11,7 @@ import ContactModal from "./ContactModal";
 import JobApplicationDialog from "./JobApplicationDialog";
 import ShareButton from "@/components/share/ShareButton";
 import OptimizedImage from "@/components/OptimizedImage";
+import { isJobClosed } from "@/lib/job-rules";
 
 interface JobDetailDialogProps {
   job: any;
@@ -25,8 +26,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [applicationDialogOpen, setApplicationDialogOpen] = useState(false);
 
-  const isClosed =
-    !!job.application_deadline && new Date(job.application_deadline).getTime() < Date.now();
+  const isClosed = isJobClosed(job.application_deadline);
 
   const getJobTypeLabel = (type: string) => {
     const labels: Record<string, string> = { full_time: "Full-time", part_time: "Part-time", remote: "Remote", contract: "Contract" };
@@ -34,7 +34,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
   };
 
   const handleApplyClick = async () => {
-    if (isClosed) {
+    if (isJobClosed(job.application_deadline)) {
       toast.error("Applications for this job are closed");
       return;
     }
