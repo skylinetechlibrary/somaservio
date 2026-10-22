@@ -175,13 +175,15 @@ const PostJobDialog = ({ onJobPosted, editJob, open: controlledOpen, onOpenChang
     <>
       {approvalDialog}
       <Dialog open={open} onOpenChange={(v) => { if (v) { if (!requireApproval()) return; } setOpen(v); }}>
-        <DialogTrigger asChild>
-          <Button size="sm" className="h-8 text-xs">
-            <Plus className="h-3 w-3 mr-1" />Post Job
-          </Button>
-        </DialogTrigger>
+        {!isControlled && (
+          <DialogTrigger asChild>
+            <Button size="sm" className="h-8 text-xs">
+              <Plus className="h-3 w-3 mr-1" />Post Job
+            </Button>
+          </DialogTrigger>
+        )}
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Post a Job</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{editJob ? "Edit Job" : "Post a Job"}</DialogTitle></DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="job_title">Job Title *</Label>
@@ -331,7 +333,7 @@ const PostJobDialog = ({ onJobPosted, editJob, open: controlledOpen, onOpenChang
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={loading || isBlocked}>{loading ? "Posting..." : "Post Job"}</Button>
+          <Button type="submit" className="w-full" disabled={loading || isBlocked}>{loading ? (editJob ? "Saving..." : "Posting...") : (editJob ? "Save Changes" : "Post Job")}</Button>
         </form>
       </DialogContent>
     </Dialog>
