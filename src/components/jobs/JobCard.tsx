@@ -51,6 +51,7 @@ import ShareDialog from "@/components/share/ShareDialog";
 import { buildShareMetadata, copyShareLink } from "@/lib/share/shareContent";
 import OptimizedImage from "@/components/OptimizedImage";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { isJobClosed } from "@/lib/job-rules";
 
 interface JobCardProps {
   job: any;
@@ -90,8 +91,7 @@ const JobCard = ({
 
   const applicantCount = job.applicants_count ?? 0;
   const isOwner = !!currentUserId && job.user_id === currentUserId;
-  const isClosed =
-    !!job.application_deadline && new Date(job.application_deadline).getTime() < Date.now();
+  const isClosed = isJobClosed(job.application_deadline);
 
   const employerName =
     job.profiles?.school_or_workplace ||

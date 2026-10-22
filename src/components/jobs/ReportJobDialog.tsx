@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { buildJobReport } from "@/lib/job-rules";
 
 interface ReportJobDialogProps {
   job: any;
@@ -30,15 +31,15 @@ const ReportJobDialog = ({ job, isOpen, onClose }: ReportJobDialogProps) => {
       return;
     }
     setSubmitting(true);
-    const { error } = await supabase.from("content_feedback").insert({
-      content_type: "job",
-      content_id: job.id,
-      creator_id: job.user_id,
-      user_id: session.user.id,
-      feedback: reason.trim().slice(0, 1000),
-      reason: "job_report",
-    });
+    const { error } = await supabase.from("content_feedback").insert(
+      buildJobReport(job, session.user.id, reason)
+    );
     setSubmitting(false);
+    if (error?.code === "23505") {
+      toast.info("You have already reported this job.");
+      onClose();
+      return;
+    }
     if (error) {
       toast.error("Could not send the report. Please try again.");
       return;

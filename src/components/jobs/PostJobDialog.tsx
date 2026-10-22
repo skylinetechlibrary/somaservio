@@ -11,6 +11,7 @@ import { Plus, X, ImagePlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { uploadToR2 } from "@/lib/r2";
+import { jobDeadlineForStorage } from "@/lib/job-rules";
 
 const MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024;
 const THUMBNAIL_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -86,7 +87,7 @@ const PostJobDialog = ({ onJobPosted, editJob, open: controlledOpen, onOpenChang
       job_type: editJob.job_type || "full_time",
       subject: editJob.subject || "",
       class_level: editJob.class_level || "",
-      application_deadline: editJob.application_deadline || "",
+      application_deadline: editJob.application_deadline?.slice(0, 10) || "",
       phone_numbers: editJob.phone_numbers?.length ? editJob.phone_numbers : [""],
       emails: editJob.emails?.length ? editJob.emails : [""],
       contact_instructions: editJob.contact_instructions || "",
@@ -152,7 +153,7 @@ const PostJobDialog = ({ onJobPosted, editJob, open: controlledOpen, onOpenChang
         job_type: formData.job_type as "full_time" | "part_time" | "remote" | "contract",
         category_id: formData.category_id || null, subcategory_id: formData.subcategory_id || null,
         subject: formData.subject || null, class_level: formData.class_level || null,
-        application_deadline: formData.application_deadline || null,
+        application_deadline: jobDeadlineForStorage(formData.application_deadline),
         phone_numbers: validPhones.length > 0 ? validPhones : null,
         emails: validEmails.length > 0 ? validEmails : null,
         contact_instructions: formData.contact_instructions || null,
