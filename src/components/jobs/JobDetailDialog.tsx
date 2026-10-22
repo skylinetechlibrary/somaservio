@@ -34,6 +34,10 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
   };
 
   const handleApplyClick = async () => {
+    if (isClosed) {
+      toast.error("Applications for this job are closed");
+      return;
+    }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { 
       toast.error("Please login to apply"); 
