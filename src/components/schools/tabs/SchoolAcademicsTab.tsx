@@ -294,7 +294,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
               {overviewCards.map((card) => (
-                <div key={card.label} className="flex items-start gap-2.5 p-2">
+                <div key={card.label} className="flex items-start gap-2.5 p-2 min-w-0">
                   <div className={`shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center ${card.color}`}>
                     <card.icon className="h-[18px] w-[18px]" />
                   </div>
@@ -308,14 +308,14 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               {/* Learning Approach button */}
               <button
                 onClick={() => setShowApproach(true)}
-                className="flex items-start gap-2.5 p-2 rounded-lg border-2 border-primary/60 hover:bg-primary/5 transition text-left"
+                className="flex items-start gap-2.5 p-2 rounded-lg border-2 border-primary/60 hover:bg-primary/5 transition text-left min-w-0"
               >
                 <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                   <Lightbulb className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Learning Approach</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">Our Approach</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary truncate">Our Approach</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
@@ -323,14 +323,14 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               {/* Academic Calendar button */}
               <button
                 onClick={() => setShowCalendar(true)}
-                className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/60 transition text-left"
+                className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/60 transition text-left min-w-0"
               >
                 <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-rose-500">
                   <CalendarIcon className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Academic Calendar</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">View Term Dates</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary truncate">View Term Dates</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
