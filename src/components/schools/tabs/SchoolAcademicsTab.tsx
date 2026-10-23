@@ -294,7 +294,7 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
               {overviewCards.map((card) => (
-                <div key={card.label} className="flex items-start gap-2.5 p-2">
+                <div key={card.label} className="flex items-start gap-2.5 p-2 min-w-0">
                   <div className={`shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center ${card.color}`}>
                     <card.icon className="h-[18px] w-[18px]" />
                   </div>
@@ -308,14 +308,14 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               {/* Learning Approach button */}
               <button
                 onClick={() => setShowApproach(true)}
-                className="flex items-start gap-2.5 p-2 rounded-lg border-2 border-primary/60 hover:bg-primary/5 transition text-left"
+                className="flex items-start gap-2.5 p-2 rounded-lg border-2 border-primary/60 hover:bg-primary/5 transition text-left min-w-0"
               >
                 <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                   <Lightbulb className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Learning Approach</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">Our Approach</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary truncate">Our Approach</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
@@ -323,14 +323,14 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               {/* Academic Calendar button */}
               <button
                 onClick={() => setShowCalendar(true)}
-                className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/60 transition text-left"
+                className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/60 transition text-left min-w-0"
               >
                 <div className="shrink-0 w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-rose-500">
                   <CalendarIcon className="h-[18px] w-[18px]" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground leading-tight">Academic Calendar</div>
-                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary whitespace-nowrap">View Term Dates</div>
+                  <div className="text-sm font-semibold leading-tight mt-0.5 text-primary truncate">View Term Dates</div>
                 </div>
                 <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-2" />
               </button>
@@ -450,8 +450,8 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           </Card>
         </div>
 
-        {/* Bottom row: Facilities | Downloads | Memo Board | Contact | Location */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-5">
+        {/* Bottom row: Facilities | Downloads | Memo Board | Contact */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
           {/* School Facilities */}
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
@@ -561,20 +561,26 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </div>
                 </li>
               </ul>
-              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+              <button
+                type="button"
+                onClick={() => document.getElementById('school-location')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline"
+              >
                 View on map <ArrowRight className="h-3 w-3" />
               </button>
             </CardContent>
           </Card>
 
-          {/* Location */}
-          <Card className="shadow-sm border-border/60 overflow-hidden">
-            <CardContent className="p-4 pb-3">
-              <div className="flex items-center gap-2 mb-3">
-                <MapPin className="h-[18px] w-[18px] text-primary" />
-                <h3 className="font-bold text-sm">Location</h3>
-              </div>
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
+        </div>
+
+        {/* Location: full width below the four cards */}
+        <Card id="school-location" className="shadow-sm border-border/60 overflow-hidden scroll-mt-24">
+          <CardContent className="p-4 pb-3">
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin className="h-[18px] w-[18px] text-primary" />
+              <h3 className="font-bold text-sm">Location</h3>
+            </div>
+            <div className="relative w-full h-[260px] md:h-[340px] lg:h-[420px] rounded-lg overflow-hidden bg-muted">
                 {school.location_lat && school.location_lng ? (
                   <iframe
                     title="School location"
@@ -601,7 +607,6 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </a>
             </CardContent>
           </Card>
-        </div>
       </div>
 
       {/* Learning Approach Dialog */}
