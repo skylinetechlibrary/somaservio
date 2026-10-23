@@ -561,7 +561,11 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
                   </div>
                 </li>
               </ul>
-              <button className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+              <button
+                type="button"
+                onClick={() => document.getElementById('school-location')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="mt-3 text-xs text-primary font-medium flex items-center gap-1 hover:underline"
+              >
                 View on map <ArrowRight className="h-3 w-3" />
               </button>
             </CardContent>
@@ -603,7 +607,6 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
               </a>
             </CardContent>
           </Card>
-        </div>
       </div>
 
       {/* Learning Approach Dialog */}
