@@ -450,8 +450,8 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
           </Card>
         </div>
 
-        {/* Bottom row: Facilities | Downloads | Memo Board | Contact | Location */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-5">
+        {/* Bottom row: Facilities | Downloads | Memo Board | Contact */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
           {/* School Facilities */}
           <Card className="shadow-sm border-border/60">
             <CardContent className="p-4">
