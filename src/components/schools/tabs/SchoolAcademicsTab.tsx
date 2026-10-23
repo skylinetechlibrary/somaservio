@@ -567,14 +567,16 @@ const SchoolAcademicsTab = ({ academics, school }: SchoolAcademicsTabProps) => {
             </CardContent>
           </Card>
 
-          {/* Location */}
-          <Card className="shadow-sm border-border/60 overflow-hidden">
-            <CardContent className="p-4 pb-3">
-              <div className="flex items-center gap-2 mb-3">
-                <MapPin className="h-[18px] w-[18px] text-primary" />
-                <h3 className="font-bold text-sm">Location</h3>
-              </div>
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
+        </div>
+
+        {/* Location: full width below the four cards */}
+        <Card id="school-location" className="shadow-sm border-border/60 overflow-hidden scroll-mt-24">
+          <CardContent className="p-4 pb-3">
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin className="h-[18px] w-[18px] text-primary" />
+              <h3 className="font-bold text-sm">Location</h3>
+            </div>
+            <div className="relative w-full h-[260px] md:h-[340px] lg:h-[420px] rounded-lg overflow-hidden bg-muted">
                 {school.location_lat && school.location_lng ? (
                   <iframe
                     title="School location"
