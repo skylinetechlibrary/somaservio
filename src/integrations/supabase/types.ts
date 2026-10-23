@@ -7552,6 +7552,13 @@ export type Database = {
         Args: { school_code_param: string }
         Returns: string
       }
+      get_follow_counts: {
+        Args: { _user_id: string }
+        Returns: {
+          followers: number
+          following: number
+        }[]
+      }
       get_invitation_by_token: {
         Args: { _token: string }
         Returns: {
@@ -7581,6 +7588,13 @@ export type Database = {
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
+      }
+      get_poll_response_counts: {
+        Args: { _poll_id: string }
+        Returns: {
+          response: string
+          total: number
+        }[]
       }
       get_provider_average_rating: {
         Args: { provider_uuid: string }
@@ -7713,6 +7727,7 @@ export type Database = {
         Args: { _feature: string; _session_id: string; _user_id: string }
         Returns: boolean
       }
+      is_user_online: { Args: { _user_id: string }; Returns: boolean }
       issue_course_certificate: {
         Args: { _course_id: string }
         Returns: string
@@ -7950,6 +7965,7 @@ export type Database = {
         Args: { _employment_id: string; _status: string }
         Returns: undefined
       }
+      shares_conversation_with: { Args: { _other: string }; Returns: boolean }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
         Returns: boolean
