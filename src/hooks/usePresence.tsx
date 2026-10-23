@@ -17,11 +17,15 @@ export const usePresence = (userId: string | null) => {
         .from('user_presence')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       if (data) {
         setIsOnline(data.is_online || false);
         setLastSeen(data.last_seen ? new Date(data.last_seen) : null);
+      } else {
+        // Full presence is limited to chat partners; others only get online yes/no.
+        const { data: online } = await (supabase.rpc as any)('is_user_online', { _user_id: userId });
+        setIsOnline(!!online);
       }
 
       // Subscribe to realtime updates

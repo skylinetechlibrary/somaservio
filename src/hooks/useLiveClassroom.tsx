@@ -165,10 +165,11 @@ export const useLiveClassroom = (sessionId: string, isTeacher: boolean = false) 
       if (pollsData) {
         const pollsWithResponses = await Promise.all(
           pollsData.map(async (poll) => {
-            const { data: responses } = await supabase
-              .from('live_poll_responses')
-              .select('*')
-              .eq('poll_id', poll.id);
+            // Individual votes are private; expand aggregate totals for display.
+            const { data: counts } = await (supabase.rpc as any)('get_poll_response_counts', { _poll_id: poll.id });
+            const responses = ((counts || []) as { response: string; total: number }[]).flatMap((c) =>
+              Array.from({ length: Number(c.total) }, () => ({ poll_id: poll.id, response: c.response } as any))
+            );
 
             return {
               ...poll,

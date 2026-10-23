@@ -191,15 +191,9 @@ const Profile = () => {
   };
 
   const fetchFollowCounts = async (userId: string) => {
-    const { count: followersCount } = await supabase
-      .from("followers")
-      .select("*", { count: "exact", head: true })
-      .eq("following_id", userId);
-
-    const { count: followingCount } = await supabase
-      .from("followers")
-      .select("*", { count: "exact", head: true })
-      .eq("follower_id", userId);
+    const { data: countRows } = await (supabase.rpc as any)("get_follow_counts", { _user_id: userId });
+    const followersCount = Number(countRows?.[0]?.followers ?? 0);
+    const followingCount = Number(countRows?.[0]?.following ?? 0);
 
     setFollowersCount(followersCount || 0);
     setFollowingCount(followingCount || 0);
