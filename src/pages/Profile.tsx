@@ -843,9 +843,9 @@ const Profile = () => {
           </TabsList>
 
           <TabsContent value="overview">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
               {/* Left column */}
-              <div className="space-y-4">
+              <div className="space-y-3">
 
             {/* Bio Section */}
             <Card>
@@ -1614,6 +1614,13 @@ const Profile = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Video Dialog */}
+      <EditVideoDialog
+        videoId={editingVideoId}
+        onClose={() => setEditingVideoId(null)}
+        onSaved={() => { setEditingVideoId(null); if (user) fetchVideos(user.id); }}
+      />
 
       {/* Edit Resource Dialog - full upload form pre-populated */}
       {editingResource && (
