@@ -1178,7 +1178,7 @@ const Profile = () => {
               </div>
 
               {/* Right column */}
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* My Schools Section */}
                 {mySchools.length > 0 && (
                   <Card>
