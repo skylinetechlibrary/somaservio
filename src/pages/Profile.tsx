@@ -769,17 +769,7 @@ const Profile = () => {
                       <VerifiedBadge isVerified={profile?.is_verified} />
                     </h2>
                     {profile?.email && (
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <p className="text-xs text-muted-foreground truncate">@{profile.email.split('@')[0]}</p>
-                        <button
-                          type="button"
-                          onClick={handleShowQr}
-                          aria-label="Show QR code"
-                          className="md:hidden flex-shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary hover:bg-primary/20"
-                        >
-                          <QrCode className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      <p className="text-xs text-muted-foreground truncate">@{profile.email.split('@')[0]}</p>
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
                       {profile?.created_at && (
@@ -793,6 +783,14 @@ const Profile = () => {
                       </span>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleShowQr}
+                    aria-label="Show QR code"
+                    className="md:hidden flex-shrink-0 inline-flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10 text-primary hover:bg-primary/20 self-start mt-1"
+                  >
+                    <QrCode className="h-9 w-9" />
+                  </button>
                 </div>
               </div>
               {/* Stats + actions */}
