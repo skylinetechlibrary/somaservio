@@ -868,7 +868,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-3">
                 {editingBio ? (
                   <Textarea
                     value={tempProfile?.bio || ""}
@@ -905,7 +905,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-3">
                 {editingPersonal ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
@@ -1013,7 +1013,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 px-4 pb-3">
                 {!editingTheme ? (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
@@ -1084,7 +1084,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-3">
                 {editingSocial ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
@@ -1246,7 +1246,7 @@ const Profile = () => {
                       <CardTitle className="text-base">Quick Actions</CardTitle>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="px-4 pb-3">
                     <div className="grid grid-cols-2 gap-2">
                       <Link to="/library">
                         <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground p-3 h-full hover:bg-primary/90 transition-colors">
