@@ -812,7 +812,6 @@ const Profile = () => {
               { value: "overview", label: "Overview", icon: Users },
               { value: "resources", label: "Resources", icon: FileText },
               { value: "downloads", label: "Downloads", icon: Download },
-              { value: "uploads", label: "Uploads", icon: UploadCloud },
               { value: "videos", label: "Videos", icon: Eye },
               { value: "saved", label: "Saved", icon: Bookmark },
             ].map(({ value, label, icon: Icon }) => (
