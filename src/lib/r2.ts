@@ -16,29 +16,79 @@ export type R2Bucket =
   | "provider-logos" | "provider-gallery" | "school-resources"
   | "anthem-covers" | "anthem-audio";
 
-async function presign(op: "upload" | "download" | "delete", bucket: R2Bucket, path: string, expiresIn = 3600) {
+type PresignResult = { url?: string; key?: string; exists?: boolean; expiresIn?: number };
+
+// Throttle presign calls: pages with many cards fired dozens in parallel and
+// tripped the edge-function rate limit (429). Limit concurrency, dedupe
+// identical in-flight downloads, and back off on 429.
+const MAX_CONCURRENT = 4;
+let active = 0;
+const queue: Array<() => void> = [];
+function acquire(): Promise<void> {
+  if (active < MAX_CONCURRENT) { active++; return Promise.resolve(); }
+  return new Promise((resolve) => queue.push(() => { active++; resolve(); }));
+}
+function release() {
+  active--;
+  const next = queue.shift();
+  if (next) next();
+}
+const inflight = new Map<string, Promise<PresignResult>>();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function isRateLimited(err: any): boolean {
+  const status = err?.context?.status ?? err?.status;
+  return status === 429 || /429|RATE_LIMIT/i.test(String(err?.message ?? err));
+}
+
+async function presignOnce(op: "upload" | "download" | "delete", bucket: R2Bucket, path: string, expiresIn: number): Promise<PresignResult> {
+  for (let attempt = 0; ; attempt++) {
+    await acquire();
+    try {
+      const { data, error } = await supabase.functions.invoke("r2-presign", {
+        body: { op, bucket, path, expiresIn },
+      });
+      if (error) throw error;
+      return data as PresignResult;
+    } catch (err: any) {
+      if (isRateLimited(err) && attempt < 4) {
+        await sleep(1000 * (attempt + 1) + Math.random() * 400);
+        continue;
+      }
+      throw err;
+    } finally {
+      release();
+    }
+  }
+}
+
+async function presign(op: "upload" | "download" | "delete", bucket: R2Bucket, path: string, expiresIn = 3600): Promise<PresignResult> {
   // Skip the edge function entirely if the user isn't signed in — the function
   // requires auth and would 401. Public buckets will fall back to Supabase URLs.
   const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData?.session?.access_token) {
-    return { exists: false } as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
-  }
-  try {
-    const { data, error } = await supabase.functions.invoke("r2-presign", {
-      body: { op, bucket, path, expiresIn },
-    });
-    if (error) throw error;
-    return data as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
-  } catch (err: any) {
-    // A stale/expired token (e.g. right after sign-out) makes the function 401.
-    // Downloads should degrade gracefully instead of crashing the page.
-    const msg = String(err?.message ?? err);
-    if (op === "download" && /401|Unauthorized|non-2xx/i.test(msg)) {
-      return { exists: false } as { url?: string; key?: string; exists?: boolean; expiresIn?: number };
-    }
-    throw err;
-  }
+  if (!sessionData?.session?.access_token) return { exists: false };
 
+  const run = async (): Promise<PresignResult> => {
+    try {
+      return await presignOnce(op, bucket, path, expiresIn);
+    } catch (err: any) {
+      // Stale tokens (401) or persistent rate limiting must not crash the page
+      // for downloads; callers fall back to the public proxy URL.
+      const msg = String(err?.message ?? err);
+      if (op === "download" && (isRateLimited(err) || /401|Unauthorized|non-2xx/i.test(msg))) {
+        return {};
+      }
+      throw err;
+    }
+  };
+
+  if (op !== "download") return run();
+  const k = `${bucket}/${path}`;
+  const existing = inflight.get(k);
+  if (existing) return existing;
+  const p = run().finally(() => inflight.delete(k));
+  inflight.set(k, p);
+  return p;
 }
 
 /** Build the public R2 proxy URL for an object. Works in <img>/<audio>/<video>
