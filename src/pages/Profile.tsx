@@ -473,11 +473,28 @@ const Profile = () => {
 
   const handleShowQr = async () => {
     try {
-      const url = await QRCode.toDataURL(profileUrl, { width: 320, margin: 2 });
+      // High error correction so the centered logo never breaks scanning.
+      const url = await QRCode.toDataURL(profileUrl, { width: 320, margin: 2, errorCorrectionLevel: "H" });
       setQrDataUrl(url);
       setQrOpen(true);
     } catch {
       toast.error('Failed to generate QR code');
+    }
+  };
+
+  const shareProfileTo = (channel: "whatsapp" | "facebook" | "soma" | "general") => {
+    const text = `Check out ${profile?.first_name} ${profile?.last_name}'s profile on SOMA KONNECT`;
+    if (channel === "whatsapp") {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${profileUrl}`)}`, "_blank", "noopener,noreferrer");
+    } else if (channel === "facebook") {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`, "_blank", "noopener,noreferrer");
+    } else if (channel === "soma") {
+      navigator.clipboard.writeText(profileUrl).then(
+        () => toast.success("Link copied — paste it in a SOMA KONNECT chat"),
+        () => toast.error("Failed to copy link"),
+      );
+    } else {
+      handleShareProfile();
     }
   };
 
