@@ -769,17 +769,7 @@ const Profile = () => {
                       <VerifiedBadge isVerified={profile?.is_verified} />
                     </h2>
                     {profile?.email && (
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <p className="text-xs text-muted-foreground truncate">@{profile.email.split('@')[0]}</p>
-                        <button
-                          type="button"
-                          onClick={handleShowQr}
-                          aria-label="Show QR code"
-                          className="md:hidden flex-shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary hover:bg-primary/20"
-                        >
-                          <QrCode className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      <p className="text-xs text-muted-foreground truncate">@{profile.email.split('@')[0]}</p>
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
                       {profile?.created_at && (
@@ -793,31 +783,39 @@ const Profile = () => {
                       </span>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleShowQr}
+                    aria-label="Show QR code"
+                    className="md:hidden flex-shrink-0 inline-flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10 text-primary hover:bg-primary/20 self-start mt-1"
+                  >
+                    <QrCode className="h-9 w-9" />
+                  </button>
                 </div>
               </div>
               {/* Stats + actions */}
               <div className="flex flex-col items-stretch md:items-end gap-2.5 flex-shrink-0 min-w-0">
                 <div className="flex gap-1 md:gap-3 min-w-0">
-                  <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
-                    <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex flex-1 md:flex-none flex-col items-center rounded-lg border px-1 md:px-3 py-1 min-w-0">
+                    <div className="flex items-center justify-center gap-1 min-w-0">
                       <FileText className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <p className="font-bold text-xs md:text-sm leading-none">{uploads.length}</p>
                     </div>
-                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Resources</p>
+                    <p className="mt-0.5 text-center text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Resources</p>
                   </div>
-                  <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
-                    <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex flex-1 md:flex-none flex-col items-center rounded-lg border px-1 md:px-3 py-1 min-w-0">
+                    <div className="flex items-center justify-center gap-1 min-w-0">
                       <Users className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <p className="font-bold text-xs md:text-sm leading-none">{followersCount}</p>
                     </div>
-                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Followers</p>
+                    <p className="mt-0.5 text-center text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Followers</p>
                   </div>
-                  <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
-                    <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex flex-1 md:flex-none flex-col items-center rounded-lg border px-1 md:px-3 py-1 min-w-0">
+                    <div className="flex items-center justify-center gap-1 min-w-0">
                       <Users className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <p className="font-bold text-xs md:text-sm leading-none">{followingCount}</p>
                     </div>
-                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Following</p>
+                    <p className="mt-0.5 text-center text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Following</p>
                   </div>
                   <button
                     type="button"
