@@ -1197,7 +1197,7 @@ const Profile = () => {
                         )}
                       </div>
                     </CardHeader>
-                    <CardContent className="space-y-2">
+                    <CardContent className="space-y-2 px-4 pb-3">
                       {mySchools.map((school: any) => (
                         <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                           <div className="flex items-center gap-3 min-w-0">
