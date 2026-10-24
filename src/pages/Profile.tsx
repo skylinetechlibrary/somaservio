@@ -156,30 +156,58 @@ const Profile = () => {
   };
 
   const fetchSavedProviders = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("saved_providers")
-      .select(`
-        id,
-        created_at,
-        provider:service_providers(
+    // Everything the user has bookmarked anywhere on the platform, in parallel.
+    const [providersRes, videosRes, resourcesRes, schoolsRes, jobsRes] = await Promise.all([
+      supabase
+        .from("saved_providers")
+        .select(`
           id,
-          business_name,
-          slug,
-          logo_url,
-          district,
-          is_verified,
-          followers_count,
-          category:service_categories(name)
-        )
-      `)
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+          created_at,
+          provider:service_providers(
+            id,
+            business_name,
+            slug,
+            logo_url,
+            district,
+            is_verified,
+            followers_count,
+            category:service_categories(name)
+          )
+        `)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("saved_videos")
+        .select("id, created_at, video:videos(*)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("saved_resources")
+        .select("id, created_at, resource:resources(*)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      (supabase as any)
+        .from("saved_schools")
+        .select("id, created_at, school:schools(id, name, slug, logo_url, district, category, is_verified)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      (supabase as any)
+        .from("saved_jobs")
+        .select("id, created_at, job:jobs(id, title, company_name, location, job_type, deadline)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+    ]);
 
-    if (error) {
-      console.error("Error fetching saved providers:", error);
-    } else {
-      setSavedProviders(data || []);
-    }
+    if (providersRes.error) console.error("Error fetching saved providers:", providersRes.error);
+    else setSavedProviders(providersRes.data || []);
+    if (videosRes.error) console.error("Error fetching saved videos:", videosRes.error);
+    else setSavedVideos((videosRes.data || []).filter((s: any) => s.video));
+    if (resourcesRes.error) console.error("Error fetching saved resources:", resourcesRes.error);
+    else setSavedResources((resourcesRes.data || []).filter((s: any) => s.resource));
+    if (schoolsRes.error) console.error("Error fetching saved schools:", schoolsRes.error);
+    else setSavedSchools((schoolsRes.data || []).filter((s: any) => s.school));
+    if (jobsRes.error) console.error("Error fetching saved jobs:", jobsRes.error);
+    else setSavedJobs((jobsRes.data || []).filter((s: any) => s.job));
   };
 
   const fetchProfile = async (userId: string) => {
