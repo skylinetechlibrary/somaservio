@@ -763,36 +763,22 @@ const Profile = () => {
                   <Input id="avatar-upload" type="file" accept="image/jpeg,image/jpg,image/png" className="hidden" onChange={handleAvatarUpload} />
                 </div>
                 <div className="flex items-start gap-2 min-w-0 flex-1 pt-2 md:pt-0 pb-1">
-                  <button
-                    type="button"
-                    onClick={handleShowQr}
-                    aria-label="Show QR code"
-                    className="md:hidden flex-shrink-0 h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20"
-                  >
-                    <QrCode className="h-5 w-5" />
-                  </button>
                   <div className="text-left min-w-0 flex-1">
                     <h2 className="text-base md:text-xl font-bold inline-flex items-center gap-1 max-w-full">
                       <span className="truncate">{profile?.first_name} {profile?.last_name}</span>
                       <VerifiedBadge isVerified={profile?.is_verified} />
                     </h2>
                     {profile?.email && (
-                      <p className="text-xs text-muted-foreground truncate">@{profile.email.split('@')[0]}</p>
-                    )}
-                    {(profile?.title_at_workplace || profile?.school_or_workplace) && (
-                      <div className="flex items-center gap-1.5 mt-0.5 text-xs md:text-sm min-w-0">
-                        {profile?.title_at_workplace && (
-                          <span className="font-medium truncate">{profile.title_at_workplace}</span>
-                        )}
-                        {profile?.title_at_workplace && profile?.school_or_workplace && (
-                          <span className="text-muted-foreground">|</span>
-                        )}
-                        {profile?.school_or_workplace && (
-                          <span className="text-muted-foreground inline-flex items-center gap-1 min-w-0">
-                            <Briefcase className="h-3 w-3 flex-shrink-0" />
-                            <span className="truncate">{profile.school_or_workplace}</span>
-                          </span>
-                        )}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-xs text-muted-foreground truncate">@{profile.email.split('@')[0]}</p>
+                        <button
+                          type="button"
+                          onClick={handleShowQr}
+                          aria-label="Show QR code"
+                          className="md:hidden flex-shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary hover:bg-primary/20"
+                        >
+                          <QrCode className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
@@ -811,18 +797,27 @@ const Profile = () => {
               </div>
               {/* Stats + actions */}
               <div className="flex flex-col items-stretch md:items-end gap-2.5 flex-shrink-0 min-w-0">
-                <div className="flex gap-1.5 md:gap-3 min-w-0">
-                  <div className="flex flex-1 md:flex-none items-center gap-1.5 md:gap-2 rounded-lg border px-2 md:px-3 py-1.5 min-w-0">
-                    <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                    <div className="text-left min-w-0"><p className="font-bold text-sm leading-none">{uploads.length}</p><p className="text-[10px] text-muted-foreground truncate">Resources</p></div>
+                <div className="flex gap-1 md:gap-3 min-w-0">
+                  <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <FileText className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                      <p className="font-bold text-xs md:text-sm leading-none">{uploads.length}</p>
+                    </div>
+                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Resources</p>
                   </div>
-                  <div className="flex flex-1 md:flex-none items-center gap-1.5 md:gap-2 rounded-lg border px-2 md:px-3 py-1.5 min-w-0">
-                    <Users className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                    <div className="text-left min-w-0"><p className="font-bold text-sm leading-none">{followersCount}</p><p className="text-[10px] text-muted-foreground truncate">Followers</p></div>
+                  <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <Users className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                      <p className="font-bold text-xs md:text-sm leading-none">{followersCount}</p>
+                    </div>
+                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Followers</p>
                   </div>
-                  <div className="flex flex-1 md:flex-none items-center gap-1.5 md:gap-2 rounded-lg border px-2 md:px-3 py-1.5 min-w-0">
-                    <Users className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                    <div className="text-left min-w-0"><p className="font-bold text-sm leading-none">{followingCount}</p><p className="text-[10px] text-muted-foreground truncate">Following</p></div>
+                  <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <Users className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                      <p className="font-bold text-xs md:text-sm leading-none">{followingCount}</p>
+                    </div>
+                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Following</p>
                   </div>
                   <button
                     type="button"
