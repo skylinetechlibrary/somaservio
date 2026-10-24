@@ -803,21 +803,21 @@ const Profile = () => {
                       <FileText className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <p className="font-bold text-xs md:text-sm leading-none">{uploads.length}</p>
                     </div>
-                    <p className="mt-0.5 text-[10px] leading-none text-muted-foreground whitespace-nowrap">Resources</p>
+                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Resources</p>
                   </div>
                   <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
                     <div className="flex items-center gap-1 min-w-0">
                       <Users className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <p className="font-bold text-xs md:text-sm leading-none">{followersCount}</p>
                     </div>
-                    <p className="mt-0.5 text-[10px] leading-none text-muted-foreground whitespace-nowrap">Followers</p>
+                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Followers</p>
                   </div>
                   <div className="flex flex-1 md:flex-none flex-col rounded-lg border px-1 md:px-3 py-1 min-w-0">
                     <div className="flex items-center gap-1 min-w-0">
                       <Users className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                       <p className="font-bold text-xs md:text-sm leading-none">{followingCount}</p>
                     </div>
-                    <p className="mt-0.5 text-[10px] leading-none text-muted-foreground whitespace-nowrap">Following</p>
+                    <p className="mt-0.5 text-[9px] min-[360px]:text-[10px] leading-none text-muted-foreground whitespace-nowrap">Following</p>
                   </div>
                   <button
                     type="button"
