@@ -849,7 +849,7 @@ const Profile = () => {
 
             {/* Bio Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">About</CardTitle>
                   {!editingBio ? (
@@ -886,7 +886,7 @@ const Profile = () => {
 
             {/* Personal Information Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Personal Information</CardTitle>
                   {!editingPersonal ? (
@@ -996,7 +996,7 @@ const Profile = () => {
 
             {/* Appearance Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Palette className="h-4 w-4 text-muted-foreground" />
@@ -1065,7 +1065,7 @@ const Profile = () => {
 
             {/* Social Links Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Social Links</CardTitle>
                   {!editingSocial ? (
@@ -1182,7 +1182,7 @@ const Profile = () => {
                 {/* My Schools Section */}
                 {mySchools.length > 0 && (
                   <Card>
-                    <CardHeader className="pb-2">
+                    <CardHeader className="pb-1.5 pt-4 px-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <GraduationCap className="h-4 w-4 text-muted-foreground" />
@@ -1240,7 +1240,7 @@ const Profile = () => {
 
                 {/* Quick Actions */}
                 <Card>
-                  <CardHeader className="pb-2">
+                  <CardHeader className="pb-1.5 pt-4 px-4">
                     <div className="flex items-center gap-2">
                       <Zap className="h-4 w-4 text-muted-foreground" />
                       <CardTitle className="text-base">Quick Actions</CardTitle>
