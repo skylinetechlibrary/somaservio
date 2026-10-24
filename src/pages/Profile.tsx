@@ -35,6 +35,7 @@ import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
+import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -57,6 +58,11 @@ const Profile = () => {
   const [videos, setVideos] = useState<any[]>([]);
   const [mySchools, setMySchools] = useState<any[]>([]);
   const [savedProviders, setSavedProviders] = useState<any[]>([]);
+  const [savedVideos, setSavedVideos] = useState<any[]>([]);
+  const [savedResources, setSavedResources] = useState<any[]>([]);
+  const [savedSchools, setSavedSchools] = useState<any[]>([]);
+  const [savedJobs, setSavedJobs] = useState<any[]>([]);
+  const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [editingResource, setEditingResource] = useState<any>(null);
   const [deletingResourceId, setDeletingResourceId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
