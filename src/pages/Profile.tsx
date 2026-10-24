@@ -1265,9 +1265,17 @@ const Profile = () => {
           <TabsContent value="resources">
             <Card>
               <CardHeader className="space-y-3">
-                <div>
-                  <CardTitle>Your Resources</CardTitle>
-                  <CardDescription>Resources you have shared with the community</CardDescription>
+                <div className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Your Resources</CardTitle>
+                    <CardDescription>Resources you have shared with the community</CardDescription>
+                  </div>
+                  <Link to="/library">
+                    <Button size="sm">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Upload
+                    </Button>
+                  </Link>
                 </div>
                 <div className="flex items-center gap-2">
                   <ProfileSearch
@@ -1285,17 +1293,30 @@ const Profile = () => {
                 ) : filteredUploads.length === 0 ? (
                   <p className="text-muted-foreground">No resources match "{uploadsSearch}"</p>
                 ) : (
-                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                    {filteredUploads.map((upload: any) => (
-                      <ProfileResourceCard
-                        key={upload.id}
-                        resource={upload}
-                        currentUserId={user?.id}
-                        onPreview={() => setPreviewResource(upload)}
-                        onDownload={() => handleDownloadResource(upload)}
+                  <>
+                    <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {uploadsPagination.pageItems.map((upload: any) => (
+                        <ProfileResourceCard
+                          key={upload.id}
+                          resource={upload}
+                          currentUserId={user?.id}
+                          onPreview={() => setPreviewResource(upload)}
+                          onDownload={() => handleDownloadResource(upload)}
+                          onEdit={() => handleEditResource(upload)}
+                          onDelete={() => setDeletingResourceId(upload.id)}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-4">
+                      <PaginationControls
+                        page={uploadsPagination.page}
+                        totalPages={uploadsPagination.totalPages}
+                        onPageChange={uploadsPagination.setPage}
+                        totalItems={uploadsPagination.total}
+                        pageSize={PUBLIC_PAGE_SIZE}
                       />
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
