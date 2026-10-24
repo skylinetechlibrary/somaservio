@@ -1586,9 +1586,31 @@ const Profile = () => {
           <DialogHeader>
             <DialogTitle>Profile QR Code</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col items-center gap-3 py-2">
-            {qrDataUrl && <img src={qrDataUrl} alt="Profile QR code" className="w-56 h-56 rounded-lg border" />}
-            <p className="text-xs text-muted-foreground text-center break-all">{profileUrl}</p>
+          <div className="flex flex-col items-center gap-4 py-2">
+            {qrDataUrl && (
+              <div className="relative">
+                <img src={qrDataUrl} alt="Profile QR code" className="w-56 h-56 rounded-lg border" />
+                <img
+                  src={somaLogo}
+                  alt="SOMA KONNECT"
+                  className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-background shadow"
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-center gap-2">
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full text-green-600 hover:bg-green-600 hover:text-white" aria-label="Share on WhatsApp" title="Share on WhatsApp" onClick={() => shareProfileTo("whatsapp")}>
+                <MessageCircle className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full text-blue-600 hover:bg-blue-600 hover:text-white" aria-label="Share on Facebook" title="Share on Facebook" onClick={() => shareProfileTo("facebook")}>
+                <Facebook className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full hover:bg-primary hover:text-primary-foreground" aria-label="Copy link for SOMA KONNECT" title="Copy link for SOMA KONNECT" onClick={() => shareProfileTo("soma")}>
+                <img src={somaLogo} alt="" className="h-5 w-5 rounded-full" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full hover:bg-primary hover:text-primary-foreground" aria-label="Share" title="Share" onClick={() => shareProfileTo("general")}>
+                <Share2 className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
