@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, UploadCloud, School, Zap, Upload } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, School, Zap, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
@@ -35,6 +35,7 @@ import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
+import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -57,6 +58,11 @@ const Profile = () => {
   const [videos, setVideos] = useState<any[]>([]);
   const [mySchools, setMySchools] = useState<any[]>([]);
   const [savedProviders, setSavedProviders] = useState<any[]>([]);
+  const [savedVideos, setSavedVideos] = useState<any[]>([]);
+  const [savedResources, setSavedResources] = useState<any[]>([]);
+  const [savedSchools, setSavedSchools] = useState<any[]>([]);
+  const [savedJobs, setSavedJobs] = useState<any[]>([]);
+  const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
   const [editingResource, setEditingResource] = useState<any>(null);
   const [deletingResourceId, setDeletingResourceId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -150,30 +156,58 @@ const Profile = () => {
   };
 
   const fetchSavedProviders = async (userId: string) => {
-    const { data, error } = await supabase
-      .from("saved_providers")
-      .select(`
-        id,
-        created_at,
-        provider:service_providers(
+    // Everything the user has bookmarked anywhere on the platform, in parallel.
+    const [providersRes, videosRes, resourcesRes, schoolsRes, jobsRes] = await Promise.all([
+      supabase
+        .from("saved_providers")
+        .select(`
           id,
-          business_name,
-          slug,
-          logo_url,
-          district,
-          is_verified,
-          followers_count,
-          category:service_categories(name)
-        )
-      `)
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+          created_at,
+          provider:service_providers(
+            id,
+            business_name,
+            slug,
+            logo_url,
+            district,
+            is_verified,
+            followers_count,
+            category:service_categories(name)
+          )
+        `)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("saved_videos")
+        .select("id, created_at, video:videos(*)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("saved_resources")
+        .select("id, created_at, resource:resources(*)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      (supabase as any)
+        .from("saved_schools")
+        .select("id, created_at, school:schools(id, name, slug, logo_url, district, category, is_verified)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      (supabase as any)
+        .from("saved_jobs")
+        .select("id, created_at, job:jobs(id, title, company_name, location, job_type, deadline)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+    ]);
 
-    if (error) {
-      console.error("Error fetching saved providers:", error);
-    } else {
-      setSavedProviders(data || []);
-    }
+    if (providersRes.error) console.error("Error fetching saved providers:", providersRes.error);
+    else setSavedProviders(providersRes.data || []);
+    if (videosRes.error) console.error("Error fetching saved videos:", videosRes.error);
+    else setSavedVideos((videosRes.data || []).filter((s: any) => s.video));
+    if (resourcesRes.error) console.error("Error fetching saved resources:", resourcesRes.error);
+    else setSavedResources((resourcesRes.data || []).filter((s: any) => s.resource));
+    if (schoolsRes.error) console.error("Error fetching saved schools:", schoolsRes.error);
+    else setSavedSchools((schoolsRes.data || []).filter((s: any) => s.school));
+    if (jobsRes.error) console.error("Error fetching saved jobs:", jobsRes.error);
+    else setSavedJobs((jobsRes.data || []).filter((s: any) => s.job));
   };
 
   const fetchProfile = async (userId: string) => {
@@ -439,11 +473,28 @@ const Profile = () => {
 
   const handleShowQr = async () => {
     try {
-      const url = await QRCode.toDataURL(profileUrl, { width: 320, margin: 2 });
+      // High error correction so the centered logo never breaks scanning.
+      const url = await QRCode.toDataURL(profileUrl, { width: 320, margin: 2, errorCorrectionLevel: "H" });
       setQrDataUrl(url);
       setQrOpen(true);
     } catch {
       toast.error('Failed to generate QR code');
+    }
+  };
+
+  const shareProfileTo = (channel: "whatsapp" | "facebook" | "soma" | "general") => {
+    const text = `Check out ${profile?.first_name} ${profile?.last_name}'s profile on SOMA KONNECT`;
+    if (channel === "whatsapp") {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${profileUrl}`)}`, "_blank", "noopener,noreferrer");
+    } else if (channel === "facebook") {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`, "_blank", "noopener,noreferrer");
+    } else if (channel === "soma") {
+      navigator.clipboard.writeText(profileUrl).then(
+        () => toast.success("Link copied — paste it in a SOMA KONNECT chat"),
+        () => toast.error("Failed to copy link"),
+      );
+    } else {
+      handleShareProfile();
     }
   };
 
@@ -778,7 +829,6 @@ const Profile = () => {
               { value: "overview", label: "Overview", icon: Users },
               { value: "resources", label: "Resources", icon: FileText },
               { value: "downloads", label: "Downloads", icon: Download },
-              { value: "uploads", label: "Uploads", icon: UploadCloud },
               { value: "videos", label: "Videos", icon: Eye },
               { value: "saved", label: "Saved", icon: Bookmark },
             ].map(({ value, label, icon: Icon }) => (
@@ -793,13 +843,13 @@ const Profile = () => {
           </TabsList>
 
           <TabsContent value="overview">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
               {/* Left column */}
-              <div className="space-y-4">
+              <div className="space-y-3">
 
             {/* Bio Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">About</CardTitle>
                   {!editingBio ? (
@@ -818,7 +868,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-3">
                 {editingBio ? (
                   <Textarea
                     value={tempProfile?.bio || ""}
@@ -836,7 +886,7 @@ const Profile = () => {
 
             {/* Personal Information Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Personal Information</CardTitle>
                   {!editingPersonal ? (
@@ -855,7 +905,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-3">
                 {editingPersonal ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
@@ -946,7 +996,7 @@ const Profile = () => {
 
             {/* Appearance Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Palette className="h-4 w-4 text-muted-foreground" />
@@ -963,7 +1013,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 px-4 pb-3">
                 {!editingTheme ? (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
@@ -1015,7 +1065,7 @@ const Profile = () => {
 
             {/* Social Links Section */}
             <Card>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Social Links</CardTitle>
                   {!editingSocial ? (
@@ -1034,7 +1084,7 @@ const Profile = () => {
                   )}
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-3">
                 {editingSocial ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
@@ -1128,11 +1178,11 @@ const Profile = () => {
               </div>
 
               {/* Right column */}
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* My Schools Section */}
                 {mySchools.length > 0 && (
                   <Card>
-                    <CardHeader className="pb-2">
+                    <CardHeader className="pb-1.5 pt-4 px-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <GraduationCap className="h-4 w-4 text-muted-foreground" />
@@ -1147,7 +1197,7 @@ const Profile = () => {
                         )}
                       </div>
                     </CardHeader>
-                    <CardContent className="space-y-2">
+                    <CardContent className="space-y-2 px-4 pb-3">
                       {mySchools.map((school: any) => (
                         <div key={school.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                           <div className="flex items-center gap-3 min-w-0">
@@ -1190,13 +1240,13 @@ const Profile = () => {
 
                 {/* Quick Actions */}
                 <Card>
-                  <CardHeader className="pb-2">
+                  <CardHeader className="pb-1.5 pt-4 px-4">
                     <div className="flex items-center gap-2">
                       <Zap className="h-4 w-4 text-muted-foreground" />
                       <CardTitle className="text-base">Quick Actions</CardTitle>
                     </div>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="px-4 pb-3">
                     <div className="grid grid-cols-2 gap-2">
                       <Link to="/library">
                         <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground p-3 h-full hover:bg-primary/90 transition-colors">
@@ -1232,9 +1282,17 @@ const Profile = () => {
           <TabsContent value="resources">
             <Card>
               <CardHeader className="space-y-3">
-                <div>
-                  <CardTitle>Your Resources</CardTitle>
-                  <CardDescription>Resources you have shared with the community</CardDescription>
+                <div className="flex flex-row items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Your Resources</CardTitle>
+                    <CardDescription>Resources you have shared with the community</CardDescription>
+                  </div>
+                  <Link to="/library">
+                    <Button size="sm">
+                      <Plus className="h-4 w-4 mr-1" />
+                      Upload
+                    </Button>
+                  </Link>
                 </div>
                 <div className="flex items-center gap-2">
                   <ProfileSearch
@@ -1252,17 +1310,30 @@ const Profile = () => {
                 ) : filteredUploads.length === 0 ? (
                   <p className="text-muted-foreground">No resources match "{uploadsSearch}"</p>
                 ) : (
-                  <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                    {filteredUploads.map((upload: any) => (
-                      <ProfileResourceCard
-                        key={upload.id}
-                        resource={upload}
-                        currentUserId={user?.id}
-                        onPreview={() => setPreviewResource(upload)}
-                        onDownload={() => handleDownloadResource(upload)}
+                  <>
+                    <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {uploadsPagination.pageItems.map((upload: any) => (
+                        <ProfileResourceCard
+                          key={upload.id}
+                          resource={upload}
+                          currentUserId={user?.id}
+                          onPreview={() => setPreviewResource(upload)}
+                          onDownload={() => handleDownloadResource(upload)}
+                          onEdit={() => handleEditResource(upload)}
+                          onDelete={() => setDeletingResourceId(upload.id)}
+                        />
+                      ))}
+                    </div>
+                    <div className="mt-4">
+                      <PaginationControls
+                        page={uploadsPagination.page}
+                        totalPages={uploadsPagination.totalPages}
+                        onPageChange={uploadsPagination.setPage}
+                        totalItems={uploadsPagination.total}
+                        pageSize={PUBLIC_PAGE_SIZE}
                       />
-                    ))}
-                  </div>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -1310,67 +1381,6 @@ const Profile = () => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="uploads">
-            <Card>
-              <CardHeader className="space-y-3">
-                <div className="flex flex-row items-center justify-between gap-2">
-                  <div>
-                    <CardTitle>Your Uploads</CardTitle>
-                    <CardDescription>Resources you have uploaded</CardDescription>
-                  </div>
-                  <Link to="/library">
-                    <Button size="sm">
-                      <Plus className="h-4 w-4 mr-1" />
-                      Upload
-                    </Button>
-                  </Link>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ProfileSearch
-                    value={uploadsSearch}
-                    onChange={setUploadsSearch}
-                    placeholder="Search by title, subject, class, type..."
-                    label="uploads"
-                  />
-                  <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="uploads" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                {uploads.length === 0 ? (
-                  <p className="text-muted-foreground">No uploads yet</p>
-                ) : filteredUploads.length === 0 ? (
-                  <p className="text-muted-foreground">No uploads match "{uploadsSearch}"</p>
-                ) : (
-                  <>
-                    <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                      {uploadsPagination.pageItems.map((upload: any) => (
-                        <ProfileResourceCard
-                          key={upload.id}
-                          resource={upload}
-                          currentUserId={user?.id}
-                          onPreview={() => setPreviewResource(upload)}
-                          onDownload={() => handleDownloadResource(upload)}
-                          onEdit={() => handleEditResource(upload)}
-                          onDelete={() => setDeletingResourceId(upload.id)}
-                        />
-                      ))}
-                    </div>
-                    <div className="mt-4">
-                      <PaginationControls
-                        page={uploadsPagination.page}
-                        totalPages={uploadsPagination.totalPages}
-                        onPageChange={uploadsPagination.setPage}
-                        totalItems={uploadsPagination.total}
-                        pageSize={PUBLIC_PAGE_SIZE}
-                      />
-                    </div>
-                  </>
-                )}
-
-              </CardContent>
-            </Card>
-          </TabsContent>
-
           <TabsContent value="videos">
             <Card>
               <CardHeader className="space-y-3">
@@ -1413,6 +1423,7 @@ const Profile = () => {
                         savePending={videoBookmarks.pendingId !== null}
                         onSave={() => videoBookmarks.toggle(video.id)}
                         onPlay={() => navigate(`/videos?v=${video.id}${(video.user_id || user?.id) ? `&u=${video.user_id || user?.id}` : ""}`)}
+                        onEdit={() => setEditingVideoId(video.id)}
                         onDelete={() => handleDeleteVideo(video.id)}
                       />
                     ))}
@@ -1430,46 +1441,138 @@ const Profile = () => {
                   <div>
                     <CardTitle className="flex items-center gap-2">
                       <Bookmark className="h-5 w-5" />
-                      Saved Providers
+                      Saved
                     </CardTitle>
-                    <CardDescription>Service providers you've bookmarked</CardDescription>
+                    <CardDescription>Everything you've bookmarked across SOMA KONNECT</CardDescription>
                   </div>
                   <ProfileSortToggle value={savedSort} onChange={setSavedSort} label="saved" />
                 </div>
               </CardHeader>
-              <CardContent>
-                {savedProviders.length === 0 ? (
+              <CardContent className="space-y-6">
+                {savedProviders.length + savedVideos.length + savedResources.length + savedSchools.length + savedJobs.length === 0 ? (
                   <p className="text-muted-foreground text-center py-8">
-                    No saved providers yet. Browse <Link to="/services" className="text-primary hover:underline">Services & Supplies</Link> to find and save providers.
+                    Nothing saved yet. Tap the bookmark icon on videos, resources, schools, jobs or providers and they'll appear here.
                   </p>
                 ) : (
-                  <div className="space-y-3">
-                    {sortedSavedProviders.map((saved) => (
-                      <Link 
-                        key={saved.id} 
-                        to={`/services/${saved.provider?.slug}`}
-                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
-                      >
-                        <Avatar className="h-10 w-10 rounded-lg">
-                          <AvatarImage src={saved.provider?.logo_url} />
-                          <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
-                            {saved.provider?.business_name?.substring(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1">
-                            <p className="font-medium text-sm truncate">{saved.provider?.business_name}</p>
-                            {saved.provider?.is_verified && (
-                              <VerifiedBadge isVerified />
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {saved.provider?.category?.name} • {saved.provider?.district}
-                          </p>
+                  <>
+                    {savedVideos.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Videos ({savedVideos.length})</h3>
+                        <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                          {sortProfileContent(savedVideos, savedSort, (s) => s.created_at, (s) => s.video?.views_count).map((saved: any) => (
+                            <ProfileVideoCard
+                              key={saved.id}
+                              video={saved.video}
+                              creator={null}
+                              onPlay={() => navigate(`/videos?v=${saved.video.id}${saved.video.user_id ? `&u=${saved.video.user_id}` : ""}`)}
+                            />
+                          ))}
                         </div>
-                      </Link>
-                    ))}
-                  </div>
+                      </section>
+                    )}
+                    {savedResources.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Resources ({savedResources.length})</h3>
+                        <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                          {sortProfileContent(savedResources, savedSort, (s) => s.created_at, (s) => s.resource?.download_count).map((saved: any) => (
+                            <ProfileResourceCard
+                              key={saved.id}
+                              resource={saved.resource}
+                              currentUserId={user?.id}
+                              onPreview={() => setPreviewResource(saved.resource)}
+                              onDownload={() => handleDownloadResource(saved.resource)}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {savedSchools.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Schools ({savedSchools.length})</h3>
+                        <div className="space-y-3">
+                          {sortProfileContent(savedSchools, savedSort, (s) => s.created_at, (s) => s.school?.followers_count).map((saved: any) => (
+                            <Link
+                              key={saved.id}
+                              to={`/schools/${saved.school?.slug}`}
+                              className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                            >
+                              <Avatar className="h-10 w-10 rounded-lg">
+                                <AvatarImage src={saved.school?.logo_url} />
+                                <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                                  {saved.school?.name?.substring(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1">
+                                  <p className="font-medium text-sm truncate">{saved.school?.name}</p>
+                                  {saved.school?.is_verified && <VerifiedBadge isVerified />}
+                                </div>
+                                <p className="text-xs text-muted-foreground capitalize">
+                                  {saved.school?.category} • {saved.school?.district}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {savedJobs.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Jobs ({savedJobs.length})</h3>
+                        <div className="space-y-3">
+                          {sortProfileContent(savedJobs, savedSort, (s) => s.created_at, () => 0).map((saved: any) => (
+                            <Link
+                              key={saved.id}
+                              to="/jobs"
+                              className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                            >
+                              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 flex-shrink-0">
+                                <Briefcase className="h-5 w-5 text-primary" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm truncate">{saved.job?.title}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {saved.job?.company_name} • {saved.job?.location}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {savedProviders.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Service Providers ({savedProviders.length})</h3>
+                        <div className="space-y-3">
+                          {sortedSavedProviders.map((saved) => (
+                            <Link
+                              key={saved.id}
+                              to={`/services/${saved.provider?.slug}`}
+                              className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                            >
+                              <Avatar className="h-10 w-10 rounded-lg">
+                                <AvatarImage src={saved.provider?.logo_url} />
+                                <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                                  {saved.provider?.business_name?.substring(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1">
+                                  <p className="font-medium text-sm truncate">{saved.provider?.business_name}</p>
+                                  {saved.provider?.is_verified && (
+                                    <VerifiedBadge isVerified />
+                                  )}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  {saved.provider?.category?.name} • {saved.provider?.district}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -1483,12 +1586,41 @@ const Profile = () => {
           <DialogHeader>
             <DialogTitle>Profile QR Code</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col items-center gap-3 py-2">
-            {qrDataUrl && <img src={qrDataUrl} alt="Profile QR code" className="w-56 h-56 rounded-lg border" />}
-            <p className="text-xs text-muted-foreground text-center break-all">{profileUrl}</p>
+          <div className="flex flex-col items-center gap-4 py-2">
+            {qrDataUrl && (
+              <div className="relative">
+                <img src={qrDataUrl} alt="Profile QR code" className="w-56 h-56 rounded-lg border" />
+                <img
+                  src={somaLogo}
+                  alt="SOMA KONNECT"
+                  className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-background shadow"
+                />
+              </div>
+            )}
+            <div className="flex items-center justify-center gap-2">
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full text-green-600 hover:bg-green-600 hover:text-white" aria-label="Share on WhatsApp" title="Share on WhatsApp" onClick={() => shareProfileTo("whatsapp")}>
+                <MessageCircle className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full text-blue-600 hover:bg-blue-600 hover:text-white" aria-label="Share on Facebook" title="Share on Facebook" onClick={() => shareProfileTo("facebook")}>
+                <Facebook className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full hover:bg-primary hover:text-primary-foreground" aria-label="Copy link for SOMA KONNECT" title="Copy link for SOMA KONNECT" onClick={() => shareProfileTo("soma")}>
+                <img src={somaLogo} alt="" className="h-5 w-5 rounded-full" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-9 w-9 rounded-full hover:bg-primary hover:text-primary-foreground" aria-label="Share" title="Share" onClick={() => shareProfileTo("general")}>
+                <Share2 className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Video Dialog */}
+      <EditVideoDialog
+        videoId={editingVideoId}
+        onClose={() => setEditingVideoId(null)}
+        onSaved={() => { setEditingVideoId(null); if (user) fetchVideos(user.id); }}
+      />
 
       {/* Edit Resource Dialog - full upload form pre-populated */}
       {editingResource && (
