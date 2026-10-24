@@ -1424,46 +1424,138 @@ const Profile = () => {
                   <div>
                     <CardTitle className="flex items-center gap-2">
                       <Bookmark className="h-5 w-5" />
-                      Saved Providers
+                      Saved
                     </CardTitle>
-                    <CardDescription>Service providers you've bookmarked</CardDescription>
+                    <CardDescription>Everything you've bookmarked across SOMA KONNECT</CardDescription>
                   </div>
                   <ProfileSortToggle value={savedSort} onChange={setSavedSort} label="saved" />
                 </div>
               </CardHeader>
-              <CardContent>
-                {savedProviders.length === 0 ? (
+              <CardContent className="space-y-6">
+                {savedProviders.length + savedVideos.length + savedResources.length + savedSchools.length + savedJobs.length === 0 ? (
                   <p className="text-muted-foreground text-center py-8">
-                    No saved providers yet. Browse <Link to="/services" className="text-primary hover:underline">Services & Supplies</Link> to find and save providers.
+                    Nothing saved yet. Tap the bookmark icon on videos, resources, schools, jobs or providers and they'll appear here.
                   </p>
                 ) : (
-                  <div className="space-y-3">
-                    {sortedSavedProviders.map((saved) => (
-                      <Link 
-                        key={saved.id} 
-                        to={`/services/${saved.provider?.slug}`}
-                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
-                      >
-                        <Avatar className="h-10 w-10 rounded-lg">
-                          <AvatarImage src={saved.provider?.logo_url} />
-                          <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
-                            {saved.provider?.business_name?.substring(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1">
-                            <p className="font-medium text-sm truncate">{saved.provider?.business_name}</p>
-                            {saved.provider?.is_verified && (
-                              <VerifiedBadge isVerified />
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {saved.provider?.category?.name} • {saved.provider?.district}
-                          </p>
+                  <>
+                    {savedVideos.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Videos ({savedVideos.length})</h3>
+                        <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                          {sortProfileContent(savedVideos, savedSort, (s) => s.created_at, (s) => s.video?.views_count).map((saved: any) => (
+                            <ProfileVideoCard
+                              key={saved.id}
+                              video={saved.video}
+                              creator={null}
+                              onPlay={() => navigate(`/videos?v=${saved.video.id}${saved.video.user_id ? `&u=${saved.video.user_id}` : ""}`)}
+                            />
+                          ))}
                         </div>
-                      </Link>
-                    ))}
-                  </div>
+                      </section>
+                    )}
+                    {savedResources.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Resources ({savedResources.length})</h3>
+                        <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                          {sortProfileContent(savedResources, savedSort, (s) => s.created_at, (s) => s.resource?.download_count).map((saved: any) => (
+                            <ProfileResourceCard
+                              key={saved.id}
+                              resource={saved.resource}
+                              currentUserId={user?.id}
+                              onPreview={() => setPreviewResource(saved.resource)}
+                              onDownload={() => handleDownloadResource(saved.resource)}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {savedSchools.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Schools ({savedSchools.length})</h3>
+                        <div className="space-y-3">
+                          {sortProfileContent(savedSchools, savedSort, (s) => s.created_at, (s) => s.school?.followers_count).map((saved: any) => (
+                            <Link
+                              key={saved.id}
+                              to={`/schools/${saved.school?.slug}`}
+                              className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                            >
+                              <Avatar className="h-10 w-10 rounded-lg">
+                                <AvatarImage src={saved.school?.logo_url} />
+                                <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                                  {saved.school?.name?.substring(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1">
+                                  <p className="font-medium text-sm truncate">{saved.school?.name}</p>
+                                  {saved.school?.is_verified && <VerifiedBadge isVerified />}
+                                </div>
+                                <p className="text-xs text-muted-foreground capitalize">
+                                  {saved.school?.category} • {saved.school?.district}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {savedJobs.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Jobs ({savedJobs.length})</h3>
+                        <div className="space-y-3">
+                          {sortProfileContent(savedJobs, savedSort, (s) => s.created_at, () => 0).map((saved: any) => (
+                            <Link
+                              key={saved.id}
+                              to="/jobs"
+                              className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                            >
+                              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 flex-shrink-0">
+                                <Briefcase className="h-5 w-5 text-primary" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-sm truncate">{saved.job?.title}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {saved.job?.company_name} • {saved.job?.location}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {savedProviders.length > 0 && (
+                      <section>
+                        <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Service Providers ({savedProviders.length})</h3>
+                        <div className="space-y-3">
+                          {sortedSavedProviders.map((saved) => (
+                            <Link
+                              key={saved.id}
+                              to={`/services/${saved.provider?.slug}`}
+                              className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
+                            >
+                              <Avatar className="h-10 w-10 rounded-lg">
+                                <AvatarImage src={saved.provider?.logo_url} />
+                                <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                                  {saved.provider?.business_name?.substring(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1">
+                                  <p className="font-medium text-sm truncate">{saved.provider?.business_name}</p>
+                                  {saved.provider?.is_verified && (
+                                    <VerifiedBadge isVerified />
+                                  )}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  {saved.provider?.category?.name} • {saved.provider?.district}
+                                </p>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </>
                 )}
               </CardContent>
             </Card>
