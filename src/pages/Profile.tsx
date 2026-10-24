@@ -1406,6 +1406,7 @@ const Profile = () => {
                         savePending={videoBookmarks.pendingId !== null}
                         onSave={() => videoBookmarks.toggle(video.id)}
                         onPlay={() => navigate(`/videos?v=${video.id}${(video.user_id || user?.id) ? `&u=${video.user_id || user?.id}` : ""}`)}
+                        onEdit={() => setEditingVideoId(video.id)}
                         onDelete={() => handleDeleteVideo(video.id)}
                       />
                     ))}
