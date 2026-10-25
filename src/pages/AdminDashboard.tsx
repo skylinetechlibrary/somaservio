@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -781,6 +782,7 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-background pb-16">
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-4 shadow-lg mb-6">
         <div className="container mx-auto flex items-center gap-3">
+          <ShellSidebarToggle />
           <Button 
             variant="ghost" 
             size="sm" 
@@ -791,6 +793,7 @@ const AdminDashboard = () => {
             Home
           </Button>
           <h1 className="font-bold text-white drop-shadow-sm text-xl">Admin Dashboard</h1>
+          <ShellHeaderActions className="ml-auto" />
         </div>
       </header>
       

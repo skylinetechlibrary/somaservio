@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -405,11 +406,13 @@ const Services = () => {
       <div className="sticky top-0 z-40 bg-background border-b border-border">
         <div className="p-3">
           <div className="flex items-center justify-between mb-2">
-            <h1 className="text-lg font-bold">Services & Supplies</h1>
+            <div className="flex items-center gap-2"><ShellSidebarToggle /><h1 className="text-lg font-bold">Services & Supplies</h1></div>
+            <div className="flex items-center gap-2">
             <Button size="sm" onClick={handleAddService} className="h-8">
               <Plus className="h-4 w-4 mr-1" />
               {isProvider ? "Post" : "Add"}
             </Button>
+            </div>
           </div>
 
           {/* Search Bar */}

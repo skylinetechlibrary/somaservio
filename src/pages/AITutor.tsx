@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -222,6 +223,7 @@ const AITutor = () => {
                 </div>
               </SheetContent>
             </Sheet>
+            <ShellSidebarToggle />
             <Bot className="h-6 w-6 text-primary" />
             <h1 className="font-bold text-lg">AI Tutor</h1>
           </div>
@@ -229,6 +231,7 @@ const AITutor = () => {
             <NotificationBell />
             <UserMenu />
           </div>
+          <ShellHeaderActions />
         </div>
       </header>
 

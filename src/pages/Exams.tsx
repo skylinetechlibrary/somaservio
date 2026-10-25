@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import Seo from "@/components/seo/Seo";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -124,6 +125,7 @@ const Exams = () => {
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-primary-foreground px-4 py-3 shadow-lg">
         <div className="container mx-auto">
           <div className="flex items-center justify-between">
+            <ShellSidebarToggle />
             <Button
               variant="ghost"
               size="icon"
@@ -151,6 +153,7 @@ const Exams = () => {
                 </Button>
               )}
               <NotificationBell className="lg:hidden" />
+              <ShellHeaderActions />
             </div>
           </div>
         </div>
