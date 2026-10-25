@@ -11,7 +11,7 @@ import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import { Link } from "react-router-dom";
-import NotificationBell from "@/components/NotificationBell";
+import { ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { supabase } from "@/integrations/supabase/client";
 import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
@@ -339,7 +339,7 @@ const LibraryPage = () => {
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               <div className="lg:hidden">
-                <NotificationBell />
+                <ShellHeaderActions />
               </div>
               <Button
                 onClick={() => { if (requireApproval()) setShowUpload(true); }}

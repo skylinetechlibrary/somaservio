@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
+import { UserMenu } from "@/components/UserMenu";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -388,8 +389,9 @@ export default function AnthemsPage() {
                     className="pl-9 bg-zinc-900/70 border-zinc-800 text-zinc-100 placeholder:text-zinc-500 rounded-full"
                   />
                 </div>
-                <div className="shrink-0 text-zinc-200">
+                <div className="flex shrink-0 items-center gap-2 text-zinc-200">
                   <NotificationBell />
+                  <UserMenu />
                 </div>
               </div>
             </div>

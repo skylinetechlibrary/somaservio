@@ -106,7 +106,7 @@ export const UserMenu = () => {
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div className="flex items-center gap-1">
-            <span className="text-sm font-medium hidden md:inline-block">{displayName}</span>
+            <span className="inline-block max-w-[88px] truncate text-sm font-medium min-[400px]:max-w-[140px] md:max-w-none">{displayName}</span>
             {profile.is_verified && <VerifiedBadge isVerified={true} className="h-4 w-4" />}
           </div>
         </Button>

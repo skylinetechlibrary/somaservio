@@ -11,7 +11,6 @@ import { ArrowLeft, BookOpen, ShoppingCart } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { EnhancedOrderDialog } from "@/components/exams/EnhancedOrderDialog";
 import { MyOrdersDialog } from "@/components/exams/MyOrdersDialog";
-import NotificationBell from "@/components/NotificationBell";
 import { Package } from "lucide-react";
 import { r2PublicUrl } from "@/lib/r2";
 import PaginationControls from "@/components/ui/pagination-controls";
@@ -152,7 +151,6 @@ const Exams = () => {
                   <span className="hidden sm:inline">My Orders</span>
                 </Button>
               )}
-              <NotificationBell className="lg:hidden" />
               <ShellHeaderActions />
             </div>
           </div>

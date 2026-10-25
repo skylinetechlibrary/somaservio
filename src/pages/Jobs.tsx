@@ -11,7 +11,6 @@ import AIJobMatcher from "@/components/jobs/AIJobMatcher";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
-import NotificationBell from "@/components/NotificationBell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PostJobDialog from "@/components/jobs/PostJobDialog";
 import JobDetailDialog from "@/components/jobs/JobDetailDialog";
@@ -251,9 +250,6 @@ const Jobs = () => {
           </div>
           
           <div className="flex items-center gap-1 sm:gap-2">
-            {/* Bell: mobile + tablet only, hidden on desktop */}
-            <NotificationBell className="lg:hidden" />
-
             {/* Tablet & Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1 lg:gap-2 justify-end">
               <NavLinks />

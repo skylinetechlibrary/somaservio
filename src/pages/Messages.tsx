@@ -12,7 +12,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Navigation from '@/components/Navigation';
 import somaLogo from "@/assets/soma-logo-new.png";
-import NotificationBell from "@/components/NotificationBell";
 import { Users } from 'lucide-react';
 
 const Messages = () => {
@@ -100,7 +99,6 @@ const Messages = () => {
               <Users className="h-4 w-4 mr-1" />
               <span className="hidden sm:inline">Broadcast</span>
             </Button>
-            <NotificationBell className="lg:hidden" />
             <ShellHeaderActions />
           </div>
         </div>

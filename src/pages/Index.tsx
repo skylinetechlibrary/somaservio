@@ -138,11 +138,14 @@ const Index = () => {
         {/* Right: bell + avatar */}
         <div className="flex items-center gap-2">
           {user && <NotificationBell className="lg:hidden" />}
-          <Link to={user ? "/profile" : "/auth"}>
+          <Link to={user ? "/profile" : "/auth"} className="flex items-center gap-1.5">
             <Avatar className="h-9 w-9 border-2 border-border shadow-sm">
               <AvatarImage src={profile?.avatar_url || ""} />
               <AvatarFallback className="text-xs font-semibold bg-muted">{initials}</AvatarFallback>
             </Avatar>
+            <span className="inline-block max-w-[80px] truncate text-xs font-semibold min-[400px]:max-w-[120px] sm:max-w-[160px] sm:text-sm">
+              {profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() || "Profile" : "Sign in"}
+            </span>
           </Link>
         </div>
       </header>
