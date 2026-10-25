@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Video } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
+import { ShellSidebarToggle, ShellHeaderActions } from '@/components/layout/ShellNavSlots';
 import { useMySchools } from '@/hooks/useMySchools';
 import { useSchoolOwnerStatus } from '@/hooks/useSchoolOwnerStatus';
 import { supabase } from '@/integrations/supabase/client';
@@ -131,12 +132,16 @@ const SchoolOwnerDashboard = () => {
         <header className="sticky top-0 z-20 bg-background border-b border-border">
           <div className="container mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
+              <ShellSidebarToggle />
               <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <Skeleton className="h-6 w-40" />
             </div>
-            <UserMenu />
+            <div className="flex items-center gap-2">
+              <span className="lg:hidden"><UserMenu /></span>
+              <ShellHeaderActions />
+            </div>
           </div>
         </header>
         <div className="container mx-auto px-4 py-6">
@@ -158,12 +163,16 @@ const SchoolOwnerDashboard = () => {
           <header className="sticky top-0 z-20 bg-background border-b border-border">
             <div className="container mx-auto px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
+                <ShellSidebarToggle />
                 <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <h1 className="text-lg font-bold">My School</h1>
               </div>
-              <UserMenu />
+              <div className="flex items-center gap-2">
+                <span className="lg:hidden"><UserMenu /></span>
+                <ShellHeaderActions />
+              </div>
             </div>
           </header>
           <div className="container mx-auto px-4 py-16 flex flex-col items-center justify-center text-center max-w-lg">
@@ -204,12 +213,16 @@ const SchoolOwnerDashboard = () => {
         <header className="sticky top-0 z-20 bg-background border-b border-border">
           <div className="container mx-auto px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
+              <ShellSidebarToggle />
               <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <h1 className="text-lg font-bold">My School</h1>
             </div>
-            <UserMenu />
+            <div className="flex items-center gap-2">
+              <span className="lg:hidden"><UserMenu /></span>
+              <ShellHeaderActions />
+            </div>
           </div>
         </header>
         <div className="container mx-auto px-4 py-12 flex flex-col items-center justify-center text-center max-w-lg">
@@ -282,6 +295,7 @@ const SchoolOwnerDashboard = () => {
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <ShellSidebarToggle />
             <Button variant="ghost" size="icon" onClick={() => {
               if (isMobile && activeTab) {
                 setActiveTab(null);
@@ -300,7 +314,8 @@ const SchoolOwnerDashboard = () => {
               <Plus className="h-4 w-4 mr-1" />
               Upload Video
             </Button>
-            <UserMenu />
+            <span className="lg:hidden"><UserMenu /></span>
+            <ShellHeaderActions />
           </div>
         </div>
       </header>
