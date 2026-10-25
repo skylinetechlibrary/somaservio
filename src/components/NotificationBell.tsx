@@ -167,11 +167,12 @@ const NotificationBell = ({ className = "" }: { className?: string } = {}) => {
   };
 
   const deleteNotification = async (notificationId: string) => {
-    const { error } = await supabase
+    const { data: deletedRows, error } = await supabase
       .from("notifications")
       .delete()
-      .eq("id", notificationId);
-    if (!error) {
+      .eq("id", notificationId)
+      .select("id");
+    if (!error && deletedRows && deletedRows.length > 0) {
       setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
       setUnreadCount((prev) => {
         const deleted = notifications.find((n) => n.id === notificationId);
