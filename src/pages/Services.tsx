@@ -412,6 +412,7 @@ const Services = () => {
               <Plus className="h-4 w-4 mr-1" />
               {isProvider ? "Post" : "Add"}
             </Button>
+            <ShellHeaderActions />
             </div>
           </div>
 
