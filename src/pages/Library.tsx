@@ -11,7 +11,7 @@ import type { ClassLevel, ResourceType, EducationLevel } from "@/lib/constants";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
 import { Link } from "react-router-dom";
-import NotificationBell from "@/components/NotificationBell";
+import { ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { supabase } from "@/integrations/supabase/client";
 import LibraryDoor from "@/components/library/LibraryDoor";
 import BookshelfSelector from "@/components/library/BookshelfSelector";
