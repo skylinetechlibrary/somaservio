@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
+import { UserMenu } from "@/components/UserMenu";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import { useIsMobile } from "@/hooks/use-mobile";
