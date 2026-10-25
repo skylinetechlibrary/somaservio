@@ -339,7 +339,7 @@ const LibraryPage = () => {
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               <div className="lg:hidden">
-                <NotificationBell />
+                <ShellHeaderActions />
               </div>
               <Button
                 onClick={() => { if (requireApproval()) setShowUpload(true); }}

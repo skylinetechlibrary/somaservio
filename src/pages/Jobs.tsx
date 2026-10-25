@@ -11,7 +11,6 @@ import AIJobMatcher from "@/components/jobs/AIJobMatcher";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
-import NotificationBell from "@/components/NotificationBell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PostJobDialog from "@/components/jobs/PostJobDialog";
 import JobDetailDialog from "@/components/jobs/JobDetailDialog";
