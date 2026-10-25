@@ -5,6 +5,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import LoadingScreen from "@/components/LoadingScreen";
 import NotificationBell from "@/components/NotificationBell";
+import { UserMenu } from "@/components/UserMenu";
 import LearnerSidebar from "@/components/learner/LearnerSidebar";
 import { LearnerProvider, useLearnerContext } from "@/hooks/useLearnerContext";
 import { toast } from "sonner";
@@ -48,6 +49,7 @@ const LearnerShell = () => {
           </div>
           <div className="min-w-0 flex-1" />
           <NotificationBell />
+          <UserMenu />
         </header>
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-3 pb-24 sm:p-5 md:pb-8">

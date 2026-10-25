@@ -26,7 +26,7 @@ export const ShellSidebarToggle = ({ className }: { className?: string }) => (
 
 /** Desktop-only bell + profile placed at the far right of a page header. */
 export const ShellHeaderActions = ({ className }: { className?: string }) => (
-  <div className={cn("hidden lg:flex items-center gap-2 shrink-0", className)}>
+  <div className={cn("flex items-center gap-2 shrink-0", className)}>
     <NotificationBell />
     <UserMenu />
   </div>

@@ -152,7 +152,6 @@ const Exams = () => {
                   <span className="hidden sm:inline">My Orders</span>
                 </Button>
               )}
-              <NotificationBell className="lg:hidden" />
               <ShellHeaderActions />
             </div>
           </div>

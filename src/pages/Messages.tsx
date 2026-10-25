@@ -100,7 +100,6 @@ const Messages = () => {
               <Users className="h-4 w-4 mr-1" />
               <span className="hidden sm:inline">Broadcast</span>
             </Button>
-            <NotificationBell className="lg:hidden" />
             <ShellHeaderActions />
           </div>
         </div>

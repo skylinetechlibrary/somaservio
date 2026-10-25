@@ -130,7 +130,7 @@ const TeacherShell = () => {
                 </Badge>
               )}
             </Button>
-            <div className="hidden items-center gap-2 pl-1 sm:flex">
+            <div className="flex items-center gap-2 pl-1">
               <div className="hidden text-right leading-tight xl:block">
                 <p className="max-w-[140px] truncate text-xs font-semibold">{fullName}</p>
                 <p className="text-[11px] text-muted-foreground">{workspace?.role_title || "Teacher"}</p>

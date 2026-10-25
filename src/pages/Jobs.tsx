@@ -251,9 +251,6 @@ const Jobs = () => {
           </div>
           
           <div className="flex items-center gap-1 sm:gap-2">
-            {/* Bell: mobile + tablet only, hidden on desktop */}
-            <NotificationBell className="lg:hidden" />
-
             {/* Tablet & Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1 lg:gap-2 justify-end">
               <NavLinks />
