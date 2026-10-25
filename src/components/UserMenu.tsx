@@ -100,15 +100,17 @@ export const UserMenu = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="flex items-center gap-2 h-auto py-2 px-3">
+        <Button
+          variant="ghost"
+          aria-label={displayName}
+          title={displayName}
+          className="flex h-9 shrink-0 items-center justify-center gap-1 px-1.5"
+        >
           <Avatar className="h-8 w-8">
             <AvatarImage src={profile.avatar_url || ""} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
-          <div className="flex items-center gap-1">
-            <span className="inline-block max-w-[88px] truncate text-sm font-medium min-[400px]:max-w-[140px] md:max-w-none">{displayName}</span>
-            {profile.is_verified && <VerifiedBadge isVerified={true} className="h-4 w-4" />}
-          </div>
+          {profile.is_verified && <VerifiedBadge isVerified={true} className="h-4 w-4 shrink-0" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 bg-background border border-border z-50">
