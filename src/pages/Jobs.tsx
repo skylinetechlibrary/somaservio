@@ -279,6 +279,7 @@ const Jobs = () => {
                 </div>
               </SheetContent>
             </Sheet>
+            <ShellHeaderActions />
           </div>
         </div>
       </header>

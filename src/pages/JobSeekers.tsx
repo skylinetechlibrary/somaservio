@@ -143,6 +143,7 @@ const JobSeekers = () => {
               My Job Seek Profile
             </Link>
             <NotificationBell className="lg:hidden" />
+            <ShellHeaderActions />
           </div>
         </div>
       </header>
