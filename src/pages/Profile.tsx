@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -693,6 +694,7 @@ const Profile = () => {
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 md:p-4 shadow-lg">
         <div className="container mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 md:gap-3 min-w-0 flex-1">
+            <ShellSidebarToggle />
             <Link to="/">
               <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 px-2">
                 <ArrowLeft className="h-3 w-3 md:h-4 md:w-4 md:mr-2" />
@@ -705,6 +707,7 @@ const Profile = () => {
           <Button variant="secondary" onClick={handleLogout} size="sm" className="h-8 px-3 text-xs md:text-sm flex-shrink-0">
             Logout
           </Button>
+          <ShellHeaderActions />
         </div>
       </header>
 

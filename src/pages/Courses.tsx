@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, Check, ChevronDown, GraduationCap, Grid2X2, List, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -49,6 +50,7 @@ const Courses = () => {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:py-4">
           <div className="flex items-center gap-2.5">
+            <ShellSidebarToggle />
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
               <GraduationCap className="h-5 w-5" />
             </span>
@@ -65,6 +67,7 @@ const Courses = () => {
               <Button asChild size="sm" className="rounded-xl bg-gradient-to-r from-secondary to-primary px-4 text-xs shadow-md">
                 <Link to="/courses/manage"><Plus className="h-3.5 w-3.5" />Create</Link>
               </Button>
+              <ShellHeaderActions />
             </div>
           </div>
         </div>

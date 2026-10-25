@@ -6,6 +6,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { UserMenu } from "@/components/UserMenu";
 
 import CommunicationBanner from "@/components/CommunicationBanner";
+import { usesPageHeader } from "@/components/layout/ShellNavSlots";
 
 interface AppShellProps {
   children: ReactNode;
@@ -49,7 +50,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           {/* Desktop top bar */}
-          <header className="sticky top-0 z-30 hidden lg:flex h-14 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl">
+          <header className={`sticky top-0 z-30 hidden ${usesPageHeader(location.pathname) ? "" : "lg:flex"} h-14 items-center justify-between border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl`}>
             <div className="flex items-center gap-2">
               <SidebarTrigger className="h-8 w-8" />
             </div>

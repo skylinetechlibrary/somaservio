@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMessaging } from '@/hooks/useMessaging';
@@ -85,6 +86,7 @@ const Messages = () => {
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg sticky top-0 z-10">
         <div className="container mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <ShellSidebarToggle />
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-8 sm:w-8 bg-white rounded-full border border-muted shadow-sm" />
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-xl">Messages</h1>
           </div>
@@ -99,6 +101,7 @@ const Messages = () => {
               <span className="hidden sm:inline">Broadcast</span>
             </Button>
             <NotificationBell className="lg:hidden" />
+            <ShellHeaderActions />
           </div>
         </div>
       </header>

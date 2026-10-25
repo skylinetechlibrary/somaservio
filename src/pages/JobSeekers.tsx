@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -127,6 +128,7 @@ const JobSeekers = () => {
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50">
         <div className="container mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+            <ShellSidebarToggle />
             <Link to="/jobs">
               <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-7 w-7 sm:h-8 sm:w-8 p-0">
                 <ArrowLeft className="h-4 w-4" />
@@ -141,6 +143,7 @@ const JobSeekers = () => {
               My Job Seek Profile
             </Link>
             <NotificationBell className="lg:hidden" />
+            <ShellHeaderActions />
           </div>
         </div>
       </header>

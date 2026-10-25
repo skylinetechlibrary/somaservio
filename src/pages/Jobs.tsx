@@ -1,3 +1,4 @@
+import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -236,6 +237,7 @@ const Jobs = () => {
       <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50 px-[9px] py-0">
         <div className="container flex items-center justify-between gap-2 mx-0 my-0 px-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+            <ShellSidebarToggle />
             <Link to="/" className="lg:hidden">
               <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-7 w-7 sm:h-8 sm:w-8 p-0">
                 <ArrowLeft className="h-4 w-4" />
@@ -277,6 +279,7 @@ const Jobs = () => {
                 </div>
               </SheetContent>
             </Sheet>
+            <ShellHeaderActions />
           </div>
         </div>
       </header>
