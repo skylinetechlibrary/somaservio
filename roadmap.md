@@ -26,3 +26,6 @@
 - [x] Correct job report payload and permit job targets in the live feedback constraint; existing feedback ownership policy unchanged, payload tests passed.
 - [x] Resolve selected profile videos atomically within every authorized feed refresh; regression tests passed for repeated refreshes and pending-lookup mutations. Desktop/mobile direct links and refresh verified with no extra tabs or runtime errors. Authenticated report/application/like click-through remains unavailable with external unmanaged Supabase.
 - [x] Tighten Overview card spacing, merge Uploads into Resources, owner video-card menu layout with edit/delete, analytics beside views, platform-wide Saved tab, QR dialog with logo + inline share options; build OK, signed-out load clean; signed-in checks unavailable (external Supabase)
+- [ ] Remove Library entrance hand icon and fit preview pages without default scrolling.
+- [ ] Add single/spread selection, document-only rotation/fullscreen and zoom controls.
+- [ ] Test preview fitting, navigation and controls on desktop, tablet and phone.
