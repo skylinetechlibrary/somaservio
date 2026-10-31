@@ -29,5 +29,5 @@
 - [x] Remove Library entrance hand icon and fit PDF preview pages without default scrolling.
 - [x] Add single/spread selection, document-only rotation/fullscreen and zoom controls.
 - [x] Test real PDF rendering with isolated sample data at 320, 390, 834, 1280 and 1440px; navigation, zoom/reset, rotation/fullscreen and five fitting tests passed. Build OK. Signed-in Library and native mobile fullscreen remain unverified (external unmanaged Supabase; mobile browser fallback provided).
-- [ ] Reduce preview margins, disable wheel zoom, remove rotation and use translucent grey page arrows.
-- [ ] Repair mobile fullscreen fallback and verify desktop/phone sample previews.
+- [x] Reduce preview margins, disable wheel zoom, remove rotation and use translucent grey page arrows.
+- [x] Repair mobile fullscreen fallback; sample PDF checks passed at 1166, 1440, 834, 390 and 320px, including phone landscape transitions and zoom controls. Five fitting tests passed; build OK. Physical-phone and signed-in checks remain unavailable.
