@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX, ZoomIn, ZoomOut, RotateCw, Maximize, Minimize, BookOpen, File, Scan } from "lucide-react";
+import { createPortal, flushSync } from "react-dom";
+import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX, ZoomIn, ZoomOut, Maximize, Minimize, BookOpen, File, Scan } from "lucide-react";
 import { nextPdfPage } from "@/lib/pdf-preview-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -73,9 +74,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   const [zoom, setZoom] = useState(1);
   const [actualZoom, setActualZoom] = useState(1);
   const [zoomRevision, setZoomRevision] = useState(0);
-  const [rotation, setRotation] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+  const nativeFullscreenRef = useRef(false);
 
   const changeZoom = (value: number) => {
     const next = Math.max(0.5, Math.min(3, value));
@@ -88,16 +89,36 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
       setExpanded(false);
     } else {
-      setExpanded(true);
-      // Mobile Safari falls back to the same document-only, edge-to-edge preview.
-      await previewRef.current?.requestFullscreen?.().catch(() => {});
+      // Move outside transformed app ancestors before requesting native fullscreen.
+      // Unsupported mobile browsers retain the edge-to-edge document-only fallback.
+      flushSync(() => setExpanded(true));
+      const element = previewRef.current;
+      if (element?.requestFullscreen && document.fullscreenEnabled) {
+        await element.requestFullscreen().catch(() => {});
+      }
     }
   };
   useEffect(() => {
-    const sync = () => { if (!document.fullscreenElement) setExpanded(false); };
+    const sync = () => {
+      if (document.fullscreenElement === previewRef.current) nativeFullscreenRef.current = true;
+      else if (nativeFullscreenRef.current) {
+        nativeFullscreenRef.current = false;
+        setExpanded(false);
+      }
+    };
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (document.fullscreenElement === previewRef.current) void document.exitFullscreen().catch(() => {});
+    };
+  }, [expanded]);
 
 
 
@@ -155,7 +176,6 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
     setCurrentPage(1);
     setTotalPages(1);
     changeZoom(1);
-    setRotation(0);
     loadPreview();
     // Track a single view event per opened resource (Studio analytics).
     try { trackView("resource", resource.id, (resource as any).uploader_id ?? null); } catch { /* noop */ }
@@ -321,7 +341,6 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
             page={currentPage}
             twoPage={twoPage}
             zoom={zoom}
-            rotation={rotation}
             onZoomChange={setActualZoom}
             zoomRevision={zoomRevision}
             onPageCount={(n) => setTotalPages(n)}
@@ -429,8 +448,8 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
     </Popover>
   );
 
-  return (
-    <div ref={previewRef} className={`fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden ${expanded ? "" : "lg:top-14 lg:left-[var(--resource-preview-left,0px)]"}`}>
+  const preview = (
+    <div ref={previewRef} className={`fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden ${expanded ? "h-dvh overscroll-none" : "lg:top-14 lg:left-[var(--resource-preview-left,0px)]"}`}>
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50 bg-card/80 backdrop-blur shrink-0">
         <div className="flex-1 min-w-0">
@@ -475,7 +494,6 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
           <span className="w-12 text-center text-xs tabular-nums">{Math.round(actualZoom * 100)}%</span>
           <Button variant="ghost" size="icon" className="h-8 w-8" title="Zoom in" aria-label="Zoom in" disabled={actualZoom >= 3} onClick={() => changeZoom(actualZoom + 0.25)}><ZoomIn className="h-4 w-4" /></Button>
           <Button variant="ghost" size="icon" className="h-8 w-8" title="Fit page" aria-label="Fit page" onClick={() => changeZoom(1)}><Scan className="h-4 w-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" title="Rotate document" aria-label="Rotate document" onClick={() => { setRotation((r) => (r + 90) % 360); changeZoom(1); }}><RotateCw className="h-4 w-4" /></Button>
           <Button variant="ghost" size="icon" className="h-8 w-8" title={expanded ? "Exit fullscreen" : "Fullscreen document"} aria-label={expanded ? "Exit fullscreen" : "Fullscreen document"} onClick={toggleFullscreen}>{expanded ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}</Button>
         </div>
       )}
@@ -483,7 +501,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
       {/* Workspace: document (left) + context panel (right) */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
       <div
-        className="relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[hsl(var(--reader-background))] p-2 sm:p-3"
+        className="relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[hsl(var(--reader-background))] p-1.5"
         onTouchStart={(e) => {
           if (!isMobile || !showPager || actualZoom > 1) return;
           const t = e.touches[0];
@@ -512,7 +530,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
               onClick={handlePrev}
               disabled={currentPage <= 1 || flipping}
               aria-label="Previous page"
-              className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 border-2 border-primary-foreground/80 transition disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 disabled:cursor-not-allowed shadow-lg z-10"
+              className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-[hsl(var(--reader-navigation)/0.6)] text-[hsl(var(--reader-foreground))] hover:bg-[hsl(var(--reader-navigation)/0.8)] border border-border/40 backdrop-blur-sm transition disabled:opacity-40 disabled:cursor-not-allowed z-10"
             >
               <ChevronLeft className="h-6 w-6" />
             </Button>
@@ -521,7 +539,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
               onClick={handleNext}
               disabled={isLastView || flipping}
               aria-label="Next page"
-              className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 border-2 border-primary-foreground/80 transition disabled:bg-muted disabled:text-muted-foreground disabled:opacity-75 disabled:cursor-not-allowed shadow-lg z-10"
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-[hsl(var(--reader-navigation)/0.6)] text-[hsl(var(--reader-foreground))] hover:bg-[hsl(var(--reader-navigation)/0.8)] border border-border/40 backdrop-blur-sm transition disabled:opacity-40 disabled:cursor-not-allowed z-10"
             >
               <ChevronRight className="h-6 w-6" />
             </Button>
@@ -565,6 +583,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
 
     </div>
   );
+  return expanded ? createPortal(preview, document.body) : preview;
 };
 
 const TextFileViewer = ({ url }: { url: string }) => {

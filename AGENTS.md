@@ -8,4 +8,4 @@
 - Personal and public profiles reuse ProfileVideoCard and user-scoped saved_videos actions, keeping video presentation and bookmarking consistent without changing content access or ownership.
 - Jobs share deadline normalization across date input, countdown and application gates, and encode reports with the existing feedback categories; this keeps calendar-day cutoffs and persisted feedback consistent.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
-- PDF previews fit measured page aspect ratios to both live viewport dimensions, and use react-zoom-pan-pinch for bounded magnification; document rotation is rendered by PDF.js rather than changing app orientation.
+- PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
