@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX, ZoomIn, ZoomOut, RotateCw, Maximize, Minimize, BookOpen, File, Scan } from "lucide-react";
+import { nextPdfPage } from "@/lib/pdf-preview-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -68,6 +69,35 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
   const [panelOpen, setPanelOpen] = useState(false);
+  const [pageMode, setPageMode] = useState<"single" | "spread">("spread");
+  const [zoom, setZoom] = useState(1);
+  const [actualZoom, setActualZoom] = useState(1);
+  const [zoomRevision, setZoomRevision] = useState(0);
+  const [rotation, setRotation] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  const changeZoom = (value: number) => {
+    const next = Math.max(0.5, Math.min(3, value));
+    setZoom(next);
+    setActualZoom(next);
+    setZoomRevision((revision) => revision + 1);
+  };
+  const toggleFullscreen = async () => {
+    if (expanded) {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      setExpanded(false);
+    } else {
+      setExpanded(true);
+      // Mobile Safari falls back to the same document-only, edge-to-edge preview.
+      await previewRef.current?.requestFullscreen?.().catch(() => {});
+    }
+  };
+  useEffect(() => {
+    const sync = () => { if (!document.fullscreenElement) setExpanded(false); };
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
 
 
 
@@ -124,6 +154,8 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   useEffect(() => {
     setCurrentPage(1);
     setTotalPages(1);
+    changeZoom(1);
+    setRotation(0);
     loadPreview();
     // Track a single view event per opened resource (Studio analytics).
     try { trackView("resource", resource.id, (resource as any).uploader_id ?? null); } catch { /* noop */ }
@@ -216,7 +248,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   };
 
   // Book navigation: page 1 = cover (single), then spreads (2-3, 4-5, ...)
-  const twoPage = !isMobile && currentPage >= 2;
+  const twoPage = !isMobile && pageMode === "spread" && currentPage >= 2;
   const isLastView = twoPage
     ? currentPage + 1 >= totalPages
     : currentPage >= totalPages;
@@ -232,19 +264,12 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
 
   const onFlipComplete = useCallback(() => {
     setCurrentPage((p) => {
-      if (flipDirection === "next") {
-        if (p === 1) return Math.min(2, totalPages);
-        return Math.min(totalPages, p + (twoPage ? 2 : 1));
-      }
-      if (flipDirection === "prev") {
-        if (p <= 2) return 1;
-        return Math.max(1, p - 2);
-      }
+      if (flipDirection) return nextPdfPage(p, totalPages, !isMobile && pageMode === "spread", flipDirection);
       return p;
     });
     setFlipping(false);
     setFlipDirection(null);
-  }, [flipDirection, twoPage, totalPages]);
+  }, [flipDirection, isMobile, pageMode, totalPages]);
 
   const handlePrev = () => startFlip("prev");
   const handleNext = () => startFlip("next");
@@ -290,12 +315,15 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
 
     if (fileKind === "pdf") {
       return (
-        <div className="w-full h-full flex items-center justify-center bg-black/85">
+        <div className="w-full h-full flex items-center justify-center bg-[hsl(var(--reader-background))]">
           <PdfBookViewer
             url={previewUrl}
             page={currentPage}
             twoPage={twoPage}
-            zoom={1}
+            zoom={zoom}
+            rotation={rotation}
+            onZoomChange={setActualZoom}
+            zoomRevision={zoomRevision}
             onPageCount={(n) => setTotalPages(n)}
             onError={(message) => {
               setError(message);
@@ -402,7 +430,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   );
 
   return (
-    <div className="fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden lg:top-14 lg:left-[var(--resource-preview-left,0px)]">
+    <div ref={previewRef} className={`fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden ${expanded ? "" : "lg:top-14 lg:left-[var(--resource-preview-left,0px)]"}`}>
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50 bg-card/80 backdrop-blur shrink-0">
         <div className="flex-1 min-w-0">
@@ -437,18 +465,32 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
         </div>
       </div>
 
+      {isPdf && (
+        <div className="shrink-0 flex items-center justify-center gap-1 border-b border-border bg-card px-2 py-1" role="toolbar" aria-label="Document display">
+          <div className="hidden md:flex items-center gap-1 border-r border-border pr-2 mr-1">
+            <Button variant={pageMode === "single" ? "secondary" : "ghost"} size="icon" className="h-8 w-8 rounded-md" title="Single page" aria-label="Single page" aria-pressed={pageMode === "single"} onClick={() => { setPageMode("single"); changeZoom(1); }}><File className="h-4 w-4" /></Button>
+            <Button variant={pageMode === "spread" ? "secondary" : "ghost"} size="icon" className="h-8 w-8 rounded-md" title="Two pages" aria-label="Two pages" aria-pressed={pageMode === "spread"} onClick={() => { setPageMode("spread"); setCurrentPage((page) => page > 1 && page % 2 !== 0 ? page - 1 : page); changeZoom(1); }}><BookOpen className="h-4 w-4" /></Button>
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8" title="Zoom out" aria-label="Zoom out" disabled={actualZoom <= 0.5} onClick={() => changeZoom(actualZoom - 0.25)}><ZoomOut className="h-4 w-4" /></Button>
+          <span className="w-12 text-center text-xs tabular-nums">{Math.round(actualZoom * 100)}%</span>
+          <Button variant="ghost" size="icon" className="h-8 w-8" title="Zoom in" aria-label="Zoom in" disabled={actualZoom >= 3} onClick={() => changeZoom(actualZoom + 0.25)}><ZoomIn className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" title="Fit page" aria-label="Fit page" onClick={() => changeZoom(1)}><Scan className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" title="Rotate document" aria-label="Rotate document" onClick={() => { setRotation((r) => (r + 90) % 360); changeZoom(1); }}><RotateCw className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" title={expanded ? "Exit fullscreen" : "Fullscreen document"} aria-label={expanded ? "Exit fullscreen" : "Fullscreen document"} onClick={toggleFullscreen}>{expanded ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}</Button>
+        </div>
+      )}
 
       {/* Workspace: document (left) + context panel (right) */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
       <div
-        className="relative flex-1 min-w-0 min-h-0 overflow-hidden touch-pan-y"
+        className="relative flex-1 min-w-0 min-h-0 overflow-hidden bg-[hsl(var(--reader-background))] p-2 sm:p-3"
         onTouchStart={(e) => {
-          if (!isMobile || !showPager) return;
+          if (!isMobile || !showPager || actualZoom > 1) return;
           const t = e.touches[0];
           (e.currentTarget as any).__swipe = { x: t.clientX, y: t.clientY, t: Date.now() };
         }}
         onTouchEnd={(e) => {
-          if (!isMobile || !showPager) return;
+          if (!isMobile || !showPager || actualZoom > 1) return;
           const start = (e.currentTarget as any).__swipe;
           if (!start) return;
           const t = e.changedTouches[0];
@@ -483,21 +525,21 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
             >
               <ChevronRight className="h-6 w-6" />
             </Button>
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md text-xs text-white shadow-lg z-10">
-              <button
+            <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1 rounded-full bg-[hsl(var(--reader-background))] text-[hsl(var(--reader-foreground))] text-xs shadow-lg z-10">
+              <Button variant="ghost" size="icon"
                 onClick={() => setSoundEnabled((s) => !s)}
-                className="h-6 w-6 rounded-full flex items-center justify-center hover:bg-white/10"
+                className="h-6 w-6 rounded-full flex items-center justify-center"
                 title={soundEnabled ? "Mute page flip" : "Enable sound"}
               >
                 {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              </button>
+              </Button>
               <span className="font-medium tabular-nums">{pageLabel}</span>
             </div>
           </>
         )}
       </div>
 
-        <aside className="hidden lg:flex lg:w-[36%] lg:min-w-[320px] lg:max-w-[480px] shrink-0 border-l border-border/60 min-h-0">
+        <aside className={`${expanded ? "hidden" : "hidden lg:flex"} lg:w-[32%] lg:min-w-[280px] lg:max-w-[420px] shrink-0 border-l border-border/60 min-h-0`}>
           <div className="w-full h-full">
             <ResourceSidePanel
               resource={resource as any}

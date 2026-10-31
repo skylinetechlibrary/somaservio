@@ -116,7 +116,6 @@ const LibraryDoor = ({ onOpen }: LibraryDoorProps) => {
             <span className="font-bold text-base tracking-wide" style={{ color: "#d4a574" }}>
               Push to Open
             </span>
-            <span className="text-xl">🤟</span>
           </div>
         </div>
       )}

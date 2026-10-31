@@ -84,6 +84,10 @@ All colors MUST be HSL.
     --shelf-cover-selected-shadow: 4px 4px 15px hsl(0 0% 0% / .5), inset -2px 0 4px hsl(0 0% 0% / .2);
     --shelf-logo-border: 43 96% 56%;
     --shelf-label: 0 0% 100%;
+    --reader-background: 0 0% 14%;
+    --reader-paper: 0 0% 100%;
+    --reader-foreground: 0 0% 100%;
+    --shadow-reader-paper: 0 8px 24px hsl(0 0% 0% / .22);
   }
 
 
