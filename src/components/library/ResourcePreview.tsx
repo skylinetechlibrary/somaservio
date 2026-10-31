@@ -72,6 +72,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   const [pageMode, setPageMode] = useState<"single" | "spread">("spread");
   const [zoom, setZoom] = useState(1);
   const [actualZoom, setActualZoom] = useState(1);
+  const [zoomRevision, setZoomRevision] = useState(0);
   const [rotation, setRotation] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -80,6 +81,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
     const next = Math.max(0.5, Math.min(3, value));
     setZoom(next);
     setActualZoom(next);
+    setZoomRevision((revision) => revision + 1);
   };
   const toggleFullscreen = async () => {
     if (expanded) {
@@ -321,6 +323,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
             zoom={zoom}
             rotation={rotation}
             onZoomChange={setActualZoom}
+            zoomRevision={zoomRevision}
             onPageCount={(n) => setTotalPages(n)}
             onError={(message) => {
               setError(message);

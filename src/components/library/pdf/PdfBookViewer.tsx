@@ -14,6 +14,7 @@ interface PdfBookViewerProps {
   zoom: number;
   rotation?: number;
   onZoomChange?: (scale: number) => void;
+  zoomRevision?: number;
   onPageCount?: (n: number) => void;
   onError?: (message: string) => void;
   flipDirection?: "next" | "prev" | null;
@@ -135,7 +136,7 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth, r
 const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   url, page, twoPage, zoom, onPageCount, onError,
   flipDirection, flipping, onFlipComplete,
-  rotation = 0, onZoomChange,
+  rotation = 0, onZoomChange, zoomRevision = 0,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const onPageCountRef = useRef(onPageCount);
@@ -225,7 +226,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
     Math.max(1, containerSize.width - 32), Math.max(1, containerSize.height - 32), aspects,
   ), [containerSize, aspects]);
   const pageWidth = fit.widths[0];
-  useEffect(() => { transformRef.current?.centerView(zoom, 0); }, [zoom, page, rotation, fit]);
+  useEffect(() => { transformRef.current?.centerView(zoom, 0); }, [zoom, zoomRevision, page, rotation, fit]);
 
   // ---- Background preload of adjacent pages (no rendering, just decode) ----
   useEffect(() => {
