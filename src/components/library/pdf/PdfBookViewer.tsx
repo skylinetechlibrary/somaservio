@@ -281,7 +281,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
     <div ref={containerRef} className="w-full h-full overflow-hidden bg-transparent" aria-label="Document pages">
       <TransformWrapper ref={transformRef} minScale={0.5} maxScale={3} initialScale={zoom}
         centerOnInit centerZoomedOut limitToBounds onTransformed={(ref) => onZoomChange?.(ref.state.scale)}
-        wheel={{ step: 0.08 }} doubleClick={{ disabled: true }} panning={{ disabled: zoom <= 1 }}>
+        wheel={{ step: 0.08 }} doubleClick={{ disabled: true }}>
       <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "max-content" }}>
       <div
         className="flex gap-3 items-center"
