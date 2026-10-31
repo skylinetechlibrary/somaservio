@@ -223,7 +223,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
     return () => { cancelled = true; };
   }, [pdf, page, hasSpread, rotation]);
   const fit = useMemo(() => fitPdfPages(
-    Math.max(1, containerSize.width - 32), Math.max(1, containerSize.height - 32), aspects,
+    Math.max(1, containerSize.width - 8), Math.max(1, containerSize.height - 24), aspects,
   ), [containerSize, aspects]);
   const pageWidth = fit.widths[0];
   useEffect(() => { transformRef.current?.centerView(zoom, 0); }, [zoom, zoomRevision, page, rotation, fit]);
@@ -282,7 +282,7 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
     <div ref={containerRef} className="w-full h-full overflow-hidden bg-transparent" aria-label="Document pages">
       <TransformWrapper ref={transformRef} minScale={0.5} maxScale={3} initialScale={zoom}
         centerOnInit centerZoomedOut limitToBounds onTransform={(ref) => onZoomChange?.(ref.state.scale)}
-        wheel={{ step: 0.08 }} doubleClick={{ disabled: true }}>
+        wheel={{ disabled: true }} doubleClick={{ disabled: true }}>
       <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "max-content" }}>
       <div
         className="flex gap-3 items-center"
