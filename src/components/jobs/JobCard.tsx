@@ -308,7 +308,7 @@ const JobCard = ({
               type="button"
               onClick={openEmployerProfile}
               aria-label={`View ${employerName} profile`}
-              className="flex min-w-0 items-center gap-2.5 rounded-full bg-muted/60 py-1.5 pl-2 pr-3 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:max-w-[260px]"
+              className="flex min-w-0 items-center gap-2 rounded-full bg-muted/60 py-1.5 pl-2 pr-2.5 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:w-[172px] sm:shrink-0"
             >
               <Avatar className="h-10 w-10 shrink-0 border border-border/60">
                 {job.profiles?.avatar_url && (
