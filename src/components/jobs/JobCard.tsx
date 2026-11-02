@@ -143,14 +143,14 @@ const JobCard = ({
           <path d="M0 100 C55 30 135 5 200 55 L200 100 Z" fill="currentColor" />
         </svg>
 
-        <div className="relative flex flex-1 flex-col gap-3 p-3 sm:p-4">
+        <div className="relative flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
           {/* Header: poster image + title + location + menu */}
           <div className="flex items-start gap-3">
             <button
               type="button"
               onClick={openEmployerProfile}
               aria-label={`View ${employerName} profile`}
-              className="relative h-20 w-20 shrink-0 rounded-2xl bg-gradient-to-br from-primary via-secondary to-accent p-[2px] shadow-sm transition-transform active:scale-95 sm:h-24 sm:w-24"
+              className="relative h-14 w-14 shrink-0 rounded-xl bg-gradient-to-br from-primary via-secondary to-accent p-[2px] shadow-sm transition-transform active:scale-95 sm:h-16 sm:w-16"
             >
               <div className="h-full w-full overflow-hidden rounded-[14px] bg-muted">
                 {job.thumbnail_url ? (
@@ -169,7 +169,7 @@ const JobCard = ({
             <div className="min-w-0 flex-1 pt-1">
               <div className="flex items-start justify-between gap-2">
                 <h3
-                  className="line-clamp-2 text-base font-bold leading-snug sm:text-xl"
+                  className="line-clamp-2 text-sm font-bold leading-snug sm:text-base"
                   title={job.job_title}
                 >
                   {job.job_title}
@@ -241,7 +241,7 @@ const JobCard = ({
               </div>
 
               {job.location && (
-                <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground sm:text-base">
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
                   <MapPin className="h-4 w-4 shrink-0" />
                   <span className="truncate">{job.location}</span>
                 </div>
@@ -251,34 +251,44 @@ const JobCard = ({
 
           {/* Description with More/Less toggle */}
           {job.job_description && (
-            <p className="text-sm leading-relaxed text-foreground/90 sm:text-[15px]">
-              <span className={descExpanded ? "" : "line-clamp-2"}>{job.job_description}</span>{" "}
-              <button
-                type="button"
-                className="font-semibold text-primary underline underline-offset-2"
-                onClick={() => setDescExpanded((v) => !v)}
-              >
-                {descExpanded ? "Less" : "More"}
-              </button>
+            <p className="text-[13px] leading-snug text-foreground/90 sm:text-sm">
+              {(() => {
+                const full = job.job_description;
+                const LIMIT = 100;
+                const long = full.length > LIMIT;
+                const shown = descExpanded || !long ? full : full.slice(0, full.lastIndexOf(" ", LIMIT) > 40 ? full.lastIndexOf(" ", LIMIT) : LIMIT).trimEnd();
+                return (
+                  <>
+                    {shown}
+                    {long && (
+                      <>
+                        {!descExpanded && "..."}{" "}
+                        <button
+                          type="button"
+                          className="font-semibold text-primary underline underline-offset-2"
+                          onClick={() => setDescExpanded((v) => !v)}
+                        >
+                          {descExpanded ? "Less" : "More"}
+                        </button>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             </p>
           )}
 
           {/* Meta chips row */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-3 py-1.5 text-sm text-foreground">
+            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
               <Users className="h-4 w-4 text-muted-foreground" />
               {applicantCount} {applicantCount === 1 ? "applicant" : "applicants"}
             </span>
             <span className="h-5 w-px bg-border" aria-hidden="true" />
-            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-3 py-1.5 text-sm text-foreground">
+            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
               <Clock className="h-4 w-4 text-muted-foreground" />
               {formatDistanceToNow(new Date(job.created_at))}
             </span>
-            {(job.salary_min || job.salary_max) && (
-              <span className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
-                UGX {job.salary_min?.toLocaleString() || "0"} - {job.salary_max?.toLocaleString() || "0"}/=
-              </span>
-            )}
             {job.application_deadline && !isClosed && <DeadlineCountdown deadline={job.application_deadline} />}
             {isClosed && (
               <span className="rounded-full border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive">
@@ -288,7 +298,7 @@ const JobCard = ({
           </div>
 
           {/* Actions: Apply Now + employer pill */}
-          <div className="mt-auto flex flex-col items-stretch gap-2.5 border-t border-border/70 pt-3 sm:flex-row sm:items-center">
+          <div className="mt-auto flex flex-col items-stretch gap-2 border-t border-border/70 pt-2 sm:flex-row sm:items-center">
             <Button
               size="lg"
               disabled={isClosed}
@@ -296,7 +306,7 @@ const JobCard = ({
                 e.stopPropagation();
                 onApply(job);
               }}
-              className="h-11 min-w-[120px] flex-1 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-secondary text-sm font-semibold shadow-md transition-transform active:scale-[0.98] sm:text-base"
+              className="h-9 min-w-[110px] flex-1 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-secondary text-sm font-semibold shadow-md transition-transform active:scale-[0.98]"
             >
               <Send className="mr-2 h-4 w-4" />
               {isClosed ? "Closed" : "Apply Now"}
@@ -308,9 +318,9 @@ const JobCard = ({
               type="button"
               onClick={openEmployerProfile}
               aria-label={`View ${employerName} profile`}
-              className="flex min-w-0 items-center gap-2 rounded-full bg-muted/60 py-1.5 pl-2 pr-2.5 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:w-[172px] sm:shrink-0"
+              className="flex min-w-0 items-center gap-2 rounded-full bg-muted/60 py-1 pl-1.5 pr-2 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:w-[172px] sm:shrink-0"
             >
-              <Avatar className="h-10 w-10 shrink-0 border border-border/60">
+              <Avatar className="h-8 w-8 shrink-0 border border-border/60">
                 {job.profiles?.avatar_url && (
                   <AvatarImage src={job.profiles.avatar_url} alt={employerName} />
                 )}
