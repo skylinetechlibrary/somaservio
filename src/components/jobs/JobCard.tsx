@@ -203,13 +203,13 @@ const JobCard = ({
               type="button"
               onClick={openEmployerProfile}
               aria-label={`View ${employerName} profile`}
-              className="relative block aspect-square shrink-0 self-stretch overflow-hidden transition-transform active:scale-[0.98]"
+              className="relative block w-16 shrink-0 self-stretch overflow-hidden transition-transform active:scale-[0.98] sm:w-20"
             >
               {job.thumbnail_url ? (
                 <OptimizedImage
                   src={job.thumbnail_url}
                   alt={job.job_title}
-                  className="h-full w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover"
                   fallback={thumbnailFallback}
                 />
               ) : (
