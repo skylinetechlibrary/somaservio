@@ -9,21 +9,24 @@ function TwoLineDescription({ text, onMore }: { text: string; onMore: () => void
     const el = ref.current;
     if (!el) return;
     const fit = () => {
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 20;
+      const probe = el.cloneNode(true) as HTMLParagraphElement;
+      probe.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${el.clientWidth}px`;
+      document.body.appendChild(probe);
+      const lh = parseFloat(getComputedStyle(probe).lineHeight) || 20;
       const max = lh * 2 + 1;
-      const textNode = el.querySelector("[data-desc]") as HTMLSpanElement | null;
-      const more = el.querySelector("[data-more]") as HTMLElement | null;
-      if (!textNode || !more) return;
+      const textNode = probe.querySelector("[data-desc]") as HTMLSpanElement;
+      const more = probe.querySelector("[data-more]") as HTMLElement;
       more.style.display = "none";
       textNode.textContent = text;
-      if (el.scrollHeight <= max) { setCount(text.length); more.style.display = ""; return; }
+      if (probe.scrollHeight <= max) { probe.remove(); setCount(text.length); return; }
       more.style.display = "";
       let lo = 0, hi = text.length;
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
         textNode.textContent = text.slice(0, mid).trimEnd() + "...";
-        if (el.scrollHeight <= max) lo = mid; else hi = mid - 1;
+        if (probe.scrollHeight <= max) lo = mid; else hi = mid - 1;
       }
+      probe.remove();
       const sp = text.lastIndexOf(" ", lo);
       setCount(sp > lo * 0.6 ? sp : lo);
     };
