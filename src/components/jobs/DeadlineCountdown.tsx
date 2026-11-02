@@ -7,6 +7,7 @@ interface Props {
   deadline?: string | null;
   className?: string;
   iconClassName?: string;
+  green?: boolean;
 }
 
 function formatRemaining(ms: number) {
@@ -33,9 +34,10 @@ const toneClasses = {
   warn: "text-orange-500 font-medium",
   critical: "text-red-600 font-semibold animate-pulse",
   expired: "text-gray-500 font-medium",
+  green: "text-green-600 font-medium",
 };
 
-const DeadlineCountdown = memo(({ deadline, className, iconClassName }: Props) => {
+const DeadlineCountdown = memo(({ deadline, className, iconClassName, green }: Props) => {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -58,9 +60,10 @@ const DeadlineCountdown = memo(({ deadline, className, iconClassName }: Props) =
   const target = jobDeadlineCutoff(deadline);
   if (target === null) return null;
   const { label, tone } = formatRemaining(target - now);
+  const toneKey = green ? "green" : tone;
 
   return (
-    <div className={cn("flex items-center gap-1 text-xs", toneClasses[tone], className)}>
+    <div className={cn("flex items-center gap-1 text-xs", toneClasses[toneKey], className)}>
       <Clock className={cn("h-3 w-3", iconClassName)} />
       <span>{label}</span>
     </div>

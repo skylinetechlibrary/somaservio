@@ -198,28 +198,26 @@ const JobCard = ({
 
         <div className="relative flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
           {/* Header: poster image + title + location + menu */}
-          <div className="flex items-start gap-3">
+          <div className="flex items-stretch gap-3">
             <button
               type="button"
               onClick={openEmployerProfile}
               aria-label={`View ${employerName} profile`}
-              className="relative h-14 w-14 shrink-0 rounded-xl bg-gradient-to-br from-primary via-secondary to-accent p-[2px] shadow-sm transition-transform active:scale-95 sm:h-16 sm:w-16"
+              className="relative block w-16 shrink-0 self-stretch overflow-hidden transition-transform active:scale-[0.98] sm:w-20"
             >
-              <div className="h-full w-full overflow-hidden rounded-[14px] bg-muted">
-                {job.thumbnail_url ? (
-                  <OptimizedImage
-                    src={job.thumbnail_url}
-                    alt={job.job_title}
-                    className="h-full w-full object-cover"
-                    fallback={thumbnailFallback}
-                  />
-                ) : (
-                  thumbnailFallback
-                )}
-              </div>
+              {job.thumbnail_url ? (
+                <OptimizedImage
+                  src={job.thumbnail_url}
+                  alt={job.job_title}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  fallback={thumbnailFallback}
+                />
+              ) : (
+                thumbnailFallback
+              )}
             </button>
 
-            <div className="min-w-0 flex-1 pt-1">
+            <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
               <div className="flex items-start justify-between gap-2">
                 <h3
                   className="line-clamp-2 text-sm font-bold leading-snug sm:text-base"
@@ -308,26 +306,28 @@ const JobCard = ({
           )}
 
           {/* Meta chips row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
-              <Users className="h-4 w-4 text-muted-foreground" />
+          <div className="flex flex-nowrap items-center gap-x-2 overflow-hidden sm:gap-x-3">
+            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
+              <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
               {applicantCount} {applicantCount === 1 ? "applicant" : "applicants"}
             </span>
-            <span className="h-5 w-px bg-border" aria-hidden="true" />
-            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
-              <Clock className="h-4 w-4 text-muted-foreground" />
+            <span className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
+            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
+              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
               {formatDistanceToNow(new Date(job.created_at))}
             </span>
-            {job.application_deadline && !isClosed && <DeadlineCountdown deadline={job.application_deadline} />}
+            {job.application_deadline && !isClosed && (
+              <DeadlineCountdown deadline={job.application_deadline} green className="shrink-0" />
+            )}
             {isClosed && (
-              <span className="rounded-full border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive">
-                Applications closed
+              <span className="shrink-0 truncate text-xs font-semibold text-red-600">
+                Application Closed
               </span>
             )}
           </div>
 
           {/* Actions: Apply Now + employer pill */}
-          <div className="mt-auto flex flex-col items-stretch gap-2 border-t border-border/70 pt-2 sm:flex-row sm:items-center">
+          <div className="mt-auto flex items-center gap-2 border-t border-border/70 pt-2">
             <Button
               size="lg"
               disabled={isClosed}
@@ -335,21 +335,21 @@ const JobCard = ({
                 e.stopPropagation();
                 onApply(job);
               }}
-              className="h-9 min-w-[110px] flex-1 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-secondary text-sm font-semibold shadow-md transition-transform active:scale-[0.98]"
+              className="h-9 min-w-[96px] flex-1 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-secondary text-xs font-semibold shadow-md transition-transform active:scale-[0.98] sm:text-sm"
             >
               <Send className="mr-2 h-4 w-4" />
               {isClosed ? "Closed" : "Apply Now"}
             </Button>
 
-            <span className="hidden h-9 w-px bg-border sm:block" aria-hidden="true" />
+            <span className="h-9 w-px shrink-0 bg-border" aria-hidden="true" />
 
             <button
               type="button"
               onClick={openEmployerProfile}
               aria-label={`View ${employerName} profile`}
-              className="flex min-w-0 items-center gap-2 rounded-full bg-muted/60 py-1 pl-1.5 pr-2 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:w-[172px] sm:shrink-0"
+              className="flex min-w-0 shrink items-center gap-1.5 rounded-full bg-muted/60 py-1 pl-1.5 pr-2 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:w-[180px] sm:shrink-0"
             >
-              <Avatar className="h-8 w-8 shrink-0 border border-border/60">
+              <Avatar className="hidden h-8 w-8 shrink-0 border border-border/60 sm:flex">
                 {job.profiles?.avatar_url && (
                   <AvatarImage src={job.profiles.avatar_url} alt={employerName} />
                 )}
@@ -358,8 +358,8 @@ const JobCard = ({
                 </AvatarFallback>
               </Avatar>
               <span className="flex min-w-0 flex-1 items-center gap-1">
-                <span className="truncate text-sm font-semibold leading-tight sm:text-[15px]">
-                  {employerName}
+                <span className="truncate text-xs font-semibold leading-tight sm:text-sm">
+                  By {employerName}
                 </span>
                 <VerifiedBadge
                   isVerified={job.profiles?.is_verified}
