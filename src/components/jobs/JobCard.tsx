@@ -1,4 +1,55 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+
+/** Shows at most two lines; if longer, ends with "... More" on the second line. */
+function TwoLineDescription({ text, onMore }: { text: string; onMore: () => void }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [count, setCount] = useState(text.length);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || 20;
+      const max = lh * 2 + 1;
+      const textNode = el.querySelector("[data-desc]") as HTMLSpanElement | null;
+      const more = el.querySelector("[data-more]") as HTMLElement | null;
+      if (!textNode || !more) return;
+      more.style.display = "none";
+      textNode.textContent = text;
+      if (el.scrollHeight <= max) { setCount(text.length); more.style.display = ""; return; }
+      more.style.display = "";
+      let lo = 0, hi = text.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        textNode.textContent = text.slice(0, mid).trimEnd() + "...";
+        if (el.scrollHeight <= max) lo = mid; else hi = mid - 1;
+      }
+      const sp = text.lastIndexOf(" ", lo);
+      setCount(sp > lo * 0.6 ? sp : lo);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text]);
+
+  const truncated = count < text.length;
+  return (
+    <p ref={ref} className="break-words text-[13px] leading-snug text-foreground/90 sm:text-sm">
+      <span data-desc>{truncated ? text.slice(0, count).trimEnd() + "..." : text}</span>
+      <span data-more style={truncated ? undefined : { display: "none" }}>
+        {"\u00A0"}
+        <button
+          type="button"
+          className="font-semibold text-primary underline underline-offset-2"
+          onClick={(e) => { e.stopPropagation(); onMore(); }}
+        >
+          More
+        </button>
+      </span>
+    </p>
+  );
+}
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -81,7 +132,6 @@ const JobCard = ({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [descExpanded, setDescExpanded] = useState(false);
 
   const applicantCount = job.applicants_count ?? 0;
   const isOwner = !!currentUserId && job.user_id === currentUserId;
@@ -251,35 +301,7 @@ const JobCard = ({
 
           {/* Description with More/Less toggle */}
           {job.job_description && (
-            <p className="text-[13px] leading-snug text-foreground/90 sm:text-sm">
-              {(() => {
-                const full = job.job_description;
-                const LIMIT = 100;
-                const long = full.length > LIMIT;
-                const shown = descExpanded || !long ? full : full.slice(0, full.lastIndexOf(" ", LIMIT) > 40 ? full.lastIndexOf(" ", LIMIT) : LIMIT).trimEnd();
-                const cut = shown.lastIndexOf(" ");
-                const head = long && cut > 0 ? shown.slice(0, cut + 1) : long ? "" : shown;
-                const tail = long ? (cut > 0 ? shown.slice(cut + 1) : shown) : "";
-                return (
-                  <>
-                    {head}
-                    {long && (
-                      <span className="whitespace-nowrap">
-                        {tail}
-                        {!descExpanded && "..."}{"\u00A0"}
-                        <button
-                          type="button"
-                          className="font-semibold text-primary underline underline-offset-2"
-                          onClick={() => setDescExpanded((v) => !v)}
-                        >
-                          {descExpanded ? "Less" : "More"}
-                        </button>
-                      </span>
-                    )}
-                  </>
-                );
-              })()}
-            </p>
+            <TwoLineDescription text={job.job_description} onMore={() => onView(job)} />
           )}
 
           {/* Meta chips row */}
