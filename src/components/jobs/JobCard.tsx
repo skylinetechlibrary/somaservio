@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -37,6 +36,7 @@ import {
   Trash2,
   Send,
   Briefcase,
+  ChevronRight,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
@@ -64,13 +64,6 @@ interface JobCardProps {
   onDeleted?: () => void;
 }
 
-const JOB_TYPE_LABELS: Record<string, string> = {
-  full_time: "Full-time",
-  part_time: "Part-time",
-  remote: "Remote",
-  contract: "Contract",
-};
-
 const JobCard = ({
   job,
   isSaved,
@@ -88,6 +81,7 @@ const JobCard = ({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
 
   const applicantCount = job.applicants_count ?? 0;
   const isOwner = !!currentUserId && job.user_id === currentUserId;
@@ -125,216 +119,216 @@ const JobCard = ({
     onDeleted?.();
   };
 
+  const openEmployerProfile = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (job.user_id) navigate(`/profile/${job.user_id}`);
+  };
+
   const thumbnailFallback = (
     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/15 via-secondary/10 to-accent/10">
-      <Briefcase className="h-10 w-10 text-primary/40" />
+      <Briefcase className="h-8 w-8 text-primary/40" />
     </div>
   );
 
   return (
     <>
-      <Card className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-[0_2px_8px_-2px_hsl(var(--foreground)/0.08),0_1px_2px_-1px_hsl(var(--foreground)/0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_36px_-12px_hsl(var(--primary)/0.18),0_6px_12px_-4px_hsl(var(--foreground)/0.08)] hover:border-primary/30">
-        {/* Thumbnail */}
-        <div className="relative aspect-video w-full overflow-hidden bg-muted">
-          {job.thumbnail_url ? (
-            <OptimizedImage
-              src={job.thumbnail_url}
-              alt={job.job_title}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              fallback={thumbnailFallback}
-            />
-          ) : (
-            thumbnailFallback
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={isSaved ? "Remove from saved jobs" : "Save job"}
-            className="absolute right-2 top-2 h-8 w-8 rounded-full p-0 shadow-md transition-transform active:scale-90"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSave(job.id);
-            }}
-          >
-            {isSaved ? (
-              <BookmarkCheck className="h-4 w-4 text-primary animate-in zoom-in-50" />
-            ) : (
-              <Bookmark className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
+      <Card className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_2px_10px_-3px_hsl(var(--foreground)/0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_hsl(var(--primary)/0.2)] hover:border-primary/30">
+        {/* Decorative corner wave */}
+        <svg
+          className="pointer-events-none absolute -right-8 bottom-16 h-28 w-56 text-primary/[0.07]"
+          viewBox="0 0 200 100"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M0 100 C55 30 135 5 200 55 L200 100 Z" fill="currentColor" />
+        </svg>
 
-        <div className="flex flex-1 flex-col gap-2.5 p-3 sm:p-4">
-          {/* Employer identity + title */}
-          <div className="flex items-start gap-2.5">
-            <Avatar className="h-10 w-10 shrink-0 border border-border/60">
-              {job.profiles?.avatar_url && (
-                <AvatarImage src={job.profiles.avatar_url} alt={employerName} />
-              )}
-              <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
-                {employerInitial}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <h3 className="line-clamp-2 text-sm font-semibold leading-snug sm:text-base" title={job.job_title}>
-                {job.job_title}
-              </h3>
-              <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                <span className="truncate">{employerName}</span>
-                <VerifiedBadge isVerified={job.profiles?.is_verified} className="h-3.5 w-3.5 shrink-0" />
+        <div className="relative flex flex-1 flex-col gap-3 p-3 sm:p-4">
+          {/* Header: poster image + title + location + menu */}
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={openEmployerProfile}
+              aria-label={`View ${employerName} profile`}
+              className="relative h-20 w-20 shrink-0 rounded-2xl bg-gradient-to-br from-primary via-secondary to-accent p-[2px] shadow-sm transition-transform active:scale-95 sm:h-24 sm:w-24"
+            >
+              <div className="h-full w-full overflow-hidden rounded-[14px] bg-muted">
+                {job.thumbnail_url ? (
+                  <OptimizedImage
+                    src={job.thumbnail_url}
+                    alt={job.job_title}
+                    className="h-full w-full object-cover"
+                    fallback={thumbnailFallback}
+                  />
+                ) : (
+                  thumbnailFallback
+                )}
               </div>
+            </button>
+
+            <div className="min-w-0 flex-1 pt-1">
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className="line-clamp-2 text-base font-bold leading-snug sm:text-xl"
+                  title={job.job_title}
+                >
+                  {job.job_title}
+                </h3>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label="More job actions"
+                      className="h-9 shrink-0 rounded-full px-3"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onClick={() => onView(job)}>
+                      <Eye className="mr-2 h-4 w-4" />
+                      View Job Details
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onSave(job.id)}>
+                      {isSaved ? (
+                        <BookmarkCheck className="mr-2 h-4 w-4 text-primary" />
+                      ) : (
+                        <Bookmark className="mr-2 h-4 w-4" />
+                      )}
+                      {isSaved ? "Remove from Saved" : "Save Job"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShareOpen(true)}>
+                      <Share2 className="mr-2 h-4 w-4" />
+                      Share Job
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setContactOpen(true)}>
+                      <Phone className="mr-2 h-4 w-4" />
+                      Contact Employer
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleCopyLink}>
+                      <Link2 className="mr-2 h-4 w-4" />
+                      Copy Job Link
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate(`/profile/${job.user_id}`)}>
+                      <Building2 className="mr-2 h-4 w-4" />
+                      View Employer Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setReportOpen(true)}>
+                      <Flag className="mr-2 h-4 w-4" />
+                      Report Job
+                    </DropdownMenuItem>
+                    {isOwner && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setEditOpen(true)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit Job
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setDeleteOpen(true)}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete Job
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
               {job.location && (
-                <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3 shrink-0" />
+                <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground sm:text-base">
+                  <MapPin className="h-4 w-4 shrink-0" />
                   <span className="truncate">{job.location}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Badges */}
-          <div className="flex min-h-6 flex-wrap gap-1.5">
-            {job.job_type && (
-              <Badge variant="secondary" className="text-xs">
-                {JOB_TYPE_LABELS[job.job_type] || job.job_type}
-              </Badge>
-            )}
-            <Badge variant="outline" className="text-xs">
-              {job.job_type === "remote" ? "Remote" : "On-site"}
-            </Badge>
-            {job.job_categories && (
-              <Badge variant="outline" className="text-xs">{job.job_categories.name}</Badge>
-            )}
-            {job.subject && <Badge variant="outline" className="text-xs">{job.subject}</Badge>}
-            <Badge
-              variant="outline"
-              className={
-                isClosed
-                  ? "border-destructive/40 text-xs text-destructive"
-                  : "border-emerald-500/40 text-xs text-emerald-600"
-              }
-            >
-              {isClosed ? "Applications closed" : "Applications open"}
-            </Badge>
-          </div>
-
-          {/* Description */}
+          {/* Description with More/Less toggle */}
           {job.job_description && (
-            <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              {job.job_description}
+            <p className="text-sm leading-relaxed text-foreground/90 sm:text-[15px]">
+              <span className={descExpanded ? "" : "line-clamp-2"}>{job.job_description}</span>{" "}
+              <button
+                type="button"
+                className="font-semibold text-primary underline underline-offset-2"
+                onClick={() => setDescExpanded((v) => !v)}
+              >
+                {descExpanded ? "Less" : "More"}
+              </button>
             </p>
           )}
 
-          {/* Meta row */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {/* Meta chips row */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-3 py-1.5 text-sm text-foreground">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              {applicantCount} {applicantCount === 1 ? "applicant" : "applicants"}
+            </span>
+            <span className="h-5 w-px bg-border" aria-hidden="true" />
+            <span className="flex items-center gap-2 rounded-full bg-muted/70 px-3 py-1.5 text-sm text-foreground">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              {formatDistanceToNow(new Date(job.created_at))}
+            </span>
             {(job.salary_min || job.salary_max) && (
-              <span className="font-medium text-foreground">
+              <span className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
                 UGX {job.salary_min?.toLocaleString() || "0"} - {job.salary_max?.toLocaleString() || "0"}/=
               </span>
             )}
-            <span className="flex items-center gap-1">
-              <Users className="h-3 w-3" />
-              {applicantCount} {applicantCount === 1 ? "applicant" : "applicants"}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
-            </span>
-            {job.application_deadline && !isClosed && (
-              <DeadlineCountdown deadline={job.application_deadline} />
+            {job.application_deadline && !isClosed && <DeadlineCountdown deadline={job.application_deadline} />}
+            {isClosed && (
+              <span className="rounded-full border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive">
+                Applications closed
+              </span>
             )}
           </div>
 
-          {/* Actions */}
-          <div className="mt-auto flex items-center gap-1.5 border-t border-border/70 pt-2.5">
+          {/* Actions: Apply Now + employer pill */}
+          <div className="mt-auto flex flex-col items-stretch gap-2.5 border-t border-border/70 pt-3 sm:flex-row sm:items-center">
             <Button
-              size="sm"
-              className="h-8 flex-1 text-xs"
+              size="lg"
               disabled={isClosed}
               onClick={(e) => {
                 e.stopPropagation();
                 onApply(job);
               }}
+              className="h-11 flex-1 rounded-full bg-gradient-to-r from-primary to-secondary text-sm font-semibold shadow-md transition-transform active:scale-[0.98] sm:text-base"
             >
-              <Send className="mr-1 h-3 w-3" />
-              {isClosed ? "Closed" : "Apply Now"}
+              <Send className="mr-2 h-4 w-4" />
+              {isClosed ? "Applications Closed" : "Apply Now"}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 flex-1 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                onView(job);
-              }}
+
+            <span className="hidden h-9 w-px bg-border sm:block" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={openEmployerProfile}
+              aria-label={`View ${employerName} profile`}
+              className="flex min-w-0 items-center gap-2.5 rounded-full bg-muted/60 py-1.5 pl-2 pr-3 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:max-w-[260px]"
             >
-              <Eye className="mr-1 h-3 w-3" />
-              View Details
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label="More job actions"
-                  className="h-8 w-8 shrink-0 p-0"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={() => onView(job)}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View Job Details
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onSave(job.id)}>
-                  {isSaved ? (
-                    <BookmarkCheck className="mr-2 h-4 w-4 text-primary" />
-                  ) : (
-                    <Bookmark className="mr-2 h-4 w-4" />
-                  )}
-                  {isSaved ? "Remove from Saved" : "Save Job"}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setShareOpen(true)}>
-                  <Share2 className="mr-2 h-4 w-4" />
-                  Share Job
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setContactOpen(true)}>
-                  <Phone className="mr-2 h-4 w-4" />
-                  Contact Employer
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleCopyLink}>
-                  <Link2 className="mr-2 h-4 w-4" />
-                  Copy Job Link
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate(`/profile/${job.user_id}`)}>
-                  <Building2 className="mr-2 h-4 w-4" />
-                  View Employer Profile
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setReportOpen(true)}>
-                  <Flag className="mr-2 h-4 w-4" />
-                  Report Job
-                </DropdownMenuItem>
-                {isOwner && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                      <Pencil className="mr-2 h-4 w-4" />
-                      Edit Job
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onClick={() => setDeleteOpen(true)}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Delete Job
-                    </DropdownMenuItem>
-                  </>
+              <Avatar className="h-10 w-10 shrink-0 border border-border/60">
+                {job.profiles?.avatar_url && (
+                  <AvatarImage src={job.profiles.avatar_url} alt={employerName} />
                 )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+                  {employerInitial}
+                </AvatarFallback>
+              </Avatar>
+              <span className="flex min-w-0 flex-1 items-center gap-1">
+                <span className="truncate text-sm font-semibold leading-tight sm:text-[15px]">
+                  {employerName}
+                </span>
+                <VerifiedBadge
+                  isVerified={job.profiles?.is_verified}
+                  className="h-4 w-4 shrink-0"
+                />
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
           </div>
         </div>
       </Card>
