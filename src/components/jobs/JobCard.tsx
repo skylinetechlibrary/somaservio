@@ -257,12 +257,16 @@ const JobCard = ({
                 const LIMIT = 100;
                 const long = full.length > LIMIT;
                 const shown = descExpanded || !long ? full : full.slice(0, full.lastIndexOf(" ", LIMIT) > 40 ? full.lastIndexOf(" ", LIMIT) : LIMIT).trimEnd();
+                const cut = shown.lastIndexOf(" ");
+                const head = long && cut > 0 ? shown.slice(0, cut + 1) : long ? "" : shown;
+                const tail = long ? (cut > 0 ? shown.slice(cut + 1) : shown) : "";
                 return (
                   <>
-                    {shown}
+                    {head}
                     {long && (
-                      <>
-                        {!descExpanded && "..."}{" "}
+                      <span className="whitespace-nowrap">
+                        {tail}
+                        {!descExpanded && "..."}{"\u00A0"}
                         <button
                           type="button"
                           className="font-semibold text-primary underline underline-offset-2"
@@ -270,7 +274,7 @@ const JobCard = ({
                         >
                           {descExpanded ? "Less" : "More"}
                         </button>
-                      </>
+                      </span>
                     )}
                   </>
                 );
