@@ -296,7 +296,7 @@ const JobCard = ({
                 e.stopPropagation();
                 onApply(job);
               }}
-              className="h-11 flex-1 rounded-full bg-gradient-to-r from-primary to-secondary text-sm font-semibold shadow-md transition-transform active:scale-[0.98] sm:text-base"
+              className="h-11 min-w-[120px] flex-1 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-secondary text-sm font-semibold shadow-md transition-transform active:scale-[0.98] sm:text-base"
             >
               <Send className="mr-2 h-4 w-4" />
               {isClosed ? "Applications Closed" : "Apply Now"}
