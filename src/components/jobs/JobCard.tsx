@@ -145,9 +145,9 @@ const JobCard = ({
     [job.profiles?.first_name, job.profiles?.last_name].filter(Boolean).join(" ") ||
     "Employer";
   const employerInitial = employerName.charAt(0).toUpperCase();
-  // Jobs always share the in-app job page link, never the HTML preview page.
+  // The share link is the crawler-facing preview URL: recipients get a rich
+  // card with the job thumbnail, and humans are redirected to the job details.
   const baseMeta = buildShareMetadata("job", job);
-  const shareMeta = { ...baseMeta, previewUrl: baseMeta.url };
 
   const handleCopyLink = async () => {
     const ok = await copyShareLink(shareMeta);
