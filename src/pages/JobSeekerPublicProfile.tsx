@@ -103,6 +103,7 @@ const JobSeekerPublicProfile = () => {
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">
               Job Seeker Profile
             </h1>
+            <JobsSubNav className="ml-2" />
           </div>
           <NotificationBell className="lg:hidden" />
         </div>
