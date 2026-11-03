@@ -89,6 +89,11 @@ All colors MUST be HSL.
     --reader-foreground: 0 0% 100%;
     --reader-navigation: 0 0% 38%;
     --shadow-reader-paper: 0 8px 24px hsl(0 0% 0% / .22);
+    --social-youtube: 0 90% 48%;
+    --social-facebook: 214 89% 45%;
+    --social-whatsapp: 142 76% 35%;
+    --social-linkedin: 201 100% 35%;
+    --social-instagram: 330 75% 48%;
   }
 
 
@@ -159,6 +164,11 @@ All colors MUST be HSL.
 }
 
 @layer utilities {
+  .profile-social-youtube { color: hsl(var(--social-youtube)); }
+  .profile-social-facebook { color: hsl(var(--social-facebook)); }
+  .profile-social-whatsapp { color: hsl(var(--social-whatsapp)); }
+  .profile-social-linkedin { color: hsl(var(--social-linkedin)); }
+  .profile-social-instagram { color: hsl(var(--social-instagram)); }
   .auth-tab[data-state="active"] {
     background-color: hsl(var(--primary)) !important;
     color: hsl(var(--primary-foreground)) !important;

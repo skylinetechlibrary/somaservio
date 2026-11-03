@@ -7,13 +7,11 @@ import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom"
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import PublicProfileHeader from "@/components/profile/PublicProfileHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, UserPlus, UserMinus } from "lucide-react";
-import { Youtube, Music, Facebook, Linkedin, Instagram, Twitter, MessageSquare } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
-import VerifiedBadge from "@/components/VerifiedBadge";
 import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
@@ -274,132 +272,16 @@ const UserProfile = () => {
 
       <Navigation />
 
-      <div className="container mx-auto p-6">
-        <Card className="mb-6 overflow-hidden">
-          {/* Cover */}
-          <div className="relative h-32 md:h-44 bg-gradient-to-r from-primary via-secondary to-accent">
-            {profile.banner_url && (
-              <img src={profile.banner_url} alt="Cover" className="absolute inset-0 w-full h-full object-cover" />
-            )}
-          </div>
-          <CardContent className="pt-0">
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              <Avatar className="h-32 w-32 -mt-8 border-4 border-background shadow-lg">
-                <AvatarImage src={profile.avatar_url || ""} />
-                <AvatarFallback className="text-3xl">
-                  {profile.first_name[0]}
-                  {profile.last_name[0]}
-                </AvatarFallback>
-              </Avatar>
-
-              <div className="flex-1 text-center md:text-left">
-                <div className="flex items-center justify-center md:justify-start gap-2 mb-2">
-                  <h2 className="text-3xl font-bold">
-                    {profile.first_name} {profile.last_name}
-                  </h2>
-                  <VerifiedBadge isVerified={profile.is_verified} />
-                </div>
-
-                {profile.bio && <p className="text-muted-foreground mb-4">{profile.bio}</p>}
-
-                <div className="flex gap-6 justify-center md:justify-start mb-4">
-                  <div>
-                    <p className="font-bold text-xl">{uploads.length}</p>
-                    <p className="text-sm text-muted-foreground">Resources</p>
-                  </div>
-                  <div>
-                    <p className="font-bold text-xl">{followersCount}</p>
-                    <p className="text-sm text-muted-foreground">Followers</p>
-                  </div>
-                  <div>
-                    <p className="font-bold text-xl">{followingCount}</p>
-                    <p className="text-sm text-muted-foreground">Following</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-2 justify-center md:justify-start">
-                  <Button onClick={handleFollow} variant={isFollowing ? "outline" : "default"}>
-                    {isFollowing ? (
-                      <>
-                        <UserMinus className="h-4 w-4 mr-2" />
-                        Unfollow
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="h-4 w-4 mr-2" />
-                        Follow
-                      </>
-                    )}
-                  </Button>
-                  {(isFollowing || followersCount > 0) && (
-                    <Button variant="outline" onClick={() => navigate(`/messages?user=${userId}`)}>
-                      <MessageCircle className="h-4 w-4 mr-2" />
-                      Message
-                    </Button>
-                  )}
-                </div>
-
-                {/* Social Profiles */}
-                {(profile.youtube || profile.tiktok || profile.facebook || profile.linkedin || profile.instagram || profile.twitter || profile.whatsapp) && (
-                  <div className="mt-6">
-                    <h3 className="text-sm font-semibold mb-3">Social Profiles</h3>
-                    <div className="flex flex-wrap gap-3">
-                      {profile.youtube && (
-                        <a href={profile.youtube} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <Youtube className="h-5 w-5 text-red-600" />
-                          </Button>
-                        </a>
-                      )}
-                      {profile.tiktok && (
-                        <a href={profile.tiktok} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <Music className="h-5 w-5" />
-                          </Button>
-                        </a>
-                      )}
-                      {profile.facebook && (
-                        <a href={profile.facebook} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <Facebook className="h-5 w-5 text-blue-600" />
-                          </Button>
-                        </a>
-                      )}
-                      {profile.linkedin && (
-                        <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <Linkedin className="h-5 w-5 text-blue-700" />
-                          </Button>
-                        </a>
-                      )}
-                      {profile.instagram && (
-                        <a href={profile.instagram} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <Instagram className="h-5 w-5 text-pink-600" />
-                          </Button>
-                        </a>
-                      )}
-                      {profile.twitter && (
-                        <a href={profile.twitter} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <Twitter className="h-5 w-5 text-blue-400" />
-                          </Button>
-                        </a>
-                      )}
-                      {profile.whatsapp && (
-                        <a href={profile.whatsapp.startsWith('http') ? profile.whatsapp : `https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">
-                          <Button variant="outline" size="icon">
-                            <MessageSquare className="h-5 w-5 text-green-600" />
-                          </Button>
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="container mx-auto min-w-0 px-3 py-4 sm:px-6 sm:py-6">
+        <PublicProfileHeader
+          profile={profile}
+          followersCount={followersCount}
+          followingCount={followingCount}
+          resourceCount={uploads.length}
+          isFollowing={isFollowing}
+          onFollow={handleFollow}
+          onMessage={() => navigate(`/messages?user=${userId}`)}
+        />
 
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
