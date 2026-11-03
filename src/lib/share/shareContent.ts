@@ -29,7 +29,8 @@ export function buildShareMetadata(type: ShareContentType, row: any): ShareMetad
     image: absolute(cfg.image?.(row)) ?? DEFAULT_IMAGE,
     path,
     url: canonicalUrl(path),
-    previewUrl: sharePreviewUrl(type, id),
+    // Jobs link straight to the in-app job page (no HTML preview redirect).
+    previewUrl: type === "job" ? canonicalUrl(path) : sharePreviewUrl(type, id),
   };
 }
 

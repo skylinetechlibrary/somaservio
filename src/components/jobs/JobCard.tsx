@@ -145,12 +145,34 @@ const JobCard = ({
     [job.profiles?.first_name, job.profiles?.last_name].filter(Boolean).join(" ") ||
     "Employer";
   const employerInitial = employerName.charAt(0).toUpperCase();
-  const shareMeta = buildShareMetadata("job", job);
+  // Jobs always share the in-app job page link, never the HTML preview page.
+  const baseMeta = buildShareMetadata("job", job);
+  const shareMeta = { ...baseMeta, previewUrl: baseMeta.url };
 
   const handleCopyLink = async () => {
     const ok = await copyShareLink(shareMeta);
     if (ok) toast.success("Job link copied");
     else toast.error("Could not copy the link");
+  };
+
+  const handleShareJob = async () => {
+    const summary = (job.job_description || "").replace(/\s+/g, " ").trim();
+    const text = [
+      `💼 ${job.job_title || "Job opportunity"}`,
+      `🏢 ${employerName}`,
+      job.location ? `📍 ${job.location}` : null,
+      summary ? `\n${summary.length > 280 ? summary.slice(0, 279).trimEnd() + "…" : summary}` : null,
+      `\nView & apply on SOMA KONNECT:`,
+    ].filter(Boolean).join("\n");
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: job.job_title, text, url: shareMeta.url });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+    setShareOpen(true);
   };
 
   const handleDelete = async () => {
@@ -250,7 +272,7 @@ const JobCard = ({
                       )}
                       {isSaved ? "Remove from Saved" : "Save Job"}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setShareOpen(true)}>
+                    <DropdownMenuItem onClick={handleShareJob}>
                       <Share2 className="mr-2 h-4 w-4" />
                       Share Job
                     </DropdownMenuItem>
