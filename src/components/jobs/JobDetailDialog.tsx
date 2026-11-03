@@ -3,11 +3,11 @@ import { setRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, DollarSign, Clock, Bookmark, BookmarkCheck, Share2, Phone, Send } from "lucide-react";
+import { MapPin, DollarSign, Clock, Bookmark, BookmarkCheck, Share2, Phone, Send, Lock, CalendarDays, Briefcase } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import ContactModal from "./ContactModal";
 import JobApplicationDialog from "./JobApplicationDialog";
 import ShareButton from "@/components/share/ShareButton";
@@ -192,6 +192,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
               </Button>
               <ShareButton type="job" row={job} variant="outline" size="sm" className="h-9 text-xs w-full" label="Share" />
             </div>
+            </>)}
           </div>
         </DialogContent>
       </Dialog>
