@@ -150,7 +150,7 @@ const JobCard = ({
   const baseMeta = buildShareMetadata("job", job);
 
   const handleCopyLink = async () => {
-    const ok = await copyShareLink(shareMeta);
+    const ok = await copyShareLink(baseMeta);
     if (ok) toast.success("Job link copied");
     else toast.error("Could not copy the link");
   };
@@ -164,9 +164,33 @@ const JobCard = ({
       summary ? `\n${summary.length > 280 ? summary.slice(0, 279).trimEnd() + "…" : summary}` : null,
       `\nView & apply on SOMA KONNECT:`,
     ].filter(Boolean).join("\n");
+
+    // Attach the job thumbnail when the device supports sharing files, so the
+    // shared card carries the image as well as the link.
+    let thumbFile: File | undefined;
+    if (job.thumbnail_url && typeof navigator !== "undefined" && navigator.share) {
+      try {
+        const res = await fetch(job.thumbnail_url, { mode: "cors" });
+        if (res.ok) {
+          const blob = await res.blob();
+          const type = blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+          const ext = type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
+          thumbFile = new File([blob], `soma-job-${job.id}.${ext}`, { type });
+          if (!(navigator as any).canShare?.({ files: [thumbFile] })) thumbFile = undefined;
+        }
+      } catch {
+        /* thumbnail is optional — the link still shares without it */
+      }
+    }
+
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title: job.job_title, text, url: shareMeta.url });
+        await navigator.share({
+          title: job.job_title,
+          text,
+          url: baseMeta.url,
+          ...(thumbFile ? { files: [thumbFile] } : {}),
+        });
         return;
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
