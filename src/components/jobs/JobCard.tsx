@@ -418,7 +418,7 @@ const JobCard = ({
         </div>
       </Card>
 
-      <ShareDialog open={shareOpen} onOpenChange={setShareOpen} meta={shareMeta} row={job} />
+      <ShareDialog open={shareOpen} onOpenChange={setShareOpen} meta={baseMeta} row={job} />
       <ContactModal isOpen={contactOpen} onClose={() => setContactOpen(false)} job={job} />
       <ReportJobDialog job={job} isOpen={reportOpen} onClose={() => setReportOpen(false)} />
       {isOwner && (
