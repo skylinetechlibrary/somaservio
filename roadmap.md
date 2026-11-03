@@ -32,3 +32,5 @@
 - [x] Reduce preview margins, disable wheel zoom, remove rotation and use translucent grey page arrows.
 - [x] Redesign public profile upper section to the reference with cover, overlapping avatar, identity, About and social/action row; isolated layout and control checks passed at 320, 393, 768, 1024 and 1440px. Signed-in verification unavailable for external unmanaged Supabase.
 - [x] Repair mobile fullscreen fallback; sample PDF checks passed at 1166, 1440, 834, 390 and 320px, including phone landscape transitions and zoom controls. Five fitting tests passed; build OK. Physical-phone and signed-in checks remain unavailable.
+- [ ] Enforce owner/existing-application Apply states across Jobs and saved jobs, and retain database duplicate protection.
+- [ ] Verify application rules and public job flow; authenticated checks require external Supabase access.
