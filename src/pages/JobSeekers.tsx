@@ -140,7 +140,7 @@ const JobSeekers = () => {
             <JobsSubNav className="ml-2" />
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/job-seeker-profile" className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors">
+            <Link to="/job-seeker-profile" className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
               <UserCircle className="h-4 w-4" />
               My Job Seek Profile
             </Link>
