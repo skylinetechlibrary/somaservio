@@ -30,7 +30,10 @@ export function buildShareMetadata(type: ShareContentType, row: any): ShareMetad
     path,
     url: canonicalUrl(path),
     // Jobs link straight to the in-app job page (no HTML preview redirect).
-    previewUrl: type === "job" ? canonicalUrl(path) : sharePreviewUrl(type, id),
+    // External channels use the crawler-facing preview URL so recipients get a
+    // rich card with the real title/description/job thumbnail; humans following
+    // the link are redirected straight to the in-app job details page.
+    previewUrl: sharePreviewUrl(type, id),
   };
 }
 
