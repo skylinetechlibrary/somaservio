@@ -12,6 +12,7 @@ import { ArrowLeft, User, FileText, Award, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
+import JobsSubNav from "@/components/jobs/JobsSubNav";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 
@@ -173,6 +174,7 @@ const JobSeekerProfile = () => {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <h1 className="font-bold text-white text-sm sm:text-base truncate">My Job Seeker Profile</h1>
+            <JobsSubNav className="ml-2" />
           </div>
           <NotificationBell className="lg:hidden" />
         </div>

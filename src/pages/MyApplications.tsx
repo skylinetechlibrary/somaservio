@@ -12,6 +12,7 @@ import { ArrowLeft, Briefcase, Calendar as CalendarIcon, FileText, MessageSquare
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
+import JobsSubNav from "@/components/jobs/JobsSubNav";
 import { formatDistanceToNow, startOfDay, endOfDay, startOfWeek, startOfMonth, subDays, isWithinInterval } from "date-fns";
 import { toast } from "sonner";
 import JobCard from "@/components/jobs/JobCard";
@@ -156,6 +157,7 @@ const MyApplications = () => {
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => navigate("/jobs")} className="text-white hover:bg-white/10 h-8 px-2"><ArrowLeft className="h-4 w-4" /></Button>
             <h1 className="font-bold text-white text-base">My Applications</h1>
+            <JobsSubNav className="ml-2" />
           </div>
           <NotificationBell className="lg:hidden" />
         </div>
