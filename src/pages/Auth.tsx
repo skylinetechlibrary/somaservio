@@ -116,7 +116,9 @@ const Auth = () => {
   const [signupRole, setSignupRole] = useState<"teacher" | "learner" | "creator" | "other" | "">("");
   // Terms & Conditions must be accepted before any account can be created.
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [authTab, setAuthTab] = useState<"login" | "signup">("login");
+  const [authTab, setAuthTab] = useState<"login" | "signup">(
+    searchParams.get("tab") === "signup" ? "signup" : "login",
+  );
   const [redirecting, setRedirecting] = useState(false);
   // Blocking (manually dismissed) alert dialog
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
