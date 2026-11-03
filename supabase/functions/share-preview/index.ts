@@ -137,6 +137,13 @@ Deno.serve(async (req) => {
   const isCrawler = CRAWLER.test(ua);
 
   if (!row) {
+    // Humans are redirected straight to SOMA KONNECT without any HTML.
+    if (!isCrawler) {
+      return new Response(null, {
+        status: 302,
+        headers: { ...corsHeaders, Location: SITE_URL, "Cache-Control": "public, max-age=60" },
+      });
+    }
     const html = renderHtml({
       title: "Content unavailable",
       description: `This ${cfg.label.toLowerCase()} is private or no longer available on ${SITE_NAME}.`,
@@ -144,7 +151,7 @@ Deno.serve(async (req) => {
       canonical: SITE_URL,
       ogUrl: selfUrl,
       label: cfg.label,
-      redirect: !isCrawler,
+      redirect: false,
     });
     return new Response(html, {
       status: 404,
