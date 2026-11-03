@@ -1,0 +1,1 @@
+ALTER POLICY "Users can create applications" ON public.job_applications WITH CHECK ((auth.uid() = user_id) AND EXISTS (SELECT 1 FROM public.jobs WHERE jobs.id = job_applications.job_id AND jobs.user_id <> auth.uid()));
