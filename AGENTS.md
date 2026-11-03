@@ -6,6 +6,7 @@
 - Profile content tabs share a non-mutating sort helper and selector, sorting authorized rows before pagination; private downloads and saved activity remain on the personal profile only.
 - BookshelfSelector renders one ordered book collection; container width determines row capacity and shared CSS sizing scales books and wooden decorations together, avoiding duplicated layouts and viewport-only sizing.
 - Personal and public profiles reuse ProfileVideoCard and user-scoped saved_videos actions, keeping video presentation and bookmarking consistent without changing content access or ownership.
+- Public profile identity and social actions use a dedicated responsive header; the About dialog retains bio and member details without crowding the cover layout.
 - Jobs share deadline normalization across date input, countdown and application gates, and encode reports with the existing feedback categories; this keeps calendar-day cutoffs and persisted feedback consistent.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
 - PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
