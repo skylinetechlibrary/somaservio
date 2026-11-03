@@ -165,6 +165,15 @@ Deno.serve(async (req) => {
     ? contentImage
     : `${SUPABASE_URL}/functions/v1/share-preview/og/${type}/${encodeURIComponent(id)}`;
 
+  // Humans are redirected straight to the canonical page (no preview HTML);
+  // crawlers receive the real Open Graph tags for the shared card.
+  if (!isCrawler) {
+    return new Response(null, {
+      status: 302,
+      headers: { ...corsHeaders, Location: canonical, "Cache-Control": "public, max-age=60" },
+    });
+  }
+
   const html = renderHtml({
     title: cfg.title(row),
     description: cfg.description(row).slice(0, 200),
@@ -172,7 +181,7 @@ Deno.serve(async (req) => {
     canonical,
     ogUrl: selfUrl,
     label: cfg.label,
-    redirect: !isCrawler,
+    redirect: false,
   });
 
   return new Response(html, {
