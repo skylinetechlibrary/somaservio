@@ -1,4 +1,5 @@
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
+import JobsSubNav from "@/components/jobs/JobsSubNav";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -247,12 +248,15 @@ const Jobs = () => {
             <span onClick={() => navigate("/job-seekers")} className="md:hidden ml-2 font-bold text-yellow-300 drop-shadow-sm text-sm cursor-pointer hover:text-yellow-200 transition-colors">
               job_Seekers
             </span>
+            <JobsSubNav className="ml-2" />
           </div>
           
           <div className="flex items-center gap-1 sm:gap-2">
             {/* Tablet & Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1 lg:gap-2 justify-end">
-              <NavLinks />
+              <div className="hidden md:flex lg:hidden items-center gap-1">
+                <NavLinks />
+              </div>
               <PostJobDialog onJobPosted={fetchJobs} />
             </div>
             

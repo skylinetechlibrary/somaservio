@@ -1,4 +1,5 @@
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
+import JobsSubNav from "@/components/jobs/JobsSubNav";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ArrowLeft, Search, Users, UserCircle } from "lucide-react";
+import { ArrowLeft, Search, Users } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import somaLogo from "@/assets/soma-logo-new.png";
 import Navigation from "@/components/Navigation";
@@ -136,12 +137,9 @@ const JobSeekers = () => {
             </Link>
             <img src={somaLogo} alt="SOMA" className="h-6 w-6 sm:h-7 sm:w-7 bg-white rounded-full border border-muted shadow-sm shrink-0" />
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">Job Seekers</h1>
+            <JobsSubNav className="ml-2" />
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/job-seeker-profile" className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors">
-              <UserCircle className="h-4 w-4" />
-              My Job Seek Profile
-            </Link>
             <NotificationBell className="lg:hidden" />
             <ShellHeaderActions />
           </div>

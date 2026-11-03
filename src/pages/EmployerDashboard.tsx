@@ -15,6 +15,7 @@ import AIJobMatcher from "@/components/jobs/AIJobMatcher";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
+import JobsSubNav from "@/components/jobs/JobsSubNav";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
@@ -185,6 +186,7 @@ const EmployerDashboard = () => {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <h1 className="font-bold text-white text-base">Employer Dashboard</h1>
+            <JobsSubNav className="ml-2" />
           </div>
           <NotificationBell className="lg:hidden" />
         </div>

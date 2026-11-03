@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowLeft, MapPin, Briefcase, Clock, Download, Phone, Mail, GraduationCap, FileText, Award } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import JobsSubNav from "@/components/jobs/JobsSubNav";
 import NotificationBell from "@/components/NotificationBell";
 import JobSeekerContactModal from "@/components/jobs/JobSeekerContactModal";
 
@@ -102,6 +103,7 @@ const JobSeekerPublicProfile = () => {
             <h1 className="font-bold text-white drop-shadow-sm text-sm sm:text-base truncate">
               Job Seeker Profile
             </h1>
+            <JobsSubNav className="ml-2" />
           </div>
           <NotificationBell className="lg:hidden" />
         </div>
