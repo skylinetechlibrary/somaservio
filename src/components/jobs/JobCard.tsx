@@ -91,8 +91,10 @@ import {
   Send,
   Briefcase,
   ChevronRight,
+  CalendarDays,
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
+const jobTypeLabel = (t: string) => ({ full_time: "Full-Time", part_time: "Part-Time", remote: "Remote", contract: "Contract" } as Record<string,string>)[t] || t;
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -159,9 +161,9 @@ const JobCard = ({
     const summary = (job.job_description || "").replace(/\s+/g, " ").trim();
     const text = [
       `💼 ${job.job_title || "Job opportunity"}`,
-      `🏢 ${employerName}`,
       job.location ? `📍 ${job.location}` : null,
-      summary ? `\n${summary.length > 280 ? summary.slice(0, 279).trimEnd() + "…" : summary}` : null,
+      job.application_deadline ? `📅 Deadline: ${format(new Date(job.application_deadline), "MMM d, yyyy")}` : null,
+      summary ? `\n${summary.length > 140 ? summary.slice(0, 139).trimEnd() + "…" : summary}` : null,
       `\nView & apply on SOMA KONNECT:`,
     ].filter(Boolean).join("\n");
 
@@ -231,59 +233,52 @@ const JobCard = ({
 
   return (
     <>
-      <Card className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_2px_10px_-3px_hsl(var(--foreground)/0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_hsl(var(--primary)/0.2)] hover:border-primary/30">
-        {/* Decorative corner wave */}
-        <svg
-          className="pointer-events-none absolute -right-8 bottom-16 h-28 w-56 text-primary/[0.07]"
-          viewBox="0 0 200 100"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M0 100 C55 30 135 5 200 55 L200 100 Z" fill="currentColor" />
-        </svg>
-
-        <div className="relative flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
-          {/* Header: poster image + title + location + menu */}
-          <div className="flex items-stretch gap-3">
-            <button
-              type="button"
-              onClick={openEmployerProfile}
-              aria-label={`View ${employerName} profile`}
-              className="relative block w-16 shrink-0 self-stretch overflow-hidden transition-transform active:scale-[0.98] sm:w-20"
-            >
-              {job.thumbnail_url ? (
-                <OptimizedImage
-                  src={job.thumbnail_url}
-                  alt={job.job_title}
-                  className="absolute inset-0 h-full w-full object-cover"
-                  fallback={thumbnailFallback}
-                />
-              ) : (
-                thumbnailFallback
-              )}
-            </button>
-
-            <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
-              <div className="flex items-start justify-between gap-2">
-                <h3
-                  className="line-clamp-2 text-sm font-bold leading-snug sm:text-base"
-                  title={job.job_title}
-                >
-                  {job.job_title}
-                </h3>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label="More job actions"
-                      className="h-9 shrink-0 rounded-full px-3"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
+      <Card className="flex h-full flex-col rounded-2xl border border-border/60 bg-card p-3 shadow-[0_4px_20px_-8px_hsl(var(--primary)/0.2)] transition-shadow hover:shadow-[0_12px_30px_-12px_hsl(var(--primary)/0.3)] sm:p-4">
+        <div className="flex flex-1 gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={() => onView(job)}
+            aria-label={`View ${job.job_title}`}
+            className="relative w-[38%] shrink-0 self-start overflow-hidden rounded-xl aspect-[5/6]"
+          >
+            {job.thumbnail_url ? (
+              <OptimizedImage src={job.thumbnail_url} alt={job.job_title} className="absolute inset-0 h-full w-full object-cover" fallback={thumbnailFallback} />
+            ) : (
+              thumbnailFallback
+            )}
+          </button>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap gap-1">
+                {job.job_type && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground sm:text-[11px]">{jobTypeLabel(job.job_type)}</span>
+                )}
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${isClosed ? "bg-destructive/15 text-destructive" : "bg-emerald-100 text-emerald-800"}`}>
+                  {isClosed ? "Closed" : "Active"}
+                </span>
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" aria-label="More job actions" className="h-7 shrink-0 rounded-full bg-muted/50 px-2.5" onClick={(e) => e.stopPropagation()}>
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                    <button type="button" onClick={openEmployerProfile} className="flex w-full items-center gap-2 rounded-md p-2 text-left hover:bg-muted">
+                      <Avatar className="h-9 w-9 shrink-0 border border-border/60">
+                        {job.profiles?.avatar_url && <AvatarImage src={job.profiles.avatar_url} alt={employerName} />}
+                        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">{employerInitial}</AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1">
+                          <span className="truncate text-sm font-semibold">{employerName}</span>
+                          <VerifiedBadge isVerified={job.profiles?.is_verified} className="h-4 w-4 shrink-0" />
+                        </span>
+                        <span className="block text-[11px] text-muted-foreground">Posted {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </button>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => onView(job)}>
                       <Eye className="mr-2 h-4 w-4" />
                       View Job Details
@@ -334,87 +329,41 @@ const JobCard = ({
                       </>
                     )}
                   </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              {job.location && (
-                <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{job.location}</span>
-                </div>
-              )}
+              </DropdownMenu>
             </div>
-          </div>
-
-          {/* Description with More/Less toggle */}
-          {job.job_description && (
-            <TwoLineDescription text={job.job_description} onMore={() => onView(job)} />
-          )}
-
-          {/* Meta chips row */}
-          <div className="flex flex-nowrap items-center gap-x-2 overflow-hidden sm:gap-x-3">
-            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
-              <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {applicantCount} {applicantCount === 1 ? "applicant" : "applicants"}
-            </span>
-            <span className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
-            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 py-1 text-xs text-foreground">
-              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {formatDistanceToNow(new Date(job.created_at))}
-            </span>
-            {job.application_deadline && !isClosed && (
-              <DeadlineCountdown deadline={job.application_deadline} green className="shrink-0" />
+            <h3 className="line-clamp-2 text-sm font-extrabold leading-snug text-foreground sm:text-lg" title={job.job_title}>{job.job_title}</h3>
+            {job.location && (
+              <div className="flex items-center gap-1.5 text-xs text-foreground/80 sm:text-sm">
+                <Building2 className="h-4 w-4 shrink-0 text-primary/80" />
+                <span className="truncate">{job.location}</span>
+              </div>
             )}
-            {isClosed && (
-              <span className="shrink-0 truncate text-xs font-semibold text-red-600">
-                Application Closed
-              </span>
+            {job.application_deadline && (
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600 sm:text-sm">
+                <CalendarDays className="h-4 w-4 shrink-0" />
+                <span className="truncate">{isClosed ? "Application Closed" : `Deadline: ${format(new Date(job.application_deadline), "MMM d, yyyy")}`}</span>
+              </div>
             )}
+            {job.job_description && (
+              <TwoLineDescription text={job.job_description} onMore={() => onView(job)} />
+            )}
+            <span className="mt-auto flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-foreground">
+              <Users className="h-4 w-4 shrink-0 text-primary" />
+              {applicantCount} {applicantCount === 1 ? "Applicant" : "Applicants"}
+            </span>
           </div>
-
-          {/* Actions: Apply Now + employer pill */}
-          <div className="mt-auto flex items-center gap-2 border-t border-border/70 pt-2">
-            <Button
-              size="lg"
-              disabled={isClosed}
-              onClick={(e) => {
-                e.stopPropagation();
-                onApply(job);
-              }}
-              className="h-9 min-w-[96px] flex-1 whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-secondary text-xs font-semibold shadow-md transition-transform active:scale-[0.98] sm:text-sm"
-            >
-              <Send className="mr-2 h-4 w-4" />
-              {isClosed ? "Closed" : "Apply Now"}
-            </Button>
-
-            <span className="h-9 w-px shrink-0 bg-border" aria-hidden="true" />
-
-            <button
-              type="button"
-              onClick={openEmployerProfile}
-              aria-label={`View ${employerName} profile`}
-              className="flex min-w-0 shrink items-center gap-1.5 rounded-full bg-muted/60 py-1 pl-1.5 pr-2 text-left transition-colors hover:bg-muted active:scale-[0.98] sm:w-[180px] sm:shrink-0"
-            >
-              <Avatar className="hidden h-8 w-8 shrink-0 border border-border/60 sm:flex">
-                {job.profiles?.avatar_url && (
-                  <AvatarImage src={job.profiles.avatar_url} alt={employerName} />
-                )}
-                <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
-                  {employerInitial}
-                </AvatarFallback>
-              </Avatar>
-              <span className="flex min-w-0 flex-1 items-center gap-1">
-                <span className="truncate text-xs font-semibold leading-tight sm:text-sm">
-                  By {employerName}
-                </span>
-                <VerifiedBadge
-                  isVerified={job.profiles?.is_verified}
-                  className="h-4 w-4 shrink-0"
-                />
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </button>
-          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3">
+          <Button size="sm" className="h-9 rounded-lg px-2 text-xs sm:text-sm" onClick={(e) => { e.stopPropagation(); handleShareJob(); }}>
+            <Share2 className="mr-1.5 h-4 w-4" />Share
+          </Button>
+          <Button size="sm" variant="outline" className="h-9 rounded-lg px-2 text-xs sm:text-sm" onClick={(e) => { e.stopPropagation(); onSave(job.id); }}>
+            {isSaved ? <BookmarkCheck className="mr-1.5 h-4 w-4 text-primary" /> : <Bookmark className="mr-1.5 h-4 w-4" />}
+            {isSaved ? "Saved" : "Save"}
+          </Button>
+          <Button size="sm" variant="outline" disabled={isClosed} className="h-9 rounded-lg border-primary px-2 text-xs text-primary hover:text-primary sm:text-sm" onClick={(e) => { e.stopPropagation(); onApply(job); }}>
+            <Send className="mr-1.5 h-4 w-4" />{isClosed ? "Closed" : "Apply Now"}
+          </Button>
         </div>
       </Card>
 
