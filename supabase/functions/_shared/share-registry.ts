@@ -50,10 +50,17 @@ export const SHARE_REGISTRY: Record<string, ShareTypeConfig> = {
   job: {
     label: "Job",
     table: "jobs",
-    select: "id,job_title,job_description,location,job_type,thumbnail_url",
+    select: "id,job_title,job_description,location,job_type,thumbnail_url,application_deadline",
     path: (r) => `/jobs?job=${r.id}`,
     title: (r) => clean(r.job_title) || "Job opportunity",
-    description: (r) => clean(r.job_description) || "See this opportunity on SOMA KONNECT.",
+    description: (r) => {
+      const d = clean(r.job_description);
+      const short = d.length > 120 ? d.slice(0, 119).trimEnd() + "…" : d;
+      const dl = r.application_deadline
+        ? `Deadline: ${new Date(r.application_deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+        : "";
+      return [clean(r.location) && `📍 ${clean(r.location)}`, dl && `📅 ${dl}`, short].filter(Boolean).join(" · ") || "See this opportunity on SOMA KONNECT.";
+    },
     image: (r) =>
       r.thumbnail_url && /^https?:\/\//i.test(r.thumbnail_url) ? r.thumbnail_url : undefined,
   },
