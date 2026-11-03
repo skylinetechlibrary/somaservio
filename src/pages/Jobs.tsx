@@ -254,7 +254,9 @@ const Jobs = () => {
           <div className="flex items-center gap-1 sm:gap-2">
             {/* Tablet & Desktop Navigation */}
             <div className="hidden md:flex items-center gap-1 lg:gap-2 justify-end">
-              <NavLinks />
+              <div className="hidden md:flex lg:hidden items-center gap-1">
+                <NavLinks />
+              </div>
               <PostJobDialog onJobPosted={fetchJobs} />
             </div>
             
