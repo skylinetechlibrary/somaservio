@@ -108,6 +108,7 @@ import { buildShareMetadata, copyShareLink } from "@/lib/share/shareContent";
 import OptimizedImage from "@/components/OptimizedImage";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { isJobClosed } from "@/lib/job-rules";
+import JobApplyAction from "./JobApplyAction";
 
 interface JobCardProps {
   job: any;
@@ -117,6 +118,8 @@ interface JobCardProps {
   onApply: (job: any) => void;
   onContact: (job: any) => void;
   currentUserId?: string | null;
+  hasApplied?: boolean;
+  checkingApplication?: boolean;
   onDeleted?: () => void;
 }
 
@@ -128,6 +131,8 @@ const JobCard = ({
   onApply,
   onContact,
   currentUserId,
+  hasApplied = false,
+  checkingApplication = false,
   onDeleted,
 }: JobCardProps) => {
   const navigate = useNavigate();
@@ -353,7 +358,7 @@ const JobCard = ({
             </span>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/70 pt-3">
+        <div className={`mt-3 grid ${isOwner ? "grid-cols-2" : "grid-cols-3"} gap-2 border-t border-border/70 pt-3`}>
           <Button size="sm" className="h-9 rounded-lg px-2 text-xs sm:text-sm" onClick={(e) => { e.stopPropagation(); handleShareJob(); }}>
             <Share2 className="mr-1.5 h-4 w-4" />Share
           </Button>
@@ -361,9 +366,7 @@ const JobCard = ({
             {isSaved ? <BookmarkCheck className="mr-1.5 h-4 w-4 text-primary" /> : <Bookmark className="mr-1.5 h-4 w-4" />}
             {isSaved ? "Saved" : "Save"}
           </Button>
-          <Button size="sm" variant="outline" disabled={isClosed} className="h-9 rounded-lg border-primary px-2 text-xs text-primary hover:text-primary sm:text-sm" onClick={(e) => { e.stopPropagation(); onApply(job); }}>
-            <Send className="mr-1.5 h-4 w-4" />{isClosed ? "Closed" : "Apply Now"}
-          </Button>
+          <JobApplyAction posterId={job.user_id} userId={currentUserId ?? null} hasApplied={hasApplied} checking={checkingApplication} closed={isClosed} onApply={() => onApply(job)} className="h-9 rounded-lg border-primary px-2 text-xs text-primary hover:text-primary sm:text-sm" />
         </div>
       </Card>
 

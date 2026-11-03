@@ -23,8 +23,10 @@ import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
+import { useJobApplications } from "@/hooks/useJobApplications";
 const Jobs = () => {
   const navigate = useNavigate();
+  const { userId, appliedJobIds, checking, refresh: refreshApplications } = useJobApplications();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showAIMatcher, setShowAIMatcher] = useState(false);
   const [jobs, setJobs] = useState<any[]>([]);
@@ -347,11 +349,11 @@ const Jobs = () => {
         </div>
 
         {loading ? <div className="text-center py-12">Loading jobs...</div> : filteredJobs.length === 0 ? <Card>
-            <CardContent className="p-8 sm:p-12 text-center">
+          <CardContent className="p-8 sm:p-12 text-center">
               <Briefcase className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground text-sm">No jobs found matching your criteria</p>
             </CardContent>
-          </Card> : <JobsPaged jobs={sortedJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} currentUserId={user?.id ?? null} onDeleted={fetchJobs} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType, sortBy })} />}
+          </Card> : <JobsPaged jobs={sortedJobs} savedJobIds={savedJobIds} onSave={toggleSaveJob} onView={setSelectedJob} onApply={setSelectedJob} onContact={setContactJob} currentUserId={userId} appliedJobIds={appliedJobIds} checkingApplication={checking} onDeleted={fetchJobs} resetKey={JSON.stringify({ searchQuery, selectedCategory, selectedJobType, sortBy })} />}
       </main>
 
       {selectedJob && <JobDetailDialog job={selectedJob} isOpen={!!selectedJob} onClose={() => {
@@ -361,6 +363,7 @@ const Jobs = () => {
           setSearchParams(searchParams, { replace: true });
         }
       }} onApply={() => {
+      refreshApplications();
       setSelectedJob(null);
       fetchJobs();
     }} />}
@@ -379,11 +382,13 @@ interface JobsPagedProps {
   onApply: (j: any) => void;
   onContact: (j: any) => void;
   currentUserId: string | null;
+  appliedJobIds: Set<string>;
+  checkingApplication: boolean;
   onDeleted: () => void;
   resetKey: string;
 }
 
-const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, currentUserId, onDeleted, resetKey }: JobsPagedProps) => {
+const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, currentUserId, appliedJobIds, checkingApplication, onDeleted, resetKey }: JobsPagedProps) => {
   const { page, setPage, totalPages, pageItems, total } = usePagination(jobs, {
     pageSize: PUBLIC_PAGE_SIZE,
     resetKey,
@@ -391,7 +396,7 @@ const JobsPaged = ({ jobs, savedJobIds, onSave, onView, onApply, onContact, curr
   return (
     <>
       <div className="card-grid-stable grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} currentUserId={currentUserId} onDeleted={onDeleted} />)}
+        {pageItems.map(job => <JobCard key={job.id} job={job} isSaved={savedJobIds.has(job.id)} onSave={onSave} onView={onView} onApply={onApply} onContact={onContact} currentUserId={currentUserId} hasApplied={appliedJobIds.has(job.id)} checkingApplication={checkingApplication} onDeleted={onDeleted} />)}
       </div>
       <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} totalItems={total} pageSize={PUBLIC_PAGE_SIZE} />
     </>

@@ -19,6 +19,12 @@ export function isJobClosed(deadline?: string | null, now = Date.now()): boolean
   return cutoff !== null && now > cutoff;
 }
 
+export function jobApplicationState(posterId: string | null, userId: string | null, hasApplied: boolean) {
+  if (userId && posterId === userId) return "owner";
+  if (userId && hasApplied) return "applied";
+  return "eligible";
+}
+
 export function jobDeadlineForStorage(date: string): string | null {
   const cutoff = jobDeadlineCutoff(date);
   return cutoff === null ? null : new Date(cutoff).toISOString();

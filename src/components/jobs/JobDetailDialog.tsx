@@ -13,6 +13,8 @@ import JobApplicationDialog from "./JobApplicationDialog";
 import ShareButton from "@/components/share/ShareButton";
 import OptimizedImage from "@/components/OptimizedImage";
 import { isJobClosed } from "@/lib/job-rules";
+import { useJobApplications } from "@/hooks/useJobApplications";
+import JobApplyAction from "./JobApplyAction";
 
 interface JobDetailDialogProps {
   job: any;
@@ -23,6 +25,7 @@ interface JobDetailDialogProps {
 
 const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps) => {
   const navigate = useNavigate();
+  const { userId, appliedJobIds, checking, refresh: refreshApplications } = useJobApplications();
   const [isSaved, setIsSaved] = useState(false);
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [applicationDialogOpen, setApplicationDialogOpen] = useState(false);
@@ -53,16 +56,22 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
       goToAuth("login"); 
       return; 
     }
+    if (job.user_id === session.user.id) return;
 
-    const { data: existing } = await supabase
+    const { data: existing, error } = await supabase
       .from("job_applications")
       .select("id")
       .eq("job_id", job.id)
       .eq("user_id", session.user.id)
       .maybeSingle();
+    if (error) {
+      toast.error("Could not check your applications. Please try again.");
+      return;
+    }
     
     if (existing) { 
-      toast.error("You have already applied for this job"); 
+      refreshApplications();
+      navigate("/my-applications");
       return; 
     }
 
@@ -177,9 +186,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
             {signedIn !== false && (<>
 
             <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
-              <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick} disabled={isClosed}>
-                <Send className="h-4 w-4 mr-2" />{isClosed ? "Closed" : "Apply Now"}
-              </Button>
+              <JobApplyAction posterId={job.user_id} userId={userId} hasApplied={appliedJobIds.has(job.id)} checking={checking} closed={isClosed} onApply={handleApplyClick} variant="default" className="w-full sm:flex-1 h-10" />
               <Button variant="outline" className="w-full sm:w-auto h-10" onClick={() => setContactModalOpen(true)}>
                 <Phone className="h-4 w-4 mr-2" />Contact
               </Button>
@@ -202,6 +209,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
         isOpen={applicationDialogOpen} 
         onClose={() => setApplicationDialogOpen(false)}
         onSuccess={() => {
+          refreshApplications();
           onApply?.();
           onClose();
         }}
