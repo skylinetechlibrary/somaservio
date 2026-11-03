@@ -19,9 +19,11 @@ import JobCard from "@/components/jobs/JobCard";
 import JobDetailDialog from "@/components/jobs/JobDetailDialog";
 import ContactModal from "@/components/jobs/ContactModal";
 import { cn } from "@/lib/utils";
+import { useJobApplications } from "@/hooks/useJobApplications";
 
 const MyApplications = () => {
   const navigate = useNavigate();
+  const { userId, appliedJobIds, checking, refresh: refreshApplications } = useJobApplications();
   const [applications, setApplications] = useState<any[]>([]);
   const [savedJobs, setSavedJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -277,6 +279,9 @@ const MyApplications = () => {
                     key={saved.id}
                     job={saved.jobs}
                     isSaved={true}
+                    currentUserId={userId}
+                    hasApplied={appliedJobIds.has(saved.jobs.id)}
+                    checkingApplication={checking}
                     onSave={handleToggleSaveFromCard}
                     onView={setSelectedJob}
                     onApply={setSelectedJob}
@@ -295,7 +300,7 @@ const MyApplications = () => {
           job={selectedJob}
           isOpen={!!selectedJob}
           onClose={() => setSelectedJob(null)}
-          onApply={() => { setSelectedJob(null); fetchData(); }}
+          onApply={() => { refreshApplications(); setSelectedJob(null); fetchData(); }}
         />
       )}
       {contactJob && (

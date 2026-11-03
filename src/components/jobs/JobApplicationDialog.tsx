@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ interface JobApplicationDialogProps {
 const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicationDialogProps) => {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const submissionLock = useRef(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [coverLetterFile, setCoverLetterFile] = useState<File | null>(null);
@@ -93,6 +94,10 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
   };
 
   const handleSubmit = async () => {
+    if (submissionLock.current) return;
+    submissionLock.current = true;
+    setSubmitting(true);
+    try {
     if (isJobClosed(job?.application_deadline)) {
       toast.error("Applications for this job are closed");
       return;
@@ -103,17 +108,25 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
       navigate("/auth");
       return;
     }
+    if (job.user_id === session.user.id) {
+      toast.error("You cannot apply for your own job");
+      return;
+    }
 
     // Check for existing application
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from("job_applications")
       .select("id")
       .eq("job_id", job.id)
       .eq("user_id", session.user.id)
       .maybeSingle();
+    if (lookupError) throw new Error("Could not check your applications. Please try again.");
 
     if (existing) {
       toast.error("You have already applied for this job");
+      onSuccess?.();
+      onClose();
+      navigate("/my-applications");
       return;
     }
 
@@ -125,7 +138,6 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
     setSubmitting(true);
     setUploadProgress(0);
 
-    try {
       let cvUrl = null;
       let coverLetterUrl = null;
 
@@ -185,6 +197,13 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
         status: "applied",
       });
 
+      if (error?.code === "23505") {
+        toast.info("You have already applied for this job");
+        onSuccess?.();
+        onClose();
+        navigate("/my-applications");
+        return;
+      }
       if (error) throw error;
 
       toast.success("Application submitted successfully!");
@@ -195,6 +214,7 @@ const JobApplicationDialog = ({ job, isOpen, onClose, onSuccess }: JobApplicatio
       console.error("Application submission error:", error);
       toast.error(error.message || "Failed to submit application");
     } finally {
+      submissionLock.current = false;
       setSubmitting(false);
       setUploadProgress(0);
     }

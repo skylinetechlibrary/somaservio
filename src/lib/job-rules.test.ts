@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildJobReport, isJobClosed, jobDeadlineCutoff, jobDeadlineForStorage } from "./job-rules";
+import { buildJobReport, isJobClosed, jobDeadlineCutoff, jobDeadlineForStorage, jobApplicationState } from "./job-rules";
+
+test("authenticated posters never get an Apply action on their own job", () => {
+  assert.equal(jobApplicationState("poster-1", "poster-1", false), "owner");
+  assert.equal(jobApplicationState("poster-1", "poster-1", true), "owner");
+});
+test("an authenticated existing applicant gets the applied state", () => {
+  assert.equal(jobApplicationState("poster-1", "applicant-1", true), "applied");
+});
+test("another user who has not applied keeps the normal Apply action", () => {
+  assert.equal(jobApplicationState("poster-1", "applicant-2", false), "eligible");
+  assert.equal(jobApplicationState("poster-1", null, true), "eligible");
+});
 
 test("October 30 date-only and legacy midnight deadlines remain open for the whole last day", () => {
   for (const deadline of ["2026-10-30", "2026-10-30T00:00:00+00:00"]) {
