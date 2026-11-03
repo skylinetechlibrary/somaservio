@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { setRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,14 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
   const [applicationDialogOpen, setApplicationDialogOpen] = useState(false);
 
   const isClosed = isJobClosed(job.application_deadline);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+  }, []);
+  const goToAuth = (tab: "login" | "signup") => {
+    setRedirectAfterLogin(`/jobs?job=${job.id}`);
+    navigate(tab === "signup" ? "/auth?tab=signup" : "/auth");
+  };
 
   const getJobTypeLabel = (type: string) => {
     const labels: Record<string, string> = { full_time: "Full-time", part_time: "Part-time", remote: "Remote", contract: "Contract" };
@@ -41,7 +50,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { 
       toast.error("Please login to apply"); 
-      navigate("/auth"); 
+      goToAuth("login"); 
       return; 
     }
 
@@ -62,7 +71,7 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
 
   const handleSave = async () => {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { toast.error("Please login to save jobs"); navigate("/auth"); return; }
+    if (!session) { toast.error("Please login to save jobs"); goToAuth("login"); return; }
     if (isSaved) {
       await supabase.from("saved_jobs").delete().eq("job_id", job.id).eq("user_id", session.user.id);
       setIsSaved(false);
@@ -139,6 +148,15 @@ const JobDetailDialog = ({ job, isOpen, onClose, onApply }: JobDetailDialogProps
               </div>
             )}
             
+            {signedIn === false && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
+                <p className="text-xs sm:text-sm text-foreground">Register or log in to SOMA KONNECT to apply for this job. You'll come straight back here.</p>
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1" onClick={() => goToAuth("signup")}>Register</Button>
+                  <Button size="sm" variant="outline" className="flex-1" onClick={() => goToAuth("login")}>Login</Button>
+                </div>
+              </div>
+            )}
             <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t">
               <Button className="w-full sm:flex-1 h-10" onClick={handleApplyClick} disabled={isClosed}>
                 <Send className="h-4 w-4 mr-2" />{isClosed ? "Closed" : "Apply Now"}
