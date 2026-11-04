@@ -8,6 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Pencil } from "lucide-react";
 import { ArrowLeft, Briefcase, Calendar as CalendarIcon, FileText, MessageSquare, Bookmark, MapPin, Clock, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
@@ -43,7 +46,7 @@ const MyApplications = () => {
     try {
       const { data: appsData } = await supabase
         .from("job_applications")
-        .select(`*, jobs (id, job_title, job_description, location, salary_min, salary_max, user_id, job_categories(name))`)
+        .select(`*, jobs (id, job_title, job_description, job_type, location, salary_min, salary_max, subject, requirements, responsibilities, application_deadline, thumbnail_url, user_id, created_at, category_id, job_categories(name))`)
         .eq("user_id", session.user.id)
         .order("applied_at", { ascending: false });
 
@@ -137,9 +140,33 @@ const MyApplications = () => {
     return colors[status?.toLowerCase()] || "bg-gray-500";
   };
 
+  const EDIT_FIELDS = ["full_name", "email", "phone", "location", "years_experience", "expected_salary", "skills", "cover_letter"] as const;
+  const [editForm, setEditForm] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const handleViewApplication = (app: any) => {
     setSelectedApp(app);
+    setEditing(false);
+    setEditForm(Object.fromEntries(EDIT_FIELDS.map(f => [f, app[f] ?? ""])));
     setViewDialogOpen(true);
+  };
+
+  const handleSaveApplication = async () => {
+    if (!selectedApp || savingEdit) return;
+    const updates: Record<string, string | null> = {};
+    EDIT_FIELDS.forEach(f => { updates[f] = editForm[f]?.trim() ? editForm[f].trim() : null; });
+    if (!updates.full_name || !updates.email) { toast.error("Full name and email are required"); return; }
+    setSavingEdit(true);
+    const { data, error } = await supabase.from("job_applications").update(updates as any)
+      .eq("id", selectedApp.id).eq("user_id", userId as string).select().maybeSingle();
+    setSavingEdit(false);
+    if (error || !data) { toast.error("Could not save your changes"); return; }
+    const merged = { ...selectedApp, ...data, jobs: selectedApp.jobs };
+    setSelectedApp(merged);
+    setApplications(prev => prev.map(a => a.id === merged.id ? merged : a));
+    setEditing(false);
+    toast.success("Application updated");
   };
 
   const handleDownloadCV = async (cvUrl: string) => {
@@ -326,6 +353,30 @@ const MyApplications = () => {
                 <Badge className={`${getStatusColor(selectedApp.status)} text-white text-xs capitalize`}>{selectedApp.status}</Badge>
               </div>
 
+              {editing ? (
+                <div className="space-y-2">
+                  {EDIT_FIELDS.map(f => (
+                    <div key={f}>
+                      <label className="text-xs text-muted-foreground capitalize">{f.replace(/_/g, " ")}</label>
+                      {f === "cover_letter" || f === "skills" ? (
+                        <Textarea value={editForm[f] || ""} onChange={e => setEditForm(s => ({ ...s, [f]: e.target.value }))} rows={f === "cover_letter" ? 6 : 3} className="text-xs" />
+                      ) : (
+                        <Input value={editForm[f] || ""} onChange={e => setEditForm(s => ({ ...s, [f]: e.target.value }))} className="h-9 text-xs" />
+                      )}
+                    </div>
+                  ))}
+                  <div className="flex justify-end gap-2 pt-1">
+                    <Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={savingEdit}>Cancel</Button>
+                    <Button size="sm" onClick={handleSaveApplication} disabled={savingEdit}>{savingEdit ? "Saving…" : "Save Changes"}</Button>
+                  </div>
+                </div>
+              ) : (<>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" className="h-8 text-xs" onClick={() => setEditing(true)}><Pencil className="h-3 w-3 mr-1" />Edit Application</Button>
+                {selectedApp.jobs?.user_id && (
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageEmployer(selectedApp.jobs.user_id)}><MessageSquare className="h-3 w-3 mr-1" />Message Employer</Button>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 {selectedApp.full_name && (
                   <div><p className="text-muted-foreground">Full Name</p><p className="font-medium">{selectedApp.full_name}</p></div>
@@ -381,6 +432,7 @@ const MyApplications = () => {
                 <Clock className="h-3 w-3" />
                 Applied {formatDistanceToNow(new Date(selectedApp.applied_at), { addSuffix: true })}
               </div>
+              </>)}
             </div>
           )}
         </DialogContent>
