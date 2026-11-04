@@ -44,3 +44,5 @@
 - [ ] Verify real signed-in profile content, saved creator retrieval and native device sharing — blocked by external unmanaged Supabase authentication; sample checks do not verify live account data.
 - [x] Update desktop Message, center mobile counts and compact tabs, and add configurable default profile tab ordering; 10 tests and sample controls passed at six screen sizes, build OK.
 - [ ] Verify tab order saves and reloads for a real signed-in account — blocked by unavailable managed session for external Supabase; sample reordering verified only.
+- [ ] Add public searchable Followers/Following lists, linked identities and login-gated follow actions without weakening relationship privacy policies.
+- [ ] Verify public access, search, navigation and responsive lists; test follow authorization and duplicate prevention.
