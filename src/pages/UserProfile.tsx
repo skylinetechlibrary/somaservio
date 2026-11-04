@@ -7,7 +7,11 @@ import { populatedProfileTabs } from "@/lib/profile-content-tabs";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import ProfileConnectionsDialog from "@/components/profile/ProfileConnectionsDialog";
+import { followAction, followCountDelta } from "@/lib/profile-follow";
+import { setRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,6 +31,11 @@ import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 
 const UserProfile = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [connections, setConnections] = useState<"followers" | "following" | null>(null);
+  const [followStates, setFollowStates] = useState<Record<string, boolean>>({});
+  const [pendingFollow, setPendingFollow] = useState<string | null>(null);
+  const followLock = useRef(false);
   const tabPreferences = useProfileTabOrder();
   const { userId } = useParams();
   // Tab lives in the URL (?tab=...) so Back from a video restores it.
@@ -60,14 +69,14 @@ const UserProfile = () => {
 
   const checkUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
     setCurrentUser(user);
+    setProfile(null);
+    setIsFollowing(false);
+    setFollowStates({});
+    setConnections(null);
     if (userId) {
       fetchProfile(userId);
-      checkIfFollowing(user.id, userId);
+      if (user) checkIfFollowing(user.id, userId);
       fetchFollowCounts(userId);
       fetchUploads(userId);
       fetchVideos(userId);
@@ -75,13 +84,9 @@ const UserProfile = () => {
   };
 
   const fetchProfile = async (id: string) => {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", id)
-      .single();
+    const { data, error } = await supabase.rpc("get_public_profile", { _user_id: id });
 
-    if (error) {
+    if (error || !data) {
       toast.error("Failed to load profile");
       navigate("/");
     } else {
@@ -140,38 +145,36 @@ const UserProfile = () => {
     setVideos(data || []);
   };
 
-  const handleFollow = async () => {
-    if (!currentUser || !userId) return;
-
-    if (isFollowing) {
-      const { error } = await supabase
-        .from("followers")
-        .delete()
-        .eq("follower_id", currentUser.id)
-        .eq("following_id", userId);
-
-      if (error) {
-        toast.error("Failed to unfollow");
-      } else {
-        setIsFollowing(false);
-        fetchFollowCounts(userId);
-        toast.success("Unfollowed successfully");
+  const requireLogin = () => {
+    setRedirectAfterLogin(window.location.pathname + window.location.search);
+    toast.info("Please login to follow people");
+    navigate("/auth");
+  };
+  const handleConnectionFollow = async (targetId: string, previous: boolean) => {
+    if (followLock.current) return;
+    followLock.current = true;
+    setPendingFollow(targetId);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const action = followAction(user?.id, targetId);
+      if (action === "login") { requireLogin(); return; }
+      if (action === "self") return;
+      const next = !previous;
+      const { error } = await supabase.rpc("set_profile_follow", { _target_id: targetId, _following: next });
+      if (error) throw error;
+      setFollowStates(states => ({ ...states, [targetId]: next }));
+      if (targetId === userId) {
+        setIsFollowing(next);
+        setFollowersCount(count => Math.max(0, count + followCountDelta(previous, next)));
       }
-    } else {
-      const { error } = await supabase
-        .from("followers")
-        .insert({
-          follower_id: currentUser.id,
-          following_id: userId,
-        });
-
-      if (error) {
-        toast.error("Failed to follow");
-      } else {
-        setIsFollowing(true);
-        fetchFollowCounts(userId);
-        toast.success("Following successfully");
-      }
+      if (user?.id === userId) setFollowingCount(count => Math.max(0, count + followCountDelta(previous, next)));
+      void queryClient.invalidateQueries({ queryKey: ["profile-connections"] });
+      if (userId) void fetchFollowCounts(userId);
+    } catch {
+      toast.error("Could not update follow status. Please try again.");
+    } finally {
+      followLock.current = false;
+      setPendingFollow(null);
     }
   };
 
@@ -286,9 +289,13 @@ const UserProfile = () => {
           followersCount={followersCount}
           followingCount={followingCount}
           isFollowing={isFollowing}
-          onFollow={handleFollow}
-          onMessage={() => navigate(`/messages?user=${userId}`)}
+          onFollow={() => { if (userId) void handleConnectionFollow(userId, isFollowing); }}
+          onMessage={() => currentUser ? navigate(`/messages?user=${userId}`) : requireLogin()}
+          onConnections={setConnections}
+          followPending={pendingFollow !== null}
+          isSelf={currentUser?.id === userId}
         />
+        <ProfileConnectionsDialog ownerId={profile.id} direction={connections} viewerId={currentUser?.id} onClose={() => setConnections(null)} onDirection={setConnections} states={followStates} pendingId={pendingFollow} onFollow={handleConnectionFollow} />
 
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <ProfileContentTabs activeTab={activeTab} order={tabPreferences.order} items={[

@@ -221,7 +221,7 @@ const App = () => (
               <Route path="/admin" element={<ProtectedRoute requiredRole="admin" redirectTo="/"><AdminDashboard /></ProtectedRoute>} />
               <Route path="/admin-dashboard" element={<ProtectedRoute requiredRole="admin" redirectTo="/"><AdminDashboard /></ProtectedRoute>} />
               <Route path="/messages" element={<FeatureGate feature="messages" name="Chats"><ProtectedRoute><Messages /></ProtectedRoute></FeatureGate>} />
-              <Route path="/profile/:userId" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+              <Route path="/profile/:userId" element={<UserProfile />} />
               <Route path="/live-now" element={<FeatureGate feature="live" name="Live lessons"><LiveNow /></FeatureGate>} />
               <Route path="/go-live" element={<FeatureGate feature="live" name="Live lessons"><ProtectedRoute><GoLive /></ProtectedRoute></FeatureGate>} />
               <Route path="/host-live/:sessionId" element={<FeatureGate feature="live" name="Live lessons"><ProtectedRoute><HostLive /></ProtectedRoute></FeatureGate>} />
