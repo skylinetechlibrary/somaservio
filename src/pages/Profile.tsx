@@ -1,5 +1,7 @@
 import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
+import ProfileTabOrderSettings from "@/components/profile/ProfileTabOrderSettings";
+import { useProfileTabOrder } from "@/hooks/useProfileTabOrder";
 import ProfileExtraContent from "@/components/profile/ProfileExtraContent";
 import { useProfileExtraContent } from "@/hooks/useProfileExtraContent";
 import { populatedProfileTabs } from "@/lib/profile-content-tabs";
@@ -51,6 +53,7 @@ const TikTokIcon = ({ className }: { className?: string }) => (
 
 const Profile = () => {
   const navigate = useNavigate();
+  const tabPreferences = useProfileTabOrder();
   const { theme, setTheme } = useTheme();
   const { colorTheme, saveTheme } = useColorTheme();
   const [loading, setLoading] = useState(true);
@@ -854,7 +857,7 @@ const Profile = () => {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <ProfileContentTabs activeTab={activeTab} items={[
+          <ProfileContentTabs activeTab={activeTab} order={tabPreferences.order} items={[
             { value: "overview", label: "Overview" }, { value: "resources", label: "Resources" },
             { value: "downloads", label: "Downloads" }, { value: "videos", label: "Videos" }, { value: "saved", label: "Saved" },
             ...extraTabs.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
@@ -865,6 +868,8 @@ const Profile = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
               {/* Left column */}
               <div className="space-y-3">
+
+            <ProfileTabOrderSettings order={tabPreferences.order} onSave={tabPreferences.saveOrder} />
 
             {/* Bio Section */}
             <Card>
