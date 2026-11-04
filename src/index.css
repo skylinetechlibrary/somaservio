@@ -94,6 +94,21 @@ All colors MUST be HSL.
     --social-whatsapp: 142 76% 35%;
     --social-linkedin: 201 100% 35%;
     --social-instagram: 330 75% 48%;
+    --employment-ink: 224 80% 22%;
+    --employment-blue: 218 100% 45%;
+    --employment-teal: 175 78% 44%;
+    --employment-page: 217 100% 97%;
+    --employment-line: 218 76% 88%;
+    --employment-green: 145 85% 32%;
+    --employment-purple: 268 86% 45%;
+    --employment-orange: 26 96% 48%;
+    --employment-blue-soft: 216 100% 93%;
+    --employment-green-soft: 143 57% 91%;
+    --employment-purple-soft: 266 100% 93%;
+    --employment-orange-soft: 28 100% 92%;
+    --gradient-employment-header: linear-gradient(110deg, hsl(var(--employment-blue)), hsl(199 100% 36%) 58%, hsl(var(--employment-teal)));
+    --gradient-employment-page: linear-gradient(155deg, hsl(var(--employment-page)), hsl(192 80% 96%) 50%, hsl(223 100% 97%));
+    --shadow-employment: 0 2px 5px hsl(220 65% 35% / .1), 0 5px 16px hsl(220 65% 35% / .04);
   }
 
 

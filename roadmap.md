@@ -37,3 +37,4 @@
 - [ ] Verify signed-in owner, existing-applicant and submission flows end-to-end — blocked by unavailable managed session for external Supabase.
 - [x] Correct employer application loading with the declared jobs relationship, All Jobs default, pagination, live updates and retry handling; 12 tests passed, existing job-owner RLS and persisted links verified, signed-out browser access blocked, build OK.
 - [ ] Verify a real applicant submission appears immediately for its employer and survives refresh/login — blocked by unavailable managed session for external Supabase.
+- [x] Match Employment dashboard reference with compact responsive statistics, filters and applicant cards; existing access/actions preserved. Sample layouts checked at 320, 390, 768, 1187, 1440 and 1728px; search/reset/details passed, 12 rule tests passed, build OK. Real-account checks remain unavailable for external Supabase.
