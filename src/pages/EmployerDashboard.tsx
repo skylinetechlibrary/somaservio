@@ -167,12 +167,18 @@ const EmployerDashboard = () => {
     setReplyDialogOpen(true);
   };
 
+  const markViewed = (app: any) => {
+    if (app?.id) (supabase.rpc as any)("mark_job_application_viewed", { _application_id: app.id }).then(() => {});
+  };
+
   const openViewDetails = (app: any) => {
     setSelectedApp(app);
     setViewDetailsOpen(true);
+    markViewed(app);
   };
 
   const openCoverLetter = (app: any) => {
+    markViewed(app);
     setSelectedApp(app);
     setViewCoverLetterOpen(true);
   };

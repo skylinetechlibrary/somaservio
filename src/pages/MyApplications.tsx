@@ -8,6 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Pencil } from "lucide-react";
 import { ArrowLeft, Briefcase, Calendar as CalendarIcon, FileText, MessageSquare, Bookmark, MapPin, Clock, Download, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
@@ -43,7 +46,7 @@ const MyApplications = () => {
     try {
       const { data: appsData } = await supabase
         .from("job_applications")
-        .select(`*, jobs (id, job_title, job_description, location, salary_min, salary_max, user_id, job_categories(name))`)
+        .select(`*, jobs (id, job_title, job_description, job_type, location, salary_min, salary_max, subject, requirements, responsibilities, application_deadline, thumbnail_url, user_id, created_at, category_id, job_categories(name))`)
         .eq("user_id", session.user.id)
         .order("applied_at", { ascending: false });
 
@@ -137,9 +140,33 @@ const MyApplications = () => {
     return colors[status?.toLowerCase()] || "bg-gray-500";
   };
 
+  const EDIT_FIELDS = ["full_name", "email", "phone", "location", "years_experience", "expected_salary", "skills", "cover_letter"] as const;
+  const [editForm, setEditForm] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const handleViewApplication = (app: any) => {
     setSelectedApp(app);
+    setEditing(false);
+    setEditForm(Object.fromEntries(EDIT_FIELDS.map(f => [f, app[f] ?? ""])));
     setViewDialogOpen(true);
+  };
+
+  const handleSaveApplication = async () => {
+    if (!selectedApp || savingEdit) return;
+    const updates: Record<string, string | null> = {};
+    EDIT_FIELDS.forEach(f => { updates[f] = editForm[f]?.trim() ? editForm[f].trim() : null; });
+    if (!updates.full_name || !updates.email) { toast.error("Full name and email are required"); return; }
+    setSavingEdit(true);
+    const { data, error } = await supabase.from("job_applications").update(updates as any)
+      .eq("id", selectedApp.id).eq("user_id", userId as string).select().maybeSingle();
+    setSavingEdit(false);
+    if (error || !data) { toast.error("Could not save your changes"); return; }
+    const merged = { ...selectedApp, ...data, jobs: selectedApp.jobs };
+    setSelectedApp(merged);
+    setApplications(prev => prev.map(a => a.id === merged.id ? merged : a));
+    setEditing(false);
+    toast.success("Application updated");
   };
 
   const handleDownloadCV = async (cvUrl: string) => {
@@ -181,45 +208,48 @@ const MyApplications = () => {
               </div>
             ) : applications.length === 0 ? (
               <Card><CardContent className="p-12 text-center"><FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">You haven't applied to any jobs yet</p><Button onClick={() => navigate("/jobs")} className="mt-4">Browse Jobs</Button></CardContent></Card>
-            ) : applications.map((app) => (
-              <Card key={app.id}>
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-base mb-1 line-clamp-1">{app.jobs?.job_title}</CardTitle>
-                      <p className="text-xs text-muted-foreground line-clamp-1">{app.jobs?.profiles?.first_name} {app.jobs?.profiles?.last_name}{app.jobs?.profiles?.school_or_workplace && ` • ${app.jobs.profiles.school_or_workplace}`}</p>
-                    </div>
-                    <Badge className={`${getStatusColor(app.status)} text-white text-xs capitalize shrink-0`}>{app.status}</Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-4 pt-2 space-y-2">
-                  {app.jobs?.job_categories && <Badge variant="outline" className="text-xs">{app.jobs.job_categories.name}</Badge>}
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1"><CalendarIcon className="h-3 w-3" />Applied {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</div>
-                    {app.jobs?.location && <div className="flex items-center gap-1"><MapPin className="h-3 w-3" />{app.jobs.location}</div>}
-                  </div>
-                  
-                  {/* Employer Reply Section */}
-                  {app.employer_reply && (
-                    <div className="mt-2 p-3 bg-primary/10 border border-primary/20 rounded-lg">
-                      <p className="text-xs font-medium text-primary mb-1">Employer Response:</p>
-                      <p className="text-xs text-foreground">{app.employer_reply}</p>
-                    </div>
-                  )}
-                  
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleViewApplication(app)}>
-                      <Eye className="h-3 w-3 mr-1" />View Details
-                    </Button>
-                    {app.jobs?.user_id && (
-                      <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageEmployer(app.jobs.user_id)}>
-                        <MessageSquare className="h-3 w-3 mr-1" />Message
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            ) : (
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {applications.map((app) => {
+                  const p = app.jobs?.profiles;
+                  const poster = [`${p?.first_name || ""} ${p?.last_name || ""}`.trim(), p?.school_or_workplace].filter(Boolean).join(" • ");
+                  return (
+                    <Card key={app.id} className="rounded-2xl shadow-sm">
+                      <CardContent className="p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
+                        <div className="flex gap-3 flex-1 min-w-0">
+                          <div className="w-24 h-20 sm:w-32 sm:h-24 shrink-0 rounded-lg overflow-hidden bg-muted flex items-center justify-center">
+                            {app.jobs?.thumbnail_url
+                              ? <img src={app.jobs.thumbnail_url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                              : <Briefcase className="h-8 w-8 text-muted-foreground" />}
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <h3 className="font-bold text-sm sm:text-base text-foreground line-clamp-1">{app.jobs?.job_title}</h3>
+                            {poster && <p className="text-xs sm:text-sm font-medium text-foreground/80 line-clamp-1">{poster}</p>}
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                              {app.jobs?.location && <span className="flex items-center gap-1 min-w-0"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{app.jobs.location}</span></span>}
+                              {app.jobs?.job_type && <span className="flex items-center gap-1 capitalize"><Briefcase className="h-3 w-3" />{String(app.jobs.job_type).replace("_", "-")}</span>}
+                            </div>
+                            {app.jobs?.job_description && <p className="text-xs text-muted-foreground line-clamp-1">{app.jobs.job_description}</p>}
+                            <button type="button" onClick={() => app.jobs && setSelectedJob(app.jobs)} className="text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80">
+                              View Job Details →
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 sm:border-l sm:pl-3 sm:w-40 shrink-0">
+                          <div className="flex flex-col items-start sm:items-end gap-1">
+                            <Badge className={`${getStatusColor(app.status)} text-white text-xs capitalize`}>{app.status}</Badge>
+                            <span className="text-[11px] text-muted-foreground flex items-center gap-1"><CalendarIcon className="h-3 w-3" />Applied {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</span>
+                          </div>
+                          <Button variant="outline" size="sm" className="h-8 text-xs w-auto sm:w-full" onClick={() => handleViewApplication(app)}>
+                            <Eye className="h-3 w-3 mr-1" />View Application
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="saved" className="space-y-3">
@@ -323,6 +353,30 @@ const MyApplications = () => {
                 <Badge className={`${getStatusColor(selectedApp.status)} text-white text-xs capitalize`}>{selectedApp.status}</Badge>
               </div>
 
+              {editing ? (
+                <div className="space-y-2">
+                  {EDIT_FIELDS.map(f => (
+                    <div key={f}>
+                      <label className="text-xs text-muted-foreground capitalize">{f.replace(/_/g, " ")}</label>
+                      {f === "cover_letter" || f === "skills" ? (
+                        <Textarea value={editForm[f] || ""} onChange={e => setEditForm(s => ({ ...s, [f]: e.target.value }))} rows={f === "cover_letter" ? 6 : 3} className="text-xs" />
+                      ) : (
+                        <Input value={editForm[f] || ""} onChange={e => setEditForm(s => ({ ...s, [f]: e.target.value }))} className="h-9 text-xs" />
+                      )}
+                    </div>
+                  ))}
+                  <div className="flex justify-end gap-2 pt-1">
+                    <Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={savingEdit}>Cancel</Button>
+                    <Button size="sm" onClick={handleSaveApplication} disabled={savingEdit}>{savingEdit ? "Saving…" : "Save Changes"}</Button>
+                  </div>
+                </div>
+              ) : (<>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" className="h-8 text-xs" onClick={() => setEditing(true)}><Pencil className="h-3 w-3 mr-1" />Edit Application</Button>
+                {selectedApp.jobs?.user_id && (
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageEmployer(selectedApp.jobs.user_id)}><MessageSquare className="h-3 w-3 mr-1" />Message Employer</Button>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 {selectedApp.full_name && (
                   <div><p className="text-muted-foreground">Full Name</p><p className="font-medium">{selectedApp.full_name}</p></div>
@@ -378,6 +432,7 @@ const MyApplications = () => {
                 <Clock className="h-3 w-3" />
                 Applied {formatDistanceToNow(new Date(selectedApp.applied_at), { addSuffix: true })}
               </div>
+              </>)}
             </div>
           )}
         </DialogContent>
