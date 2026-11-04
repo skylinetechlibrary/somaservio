@@ -4,6 +4,12 @@
 }
 .employment-header { background: var(--gradient-employment-header); }
 .employment-surface { border-color: hsl(var(--employment-line)); box-shadow: var(--shadow-employment); }
+.employment-statistics { container-type: inline-size; }
+@container (min-width: 800px) {
+  .employment-statistics .employment-stat { flex-direction: row; gap: 12px; text-align: left; }
+  .employment-statistics .employment-stat-symbol { width: 44px; height: 44px; }
+  .employment-statistics .employment-stat-chevron { display: block; }
+}
 .employment-stat {
   --stat-color: var(--employment-blue);
   --stat-soft: var(--employment-blue-soft);
