@@ -8,6 +8,7 @@
 - Personal and public profiles reuse ProfileVideoCard and user-scoped saved_videos actions, keeping video presentation and bookmarking consistent without changing content access or ownership.
 - Public profile identity and social actions use a dedicated responsive header; the About dialog retains bio and member details without crowding the cover layout.
 - Profile content menus use measured arrow-paged tabs and a shared search/sort toolbar; populated extra-content queries remain owner-scoped, level-keyed and public-status filtered, while Saved stays private and batch-resolves video creators.
+- Profile tab ordering is a non-security preference stored in authenticated user metadata and applied to both profile views; settings reorder only available navigation, never content authorization.
 - Jobs share deadline normalization across date input, countdown and application gates, and encode reports with the existing feedback categories; this keeps calendar-day cutoffs and persisted feedback consistent.
 - Job listings, saved cards and details share an authenticated user-scoped application cache and Apply action; submissions recheck ownership/existence, while RLS and the existing unique job/user index enforce eligibility and race-safe duplicate prevention.
 - Employments queries applications through the declared jobs relationship scoped to the authenticated job owner, paginates results, and reconciles RLS-protected Realtime events with polling; submitted applicant fields avoid an undeclared profile relationship.
