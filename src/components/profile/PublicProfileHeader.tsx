@@ -10,7 +10,7 @@ import { toast } from "sonner";
 
 interface PublicProfileHeaderProps {
   profile: {
-    id: string; first_name: string; last_name: string; email?: string;
+    id: string; first_name: string; last_name: string; email?: string; username?: string;
     avatar_url?: string; banner_url?: string; bio?: string; is_verified?: boolean;
     created_at?: string; title_at_workplace?: string; school_or_workplace?: string;
     youtube?: string; tiktok?: string; facebook?: string; whatsapp?: string;
@@ -21,9 +21,12 @@ interface PublicProfileHeaderProps {
   isFollowing: boolean;
   onFollow: () => void;
   onMessage: () => void;
+  onConnections: (direction: "followers" | "following") => void;
+  followPending?: boolean;
+  isSelf?: boolean;
 }
 
-export default function PublicProfileHeader({ profile, followersCount, followingCount, isFollowing, onFollow, onMessage }: PublicProfileHeaderProps) {
+export default function PublicProfileHeader({ profile, followersCount, followingCount, isFollowing, onFollow, onMessage, onConnections, followPending, isSelf }: PublicProfileHeaderProps) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const fullName = `${profile.first_name || ""} ${profile.last_name || ""}`.trim();
   const socialLinks = [
@@ -70,13 +73,13 @@ export default function PublicProfileHeader({ profile, followersCount, following
               <h2 className="min-w-0 truncate text-lg font-bold sm:text-2xl lg:text-4xl" title={fullName}>{fullName}</h2>
               <VerifiedBadge isVerified={profile.is_verified} />
             </div>
-            {profile.email && <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground sm:text-base lg:text-xl">@{profile.email.split("@")[0]}</p>}
+            {(profile.username || profile.email) && <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground sm:text-base lg:text-xl">@{profile.username || profile.email?.split("@")[0]}</p>}
             <div className="mt-3 hidden flex-wrap items-center gap-x-3 gap-y-2 text-sm sm:flex lg:mt-4 lg:text-base">
-              <span><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></span>
-              <span className="border-l pl-2"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
+              <Button variant="ghost" className="h-auto gap-1 rounded-none p-0 text-inherit" onClick={() => onConnections("followers")}><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></Button>
+              <Button variant="ghost" className="h-auto gap-1 rounded-none border-l py-0 pl-2 pr-0 text-inherit" onClick={() => onConnections("following")}><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></Button>
               <Button variant="link" className="h-auto gap-1 p-0" onClick={() => setAboutOpen(true)}><Info />About<ChevronRight /></Button>
               <div className="hidden items-center gap-2 lg:flex">
-                <Button onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 px-4">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>
+                {!isSelf && <Button disabled={followPending} onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 px-4">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>}
                 {(isFollowing || followersCount > 0) && <Button variant="outline" onClick={onMessage} className="h-10 px-4"><MessageCircle />Message</Button>}
               </div>
             </div>
@@ -95,13 +98,13 @@ export default function PublicProfileHeader({ profile, followersCount, following
           </DropdownMenu>
         </div>
         <div className="mx-auto mt-3 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[11px] sm:hidden">
-          <span><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></span>
-          <span className="border-l pl-2"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
+          <Button variant="ghost" className="h-auto gap-1 rounded-none p-0 text-inherit" onClick={() => onConnections("followers")}><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></Button>
+          <Button variant="ghost" className="h-auto gap-1 rounded-none border-l py-0 pl-2 pr-0 text-inherit" onClick={() => onConnections("following")}><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></Button>
           <Button variant="link" className="h-auto gap-1 p-0 text-[11px]" onClick={() => setAboutOpen(true)}><Info className="!h-3 !w-3" />About<ChevronRight className="!h-3 !w-3" /></Button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 lg:hidden">
           <div className="flex w-full gap-2 sm:w-auto sm:gap-3">
-            <Button onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 flex-1 px-5 sm:h-11 sm:flex-none lg:px-8">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>
+            {!isSelf && <Button disabled={followPending} onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 flex-1 px-5 sm:h-11 sm:flex-none lg:px-8">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>}
             {(isFollowing || followersCount > 0) && <Button variant="outline" onClick={onMessage} className="h-10 flex-1 bg-muted/40 px-5 sm:h-11 sm:flex-none lg:px-8"><MessageCircle />Message</Button>}
           </div>
 
