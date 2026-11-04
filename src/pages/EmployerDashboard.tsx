@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Briefcase, Users, FileText, Download, MessageSquare, Eye, Send, MapPin, Clock, Star, X, CheckCircle, UserX, Calendar, Search, RotateCcw, Filter, Mail, ChevronRight, BadgeCheck, Handshake, UserRoundPlus } from "lucide-react";
+import { ArrowLeft, Briefcase, Users, FileText, Download, MessageSquare, Eye, Send, MapPin, Clock, Star, X, CheckCircle, UserX, Calendar, Search, RotateCcw, Filter, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ShellHeaderActions, ShellSidebarToggle } from "@/components/layout/ShellNavSlots";
@@ -186,15 +186,13 @@ const EmployerDashboard = () => {
       <main className="w-full min-w-0 space-y-3 p-3 sm:space-y-4 sm:p-4 xl:p-5">
         <section aria-label="Employment statistics" className="employment-statistics grid grid-cols-4 gap-1.5 sm:gap-3">
           {[
-            { label: "Posted Jobs", value: jobs.length, Icon: Users, tone: "" },
-            { label: "Applications", value: allApplications.length, Icon: UserRoundPlus, tone: "employment-stat-green" },
-            { label: "Shortlisted", value: allApplications.filter(app => app.status === "shortlisted").length, Icon: BadgeCheck, tone: "employment-stat-purple" },
-            { label: "Hired", value: allApplications.filter(app => app.status === "hired" || app.status === "accepted").length, Icon: Handshake, tone: "employment-stat-orange" },
-          ].map(({ label, value, Icon, tone }) => (
+            { label: "Posted Jobs", value: jobs.length, tone: "" },
+            { label: "Applications", value: allApplications.length, tone: "employment-stat-green" },
+            { label: "Shortlisted", value: allApplications.filter(app => app.status === "shortlisted").length, tone: "employment-stat-purple" },
+            { label: "Hired", value: allApplications.filter(app => app.status === "hired" || app.status === "accepted").length, tone: "employment-stat-orange" },
+          ].map(({ label, value, tone }) => (
             <div key={label} className={`employment-stat ${tone} flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-center sm:gap-2 sm:p-3`}>
-              <div className="employment-stat-symbol employment-stat-icon flex h-6 w-6 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9"><Icon className="h-4 w-4 sm:h-6 sm:w-6" /></div>
               <div className="relative z-10 min-w-0"><p className="text-xl font-bold leading-none sm:text-3xl">{value}</p><p className="mt-1.5 whitespace-nowrap text-[9px] font-medium sm:text-xs">{label}</p></div>
-              <ChevronRight className="employment-stat-chevron employment-stat-icon ml-auto hidden h-7 w-7 shrink-0 rounded-full p-1" aria-hidden="true" />
             </div>
           ))}
         </section>
