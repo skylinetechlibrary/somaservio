@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Copy, Facebook, Info, Instagram, Linkedin, MessageCircle, MessageSquare, MoreVertical, Music, Twitter, UserMinus, UserPlus, Youtube } from "lucide-react";
+import { ChevronRight, Copy, Facebook, Info, Instagram, Linkedin, MessageCircle, MessageSquare, MoreVertical, Music, Share2, Twitter, UserMinus, UserPlus, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -37,6 +37,16 @@ export default function PublicProfileHeader({ profile, followersCount, following
     { name: "Twitter", href: profile.twitter, Icon: Twitter, tone: "profile-social-facebook" },
   ].filter((link) => link.href);
 
+  const shareProfile = async () => {
+    const url = `https://somakonnect.com/profile/${profile.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: fullName, text: profile.bio || fullName, url });
+      else { await navigator.clipboard.writeText(url); toast.success("Profile link copied"); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("Unable to share profile");
+    }
+  };
+
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/profile/${profile.id}`);
@@ -48,44 +58,54 @@ export default function PublicProfileHeader({ profile, followersCount, following
 
   return (
     <section aria-label="Public profile" className="mb-5 min-w-0 rounded-lg bg-card p-2 text-card-foreground shadow-sm sm:p-3">
-      <div className="relative h-32 overflow-hidden rounded-md bg-muted sm:h-44 lg:h-60">
+      <div className="relative h-32 overflow-hidden rounded-md bg-muted sm:h-44 lg:h-64">
         {profile.banner_url && <OptimizedImage src={getOptimizedImageUrl(profile.banner_url, { width: 1600, quality: 80 })} alt={`${fullName}'s cover`} className="h-full w-full object-cover" />}
       </div>
-      <div className="px-2 pb-2 sm:px-4 sm:pb-3 lg:px-6">
-        <div className="flex min-w-0 items-start gap-3 sm:gap-5 lg:gap-7">
-          <div className="relative -mt-7 h-[88px] w-[88px] shrink-0 overflow-hidden rounded-full border-4 border-card bg-muted shadow-lg sm:-mt-10 sm:h-32 sm:w-32 lg:-mt-14 lg:h-44 lg:w-44 lg:border-[6px]">
+      <div className="px-2 pb-2 sm:px-4 sm:pb-3 lg:px-5">
+        <div className="relative flex min-w-0 items-start gap-3 sm:gap-5 lg:gap-5">
+          <div className="relative -mt-7 h-[88px] w-[88px] shrink-0 overflow-hidden rounded-full border-4 border-card bg-muted shadow-lg sm:-mt-10 sm:h-32 sm:w-32 lg:-mt-16 lg:h-48 lg:w-48 lg:border-[6px]">
             {profile.avatar_url ? <OptimizedImage src={getOptimizedImageUrl(profile.avatar_url, { width: 400, quality: 85 })} alt={fullName} className="h-full w-full object-cover" fallback={<span className="flex h-full items-center justify-center text-2xl font-semibold">{profile.first_name?.[0]}{profile.last_name?.[0]}</span>} /> : <span className="flex h-full items-center justify-center text-2xl font-semibold">{profile.first_name?.[0]}{profile.last_name?.[0]}</span>}
           </div>
-          <div className="min-w-0 flex-1 pt-3 sm:pt-4">
+          <div className="min-w-0 flex-1 pt-3 pr-8 sm:pt-4 lg:pr-0">
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               <h2 className="min-w-0 truncate text-lg font-bold sm:text-2xl lg:text-4xl" title={fullName}>{fullName}</h2>
               <VerifiedBadge isVerified={profile.is_verified} />
             </div>
             {profile.email && <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground sm:text-base lg:text-xl">@{profile.email.split("@")[0]}</p>}
-            <div className="mt-3 hidden flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:flex lg:text-base">
+            <div className="mt-3 hidden flex-wrap items-center gap-x-3 gap-y-2 text-sm sm:flex lg:mt-4 lg:text-base">
               <span><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></span>
-              <span className="border-l pl-5"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
-              <Button variant="link" className="h-auto p-0" onClick={() => setAboutOpen(true)}><Info />About<ChevronRight /></Button>
+              <span className="border-l pl-2"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
+              <Button variant="link" className="h-auto gap-1 p-0" onClick={() => setAboutOpen(true)}><Info />About<ChevronRight /></Button>
+              <div className="hidden items-center gap-2 lg:flex">
+                <Button onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 px-4">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>
+                {(isFollowing || followersCount > 0) && <Button variant="outline" size="icon" onClick={onMessage} className="h-10 w-10" aria-label="Message"><MessageCircle /></Button>}
+              </div>
             </div>
           </div>
+          {socialLinks.length > 0 && <div className="hidden min-w-0 shrink-0 flex-wrap items-center gap-2 border-l pl-4 pt-1 lg:flex lg:max-w-[30%]">
+            <h3 className="w-full text-lg font-bold">Social Profiles</h3>
+            {socialLinks.map(({ name, href, Icon, tone }) => <Button key={name} asChild variant="outline" size="icon" className={`h-10 w-10 rounded-lg bg-muted/30 ${tone}`}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}><Icon /></a></Button>)}
+          </div>}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mt-2 h-8 w-8 shrink-0 sm:mt-4" aria-label="Profile options"><MoreVertical /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="absolute right-0 top-2 h-8 w-8 shrink-0" aria-label="Profile options"><MoreVertical /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => setAboutOpen(true)}><Info className="mr-2 h-4 w-4" />About</DropdownMenuItem>
+              <DropdownMenuItem onClick={shareProfile}><Share2 className="mr-2 h-4 w-4" />Share this profile</DropdownMenuItem>
               <DropdownMenuItem onClick={copyLink}><Copy className="mr-2 h-4 w-4" />Copy profile link</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-2 text-xs sm:hidden">
+        <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:hidden">
           <span><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></span>
-          <span className="border-l pl-3"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
+          <span className="border-l pl-2"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
           <Button variant="link" className="h-auto gap-1 p-0 text-xs" onClick={() => setAboutOpen(true)}><Info />About<ChevronRight /></Button>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-6 lg:mt-8">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 lg:hidden">
           <div className="flex w-full gap-2 sm:w-auto sm:gap-3">
             <Button onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 flex-1 px-5 sm:h-11 sm:flex-none lg:px-8">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>
             {(isFollowing || followersCount > 0) && <Button variant="outline" onClick={onMessage} className="h-10 flex-1 bg-muted/40 px-5 sm:h-11 sm:flex-none lg:px-8"><MessageCircle />Message</Button>}
           </div>
+
           {socialLinks.length > 0 && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:border-l sm:pl-6">
             <h3 className="w-full text-xs font-semibold sm:w-auto sm:mr-2 sm:text-sm">Social Profiles</h3>
             {socialLinks.map(({ name, href, Icon, tone }) => <Button key={name} asChild variant="outline" size="icon" className={`h-9 w-9 rounded-lg bg-muted/30 sm:h-10 sm:w-10 ${tone}`}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}><Icon /></a></Button>)}
@@ -98,7 +118,7 @@ export default function PublicProfileHeader({ profile, followersCount, following
           <div className="space-y-2 text-sm text-muted-foreground">
             {(profile.title_at_workplace || profile.school_or_workplace) && <p>{[profile.title_at_workplace, profile.school_or_workplace].filter(Boolean).join(" · ")}</p>}
             {profile.created_at && <p>Joined {new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</p>}
-            <p>{resourceCount} Resources</p>
+
           </div>
         </DialogContent>
       </Dialog>
