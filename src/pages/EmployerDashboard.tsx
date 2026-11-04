@@ -18,13 +18,13 @@ import NotificationBell from "@/components/NotificationBell";
 import JobsSubNav from "@/components/jobs/JobsSubNav";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { useEmployerApplications } from "@/hooks/useEmployerApplications";
 
 const EmployerDashboard = () => {
   const navigate = useNavigate();
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [selectedJob, setSelectedJob] = useState<string | null>(null);
-  const [applications, setApplications] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { jobs, applications: allApplications, loading, error: loadError, userId, ready, refresh } = useEmployerApplications();
+  const [selectedJob, setSelectedJob] = useState("all");
+  const applications = selectedJob === "all" ? allApplications : allApplications.filter(app => app.job_id === selectedJob);
   const [showAI, setShowAI] = useState(false);
   
   // Modal states
@@ -44,39 +44,14 @@ const EmployerDashboard = () => {
     { id: "rejected", text: "Unfortunately, your application was not successful this time. We wish you all the best.", status: "rejected" },
   ];
 
-  useEffect(() => { fetchMyJobs(); }, []);
-  useEffect(() => { if (selectedJob) fetchApplications(selectedJob); }, [selectedJob]);
-
-  const fetchMyJobs = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate("/auth"); return; }
-
-    try {
-      const { data, error } = await supabase
-        .from("jobs")
-        .select("id, job_title, created_at")
-        .eq("user_id", session.user.id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setJobs(data || []);
-      if (data && data.length > 0) setSelectedJob(data[0].id);
-    } catch (error) { console.error("Error fetching jobs:", error); }
-    finally { setLoading(false); }
-  };
-
-  const fetchApplications = async (jobId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("job_applications")
-        .select(`*, profiles:user_id (id, first_name, last_name, email, avatar_url)`)
-        .eq("job_id", jobId)
-        .order("applied_at", { ascending: false });
-
-      if (error) throw error;
-      setApplications(data || []);
-    } catch (error) { console.error("Error fetching applications:", error); }
-  };
+  useEffect(() => {
+    if (ready && !userId) navigate("/auth");
+    setSelectedApp(null);
+    setViewDetailsOpen(false);
+    setViewCoverLetterOpen(false);
+    setReplyDialogOpen(false);
+    setSelectedJob("all");
+  }, [ready, userId, navigate]);
 
   const updateApplicationStatus = async (applicationId: string, newStatus: string, reply?: string) => {
     try {
@@ -90,7 +65,7 @@ const EmployerDashboard = () => {
 
       if (error) throw error;
       toast.success(`Application status updated to ${newStatus}`);
-      if (selectedJob) fetchApplications(selectedJob);
+      await refresh();
     } catch (error) {
       console.error("Error updating status:", error);
       toast.error("Failed to update status");
@@ -202,7 +177,7 @@ const EmployerDashboard = () => {
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3">
           <Card><CardContent className="p-4 flex items-center gap-3"><Briefcase className="h-8 w-8 text-primary" /><div><p className="text-2xl font-bold">{jobs.length}</p><p className="text-xs text-muted-foreground">Posted Jobs</p></div></CardContent></Card>
-          <Card><CardContent className="p-4 flex items-center gap-3"><Users className="h-8 w-8 text-primary" /><div><p className="text-2xl font-bold">{applications.length}</p><p className="text-xs text-muted-foreground">Applications</p></div></CardContent></Card>
+          <Card><CardContent className="p-4 flex items-center gap-3"><Users className="h-8 w-8 text-primary" /><div><p className="text-2xl font-bold">{allApplications.length}</p><p className="text-xs text-muted-foreground">Applications</p></div></CardContent></Card>
         </div>
 
         {/* Job Selector */}
@@ -212,7 +187,7 @@ const EmployerDashboard = () => {
             <CardContent className="p-4 pt-0">
               <Select value={selectedJob || ""} onValueChange={setSelectedJob}>
                 <SelectTrigger className="h-9"><SelectValue placeholder="Select a job" /></SelectTrigger>
-                <SelectContent>{jobs.map(job => <SelectItem key={job.id} value={job.id}>{job.job_title}</SelectItem>)}</SelectContent>
+                <SelectContent><SelectItem value="all">All Jobs</SelectItem>{jobs.map(job => <SelectItem key={job.id} value={job.id}>{job.job_title}</SelectItem>)}</SelectContent>
               </Select>
             </CardContent>
           </Card>
@@ -225,6 +200,8 @@ const EmployerDashboard = () => {
               <div key={i} className="h-24 w-full rounded-md bg-muted animate-pulse" />
             ))}
           </div>
+        ) : loadError ? (
+          <div role="alert" className="py-6 text-center space-y-2"><p className="text-destructive">Could not load your applications. Please try again.</p><Button variant="outline" onClick={() => { void refresh(); }}>Try Again</Button></div>
         ) : jobs.length === 0 ? (
           <Card><CardContent className="p-12 text-center"><Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">You haven't posted any jobs yet</p><Button onClick={() => navigate("/jobs")} className="mt-4">Post a Job</Button></CardContent></Card>
         ) : applications.length === 0 ? (
@@ -237,8 +214,9 @@ const EmployerDashboard = () => {
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm">{app.full_name || `${app.profiles?.first_name || ''} ${app.profiles?.last_name || ''}`}</p>
-                      <p className="text-xs text-muted-foreground">{app.email || app.profiles?.email}</p>
+                      <p className="font-medium text-sm">{app.full_name || "Applicant"}</p>
+                      <p className="text-xs text-muted-foreground">{app.email}</p>
+                      <p className="text-xs text-muted-foreground">{app.jobs.job_title}</p>
                       {app.location && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><MapPin className="h-3 w-3" />{app.location}</p>}
                     </div>
                     <Badge className={`${getStatusColor(app.status)} text-white text-xs capitalize shrink-0`}>{app.status}</Badge>
@@ -280,7 +258,7 @@ const EmployerDashboard = () => {
                     <Button variant="outline" size="sm" className="h-8 text-xs text-green-600" onClick={() => updateApplicationStatus(app.id, 'shortlisted')}>
                       <Star className="h-3 w-3 mr-1" />Shortlist
                     </Button>
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageApplicant(app.profiles?.id)}>
+                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageApplicant(app.user_id)}>
                       <MessageSquare className="h-3 w-3 mr-1" />Chat
                     </Button>
                   </div>
