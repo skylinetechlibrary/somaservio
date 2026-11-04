@@ -30,6 +30,7 @@ interface ProfileVideoCardProps {
   } | null;
   /** Owner view: no creator row; stats live in the menu, analytics beside views. */
   isOwner?: boolean;
+  hideCreator?: boolean;
   onPlay: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -51,7 +52,7 @@ const compact = (n?: number | null) => {
   return String(v);
 };
 
-const ProfileVideoCard = ({ video, creator, isOwner = false, onPlay, onEdit, onDelete, onSave, isSaved = false, savePending = false }: ProfileVideoCardProps) => {
+const ProfileVideoCard = ({ video, creator, isOwner = false, hideCreator = false, onPlay, onEdit, onDelete, onSave, isSaved = false, savePending = false }: ProfileVideoCardProps) => {
   const creatorName = [creator?.first_name, creator?.last_name].filter(Boolean).join(" ") || "SOMA member";
   const duration = video.duration_seconds;
   const seconds = duration && Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : null;
@@ -143,19 +144,19 @@ const ProfileVideoCard = ({ video, creator, isOwner = false, onPlay, onEdit, onD
         </div>
       ) : (
         <div className="flex gap-3 p-3">
-          {creator?.avatar_url ? (
+          {!hideCreator && (creator?.avatar_url ? (
             <OptimizedImage src={getOptimizedImageUrl(creator.avatar_url, { width: 96 })} alt={creatorName} className="h-10 w-10 shrink-0 rounded-full object-cover sm:h-11 sm:w-11" fallback={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{creatorName[0]}</span>} />
           ) : (
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold sm:h-11 sm:w-11">{creatorName[0]}</span>
-          )}
+          ))}
           <div className="min-w-0 flex-1">
             <Button variant="ghost" onClick={onPlay} title={video.title} className="block w-full h-auto whitespace-normal p-0 text-left text-[15px] font-semibold leading-5 hover:bg-transparent hover:text-primary">
               <span className="line-clamp-2 break-words [overflow-wrap:anywhere]">{video.title}</span>
             </Button>
-            <div className="mt-1 flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+            {!hideCreator && <div className="mt-1 flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
               <span className="truncate" title={creatorName}>{creatorName}</span>
               {creator?.is_verified && <CheckCircle2 aria-label="Verified creator" className="h-4 w-4 shrink-0 text-primary" />}
-            </div>
+            </div>}
             <div className="text-xs text-muted-foreground">
               {compact(video.views_count)} views{uploaded && <> • {uploaded}</>}
             </div>

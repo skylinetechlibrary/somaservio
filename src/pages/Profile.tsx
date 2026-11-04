@@ -1,3 +1,8 @@
+import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
+import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
+import ProfileExtraContent from "@/components/profile/ProfileExtraContent";
+import { useProfileExtraContent } from "@/hooks/useProfileExtraContent";
+import { populatedProfileTabs } from "@/lib/profile-content-tabs";
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -7,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, School, Zap, Upload } from "lucide-react";
 import QRCode from "qrcode";
@@ -32,7 +37,6 @@ import ProfileResourceCard from "@/components/library/ProfileResourceCard";
 import ProfileVideoCard from "@/components/library/ProfileVideoCard";
 import ResourcePreview from "@/components/library/ResourcePreview";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
-import ProfileSearch from "@/components/profile/ProfileSearch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
@@ -54,6 +58,8 @@ const Profile = () => {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const videoBookmarks = useProfileVideoBookmarks(user?.id);
+  const extraContent = useProfileExtraContent(user?.id, user?.id);
+  const extraTabs = populatedProfileTabs(Object.fromEntries(Object.entries(extraContent.data || {}).map(([key, rows]) => [key, rows.length])));
   const [downloads, setDownloads] = useState<any[]>([]);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
@@ -130,12 +136,7 @@ const Profile = () => {
         return;
       }
       setUser(session.user);
-      await fetchProfile(session.user.id);
-      await fetchDownloads(session.user.id);
-      await fetchUploads(session.user.id);
-      await fetchVideos(session.user.id);
-      await fetchMySchools(session.user.id);
-      await fetchSavedProviders(session.user.id);
+      await Promise.all([fetchProfile(session.user.id), fetchDownloads(session.user.id), fetchUploads(session.user.id), fetchVideos(session.user.id), fetchMySchools(session.user.id), fetchSavedProviders(session.user.id)]);
     } catch (error) {
       console.error("Error checking user:", error);
     } finally {
@@ -202,7 +203,13 @@ const Profile = () => {
     if (providersRes.error) console.error("Error fetching saved providers:", providersRes.error);
     else setSavedProviders(providersRes.data || []);
     if (videosRes.error) console.error("Error fetching saved videos:", videosRes.error);
-    else setSavedVideos((videosRes.data || []).filter((s: any) => s.video));
+    else {
+      const rows = (videosRes.data || []).filter((s: any) => s.video);
+      const creatorIds = [...new Set(rows.map((s: any) => s.video.user_id).filter(Boolean))] as string[];
+      const { data: creators } = creatorIds.length ? await supabase.from("profiles").select("id,first_name,last_name,avatar_url,is_verified").in("id", creatorIds) : { data: [] };
+      const byId = new Map((creators || []).map((creator) => [creator.id, creator]));
+      setSavedVideos(rows.map((s: any) => ({ ...s, creator: byId.get(s.video.user_id) || null })));
+    }
     if (resourcesRes.error) console.error("Error fetching saved resources:", resourcesRes.error);
     else setSavedResources((resourcesRes.data || []).filter((s: any) => s.resource));
     if (schoolsRes.error) console.error("Error fetching saved schools:", schoolsRes.error);
@@ -847,23 +854,12 @@ const Profile = () => {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="flex w-full flex-nowrap overflow-x-auto gap-1.5 md:gap-2 mb-4 h-auto p-0 bg-transparent">
-            {[
-              { value: "overview", label: "Overview", icon: Users },
-              { value: "resources", label: "Resources", icon: FileText },
-              { value: "downloads", label: "Downloads", icon: Download },
-              { value: "videos", label: "Videos", icon: Eye },
-              { value: "saved", label: "Saved", icon: Bookmark },
-            ].map(({ value, label, icon: Icon }) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="flex-1 shrink-0 min-w-fit rounded-lg border border-border bg-card text-[10px] md:text-sm flex-col md:flex-row gap-0.5 md:gap-1.5 py-1.5 px-2 shadow-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary"
-              >
-                <Icon className="h-3.5 w-3.5" />{label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <ProfileContentTabs activeTab={activeTab} items={[
+            { value: "overview", label: "Overview" }, { value: "resources", label: "Resources" },
+            { value: "downloads", label: "Downloads" }, { value: "videos", label: "Videos" }, { value: "saved", label: "Saved" },
+            ...extraTabs.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
+          ]} />
+          <ProfileExtraContent content={extraContent.data} />
 
           <TabsContent value="overview">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
@@ -1317,15 +1313,7 @@ const Profile = () => {
                     </Button>
                   </Link>
                 </div>
-                <div className="flex items-center gap-2">
-                  <ProfileSearch
-                    value={uploadsSearch}
-                    onChange={setUploadsSearch}
-                    placeholder="Search by title, subject, class, type..."
-                    label="resources"
-                  />
-                  <ProfileSortToggle value={uploadsSort} onChange={setUploadsSort} label="resources" />
-                </div>
+                <ProfileContentToolbar value={uploadsSearch} onChange={setUploadsSearch} placeholder="Search by title, subject, class, type..." label="resources" sort={uploadsSort} onSortChange={setUploadsSort} />
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
@@ -1369,15 +1357,7 @@ const Profile = () => {
                   <CardTitle>Your Downloads</CardTitle>
                   <CardDescription>Resources you have downloaded</CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
-                  <ProfileSearch
-                    value={downloadsSearch}
-                    onChange={setDownloadsSearch}
-                    placeholder="Search by title, subject, class, type..."
-                    label="downloads"
-                  />
-                  <ProfileSortToggle value={downloadsSort} onChange={setDownloadsSort} label="downloads" />
-                </div>
+                <ProfileContentToolbar value={downloadsSearch} onChange={setDownloadsSearch} placeholder="Search by title, subject, class, type..." label="downloads" sort={downloadsSort} onSortChange={setDownloadsSort} />
               </CardHeader>
               <CardContent>
                 {downloads.length === 0 ? (
@@ -1419,15 +1399,7 @@ const Profile = () => {
                     </Button>
                   </Link>
                 </div>
-                <div className="flex items-center gap-2">
-                  <ProfileSearch
-                    value={videosSearch}
-                    onChange={setVideosSearch}
-                    placeholder="Search by title, subject, class, category..."
-                    label="videos"
-                  />
-                  <ProfileSortToggle value={videosSort} onChange={setVideosSort} label="videos" />
-                </div>
+                <ProfileContentToolbar value={videosSearch} onChange={setVideosSearch} placeholder="Search by title, subject, class, category..." label="videos" sort={videosSort} onSortChange={setVideosSort} />
               </CardHeader>
               <CardContent>
                 {videos.length === 0 ? (
@@ -1486,7 +1458,7 @@ const Profile = () => {
                             <ProfileVideoCard
                               key={saved.id}
                               video={saved.video}
-                              creator={null}
+                              creator={saved.creator}
                               onPlay={() => navigate(`/videos?v=${saved.video.id}${saved.video.user_id ? `&u=${saved.video.user_id}` : ""}`)}
                             />
                           ))}
