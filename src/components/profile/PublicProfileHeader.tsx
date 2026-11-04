@@ -18,13 +18,12 @@ interface PublicProfileHeaderProps {
   };
   followersCount: number;
   followingCount: number;
-  resourceCount: number;
   isFollowing: boolean;
   onFollow: () => void;
   onMessage: () => void;
 }
 
-export default function PublicProfileHeader({ profile, followersCount, followingCount, resourceCount, isFollowing, onFollow, onMessage }: PublicProfileHeaderProps) {
+export default function PublicProfileHeader({ profile, followersCount, followingCount, isFollowing, onFollow, onMessage }: PublicProfileHeaderProps) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const fullName = `${profile.first_name || ""} ${profile.last_name || ""}`.trim();
   const socialLinks = [
@@ -49,7 +48,7 @@ export default function PublicProfileHeader({ profile, followersCount, following
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/profile/${profile.id}`);
+      await navigator.clipboard.writeText(`https://somakonnect.com/profile/${profile.id}`);
       toast.success("Profile link copied");
     } catch {
       toast.error("Unable to copy profile link");
@@ -82,7 +81,7 @@ export default function PublicProfileHeader({ profile, followersCount, following
               </div>
             </div>
           </div>
-          {socialLinks.length > 0 && <div className="hidden min-w-0 shrink-0 flex-wrap items-center gap-2 border-l pl-4 pt-1 lg:flex lg:max-w-[30%]">
+          {socialLinks.length > 0 && <div className="hidden min-w-0 shrink-0 flex-wrap items-center gap-2 border-l pl-4 pt-1 lg:mt-14 lg:flex lg:max-w-[30%]">
             <h3 className="w-full text-lg font-bold">Social Profiles</h3>
             {socialLinks.map(({ name, href, Icon, tone }) => <Button key={name} asChild variant="outline" size="icon" className={`h-10 w-10 rounded-lg bg-muted/30 ${tone}`}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}><Icon /></a></Button>)}
           </div>}
@@ -95,10 +94,10 @@ export default function PublicProfileHeader({ profile, followersCount, following
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:hidden">
+        <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:hidden">
           <span><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></span>
           <span className="border-l pl-2"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
-          <Button variant="link" className="h-auto gap-1 p-0 text-xs" onClick={() => setAboutOpen(true)}><Info />About<ChevronRight /></Button>
+          <Button variant="link" className="h-auto gap-1 p-0 text-[11px]" onClick={() => setAboutOpen(true)}><Info className="!h-3 !w-3" />About<ChevronRight className="!h-3 !w-3" /></Button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 lg:hidden">
           <div className="flex w-full gap-2 sm:w-auto sm:gap-3">

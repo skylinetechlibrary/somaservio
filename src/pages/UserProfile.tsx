@@ -40,7 +40,7 @@ const UserProfile = () => {
   };
   const [currentUser, setCurrentUser] = useState<any>(null);
   const videoBookmarks = useProfileVideoBookmarks(currentUser?.id);
-  const extraContent = useProfileExtraContent(userId, currentUser?.id);
+  const extraContent = useProfileExtraContent(userId, currentUser?.id, true);
   const extraTabs = populatedProfileTabs(Object.fromEntries(Object.entries(extraContent.data || {}).map(([key, rows]) => [key, rows.length])));
   const [profile, setProfile] = useState<any>(null);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -284,7 +284,6 @@ const UserProfile = () => {
           profile={profile}
           followersCount={followersCount}
           followingCount={followingCount}
-          resourceCount={uploads.length}
           isFollowing={isFollowing}
           onFollow={handleFollow}
           onMessage={() => navigate(`/messages?user=${userId}`)}
