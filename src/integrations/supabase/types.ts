@@ -7628,6 +7628,25 @@ export type Database = {
           total: number
         }[]
       }
+      get_profile_connections: {
+        Args: {
+          _direction: string
+          _limit?: number
+          _offset?: number
+          _search?: string
+          _user_id: string
+        }
+        Returns: {
+          avatar_url: string
+          first_name: string
+          id: string
+          is_following: boolean
+          is_verified: boolean
+          last_name: string
+          total_count: number
+          username: string
+        }[]
+      }
       get_provider_average_rating: {
         Args: { provider_uuid: string }
         Returns: number
@@ -7636,6 +7655,7 @@ export type Database = {
         Args: { provider_uuid: string }
         Returns: number
       }
+      get_public_profile: { Args: { _user_id: string }; Returns: Json }
       get_school_average_rating: {
         Args: { school_uuid: string }
         Returns: number
@@ -7993,6 +8013,10 @@ export type Database = {
       set_learner_enrollment_status: {
         Args: { _enrollment_id: string; _status: string }
         Returns: undefined
+      }
+      set_profile_follow: {
+        Args: { _following: boolean; _target_id: string }
+        Returns: boolean
       }
       set_school_teacher_status: {
         Args: { _status: string; _teacher_id: string }
