@@ -2026,6 +2026,38 @@ export type Database = {
         }
         Relationships: []
       }
+      job_application_views: {
+        Row: {
+          application_id: string
+          first_viewed_at: string
+          id: string
+          last_viewed_at: string
+          viewer_id: string
+        }
+        Insert: {
+          application_id: string
+          first_viewed_at?: string
+          id?: string
+          last_viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          application_id?: string
+          first_viewed_at?: string
+          id?: string
+          last_viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_application_views_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "job_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_applications: {
         Row: {
           applied_at: string | null
@@ -7731,6 +7763,11 @@ export type Database = {
       issue_course_certificate: {
         Args: { _course_id: string }
         Returns: string
+      }
+      job_viewer_display_name: { Args: { _uid: string }; Returns: string }
+      mark_job_application_viewed: {
+        Args: { _application_id: string }
+        Returns: undefined
       }
       match_resource_document_chunks: {
         Args: {
