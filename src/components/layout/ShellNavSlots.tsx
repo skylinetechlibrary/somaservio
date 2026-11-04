@@ -15,6 +15,7 @@ export const PAGE_HEADER_ROUTES = [
   "/jobs",
   "/job-seekers",
   "/school-dashboard",
+  "/employer-dashboard",
 ];
 
 export const usesPageHeader = (pathname: string) => PAGE_HEADER_ROUTES.includes(pathname);

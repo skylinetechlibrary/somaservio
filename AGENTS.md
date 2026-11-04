@@ -10,5 +10,6 @@
 - Jobs share deadline normalization across date input, countdown and application gates, and encode reports with the existing feedback categories; this keeps calendar-day cutoffs and persisted feedback consistent.
 - Job listings, saved cards and details share an authenticated user-scoped application cache and Apply action; submissions recheck ownership/existence, while RLS and the existing unique job/user index enforce eligibility and race-safe duplicate prevention.
 - Employments queries applications through the declared jobs relationship scoped to the authenticated job owner, paginates results, and reconciles RLS-protected Realtime events with polling; submitted applicant fields avoid an undeclared profile relationship.
+- Employment dashboard styling is page-scoped with global semantic color tokens; reuse the shared sidebar and header slots to avoid changing unrelated pages.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
 - PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
