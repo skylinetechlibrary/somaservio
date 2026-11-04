@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getR2OrSignedUrl } from "@/lib/r2";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,11 +10,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Briefcase, Users, FileText, Download, MessageSquare, Eye, Send, MapPin, Clock, Star, X, CheckCircle, UserX, Calendar, Sparkles } from "lucide-react";
-import AIJobMatcher from "@/components/jobs/AIJobMatcher";
+import { ArrowLeft, Briefcase, Users, FileText, Download, MessageSquare, Eye, Send, MapPin, Clock, Star, X, CheckCircle, UserX, Calendar, Search, RotateCcw, Filter, Mail, ChevronRight, BadgeCheck, Handshake, UserRoundPlus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ShellHeaderActions, ShellSidebarToggle } from "@/components/layout/ShellNavSlots";
+import "@/styles/employment-dashboard.css";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
-import NotificationBell from "@/components/NotificationBell";
 import JobsSubNav from "@/components/jobs/JobsSubNav";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -25,7 +27,12 @@ const EmployerDashboard = () => {
   const { jobs, applications: allApplications, loading, error: loadError, userId, ready, refresh } = useEmployerApplications();
   const [selectedJob, setSelectedJob] = useState("all");
   const applications = selectedJob === "all" ? allApplications : allApplications.filter(app => app.job_id === selectedJob);
-  const [showAI, setShowAI] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const visibleApplications = applications.filter(app =>
+    (statusFilter === "all" || app.status === statusFilter) &&
+    [app.full_name, app.email, app.skills].some(value => String(value ?? "").toLowerCase().includes(search.trim().toLowerCase()))
+  );
   
   // Modal states
   const [selectedApp, setSelectedApp] = useState<any>(null);
@@ -119,11 +126,11 @@ const EmployerDashboard = () => {
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
-      applied: "bg-blue-500", pending: "bg-blue-500", "under review": "bg-yellow-500",
-      shortlisted: "bg-purple-500", interview: "bg-indigo-500",
-      hired: "bg-green-500", accepted: "bg-green-500", rejected: "bg-red-500",
+      applied: "employment-status", pending: "employment-status", "under review": "employment-status-review",
+      shortlisted: "employment-status-shortlisted", interview: "employment-status-shortlisted",
+      hired: "employment-status", accepted: "employment-status", rejected: "employment-status-rejected",
     };
-    return colors[status?.toLowerCase()] || "bg-gray-500";
+    return colors[status?.toLowerCase()] || "employment-status";
   };
 
   const statusOptions = [
@@ -159,126 +166,107 @@ const EmployerDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24 md:pb-6">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-3 shadow-lg sticky top-0 z-50">
-        <div className="container mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/jobs")} className="text-white hover:bg-white/10 h-8 px-2">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <h1 className="font-bold text-white text-base">Employer Dashboard</h1>
-            <JobsSubNav className="ml-2" />
+    <div className="employment-dashboard min-h-screen pb-24 lg:pb-5">
+      <header className="employment-header sticky top-0 z-30 text-primary-foreground shadow-sm">
+        <div className="flex min-w-0 items-center gap-2 px-3 py-3 sm:px-5">
+          <ShellSidebarToggle />
+          <Button variant="ghost" size="icon" aria-label="Back to Jobs" onClick={() => navigate("/jobs")} className="h-8 w-8 shrink-0 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+            <ArrowLeft />
+          </Button>
+          <Users className="hidden h-8 w-8 shrink-0 sm:block" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base font-bold leading-tight sm:text-xl">Employment Dashboard</h1>
+            <p className="mt-1 hidden text-xs text-primary-foreground/90 sm:block">Manage and track job seekers and employment applications</p>
           </div>
-          <NotificationBell className="lg:hidden" />
+          <ShellHeaderActions />
         </div>
+        <div className="hidden justify-end px-5 pb-2 lg:flex"><JobsSubNav /></div>
       </header>
 
-      <main className="container mx-auto p-4 space-y-4">
-        {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <Card><CardContent className="p-4 flex items-center gap-3"><Briefcase className="h-8 w-8 text-primary" /><div><p className="text-2xl font-bold">{jobs.length}</p><p className="text-xs text-muted-foreground">Posted Jobs</p></div></CardContent></Card>
-          <Card><CardContent className="p-4 flex items-center gap-3"><Users className="h-8 w-8 text-primary" /><div><p className="text-2xl font-bold">{allApplications.length}</p><p className="text-xs text-muted-foreground">Applications</p></div></CardContent></Card>
-        </div>
+      <main className="w-full min-w-0 space-y-3 p-3 sm:space-y-4 sm:p-4 xl:p-5">
+        <section aria-label="Employment statistics" className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+          {[
+            { label: "Posted Jobs", value: jobs.length, Icon: Users, tone: "" },
+            { label: "Applications", value: allApplications.length, Icon: UserRoundPlus, tone: "employment-stat-green" },
+            { label: "Shortlisted", value: allApplications.filter(app => app.status === "shortlisted").length, Icon: BadgeCheck, tone: "employment-stat-purple" },
+            { label: "Hired", value: allApplications.filter(app => app.status === "hired" || app.status === "accepted").length, Icon: Handshake, tone: "employment-stat-orange" },
+          ].map(({ label, value, Icon, tone }) => (
+            <div key={label} className={`employment-stat ${tone} flex min-w-0 items-center gap-3 rounded-lg p-3 sm:p-4`}>
+              <div className="employment-stat-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-lg sm:h-14 sm:w-14"><Icon className="h-7 w-7 sm:h-9 sm:w-9" /></div>
+              <div className="relative z-10 min-w-0"><p className="text-2xl font-bold leading-none sm:text-3xl">{value}</p><p className="mt-1.5 text-[11px] font-medium sm:text-xs">{label}</p></div>
+              <ChevronRight className="employment-stat-icon ml-auto hidden h-7 w-7 shrink-0 rounded-full p-1 sm:block" aria-hidden="true" />
+            </div>
+          ))}
+        </section>
 
-        {/* Job Selector */}
         {jobs.length > 0 && (
-          <Card>
-            <CardHeader className="p-4 pb-2"><CardTitle className="text-sm">Select Job</CardTitle></CardHeader>
-            <CardContent className="p-4 pt-0">
-              <Select value={selectedJob || ""} onValueChange={setSelectedJob}>
-                <SelectTrigger className="h-9"><SelectValue placeholder="Select a job" /></SelectTrigger>
-                <SelectContent><SelectItem value="all">All Jobs</SelectItem>{jobs.map(job => <SelectItem key={job.id} value={job.id}>{job.job_title}</SelectItem>)}</SelectContent>
-              </Select>
-            </CardContent>
-          </Card>
+          <section aria-label="Application filters" className="employment-surface flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2.5 sm:p-3">
+            <Label htmlFor="employment-job" className="shrink-0 text-xs font-bold">Select Job</Label>
+            <Select value={selectedJob || ""} onValueChange={setSelectedJob}>
+              <SelectTrigger id="employment-job" className="employment-neutral h-9 min-w-0 flex-1 text-xs sm:w-48 sm:flex-none"><Briefcase className="mr-2 h-4 w-4 shrink-0 text-primary" /><SelectValue placeholder="Select a job" /></SelectTrigger>
+              <SelectContent><SelectItem value="all">All Jobs</SelectItem>{jobs.map(job => <SelectItem key={job.id} value={job.id}>{job.job_title}</SelectItem>)}</SelectContent>
+            </Select>
+            <div className="relative order-last w-full min-w-0 sm:order-none sm:flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input aria-label="Search applications" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name, email or skills..." className="employment-neutral h-9 pl-9 text-xs" />
+            </div>
+            <Popover>
+              <PopoverTrigger asChild><Button size="sm" className="employment-view h-9 px-3 text-xs"><Filter />Filter{statusFilter !== "all" && <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />}</Button></PopoverTrigger>
+              <PopoverContent align="end" className="w-56 space-y-2"><Label className="text-xs">Application status</Label><Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statusOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></PopoverContent>
+            </Popover>
+            <Button variant="outline" size="sm" className="employment-neutral h-9 px-3 text-xs" onClick={() => { setSelectedJob("all"); setSearch(""); setStatusFilter("all"); }}><RotateCcw />Reset</Button>
+          </section>
         )}
 
-        {/* Applications */}
         {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-24 w-full rounded-md bg-muted animate-pulse" />
-            ))}
-          </div>
+          <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-32 w-full animate-pulse rounded-lg bg-muted" />)}</div>
         ) : loadError ? (
-          <div role="alert" className="py-6 text-center space-y-2"><p className="text-destructive">Could not load your applications. Please try again.</p><Button variant="outline" onClick={() => { void refresh(); }}>Try Again</Button></div>
+          <div role="alert" className="space-y-2 py-6 text-center"><p className="text-destructive">Could not load your applications. Please try again.</p><Button variant="outline" onClick={() => { void refresh(); }}>Try Again</Button></div>
         ) : jobs.length === 0 ? (
-          <Card><CardContent className="p-12 text-center"><Briefcase className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">You haven't posted any jobs yet</p><Button onClick={() => navigate("/jobs")} className="mt-4">Post a Job</Button></CardContent></Card>
-        ) : applications.length === 0 ? (
-          <Card><CardContent className="p-12 text-center"><Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground" /><p className="text-muted-foreground">No applications yet for this job</p></CardContent></Card>
+          <div className="py-10 text-center"><Briefcase className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">You haven't posted any jobs yet</p><Button onClick={() => navigate("/jobs")} className="mt-3">Post a Job</Button></div>
+        ) : visibleApplications.length === 0 ? (
+          <div className="py-10 text-center"><Users className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">{applications.length ? "No applications match these filters" : "No applications yet for this job"}</p></div>
         ) : (
-          <div className="space-y-3">
-            <h3 className="font-semibold text-sm">Applications ({applications.length})</h3>
-            {applications.map((app) => (
-              <Card key={app.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm">{app.full_name || "Applicant"}</p>
-                      <p className="text-xs text-muted-foreground">{app.email}</p>
-                      <p className="text-xs text-muted-foreground">{app.jobs.job_title}</p>
-                      {app.location && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><MapPin className="h-3 w-3" />{app.location}</p>}
+          <section aria-label="Applications" className="space-y-2.5">
+            {visibleApplications.map(app => (
+              <Card key={app.id} className="employment-surface rounded-lg">
+                <CardContent className="employment-applicant gap-3 p-3 sm:gap-4 sm:p-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div aria-hidden="true" className="employment-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-bold sm:h-16 sm:w-16">{(app.full_name || "Applicant").split(/\s+/).slice(0, 2).map((part: string) => part.charAt(0)).join("")}</div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="break-words text-base font-bold leading-tight sm:text-lg">{app.full_name || "Applicant"}</h2>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-primary"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate" title={app.email}>{app.email}</span></p>
+                      <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground"><Briefcase className="h-3.5 w-3.5 shrink-0" /><span className="line-clamp-2">{app.jobs.job_title}</span></p>
+                      {app.location && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{app.location}</span></p>}
                     </div>
-                    <Badge className={`${getStatusColor(app.status)} text-white text-xs capitalize shrink-0`}>{app.status}</Badge>
                   </div>
-
-                  {/* Quick Info */}
-                  <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                    {app.years_experience && <span><strong>Experience:</strong> {app.years_experience}</span>}
-                    {app.skills && <span className="truncate"><strong>Skills:</strong> {app.skills}</span>}
+                  <div className="employment-details gap-3 md:col-start-1 xl:col-auto">
+                    <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Experience</p><p className="mt-2 text-xl font-bold text-primary">{app.years_experience || "—"}</p></div>
+                    <div className="min-w-0 border-l pl-3"><p className="text-xs font-medium text-muted-foreground">Skills</p><span className="employment-skills mt-2 inline-block max-w-full rounded-full px-2.5 py-1 text-xs font-semibold"><span className="line-clamp-2 break-words">{app.skills || "—"}</span></span></div>
                   </div>
-
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Clock className="h-3 w-3" />Applied {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}
-                  </div>
-
-                  {/* Status Update */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground shrink-0">Status:</span>
-                    <Select value={app.status} onValueChange={(value) => updateApplicationStatus(app.id, value)}>
-                      <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
+                  <div className="employment-status-column min-w-0 space-y-2 md:col-start-1 xl:col-auto">
+                    <Badge className={`${getStatusColor(app.status)} max-w-full gap-1 border px-2.5 py-1 text-[11px] font-medium hover:bg-transparent`}><CheckCircle className="h-3.5 w-3.5 shrink-0" /><span className="truncate"><span className="capitalize">{app.status}</span> · {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</span></Badge>
+                    <Select value={app.status} onValueChange={value => updateApplicationStatus(app.id, value)}>
+                      <SelectTrigger aria-label={`Status for ${app.full_name || "Applicant"}`} className="employment-neutral h-7 max-w-48 text-[11px]"><SelectValue /></SelectTrigger>
                       <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-
-                  {/* Action Buttons */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t">
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => openViewDetails(app)}>
-                      <Eye className="h-3 w-3 mr-1" />View
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleDownloadCV(app.cv_url)}>
-                      <Download className="h-3 w-3 mr-1" />CV
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => openCoverLetter(app)}>
-                      <FileText className="h-3 w-3 mr-1" />Letter
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => openReplyDialog(app)}>
-                      <Send className="h-3 w-3 mr-1" />Reply
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-8 text-xs text-green-600" onClick={() => updateApplicationStatus(app.id, 'shortlisted')}>
-                      <Star className="h-3 w-3 mr-1" />Shortlist
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => handleMessageApplicant(app.user_id)}>
-                      <MessageSquare className="h-3 w-3 mr-1" />Chat
-                    </Button>
-                  </div>
-
-                  {/* Quick Actions Row */}
-                  <div className="grid grid-cols-3 gap-2">
-                    <Button size="sm" className="h-8 text-xs bg-indigo-600 hover:bg-indigo-700" onClick={() => updateApplicationStatus(app.id, 'interview')}>
-                      <Calendar className="h-3 w-3 mr-1" />Interview
-                    </Button>
-                    <Button size="sm" className="h-8 text-xs bg-green-600 hover:bg-green-700" onClick={() => updateApplicationStatus(app.id, 'hired')}>
-                      <CheckCircle className="h-3 w-3 mr-1" />Hire
-                    </Button>
-                    <Button size="sm" className="h-8 text-xs bg-red-600 hover:bg-red-700" onClick={() => updateApplicationStatus(app.id, 'rejected')}>
-                      <UserX className="h-3 w-3 mr-1" />Reject
-                    </Button>
+                  <div className="employment-actions grid grid-cols-3 gap-1.5 border-t pt-3 md:col-start-2 md:row-start-1 md:row-span-3 md:border-t-0 md:pt-0 xl:col-auto xl:row-auto">
+                    <Button size="sm" className="employment-view h-8 gap-1 px-2 text-[11px]" onClick={() => openViewDetails(app)}><Eye />View</Button>
+                    <Button variant="outline" size="sm" className="employment-neutral h-8 gap-1 px-2 text-[11px]" onClick={() => openReplyDialog(app)}><Send />Reply</Button>
+                    <Button size="sm" className="employment-shortlist h-8 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'shortlisted')}><Star />Shortlist</Button>
+                    <Button variant="outline" size="sm" className="employment-letter h-8 gap-1 px-2 text-[11px]" onClick={() => openCoverLetter(app)}><FileText />Letter</Button>
+                    <Button variant="outline" size="sm" className="employment-neutral h-8 gap-1 px-2 text-[11px]" onClick={() => handleMessageApplicant(app.user_id)}><MessageSquare />Chat</Button>
+                    <Button variant="destructive" size="sm" className="h-8 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'rejected')}><X />Reject</Button>
+                    <Button variant="outline" size="sm" className="employment-neutral h-7 gap-1 px-2 text-[11px]" onClick={() => handleDownloadCV(app.cv_url)}><Download />CV</Button>
+                    <Button variant="outline" size="sm" className="employment-letter h-7 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'interview')}><Calendar />Interview</Button>
+                    <Button variant="outline" size="sm" className="employment-neutral h-7 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'hired')}><CheckCircle />Hire</Button>
                   </div>
                 </CardContent>
               </Card>
             ))}
-          </div>
+            <div className="employment-surface rounded-lg border bg-card px-4 py-3 text-xs font-medium">Showing {visibleApplications.length} of {applications.length} applications</div>
+          </section>
         )}
       </main>
 
@@ -292,7 +280,7 @@ const EmployerDashboard = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-medium">{selectedApp.full_name || `${selectedApp.profiles?.first_name} ${selectedApp.profiles?.last_name}`}</h3>
-                <Badge className={`${getStatusColor(selectedApp.status)} text-white text-xs capitalize`}>{selectedApp.status}</Badge>
+                <Badge className={`${getStatusColor(selectedApp.status)} text-xs capitalize`}>{selectedApp.status}</Badge>
               </div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 {selectedApp.email && <div><p className="text-muted-foreground">Email</p><p className="font-medium">{selectedApp.email}</p></div>}
