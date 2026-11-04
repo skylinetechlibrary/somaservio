@@ -29,17 +29,17 @@
 }
 .employment-stat-icon { background: hsl(var(--stat-color) / .12); color: hsl(var(--stat-color)); }
 .employment-avatar { background: linear-gradient(135deg, hsl(var(--employment-blue-soft)), hsl(var(--secondary) / .2)); color: hsl(var(--employment-blue)); }
-.employment-status { background: hsl(var(--employment-green-soft)); color: hsl(var(--employment-green)); border-color: hsl(var(--employment-green) / .15); }
-.employment-status-review { background: hsl(var(--employment-orange-soft)); color: hsl(var(--employment-orange)); }
-.employment-status-shortlisted { background: hsl(var(--employment-purple-soft)); color: hsl(var(--employment-purple)); }
-.employment-status-rejected { background: hsl(var(--destructive) / .08); color: hsl(var(--destructive)); }
-.employment-skills { background: hsl(var(--employment-blue-soft)); color: hsl(var(--employment-ink)); }
-.employment-view { background: hsl(var(--employment-blue)); color: hsl(var(--primary-foreground)); }
-.employment-view:hover { background: hsl(var(--employment-blue) / .9); }
-.employment-letter { background: hsl(var(--employment-purple-soft)); color: hsl(var(--employment-ink)); border-color: hsl(var(--employment-purple) / .2); }
-.employment-shortlist { background: hsl(var(--employment-green)); color: hsl(var(--primary-foreground)); }
-.employment-shortlist:hover { background: hsl(var(--employment-green) / .9); }
-.employment-neutral { background: hsl(var(--employment-page)); color: hsl(var(--employment-ink)); border-color: hsl(var(--employment-line)); }
+.employment-dashboard .employment-status { background: hsl(var(--employment-green-soft)); color: hsl(var(--employment-green)); border-color: hsl(var(--employment-green) / .15); }
+.employment-dashboard .employment-status-review { background: hsl(var(--employment-orange-soft)); color: hsl(var(--employment-orange)); }
+.employment-dashboard .employment-status-shortlisted { background: hsl(var(--employment-purple-soft)); color: hsl(var(--employment-purple)); }
+.employment-dashboard .employment-status-rejected { background: hsl(var(--destructive) / .08); color: hsl(var(--destructive)); }
+.employment-dashboard .employment-skills { background: hsl(var(--employment-blue-soft)); color: hsl(var(--employment-ink)); }
+.employment-dashboard .employment-view { background: hsl(var(--employment-blue)); color: hsl(var(--primary-foreground)); }
+.employment-dashboard .employment-view:hover { background: hsl(var(--employment-blue) / .9); }
+.employment-dashboard .employment-letter { background: hsl(var(--employment-purple-soft)); color: hsl(var(--employment-ink)); border-color: hsl(var(--employment-purple) / .2); }
+.employment-dashboard .employment-shortlist { background: hsl(var(--employment-green)); color: hsl(var(--primary-foreground)); }
+.employment-dashboard .employment-shortlist:hover { background: hsl(var(--employment-green) / .9); }
+.employment-dashboard .employment-neutral { background: hsl(var(--employment-page)); color: hsl(var(--employment-ink)); border-color: hsl(var(--employment-line)); }
 .employment-applicant { display: grid; grid-template-columns: minmax(0, 1fr); }
 .employment-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
 @media (min-width: 768px) {
