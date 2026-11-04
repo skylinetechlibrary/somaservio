@@ -38,6 +38,7 @@
 - [x] Correct employer application loading with the declared jobs relationship, All Jobs default, pagination, live updates and retry handling; 12 tests passed, existing job-owner RLS and persisted links verified, signed-out browser access blocked, build OK.
 - [ ] Verify a real applicant submission appears immediately for its employer and survives refresh/login — blocked by unavailable managed session for external Supabase.
 - [x] Match Employment dashboard reference with compact responsive statistics, filters and applicant cards; existing access/actions preserved. Sample layouts checked at 320, 390, 768, 1187, 1440 and 1728px; search/reset/details passed, 12 rule tests passed, build OK. Real-account checks remain unavailable for external Supabase.
-- [ ] Match desktop public profile reference and compact mobile counts, with profile sharing in options.
-- [ ] Keep mobile resource search/sort inline; remove repeated public video identity and load real saved creators.
-- [ ] Add populated Jobs/Goods/Courses/Services profile tabs with arrow navigation and verify responsive layouts.
+- [x] Match desktop public profile reference and compact mobile counts, with profile sharing in options; sample layouts checked across six widths.
+- [x] Keep mobile resource search/sort inline; remove repeated public video identity and batch-load real saved creators. Saved remains personal-only to preserve privacy.
+- [x] Add owner-scoped Jobs/Goods/Courses/Services profile tabs only when populated, with arrow navigation; seven tests and sample browser checks passed without overflow or runtime errors.
+- [ ] Verify real signed-in profile content, saved creator retrieval and native device sharing — blocked by external unmanaged Supabase authentication; sample checks do not verify live account data.
