@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, User, FileText, Award, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, User, FileText, Eye, EyeOff, Briefcase, Camera, Mail, Phone, MapPin, CheckCircle2, Pencil, Star, GraduationCap, Wallet, UploadCloud } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import NotificationBell from "@/components/NotificationBell";
@@ -41,6 +42,21 @@ const JobSeekerProfile = () => {
   });
   const [newSubject, setNewSubject] = useState("");
   const [newSkill, setNewSkill] = useState("");
+  const [account, setAccount] = useState<{ name: string; email: string; avatar: string }>({ name: "", email: "", avatar: "" });
+
+  useEffect(() => {
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { data } = await supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+      const p: any = data || {};
+      setAccount({
+        name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "",
+        email: session.user.email || "",
+        avatar: p.avatar_url || "",
+      });
+    })();
+  }, []);
 
   useEffect(() => { fetchProfile(); }, []);
 
@@ -157,6 +173,8 @@ const JobSeekerProfile = () => {
     }));
   };
 
+  const complete = Boolean(formData.job_title && formData.bio && formData.skills.length && formData.cv_url);
+
   if (loading) return (
     <div className="min-h-screen bg-background p-4 space-y-3">
       <div className="h-32 w-full rounded-md bg-muted animate-pulse" />
@@ -165,165 +183,195 @@ const JobSeekerProfile = () => {
     </div>
   );
 
+  const displayName = account.name || "Job Seeker";
+  const initials = displayName.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const card = "rounded-2xl border border-border/60 bg-card shadow-sm";
+  const sectionTitle = (Icon: any, text: string) => (
+    <div className="flex items-center gap-2 mb-3">
+      <Icon className="h-5 w-5 text-primary" />
+      <h2 className="text-base font-bold text-foreground">{text}</h2>
+    </div>
+  );
+  const field = "h-10 rounded-lg bg-muted/40 border-border/70";
+
   return (
-    <div className="min-h-screen bg-background pb-24 md:pb-6">
-      <header className="bg-gradient-to-r from-primary via-secondary to-accent text-white p-2 sm:p-3 shadow-lg sticky top-0 z-50">
-        <div className="container mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/jobs")} className="text-white hover:bg-white/10 h-7 w-7 sm:h-8 sm:w-8 p-0">
+    <div className="min-h-screen bg-muted/30 pb-24 md:pb-6">
+      <main className="container mx-auto max-w-7xl p-3 sm:p-4 lg:p-6 space-y-4">
+        {/* Banner */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary via-secondary to-accent p-4 sm:p-6 text-primary-foreground shadow-lg">
+          <Briefcase className="pointer-events-none absolute -right-4 -bottom-6 h-32 w-32 opacity-15 hidden sm:block" />
+          <div className="relative flex items-center gap-3 sm:gap-5">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/jobs")} className="h-8 w-8 shrink-0 text-primary-foreground hover:bg-primary-foreground/15 lg:hidden" aria-label="Back to jobs">
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <h1 className="font-bold text-white text-sm sm:text-base truncate">My Job Seeker Profile</h1>
-            <JobsSubNav className="ml-2" />
+            <div className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-foreground/25">
+              <User className="h-8 w-8" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-2xl font-bold leading-tight">My Job Seeker Profile</h1>
+              <p className="text-xs sm:text-sm opacity-90">Manage your professional information to get better job matches</p>
+            </div>
+            <NotificationBell className="lg:hidden" />
           </div>
-          <NotificationBell className="lg:hidden" />
-        </div>
-      </header>
+          <JobsSubNav className="relative mt-3" />
+        </section>
 
-      <main className="container mx-auto p-3 sm:p-4 space-y-4">
-        {/* Visibility Toggle */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {formData.is_visible ? <Eye className="h-4 w-4 text-green-500" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
-                <div>
+        <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] items-start">
+          {/* Summary */}
+          <aside className={`${card} p-5 lg:sticky lg:top-4`}>
+            <div className="flex flex-col items-center text-center">
+              <div className="relative">
+                <Avatar className="h-28 w-28 sm:h-32 sm:w-32 ring-4 ring-primary/10">
+                  <AvatarImage src={account.avatar || undefined} alt={displayName} className="object-cover" />
+                  <AvatarFallback className="text-2xl font-bold bg-primary/10 text-primary">{initials}</AvatarFallback>
+                </Avatar>
+                <button type="button" onClick={() => navigate("/profile")} aria-label="Change photo" className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow ring-2 ring-card">
+                  <Camera className="h-4 w-4" />
+                </button>
+              </div>
+              <h2 className="mt-3 text-xl font-bold text-foreground truncate max-w-full">{displayName}</h2>
+              <p className="text-sm font-medium text-primary">{formData.job_title || "Job Seeker"}</p>
+            </div>
+            <div className="my-4 h-px bg-border" />
+            <ul className="space-y-2.5 text-sm text-foreground">
+              {account.email && <li className="flex items-center gap-3 min-w-0"><Mail className="h-4 w-4 shrink-0 text-primary" /><span className="truncate">{account.email}</span></li>}
+              {formData.phone && <li className="flex items-center gap-3 min-w-0"><Phone className="h-4 w-4 shrink-0 text-primary" /><span className="truncate">{formData.phone}</span></li>}
+              {formData.preferred_location.length > 0 && <li className="flex items-center gap-3 min-w-0"><MapPin className="h-4 w-4 shrink-0 text-primary" /><span className="truncate">{formData.preferred_location.join(", ")}</span></li>}
+            </ul>
+            <div className={`mt-4 rounded-xl p-3 text-center ${complete ? "bg-accent/10" : "bg-muted"}`}>
+              <p className="flex items-center justify-center gap-2 text-sm font-semibold text-foreground">
+                <CheckCircle2 className={`h-5 w-5 ${complete ? "text-accent" : "text-muted-foreground"}`} />
+                {complete ? "Profile is complete" : "Profile incomplete"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">{complete ? "Keep your information up to date." : "Add title, bio, skills and CV."}</p>
+            </div>
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-border/60 p-3">
+              <div className="flex items-center gap-2 min-w-0">
+                {formData.is_visible ? <Eye className="h-4 w-4 text-accent" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
+                <div className="min-w-0">
                   <p className="text-sm font-medium">Profile Visibility</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formData.is_visible ? "Employers can find you" : "Hidden from job seekers list"}
-                  </p>
+                  <p className="text-xs text-muted-foreground truncate">{formData.is_visible ? "Employers can find you" : "Hidden from job seekers list"}</p>
                 </div>
               </div>
-              <Switch
-                checked={formData.is_visible}
-                onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_visible: checked }))}
-              />
+              <Switch checked={formData.is_visible} onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_visible: checked }))} />
             </div>
-          </CardContent>
-        </Card>
+            <Button onClick={handleSave} disabled={saving} className="mt-4 w-full h-11 rounded-xl text-base font-semibold">
+              <Pencil className="h-4 w-4 mr-2" />{saving ? "Saving..." : "Save Profile"}
+            </Button>
+          </aside>
 
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm flex items-center gap-2"><User className="h-4 w-4" />Basic Information</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0 space-y-3">
-            <div className="space-y-2">
-              <Label className="text-xs">Job Title / Professional Title</Label>
-              <Input value={formData.job_title} onChange={(e) => setFormData({ ...formData, job_title: e.target.value })} placeholder="e.g., Mathematics Teacher" className="h-9" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs">Phone Number (for employers to contact you)</Label>
-              <Input value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="e.g., +256 700 000 000" className="h-9" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs">Bio / About Me</Label>
-              <Textarea value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} placeholder="Tell employers about yourself..." rows={3} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label className="text-xs">Education Level</Label>
-                <Select value={formData.education_level} onValueChange={(v) => setFormData({ ...formData, education_level: v })}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>{EDUCATION_LEVELS.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}</SelectContent>
-                </Select>
+          <div className="space-y-4 min-w-0">
+            <section className={`${card} p-4 sm:p-5`}>
+              {sectionTitle(User, "Basic Information")}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold">Job Title / Professional Title</Label>
+                    <Input value={formData.job_title} onChange={(e) => setFormData({ ...formData, job_title: e.target.value })} placeholder="e.g., Mathematics Teacher" className={field} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold">Phone Number (for employers to contact you)</Label>
+                    <Input value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="e.g., +256 700 000 000" className={field} />
+                  </div>
+                </div>
+                <div className="space-y-1.5 flex flex-col">
+                  <Label className="text-sm font-semibold">Bio / About Me</Label>
+                  <Textarea value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} placeholder="Tell employers about yourself..." className="flex-1 min-h-[104px] rounded-lg bg-muted/40 border-border/70" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Education Level</Label>
+                  <Select value={formData.education_level} onValueChange={(v) => setFormData({ ...formData, education_level: v })}>
+                    <SelectTrigger className={field}><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectContent>{EDUCATION_LEVELS.map(level => <SelectItem key={level} value={level}>{level}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold">Years of Experience</Label>
+                  <Input type="number" value={formData.experience_years} onChange={(e) => setFormData({ ...formData, experience_years: e.target.value })} placeholder="e.g., 5" className={field} />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-xs">Years of Experience</Label>
-                <Input type="number" value={formData.experience_years} onChange={(e) => setFormData({ ...formData, experience_years: e.target.value })} placeholder="e.g., 5" className="h-9" />
+            </section>
+
+            <section className={`${card} p-4 sm:p-5`}>
+              {sectionTitle(Star, "Skills")}
+              <div className="flex gap-2">
+                <Input value={newSkill} onChange={(e) => setNewSkill(e.target.value)} placeholder="Add a skill" className={field} onKeyDown={(e) => e.key === "Enter" && addSkill()} />
+                <Button type="button" onClick={addSkill} className="h-10 px-5 rounded-lg">Add</Button>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+              {formData.skills.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {formData.skills.map(skill => (
+                    <Badge key={skill} variant="secondary" className="cursor-pointer text-xs" onClick={() => setFormData(prev => ({ ...prev, skills: prev.skills.filter(s => s !== skill) }))}>{skill} ×</Badge>
+                  ))}
+                </div>
+              )}
+            </section>
 
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm flex items-center gap-2"><Award className="h-4 w-4" />Skills</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0 space-y-3">
-            <div className="flex gap-2">
-              <Input value={newSkill} onChange={(e) => setNewSkill(e.target.value)} placeholder="Add a skill" className="h-9" onKeyDown={(e) => e.key === "Enter" && addSkill()} />
-              <Button type="button" size="sm" onClick={addSkill} className="h-9">Add</Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {formData.skills.map(skill => (
-                <Badge key={skill} variant="secondary" className="cursor-pointer text-xs" onClick={() => setFormData(prev => ({ ...prev, skills: prev.skills.filter(s => s !== skill) }))}>{skill} ×</Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm">Teaching Subjects</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0 space-y-3">
-            <div className="flex gap-2">
-              <Input value={newSubject} onChange={(e) => setNewSubject(e.target.value)} placeholder="Add a subject" className="h-9" onKeyDown={(e) => e.key === "Enter" && addSubject()} />
-              <Button type="button" size="sm" onClick={addSubject} className="h-9">Add</Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {formData.teaching_subjects.map(subject => (
-                <Badge key={subject} variant="secondary" className="cursor-pointer text-xs" onClick={() => setFormData(prev => ({ ...prev, teaching_subjects: prev.teaching_subjects.filter(s => s !== subject) }))}>{subject} ×</Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm">Preferred Class Levels</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="flex flex-wrap gap-2">
-              {CLASS_LEVELS.map(level => (
-                <Badge key={level} variant={formData.preferred_levels.includes(level) ? "default" : "outline"} className="cursor-pointer text-xs" onClick={() => toggleLevel(level)}>{level}</Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm">Preferred Locations</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="flex flex-wrap gap-2">
-              {LOCATIONS.map(location => (
-                <Badge key={location} variant={formData.preferred_location.includes(location) ? "default" : "outline"} className="cursor-pointer text-xs" onClick={() => toggleLocation(location)}>{location}</Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm">Preferred Job Type</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="flex flex-wrap gap-2">
-              {JOB_TYPES.map(type => (
-                <Badge key={type.value} variant={formData.preferred_job_type.includes(type.value) ? "default" : "outline"} className="cursor-pointer text-xs" onClick={() => toggleJobType(type.value)}>{type.label}</Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm">Salary Expectations (UGX)</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label className="text-xs">Minimum</Label>
-                <Input type="number" value={formData.salary_expectation_min} onChange={(e) => setFormData({ ...formData, salary_expectation_min: e.target.value })} placeholder="e.g., 500000" className="h-9" />
+            <section className={`${card} p-4 sm:p-5`}>
+              {sectionTitle(GraduationCap, "Preferred Job Type")}
+              <div className="flex flex-wrap gap-2">
+                {JOB_TYPES.map(type => {
+                  const on = formData.preferred_job_type.includes(type.value);
+                  return (
+                    <button key={type.value} type="button" onClick={() => toggleJobType(type.value)}
+                      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"}`}>
+                      {type.label}
+                    </button>
+                  );
+                })}
               </div>
-              <div className="space-y-2">
-                <Label className="text-xs">Maximum</Label>
-                <Input type="number" value={formData.salary_expectation_max} onChange={(e) => setFormData({ ...formData, salary_expectation_max: e.target.value })} placeholder="e.g., 1000000" className="h-9" />
+            </section>
+
+            <section className={`${card} p-4 sm:p-5`}>
+              {sectionTitle(MapPin, "Preferred Locations")}
+              <div className="flex flex-wrap gap-2">
+                {LOCATIONS.map(location => {
+                  const on = formData.preferred_location.includes(location);
+                  return (
+                    <button key={location} type="button" onClick={() => toggleLocation(location)}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"}`}>
+                      {location}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </section>
 
-        <Card>
-          <CardHeader className="p-4 pb-2"><CardTitle className="text-sm flex items-center gap-2"><FileText className="h-4 w-4" />Documents</CardTitle></CardHeader>
-          <CardContent className="p-4 pt-0 space-y-4">
-            <div className="space-y-2">
-              <Label className="text-xs">CV / Resume</Label>
-              <Input type="file" accept=".pdf,.doc,.docx" onChange={handleCVUpload} disabled={uploadingCV} className="h-9 text-xs" />
-              {formData.cv_url && <a href={formData.cv_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">View uploaded CV</a>}
-            </div>
-          </CardContent>
-        </Card>
+            <div className="grid gap-4 md:grid-cols-2">
+              <section className={`${card} p-4 sm:p-5`}>
+                {sectionTitle(Wallet, "Salary Expectations (UGX)")}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold">Minimum</Label>
+                    <Input type="number" value={formData.salary_expectation_min} onChange={(e) => setFormData({ ...formData, salary_expectation_min: e.target.value })} placeholder="e.g., 500000" className={field} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold">Maximum</Label>
+                    <Input type="number" value={formData.salary_expectation_max} onChange={(e) => setFormData({ ...formData, salary_expectation_max: e.target.value })} placeholder="e.g., 1000000" className={field} />
+                  </div>
+                </div>
+              </section>
 
-        <Button onClick={handleSave} disabled={saving} className="w-full h-11">{saving ? "Saving..." : "Save Profile"}</Button>
+              <section className={`${card} p-4 sm:p-5`}>
+                {sectionTitle(FileText, "Documents")}
+                <label className="block cursor-pointer rounded-xl border border-dashed border-primary/40 bg-primary/5 p-3 hover:bg-primary/10">
+                  <span className="text-sm font-medium text-foreground">CV / Resume</span>
+                  <div className="mt-1 flex items-center justify-center gap-3">
+                    <UploadCloud className="h-8 w-8 text-primary shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm"><span className="font-semibold text-primary">{uploadingCV ? "Uploading..." : "Choose File"}</span> or drag and drop</p>
+                      <p className="text-xs text-muted-foreground">PDF, DOC or DOCX (Max 5MB)</p>
+                    </div>
+                  </div>
+                  <input type="file" accept=".pdf,.doc,.docx" onChange={handleCVUpload} disabled={uploadingCV} className="sr-only" />
+                </label>
+                {formData.cv_url && <a href={formData.cv_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary hover:underline">View uploaded CV</a>}
+              </section>
+            </div>
+
+            <Button onClick={handleSave} disabled={saving} className="w-full h-11 rounded-xl lg:hidden">{saving ? "Saving..." : "Save Profile"}</Button>
+          </div>
+        </div>
       </main>
       <Navigation />
     </div>
