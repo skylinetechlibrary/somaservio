@@ -42,3 +42,4 @@
 - [x] Keep mobile resource search/sort inline; remove repeated public video identity and batch-load real saved creators. Saved remains personal-only to preserve privacy.
 - [x] Add owner-scoped Jobs/Goods/Courses/Services profile tabs only when populated, with arrow navigation; seven tests and sample browser checks passed without overflow or runtime errors.
 - [ ] Verify real signed-in profile content, saved creator retrieval and native device sharing — blocked by external unmanaged Supabase authentication; sample checks do not verify live account data.
+- [ ] Update desktop Message, center mobile counts and compact tabs, and add configurable default profile tab ordering.

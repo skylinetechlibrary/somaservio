@@ -77,7 +77,7 @@ export default function PublicProfileHeader({ profile, followersCount, following
               <Button variant="link" className="h-auto gap-1 p-0" onClick={() => setAboutOpen(true)}><Info />About<ChevronRight /></Button>
               <div className="hidden items-center gap-2 lg:flex">
                 <Button onClick={onFollow} variant={isFollowing ? "outline" : "default"} className="h-10 px-4">{isFollowing ? <UserMinus /> : <UserPlus />}{isFollowing ? "Unfollow" : "Follow"}</Button>
-                {(isFollowing || followersCount > 0) && <Button variant="outline" size="icon" onClick={onMessage} className="h-10 w-10" aria-label="Message"><MessageCircle /></Button>}
+                {(isFollowing || followersCount > 0) && <Button variant="outline" onClick={onMessage} className="h-10 px-4"><MessageCircle />Message</Button>}
               </div>
             </div>
           </div>
@@ -94,7 +94,7 @@ export default function PublicProfileHeader({ profile, followersCount, following
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] sm:hidden">
+        <div className="mx-auto mt-3 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[11px] sm:hidden">
           <span><strong>{followersCount}</strong> <span className="text-muted-foreground">Followers</span></span>
           <span className="border-l pl-2"><strong>{followingCount}</strong> <span className="text-muted-foreground">Following</span></span>
           <Button variant="link" className="h-auto gap-1 p-0 text-[11px]" onClick={() => setAboutOpen(true)}><Info className="!h-3 !w-3" />About<ChevronRight className="!h-3 !w-3" /></Button>
