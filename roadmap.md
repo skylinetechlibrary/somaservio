@@ -35,3 +35,4 @@
 - [x] Enforce owner/existing-application Apply states across Jobs, saved jobs and details; verified own-ID/non-owner insert policy and existing unique job/user index, with submission locking and duplicate-error handling.
 - [x] Verify application rules with seven passing tests and public Apply-to-details/Login/Register browser flow; build OK.
 - [ ] Verify signed-in owner, existing-applicant and submission flows end-to-end — blocked by unavailable managed session for external Supabase.
+- [ ] Correct employer application loading, immediate updates, persistence and own-job access; verify available checks.
