@@ -1,3 +1,8 @@
+import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
+import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
+import ProfileExtraContent from "@/components/profile/ProfileExtraContent";
+import { useProfileExtraContent } from "@/hooks/useProfileExtraContent";
+import { populatedProfileTabs } from "@/lib/profile-content-tabs";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import ProfileSearch from "@/components/profile/ProfileSearch";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
@@ -35,6 +40,8 @@ const UserProfile = () => {
   };
   const [currentUser, setCurrentUser] = useState<any>(null);
   const videoBookmarks = useProfileVideoBookmarks(currentUser?.id);
+  const extraContent = useProfileExtraContent(userId, currentUser?.id);
+  const extraTabs = populatedProfileTabs(Object.fromEntries(Object.entries(extraContent.data || {}).map(([key, rows]) => [key, rows.length])));
   const [profile, setProfile] = useState<any>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
@@ -284,24 +291,17 @@ const UserProfile = () => {
         />
 
         <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList>
-            <TabsTrigger value="resources">Resources ({uploads.length})</TabsTrigger>
-            <TabsTrigger value="videos">Videos ({videos.length})</TabsTrigger>
-          </TabsList>
+          <ProfileContentTabs activeTab={activeTab} items={[
+            { value: "resources", label: "Resources" }, { value: "videos", label: "Videos" },
+            ...extraTabs.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
+          ]} />
+          <ProfileExtraContent content={extraContent.data} />
 
           <TabsContent value="resources">
             <Card>
               <CardHeader className="space-y-3">
                 <CardTitle>Uploaded Resources</CardTitle>
-                <div className="flex items-center gap-2">
-                  <ProfileSearch
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="Search resources by title, subject..."
-                    label="resources"
-                  />
-                  <ProfileSortToggle value={resourcesSort} onChange={setResourcesSort} label="resources" />
-                </div>
+                <ProfileContentToolbar value={searchQuery} onChange={setSearchQuery} placeholder="Search resources by title, subject..." label="resources" sort={resourcesSort} onSortChange={setResourcesSort} />
               </CardHeader>
               <CardContent>
                 {uploads.length === 0 ? (
@@ -362,7 +362,7 @@ const UserProfile = () => {
                       <ProfileVideoCard
                         key={video.id}
                         video={video}
-                        creator={profile}
+                        hideCreator
                         onPlay={() => navigate(`/videos?v=${video.id}&u=${userId}`)}
                         isSaved={videoBookmarks.savedIds.includes(video.id)}
                         savePending={videoBookmarks.pendingId !== null}
