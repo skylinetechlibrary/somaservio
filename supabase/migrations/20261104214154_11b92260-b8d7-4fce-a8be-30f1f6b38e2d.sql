@@ -1,0 +1,4 @@
+ALTER FUNCTION public.set_profile_follow(uuid,boolean) SECURITY INVOKER;
+GRANT SELECT, INSERT, DELETE ON public.followers TO authenticated;
+COMMENT ON FUNCTION public.get_public_profile(uuid) IS 'Intentional public read API: whitelisted public identity and public header fields only; no email, phone, roles, or private account fields. Fixed search_path; no writes.';
+COMMENT ON FUNCTION public.get_profile_connections(uuid,text,text,integer,integer) IS 'Intentional public discovery API: existing follow connections and whitelisted public identity only; pagination capped at 100; viewer follow state uses auth.uid() only. Fixed search_path; no writes. Underlying table RLS remains private.';
