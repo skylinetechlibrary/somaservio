@@ -64,6 +64,9 @@ export function useEmployerApplications() {
     applications: identity.id ? applications.data ?? [] : [],
     loading: !identity.ready || (!!identity.id && (jobs.isPending || applications.isPending)),
     error: jobs.error || applications.error,
-    refresh: () => queryClient.invalidateQueries({ queryKey: ["employer-applications", identity.id] }),
+    refresh: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["employer-applications", identity.id] }),
+      queryClient.invalidateQueries({ queryKey: ["employer-jobs", identity.id] }),
+    ]),
   };
 }
