@@ -514,7 +514,7 @@ export const Player = ({
 
       {!isEmbeddable && !controls && (
         <button
-          onClick={() => setIsMuted(!isMuted)}
+          onClick={() => setIsMuted(!actualMuted)}
           className="absolute top-3 right-3 z-10 bg-black/60 rounded-full p-2 hover:bg-black/80"
         >
           {actualMuted ? (

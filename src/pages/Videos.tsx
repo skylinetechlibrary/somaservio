@@ -172,12 +172,15 @@ const VideosPage = () => {
   }, [run]);
 
   const fetchLikedVideos = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
+    if (!user) { setLikedVideos(new Set()); return; }
+    const { data, error } = await supabase
       .from("video_likes")
       .select("video_id")
       .eq("user_id", user.id);
-    setLikedVideos(new Set((data || []).map((l) => l.video_id)));
+    if (error || likeLocks.current.size) return;
+    const next = new Set((data || []).map((l) => l.video_id));
+    likedRef.current = next;
+    setLikedVideos(next);
   }, [user]);
 
   const fetchSavedVideos = useCallback(async () => {

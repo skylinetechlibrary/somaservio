@@ -173,7 +173,7 @@ const VideoCard = ({
   };
 
   const toggleMute = () => {
-    const next = !preferredMuted;
+    const next = !isMuted;
     if (!isEmbeddable && videoRef.current) {
       videoRef.current.muted = next;
     }
