@@ -16,6 +16,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ShellHeaderActions, ShellSidebarToggle } from "@/components/layout/ShellNavSlots";
 import "@/styles/employment-dashboard.css";
 import { useNavigate } from "react-router-dom";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { MoreVertical } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import JobsSubNav from "@/components/jobs/JobsSubNav";
 import { toast } from "sonner";
@@ -153,10 +155,19 @@ const EmployerDashboard = () => {
     if (app?.id) (supabase.rpc as any)("mark_job_application_viewed", { _application_id: app.id }).then(() => {});
   };
 
+  const [docUrls, setDocUrls] = useState<{ cv?: string; letter?: string }>({});
+  const resolveDoc = async (bucket: Parameters<typeof getR2OrSignedUrl>[0], path?: string) => {
+    if (!path) return undefined;
+    if (/^https?:\/\//i.test(path)) return path;
+    try { return await getR2OrSignedUrl(bucket, path, 3600); } catch { return undefined; }
+  };
   const openViewDetails = (app: any) => {
     setSelectedApp(app);
+    setDocUrls({});
     setViewDetailsOpen(true);
     markViewed(app);
+    void Promise.all([resolveDoc('applications-cv', app.cv_url), resolveDoc('applications-cover-letters', app.cover_letter_url)])
+      .then(([cv, letter]) => setDocUrls({ cv, letter }));
   };
 
   const openCoverLetter = (app: any) => {
@@ -225,45 +236,46 @@ const EmployerDashboard = () => {
         ) : visibleApplications.length === 0 ? (
           <div className="py-10 text-center"><Users className="mx-auto mb-3 h-10 w-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">{applications.length ? "No applications match these filters" : "No applications yet for this job"}</p></div>
         ) : (
-          <section aria-label="Applications" className="space-y-2.5">
+          <section aria-label="Applications" className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             {visibleApplications.map(app => (
-              <Card key={app.id} className="employment-surface rounded-lg">
-                <CardContent className="employment-applicant gap-3 p-3 sm:gap-4 sm:p-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div aria-hidden="true" className="employment-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-bold sm:h-16 sm:w-16">{(app.full_name || "Applicant").split(/\s+/).slice(0, 2).map((part: string) => part.charAt(0)).join("")}</div>
-                    <div className="min-w-0 flex-1">
-                      <h2 className="break-words text-base font-bold leading-tight sm:text-lg">{app.full_name || "Applicant"}</h2>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-primary"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate" title={app.email}>{app.email}</span></p>
-                      <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground"><Briefcase className="h-3.5 w-3.5 shrink-0" /><span className="line-clamp-2">{app.jobs.job_title}</span></p>
-                      {app.location && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{app.location}</span></p>}
+              <Card key={app.id} className="employment-surface min-w-0 rounded-lg">
+                <CardContent className="flex min-w-0 gap-3 p-3 sm:p-4">
+                  <div aria-hidden="true" className="employment-avatar flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold sm:h-14 sm:w-14">{(app.full_name || "Applicant").split(/\s+/).slice(0, 2).map((part: string) => part.charAt(0)).join("")}</div>
+                  <div className="min-w-0 flex-1 border-l pl-3">
+                    <h2 className="truncate text-base font-bold leading-tight">{app.full_name || "Applicant"}</h2>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-primary"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate" title={app.email}>{app.email}</span></p>
+                    <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground"><Briefcase className="h-3.5 w-3.5 shrink-0" /><span className="truncate" title={app.jobs.job_title}>{app.jobs.job_title}</span></p>
+                    {app.location && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{app.location}</span></p>}
+                    {app.cover_letter && <p className="mt-1 text-xs text-muted-foreground"><span className="line-clamp-2">{app.cover_letter}</span><button type="button" className="font-semibold text-primary" onClick={() => openViewDetails(app)}>More</button></p>}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Badge className={`${getStatusColor(app.status)} max-w-full gap-1 border px-2 py-0.5 text-[11px] font-medium hover:bg-transparent`}><CheckCircle className="h-3.5 w-3.5 shrink-0" /><span className="truncate"><span className="capitalize">{app.status}</span> · {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</span></Badge>
+                      <Select value={app.status} onValueChange={value => updateApplicationStatus(app.id, value)}>
+                        <SelectTrigger aria-label={`Status for ${app.full_name || "Applicant"}`} className="employment-neutral h-7 w-32 text-[11px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent>
+                      </Select>
                     </div>
                   </div>
-                  <div className="employment-details gap-3 md:col-start-1 xl:col-auto">
-                    <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Experience</p><p className="mt-2 text-xl font-bold text-primary">{app.years_experience || "—"}</p></div>
-                    <div className="min-w-0 border-l pl-3"><p className="text-xs font-medium text-muted-foreground">Skills</p><span className="employment-skills mt-2 inline-block max-w-full rounded-full px-2.5 py-1 text-xs font-semibold"><span className="line-clamp-2 break-words">{app.skills || "—"}</span></span></div>
-                  </div>
-                  <div className="employment-status-column min-w-0 space-y-2 md:col-start-1 xl:col-auto">
-                    <Badge className={`${getStatusColor(app.status)} max-w-full gap-1 border px-2.5 py-1 text-[11px] font-medium hover:bg-transparent`}><CheckCircle className="h-3.5 w-3.5 shrink-0" /><span className="truncate"><span className="capitalize">{app.status}</span> · {formatDistanceToNow(new Date(app.applied_at), { addSuffix: true })}</span></Badge>
-                    <Select value={app.status} onValueChange={value => updateApplicationStatus(app.id, value)}>
-                      <SelectTrigger aria-label={`Status for ${app.full_name || "Applicant"}`} className="employment-neutral h-7 max-w-48 text-[11px]"><SelectValue /></SelectTrigger>
-                      <SelectContent>{statusOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="employment-actions grid grid-cols-3 gap-1.5 border-t pt-3 md:col-start-2 md:row-start-1 md:row-span-3 md:border-t-0 md:pt-0 xl:col-auto xl:row-auto">
-                    <Button size="sm" className="employment-view h-8 gap-1 px-2 text-[11px]" onClick={() => openViewDetails(app)}><Eye />View</Button>
-                    <Button variant="outline" size="sm" className="employment-neutral h-8 gap-1 px-2 text-[11px]" onClick={() => openReplyDialog(app)}><Send />Reply</Button>
-                    <Button size="sm" className="employment-shortlist h-8 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'shortlisted')}><Star />Shortlist</Button>
-                    <Button variant="outline" size="sm" className="employment-letter h-8 gap-1 px-2 text-[11px]" onClick={() => openCoverLetter(app)}><FileText />Letter</Button>
-                    <Button variant="outline" size="sm" className="employment-neutral h-8 gap-1 px-2 text-[11px]" onClick={() => handleMessageApplicant(app.user_id)}><MessageSquare />Chat</Button>
-                    <Button variant="destructive" size="sm" className="h-8 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'rejected')}><X />Reject</Button>
-                    <Button variant="outline" size="sm" className="employment-neutral h-7 gap-1 px-2 text-[11px]" onClick={() => handleDownloadCV(app.cv_url)}><Download />CV</Button>
-                    <Button variant="outline" size="sm" className="employment-letter h-7 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'interview')}><Calendar />Interview</Button>
-                    <Button variant="outline" size="sm" className="employment-neutral h-7 gap-1 px-2 text-[11px]" onClick={() => updateApplicationStatus(app.id, 'hired')}><CheckCircle />Hire</Button>
+                  <div className="flex shrink-0 items-start gap-1 border-l pl-3">
+                    <div className="flex w-20 flex-col gap-1.5">
+                      <Button size="sm" className="employment-view h-8 gap-1 px-2 text-xs" onClick={() => openViewDetails(app)}><Eye />View</Button>
+                      <Button variant="outline" size="sm" className="employment-neutral h-8 gap-1 px-2 text-xs" onClick={() => openReplyDialog(app)}><Send />Reply</Button>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="employment-neutral h-8 w-7" aria-label={`More actions for ${app.full_name || "Applicant"}`}><MoreVertical /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => updateApplicationStatus(app.id, 'shortlisted')}><Star className="mr-2 h-4 w-4" />Shortlist</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => updateApplicationStatus(app.id, 'interview')}><Calendar className="mr-2 h-4 w-4" />Interview</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => updateApplicationStatus(app.id, 'hired')}><CheckCircle className="mr-2 h-4 w-4" />Hire</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleMessageApplicant(app.user_id)}><MessageSquare className="mr-2 h-4 w-4" />Chat</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => updateApplicationStatus(app.id, 'rejected')}><X className="mr-2 h-4 w-4" />Reject</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </CardContent>
               </Card>
             ))}
-            <div className="employment-surface rounded-lg border bg-card px-4 py-3 text-xs font-medium">Showing {visibleApplications.length} of {applications.length} applications</div>
+            <div className="employment-surface rounded-lg border bg-card px-4 py-3 text-xs font-medium md:col-span-2">Showing {visibleApplications.length} of {applications.length} applications</div>
           </section>
         )}
       </main>
@@ -272,7 +284,7 @@ const EmployerDashboard = () => {
 
       {/* View Details Dialog */}
       <Dialog open={viewDetailsOpen} onOpenChange={setViewDetailsOpen}>
-        <DialogContent className="w-[calc(100%-1rem)] max-w-lg mx-auto max-h-[90vh] overflow-y-auto p-4">
+        <DialogContent className="w-[calc(100%-1rem)] max-w-2xl mx-auto max-h-[90vh] overflow-y-auto p-4">
           <DialogHeader><DialogTitle className="text-base">Applicant Details</DialogTitle></DialogHeader>
           {selectedApp && (
             <div className="space-y-4">
@@ -284,17 +296,17 @@ const EmployerDashboard = () => {
                 {selectedApp.email && <div><p className="text-muted-foreground">Email</p><p className="font-medium">{selectedApp.email}</p></div>}
                 {selectedApp.phone && <div><p className="text-muted-foreground">Phone</p><p className="font-medium">{selectedApp.phone}</p></div>}
                 {selectedApp.location && <div><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedApp.location}</p></div>}
-                {selectedApp.years_experience && <div><p className="text-muted-foreground">Experience</p><p className="font-medium">{selectedApp.years_experience}</p></div>}
                 {selectedApp.expected_salary && <div><p className="text-muted-foreground">Expected Salary</p><p className="font-medium">UGX {selectedApp.expected_salary}/=</p></div>}
               </div>
-              {selectedApp.skills && <div><p className="text-xs text-muted-foreground mb-1">Skills</p><p className="text-xs">{selectedApp.skills}</p></div>}
               {selectedApp.cover_letter && <div><p className="text-xs text-muted-foreground mb-1">Cover Letter</p><ScrollArea className="h-32"><div className="p-3 bg-muted rounded text-xs whitespace-pre-line">{selectedApp.cover_letter}</div></ScrollArea></div>}
-              {selectedApp.cover_letter_url && !selectedApp.cover_letter && (
-                <Button variant="outline" size="sm" className="h-8 text-xs w-full" onClick={() => handleDownloadCoverLetter(selectedApp.cover_letter_url)}>
-                  <Download className="h-3 w-3 mr-2" />Download Cover Letter
-                </Button>
+              {selectedApp.cover_letter_url && (
+                <div><div className="mb-1 flex items-center justify-between"><p className="text-xs text-muted-foreground">Application Letter</p><Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => handleDownloadCoverLetter(selectedApp.cover_letter_url)}><Download className="h-3 w-3 mr-1" />Open</Button></div>
+                  {docUrls.letter ? <iframe title="Application letter" src={docUrls.letter} className="h-80 w-full rounded border bg-muted" /> : <div className="h-20 animate-pulse rounded bg-muted" />}</div>
               )}
-              {selectedApp.cv_url && <Button variant="outline" size="sm" className="h-8 text-xs w-full" onClick={() => handleDownloadCV(selectedApp.cv_url)}><Download className="h-3 w-3 mr-2" />Download CV</Button>}
+              {selectedApp.cv_url && (
+                <div><div className="mb-1 flex items-center justify-between"><p className="text-xs text-muted-foreground">CV</p><Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => handleDownloadCV(selectedApp.cv_url)}><Download className="h-3 w-3 mr-1" />Open</Button></div>
+                  {docUrls.cv ? <iframe title="CV" src={docUrls.cv} className="h-80 w-full rounded border bg-muted" /> : <div className="h-20 animate-pulse rounded bg-muted" />}</div>
+              )}
             </div>
           )}
         </DialogContent>
