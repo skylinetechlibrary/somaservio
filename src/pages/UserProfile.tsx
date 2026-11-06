@@ -3,7 +3,7 @@ import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import { useProfileTabOrder } from "@/hooks/useProfileTabOrder";
 import ProfileExtraContent from "@/components/profile/ProfileExtraContent";
 import { useProfileExtraContent } from "@/hooks/useProfileExtraContent";
-import { populatedProfileTabs } from "@/lib/profile-content-tabs";
+import { populatedProfileTabs, publicProfileTab } from "@/lib/profile-content-tabs";
 import ProfileSortToggle from "@/components/profile/ProfileSortToggle";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import Seo from "@/components/seo/Seo";
@@ -40,7 +40,7 @@ const UserProfile = () => {
   const { userId } = useParams();
   // Tab lives in the URL (?tab=...) so Back from a video restores it.
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") || "overview";
+  const activeTab = publicProfileTab(searchParams.get("tab"));
   const handleTabChange = (tab: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -299,20 +299,10 @@ const UserProfile = () => {
 
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <ProfileContentTabs activeTab={activeTab} order={tabPreferences.order} items={[
-            { value: "overview", label: "Overview" },
             { value: "resources", label: "Resources" }, { value: "videos", label: "Videos" },
             ...extraTabs.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
           ]} />
           <ProfileExtraContent content={extraContent.data} />
-
-          <TabsContent value="overview">
-            <section className="space-y-2 py-3">
-              <h2 className="text-base font-semibold">About</h2>
-              <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{profile.bio || "No bio added yet."}</p>
-              {(profile.title_at_workplace || profile.school_or_workplace) && <p className="text-sm text-muted-foreground">{[profile.title_at_workplace, profile.school_or_workplace].filter(Boolean).join(" · ")}</p>}
-              {profile.created_at && <p className="text-sm text-muted-foreground">Joined {new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</p>}
-            </section>
-          </TabsContent>
 
           <TabsContent value="resources">
             <Card>
