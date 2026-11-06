@@ -70,14 +70,18 @@ const EmployerDashboard = () => {
       const { error } = await supabase
         .from("job_applications")
         .update(updateData)
-        .eq("id", applicationId);
+        .eq("id", applicationId)
+        .select("id")
+        .single();
 
       if (error) throw error;
-      toast.success(`Application status updated to ${newStatus}`);
+      toast.success(reply ? "Reply sent to applicant" : `Application status updated to ${newStatus}`);
       await refresh();
+      return true;
     } catch (error) {
       console.error("Error updating status:", error);
       toast.error("Failed to update status");
+      return false;
     }
   };
 
@@ -90,7 +94,8 @@ const EmployerDashboard = () => {
     const template = replyTemplates.find(t => t.id === selectedReplyTemplate);
     const newStatus = template?.status || selectedApp.status;
 
-    await updateApplicationStatus(selectedApp.id, newStatus, replyMessage);
+    const sent = await updateApplicationStatus(selectedApp.id, newStatus, replyMessage.trim());
+    if (!sent) return;
     setReplyDialogOpen(false);
     setReplyMessage("");
     setSelectedReplyTemplate("");
