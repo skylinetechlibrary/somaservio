@@ -17,8 +17,6 @@ async function setup() {
     CREATE TABLE video_likes(id uuid DEFAULT gen_random_uuid(), video_id uuid REFERENCES videos(id) ON DELETE CASCADE, user_id uuid, UNIQUE(video_id,user_id));
     INSERT INTO videos(id,likes_count) VALUES('${video}',-7);
     INSERT INTO video_likes(video_id,user_id) VALUES('${video}','${other}');
-    CREATE TRIGGER trg_video_likes_bump_count_insert AFTER INSERT ON video_likes FOR EACH ROW EXECUTE FUNCTION pg_catalog.suppress_redundant_updates_trigger();
-    DROP TRIGGER trg_video_likes_bump_count_insert ON video_likes;
   `);
   await db.exec(sql);
   await db.exec(`CREATE TRIGGER trg_video_likes_bump_count_insert AFTER INSERT ON video_likes FOR EACH ROW EXECUTE FUNCTION video_likes_bump_count();

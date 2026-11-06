@@ -475,11 +475,15 @@ export const Player = ({
   const isEmbeddable = platform !== "direct";
   const videoRef = useRef<HTMLVideoElement>(null);
   const [actualMuted, setActualMuted] = useState(isMuted);
+  const actualMutedRef = useRef(isMuted);
   const { rememberWatched } = useVideoSound();
 
   useEffect(() => {
     if (videoRef.current) {
-      return autoplayWithSoundFallback(videoRef.current, isMuted, setActualMuted, () => {}, () => {});
+      return autoplayWithSoundFallback(videoRef.current, isMuted, muted => {
+        actualMutedRef.current = muted;
+        setActualMuted(muted);
+      }, () => {}, () => {});
     }
   }, [video.id, video.video_url, isMuted]);
 
@@ -505,7 +509,8 @@ export const Player = ({
           controls={controls}
           onPlaying={rememberWatched}
           onVolumeChange={event => {
-            if (controls && event.nativeEvent.isTrusted && event.currentTarget.muted !== actualMuted) {
+            if (controls && event.currentTarget.muted !== actualMutedRef.current) {
+              actualMutedRef.current = event.currentTarget.muted;
               setIsMuted(event.currentTarget.muted);
             }
           }}
