@@ -134,7 +134,6 @@ const ProfileVideoCard = ({ video, creator, isOwner = false, hideCreator = false
                 <DropdownMenuItem onSelect={onShare}><Share2 className="mr-2 h-4 w-4" />Share video</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void copyVideoLink()}><Copy className="mr-2 h-4 w-4" />Copy video link</DropdownMenuItem>
                 {video.user_id && <DropdownMenuItem asChild><Link to={`/profile/${video.user_id}`}><UserRound className="mr-2 h-4 w-4" />View creator profile</Link></DropdownMenuItem>}
-                <DropdownMenuItem onSelect={onPlay}><MessageCircle className="mr-2 h-4 w-4" />View comments</DropdownMenuItem>
                 <DropdownMenuSeparator />
               </>}
               {onSave && <DropdownMenuItem disabled={savePending} onSelect={onSave}><Bookmark className="mr-2 h-4 w-4" />{isSaved ? "Remove from saved" : "Save video"}</DropdownMenuItem>}

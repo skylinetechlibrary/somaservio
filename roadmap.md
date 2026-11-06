@@ -52,5 +52,6 @@
 - [x] Repair 19 video like counts from unique records, consolidate mutations, serialize parent-row writes and prevent counter overwrites; live reconciliation shows zero incorrect/negative counts.
 - [x] Remember account-scoped playback sound and restore blocked sound on interaction without player design changes; ten regression tests and controlled browser rejection/recovery passed, build OK.
 - [ ] Verify real signed-in video likes across simultaneous devices and native autoplay/third-party embeds — blocked by unavailable managed session for external Supabase; local tests do not establish physical-device behavior.
-- [ ] Hide numbered drag-and-drop tab settings, fit five tabs on phones, remove public Overview, show saved dates, expand saved video menus and hide empty social headings.
-- [ ] Verify profile updates with focused tests and desktop/mobile checks; live account writes require unavailable external Supabase session.
+- [x] Hide numbered drag-and-drop tab settings, fit five tabs on phones, remove public Overview, show saved dates, expand saved video menus and hide empty social headings.
+- [x] Verify profile updates with 13 passing tests and isolated desktop/mobile browser checks at 320/390/540/1280px; number and drag ordering, hidden settings, bookmark date, menus and no overflow passed. Build OK.
+- [ ] Verify updated profile order persistence, real saved dates and bookmark removal with a live account — blocked by unavailable external Supabase session; isolated checks do not verify live writes.
