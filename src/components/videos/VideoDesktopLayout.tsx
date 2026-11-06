@@ -38,6 +38,8 @@ import { formatDistanceToNow } from "date-fns";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { toast } from "sonner";
 import type { VideoTab } from "./VideoTabs";
+import { useVideoSound } from "@/hooks/useVideoSound";
+import { autoplayWithSoundFallback } from "@/lib/video-playback";
 import { dedupeById } from "@/lib/stability";
 
 const desktopViewedVideos = new Set<string>();
@@ -472,12 +474,14 @@ export const Player = ({
   const platform = detectPlatform(video.video_url);
   const isEmbeddable = platform !== "direct";
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [actualMuted, setActualMuted] = useState(isMuted);
+  const { rememberWatched } = useVideoSound();
 
   useEffect(() => {
     if (videoRef.current) {
-      videoRef.current.play().catch(() => {});
+      return autoplayWithSoundFallback(videoRef.current, isMuted, setActualMuted, () => {}, () => {});
     }
-  }, [video.id]);
+  }, [video.id, video.video_url, isMuted]);
 
   return (
     <div className={cn("relative bg-black overflow-hidden", className)}>
@@ -495,10 +499,16 @@ export const Player = ({
           poster={showPoster ? video.thumbnail_url || undefined : undefined}
           className="w-full h-full object-contain"
           loop
-          muted={isMuted}
+          muted={actualMuted}
           playsInline
           autoPlay
           controls={controls}
+          onPlaying={rememberWatched}
+          onVolumeChange={event => {
+            if (controls && event.nativeEvent.isTrusted && event.currentTarget.muted !== actualMuted) {
+              setIsMuted(event.currentTarget.muted);
+            }
+          }}
         />
       )}
 
@@ -507,7 +517,7 @@ export const Player = ({
           onClick={() => setIsMuted(!isMuted)}
           className="absolute top-3 right-3 z-10 bg-black/60 rounded-full p-2 hover:bg-black/80"
         >
-          {isMuted ? (
+          {actualMuted ? (
             <VolumeX className="h-4 w-4 text-white" />
           ) : (
             <Volume2 className="h-4 w-4 text-white" />
@@ -998,7 +1008,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   } = props;
 
   const [index, setIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
+  const { isMuted, setIsMuted } = useVideoSound();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const stableVideos = useMemo(() => dedupeById(videos), [videos]);
   const current = stableVideos[index];

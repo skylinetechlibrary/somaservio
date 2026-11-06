@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { useVideoSound } from "@/hooks/useVideoSound";
+import { autoplayWithSoundFallback } from "@/lib/video-playback";
 
 interface Video {
   id: string;
@@ -78,11 +80,8 @@ const VideoCard = ({
   // Portrait/square videos fill the screen (TikTok style); wide videos stay letterboxed.
   const [fillScreen, setFillScreen] = useState(true);
 
-  // User preference persisted across the session; default unmuted
-  const [isMuted, setIsMuted] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return sessionStorage.getItem("sk_video_muted") === "1";
-  });
+  const { isMuted: preferredMuted, setIsMuted, rememberWatched } = useVideoSound();
+  const [isMuted, setActualMuted] = useState(preferredMuted);
   const [showMore, setShowMore] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
 
@@ -151,35 +150,16 @@ const VideoCard = ({
     if (isEmbeddable || !videoRef.current) return;
     const el = videoRef.current;
     if (isActive) {
-      el.muted = isMuted;
-      el.play()
-        .then(() => setIsPlaying(true))
-        .catch(() => {
-          // Browser blocked autoplay-with-sound: fall back to muted, restore on first user interaction
-          el.muted = true;
-          setIsMuted(true);
-          el.play().then(() => setIsPlaying(true)).catch(() => {});
-          const restore = () => {
-            const wantMuted = sessionStorage.getItem("sk_video_muted") === "1";
-            if (!wantMuted && videoRef.current) {
-              videoRef.current.muted = false;
-              setIsMuted(false);
-            }
-            window.removeEventListener("pointerdown", restore);
-            window.removeEventListener("keydown", restore);
-            window.removeEventListener("touchstart", restore);
-          };
-          window.addEventListener("pointerdown", restore, { once: true });
-          window.addEventListener("keydown", restore, { once: true });
-          window.addEventListener("touchstart", restore, { once: true });
-        });
+      return autoplayWithSoundFallback(el, preferredMuted, setActualMuted, () => setIsPlaying(true), () => {});
     } else {
       el.pause();
       el.currentTime = 0;
       setIsPlaying(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, isEmbeddable]);
+  }, [isActive, isEmbeddable, preferredMuted, video.video_url]);
+
+  useEffect(() => { if (isEmbeddable) setActualMuted(preferredMuted); }, [isEmbeddable, preferredMuted]);
 
   const togglePlay = () => {
     if (!isEmbeddable && videoRef.current) {
@@ -193,12 +173,12 @@ const VideoCard = ({
   };
 
   const toggleMute = () => {
-    const next = !isMuted;
+    const next = !preferredMuted;
     if (!isEmbeddable && videoRef.current) {
       videoRef.current.muted = next;
     }
     setIsMuted(next);
-    try { sessionStorage.setItem("sk_video_muted", next ? "1" : "0"); } catch {}
+    setActualMuted(next);
   };
 
   const formatCount = (count: number) => {
@@ -256,7 +236,7 @@ const VideoCard = ({
                 }
               }}
               onWaiting={() => setIsBuffering(true)}
-              onPlaying={() => setIsBuffering(false)}
+              onPlaying={() => { setIsBuffering(false); setIsPlaying(true); rememberWatched(); }}
             />
           </>
         )}

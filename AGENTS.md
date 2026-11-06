@@ -17,3 +17,5 @@
 - Employer reply notifications are created by a database trigger alongside the saved reply, preserving applicant targeting and existing job-owner access controls.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
 - PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
+- Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
+- Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
