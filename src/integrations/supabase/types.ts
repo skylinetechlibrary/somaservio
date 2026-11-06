@@ -8026,6 +8026,13 @@ export type Database = {
         Args: { _employment_id: string; _status: string }
         Returns: undefined
       }
+      set_video_like: {
+        Args: { _liked: boolean; _video_id: string }
+        Returns: {
+          liked: boolean
+          likes_count: number
+        }[]
+      }
       shares_conversation_with: { Args: { _other: string }; Returns: boolean }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
