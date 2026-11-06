@@ -20,3 +20,4 @@
 - PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
 - Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
 - Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
+- All video comment surfaces reuse one thread panel; database triggers own persisted counts and unique comment likes, while shared count notifications synchronize visible feed controls without touching playback.
