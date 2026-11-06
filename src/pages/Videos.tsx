@@ -1,5 +1,5 @@
 import Seo from "@/components/seo/Seo";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -48,6 +48,9 @@ const VideosPage = () => {
     topic: "all",
   });
   const { run } = useStableAsync();
+  const likeLocks = useRef(new Set<string>());
+  const likedRef = useRef(likedVideos);
+  useEffect(() => { likedRef.current = likedVideos; }, [likedVideos]);
 
   // The Videos page is a fixed, non-scrollable surface — only the feed scrolls.
   useEffect(() => {
@@ -169,12 +172,15 @@ const VideosPage = () => {
   }, [run]);
 
   const fetchLikedVideos = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
+    if (!user) { setLikedVideos(new Set()); return; }
+    const { data, error } = await supabase
       .from("video_likes")
       .select("video_id")
       .eq("user_id", user.id);
-    setLikedVideos(new Set((data || []).map((l) => l.video_id)));
+    if (error || likeLocks.current.size) return;
+    const next = new Set((data || []).map((l) => l.video_id));
+    likedRef.current = next;
+    setLikedVideos(next);
   }, [user]);
 
   const fetchSavedVideos = useCallback(async () => {
@@ -209,43 +215,54 @@ const VideosPage = () => {
     }
   }, [user, fetchLikedVideos, fetchSavedVideos, fetchFollowing]);
 
+  // Refresh from the persisted count, including likes made on other devices.
+  // Poll only while visible; keep one shared mutation owner for every player.
+  useEffect(() => {
+    const refresh = async () => {
+      if (document.visibilityState !== "visible" || likeLocks.current.size) return;
+      const ids = videos.map(v => v.id);
+      if (!ids.length) return;
+      const { data, error } = await supabase.from("videos").select("id,likes_count").in("id", ids);
+      if (error || likeLocks.current.size) return;
+      const counts = new Map((data || []).map(v => [v.id, v.likes_count]));
+      setVideos(prev => prev.map(v => counts.has(v.id) ? { ...v, likes_count: counts.get(v.id) } : v));
+      await fetchLikedVideos();
+    };
+    const timer = window.setInterval(refresh, 10000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [videos.map(v => v.id).join(","), fetchLikedVideos]);
+
   const handleLike = async (videoId: string) => {
     if (!user) {
       toast.error("Please login");
       navigate("/auth");
       return;
     }
-    const isLiked = likedVideos.has(videoId);
+    if (likeLocks.current.has(videoId)) return;
+    likeLocks.current.add(videoId);
+    const isLiked = likedRef.current.has(videoId);
+    const oldCount = videos.find(v => v.id === videoId)?.likes_count ?? 0;
+    const apply = (liked: boolean, count: number) => {
+      const next = new Set(likedRef.current);
+      if (liked) next.add(videoId); else next.delete(videoId);
+      likedRef.current = next;
+      setLikedVideos(next);
+      setVideos(prev => prev.map(v => v.id === videoId ? { ...v, likes_count: Math.max(0, count) } : v));
+    };
+    apply(!isLiked, oldCount + (isLiked ? -1 : 1));
     try {
-      if (isLiked) {
-        await supabase
-          .from("video_likes")
-          .delete()
-          .eq("video_id", videoId)
-          .eq("user_id", user.id);
-        setLikedVideos((prev) => {
-          const n = new Set(prev);
-          n.delete(videoId);
-          return n;
-        });
-      } else {
-        await supabase
-          .from("video_likes")
-          .insert({ video_id: videoId, user_id: user.id });
-        setLikedVideos((prev) => new Set(prev).add(videoId));
-      }
-      const video = videos.find((v) => v.id === videoId);
-      await supabase
-        .from("videos")
-        .update({
-          likes_count: isLiked
-            ? Math.max(0, (video?.likes_count || 1) - 1)
-            : (video?.likes_count || 0) + 1,
-        })
-        .eq("id", videoId);
-      fetchVideos();
+      const { data, error } = await supabase.rpc("set_video_like", { _video_id: videoId, _liked: !isLiked });
+      if (error) throw error;
+      const result = data?.[0];
+      if (!result) throw new Error("Video unavailable");
+      apply(result.liked, Number(result.likes_count));
     } catch (error) {
+      apply(isLiked, oldCount);
+      toast.error("Failed to update like");
       console.error(error);
+    } finally {
+      likeLocks.current.delete(videoId);
     }
   };
 

@@ -44,6 +44,7 @@ import {
   fmt,
 } from "./VideoDesktopLayout";
 import type { VideoTab } from "./VideoTabs";
+import { useVideoSound } from "@/hooks/useVideoSound";
 
 interface Props {
   videos: any[];
@@ -80,7 +81,7 @@ const EducDesktopLayout = ({
   const [selectedTerm, setSelectedTerm] = useState("all");
   const [selectedTopic, setSelectedTopic] = useState("all");
   const [index, setIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
+  const { isMuted, setIsMuted } = useVideoSound();
 
   // Load user education level
   useEffect(() => {

@@ -155,83 +155,9 @@ const VideoFeed = ({
     }
   };
 
-  // Optimistic like handler with instant UI update
+  // The page owns optimistic state and the single persisted like operation.
   const handleOptimisticLike = async (videoId: string) => {
-    if (!currentUser) {
-      toast.error("Please login to like videos");
-      return;
-    }
-
-    const isCurrentlyLiked = localLiked.has(videoId);
-
-    // Instant UI update
-    setLocalLiked(prev => {
-      const newSet = new Set(prev);
-      if (isCurrentlyLiked) {
-        newSet.delete(videoId);
-      } else {
-        newSet.add(videoId);
-      }
-      return newSet;
-    });
-
-    setLocalVideos(prev => dedupeById(prev.map(v =>
-      v.id === videoId
-        ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? -1 : 1) }
-        : v
-    )));
-
-    // Also update parent state if available
-    if (setLikedVideos) {
-      setLikedVideos(prev => {
-        const newSet = new Set(prev);
-        if (isCurrentlyLiked) {
-          newSet.delete(videoId);
-        } else {
-          newSet.add(videoId);
-        }
-        return newSet;
-      });
-    }
-
-    if (setVideos) {
-      setVideos(prev => dedupeById(prev.map(v =>
-        v.id === videoId
-          ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? -1 : 1) }
-          : v
-      )));
-    }
-
-    // Database operation (triggers handle count)
-    try {
-      if (isCurrentlyLiked) {
-        await supabase.from("video_likes").delete()
-          .eq("video_id", videoId)
-          .eq("user_id", currentUser.id);
-      } else {
-        await supabase.from("video_likes").insert({
-          video_id: videoId,
-          user_id: currentUser.id
-        });
-      }
-    } catch (err) {
-      // Revert on error
-      setLocalLiked(prev => {
-        const newSet = new Set(prev);
-        if (isCurrentlyLiked) {
-          newSet.add(videoId);
-        } else {
-          newSet.delete(videoId);
-        }
-        return newSet;
-      });
-      setLocalVideos(prev => dedupeById(prev.map(v =>
-        v.id === videoId
-          ? { ...v, likes_count: v.likes_count + (isCurrentlyLiked ? 1 : -1) }
-          : v
-      )));
-      toast.error("Failed to update like");
-    }
+    await onLike(videoId);
   };
 
   // Optimistic save handler with instant UI update
