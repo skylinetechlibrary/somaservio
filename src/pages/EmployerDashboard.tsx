@@ -156,7 +156,7 @@ const EmployerDashboard = () => {
   };
 
   const [docUrls, setDocUrls] = useState<{ cv?: string; letter?: string }>({});
-  const resolveDoc = async (bucket: string, path?: string) => {
+  const resolveDoc = async (bucket: Parameters<typeof getR2OrSignedUrl>[0], path?: string) => {
     if (!path) return undefined;
     if (/^https?:\/\//i.test(path)) return path;
     try { return await getR2OrSignedUrl(bucket, path, 3600); } catch { return undefined; }
