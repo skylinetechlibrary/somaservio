@@ -1,6 +1,8 @@
 import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import ProfileTabOrderSettings from "@/components/profile/ProfileTabOrderSettings";
+import SavedItem from "@/components/profile/SavedItem";
+import VideoShareDialog from "@/components/videos/VideoShareDialog";
 import { useProfileTabOrder } from "@/hooks/useProfileTabOrder";
 import ProfileExtraContent from "@/components/profile/ProfileExtraContent";
 import { useProfileExtraContent } from "@/hooks/useProfileExtraContent";
@@ -69,6 +71,7 @@ const Profile = () => {
   const [mySchools, setMySchools] = useState<any[]>([]);
   const [savedProviders, setSavedProviders] = useState<any[]>([]);
   const [savedVideos, setSavedVideos] = useState<any[]>([]);
+  const [shareSavedVideo, setShareSavedVideo] = useState<any>(null);
   const [savedResources, setSavedResources] = useState<any[]>([]);
   const [savedSchools, setSavedSchools] = useState<any[]>([]);
   const [savedJobs, setSavedJobs] = useState<any[]>([]);
@@ -857,19 +860,20 @@ const Profile = () => {
         </Card>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <div className="relative">
           <ProfileContentTabs activeTab={activeTab} order={tabPreferences.order} items={[
             { value: "overview", label: "Overview" }, { value: "resources", label: "Resources" },
             { value: "downloads", label: "Downloads" }, { value: "videos", label: "Videos" }, { value: "saved", label: "Saved" },
             ...extraTabs.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
           ]} />
+          <div className="mb-2 flex justify-end"><ProfileTabOrderSettings order={tabPreferences.order} onSave={tabPreferences.saveOrder} /></div>
+          </div>
           <ProfileExtraContent content={extraContent.data} />
 
           <TabsContent value="overview">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
               {/* Left column */}
               <div className="space-y-3">
-
-            <ProfileTabOrderSettings order={tabPreferences.order} onSave={tabPreferences.saveOrder} />
 
             {/* Bio Section */}
             <Card>
@@ -1091,7 +1095,7 @@ const Profile = () => {
             <Card>
               <CardHeader className="pb-1.5 pt-4 px-4">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">Social Links</CardTitle>
+                  {(editingSocial || getSocialLinks().length > 0) ? <CardTitle className="text-base">Social Links</CardTitle> : <span />}
                   {!editingSocial ? (
                     <Button variant="ghost" size="sm" onClick={() => setEditingSocial(true)}>
                       <Edit className="h-4 w-4" />
@@ -1460,12 +1464,15 @@ const Profile = () => {
                         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Videos ({savedVideos.length})</h3>
                         <div className="grid min-w-0 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                           {sortProfileContent(savedVideos, savedSort, (s) => s.created_at, (s) => s.video?.views_count).map((saved: any) => (
-                            <ProfileVideoCard
-                              key={saved.id}
+                            <SavedItem key={saved.id} date={saved.created_at}><ProfileVideoCard
                               video={saved.video}
                               creator={saved.creator}
+                              isSaved
+                              savePending={videoBookmarks.pendingId !== null}
+                              onSave={async () => { await videoBookmarks.toggle(saved.video.id); await fetchSavedProviders(user.id); }}
+                              onShare={() => setShareSavedVideo(saved.video)}
                               onPlay={() => navigate(`/videos?v=${saved.video.id}${saved.video.user_id ? `&u=${saved.video.user_id}` : ""}`)}
-                            />
+                            /></SavedItem>
                           ))}
                         </div>
                       </section>
@@ -1475,13 +1482,12 @@ const Profile = () => {
                         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Resources ({savedResources.length})</h3>
                         <div className="card-grid-stable grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                           {sortProfileContent(savedResources, savedSort, (s) => s.created_at, (s) => s.resource?.download_count).map((saved: any) => (
-                            <ProfileResourceCard
-                              key={saved.id}
+                            <SavedItem key={saved.id} date={saved.created_at}><ProfileResourceCard
                               resource={saved.resource}
                               currentUserId={user?.id}
                               onPreview={() => setPreviewResource(saved.resource)}
                               onDownload={() => handleDownloadResource(saved.resource)}
-                            />
+                            /></SavedItem>
                           ))}
                         </div>
                       </section>
@@ -1491,8 +1497,7 @@ const Profile = () => {
                         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Schools ({savedSchools.length})</h3>
                         <div className="space-y-3">
                           {sortProfileContent(savedSchools, savedSort, (s) => s.created_at, (s) => s.school?.followers_count).map((saved: any) => (
-                            <Link
-                              key={saved.id}
+                            <SavedItem key={saved.id} date={saved.created_at}><Link
                               to={`/schools/${saved.school?.slug}`}
                               className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
                             >
@@ -1511,7 +1516,7 @@ const Profile = () => {
                                   {saved.school?.category} • {saved.school?.district}
                                 </p>
                               </div>
-                            </Link>
+                            </Link></SavedItem>
                           ))}
                         </div>
                       </section>
@@ -1521,8 +1526,7 @@ const Profile = () => {
                         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Jobs ({savedJobs.length})</h3>
                         <div className="space-y-3">
                           {sortProfileContent(savedJobs, savedSort, (s) => s.created_at, () => 0).map((saved: any) => (
-                            <Link
-                              key={saved.id}
+                            <SavedItem key={saved.id} date={saved.created_at}><Link
                               to="/jobs"
                               className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
                             >
@@ -1535,7 +1539,7 @@ const Profile = () => {
                                   {saved.job?.company_name} • {saved.job?.location}
                                 </p>
                               </div>
-                            </Link>
+                            </Link></SavedItem>
                           ))}
                         </div>
                       </section>
@@ -1545,8 +1549,7 @@ const Profile = () => {
                         <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Service Providers ({savedProviders.length})</h3>
                         <div className="space-y-3">
                           {sortedSavedProviders.map((saved) => (
-                            <Link
-                              key={saved.id}
+                            <SavedItem key={saved.id} date={saved.created_at}><Link
                               to={`/services/${saved.provider?.slug}`}
                               className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted transition-colors"
                             >
@@ -1567,7 +1570,7 @@ const Profile = () => {
                                   {saved.provider?.category?.name} • {saved.provider?.district}
                                 </p>
                               </div>
-                            </Link>
+                            </Link></SavedItem>
                           ))}
                         </div>
                       </section>
@@ -1581,6 +1584,7 @@ const Profile = () => {
       </main>
 
       {/* Profile QR Code Dialog */}
+      <VideoShareDialog isOpen={!!shareSavedVideo} onClose={() => setShareSavedVideo(null)} video={shareSavedVideo} />
       <Dialog open={qrOpen} onOpenChange={setQrOpen}>
         <DialogContent className="max-w-xs">
           <DialogHeader>

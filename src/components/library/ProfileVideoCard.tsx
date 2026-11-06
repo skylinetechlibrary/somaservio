@@ -1,4 +1,5 @@
-import { BarChart3, Bookmark, CheckCircle2, Download, Eye, MessageCircle, MoreVertical, Pencil, Play, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { BarChart3, Bookmark, CheckCircle2, Copy, Download, Eye, MessageCircle, MoreVertical, Pencil, Play, Share2, ThumbsDown, ThumbsUp, Trash2, UserRound } from "lucide-react";
+import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils";
 interface ProfileVideoCardProps {
   video: {
     id: string;
+    user_id?: string | null;
     title: string;
     thumbnail_url?: string | null;
     video_url: string;
@@ -37,6 +39,7 @@ interface ProfileVideoCardProps {
   onSave?: () => void;
   isSaved?: boolean;
   savePending?: boolean;
+  onShare?: () => void;
 }
 
 const formatUploadDate = (iso?: string | null) => {
@@ -52,7 +55,7 @@ const compact = (n?: number | null) => {
   return String(v);
 };
 
-const ProfileVideoCard = ({ video, creator, isOwner = false, hideCreator = false, onPlay, onEdit, onDelete, onSave, isSaved = false, savePending = false }: ProfileVideoCardProps) => {
+const ProfileVideoCard = ({ video, creator, isOwner = false, hideCreator = false, onPlay, onEdit, onDelete, onSave, isSaved = false, savePending = false, onShare }: ProfileVideoCardProps) => {
   const creatorName = [creator?.first_name, creator?.last_name].filter(Boolean).join(" ") || "SOMA member";
   const duration = video.duration_seconds;
   const seconds = duration && Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : null;
@@ -61,6 +64,12 @@ const ProfileVideoCard = ({ video, creator, isOwner = false, hideCreator = false
     : `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const uploaded = formatUploadDate(video.created_at);
   const canDownload = isOwner && !!video.allow_downloads;
+  const copyVideoLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`https://somakonnect.com/videos?v=${encodeURIComponent(video.id)}${video.user_id ? `&u=${encodeURIComponent(video.user_id)}` : ""}`);
+      toast.success("Video link copied");
+    } catch { toast.error("Unable to copy video link"); }
+  };
 
   const ownerMenu = (
     <DropdownMenu>
@@ -121,6 +130,13 @@ const ProfileVideoCard = ({ video, creator, isOwner = false, hideCreator = false
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={onPlay}><Play className="mr-2 h-4 w-4" />Play</DropdownMenuItem>
+              {onShare && <>
+                <DropdownMenuItem onSelect={onShare}><Share2 className="mr-2 h-4 w-4" />Share video</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copyVideoLink()}><Copy className="mr-2 h-4 w-4" />Copy video link</DropdownMenuItem>
+                {video.user_id && <DropdownMenuItem asChild><Link to={`/profile/${video.user_id}`}><UserRound className="mr-2 h-4 w-4" />View creator profile</Link></DropdownMenuItem>}
+                <DropdownMenuItem onSelect={onPlay}><MessageCircle className="mr-2 h-4 w-4" />View comments</DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>}
               {onSave && <DropdownMenuItem disabled={savePending} onSelect={onSave}><Bookmark className="mr-2 h-4 w-4" />{isSaved ? "Remove from saved" : "Save video"}</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
