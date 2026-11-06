@@ -10,6 +10,7 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { commentThreads, removeCommentThread } from "@/lib/video-comment-threads";
+import { publishVideoCommentCount } from "@/hooks/useVideoCommentCounts";
 
 type CommentRow = {
   id: string; video_id: string; user_id: string; parent_id: string | null;
@@ -55,7 +56,7 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
       if (request !== generation.current) return;
       setRows(all); setPeople(new Map((identities.data || []).map(person => [person.id, person])));
       setLiked(new Set((likes.data || []).map(like => like.comment_id)));
-      setFailed(false); callback.current?.(all.length);
+      setFailed(false); callback.current?.(all.length); publishVideoCommentCount(videoId, all.length);
     } catch { if (request === generation.current) setFailed(true); }
     finally { if (request === generation.current) setLoading(false); }
   }, [videoId, currentUser?.id]);
@@ -79,7 +80,7 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
       if (error) throw error;
       if (request !== generation.current) return;
       const next = [...rows.filter(row => row.id !== data.id), data];
-      setRows(next); callback.current?.(next.length); setText(""); setReplyTo(null);
+      setRows(next); callback.current?.(next.length); publishVideoCommentCount(videoId, next.length); setText(""); setReplyTo(null);
       busy.current.delete("submit"); void load();
     } catch { toast.error("Could not send your comment. Please try again."); }
     finally { busy.current.delete("submit"); setSubmitting(false); }
@@ -108,7 +109,7 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
     try {
       const { data, error } = await supabase.from("video_comments").delete().eq("id", id).eq("user_id", currentUser?.id || "").select("id");
       if (error || !data?.length) throw error || new Error("Not deleted");
-      const next = removeCommentThread(rows, id); setRows(next); callback.current?.(next.length);
+      const next = removeCommentThread(rows, id); setRows(next); callback.current?.(next.length); publishVideoCommentCount(videoId, next.length);
       if (replyTo && !next.some(row => row.id === replyTo.id)) setReplyTo(null);
     } catch { toast.error("Could not delete this comment"); }
     finally { busy.current.delete(id); void load(); }
