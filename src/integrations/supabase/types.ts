@@ -6944,6 +6944,38 @@ export type Database = {
         }
         Relationships: []
       }
+      video_comment_likes: {
+        Row: {
+          comment_id: string
+          created_at: string
+          education_level: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          comment_id: string
+          created_at?: string
+          education_level?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          education_level?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_comment_likes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "video_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_comments: {
         Row: {
           content: string
@@ -8025,6 +8057,13 @@ export type Database = {
       set_teacher_employment_status: {
         Args: { _employment_id: string; _status: string }
         Returns: undefined
+      }
+      set_video_comment_like: {
+        Args: { p_comment_id: string; p_liked: boolean }
+        Returns: {
+          liked: boolean
+          likes_count: number
+        }[]
       }
       set_video_like: {
         Args: { _liked: boolean; _video_id: string }

@@ -41,6 +41,9 @@ import type { VideoTab } from "./VideoTabs";
 import { useVideoSound } from "@/hooks/useVideoSound";
 import { autoplayWithSoundFallback } from "@/lib/video-playback";
 import { dedupeById } from "@/lib/stability";
+import VideoCommentThreadPanel from "./VideoCommentThreadPanel";
+import VideoComments from "./VideoComments";
+import { openVideoComments, useVideoCommentCounts } from "@/hooks/useVideoCommentCounts";
 
 const desktopViewedVideos = new Set<string>();
 
@@ -171,177 +174,10 @@ export function useOrientation(url: string, thumbnail?: string | null) {
   return orientation;
 }
 
-// ---- Comments Panel ----
-export const CommentsPanel = ({
-  videoId,
-  currentUser,
-  onCommentAdded,
-}: {
-  videoId: string;
-  currentUser: any;
-  onCommentAdded?: () => void;
-}) => {
-  const [comments, setComments] = useState<any[]>([]);
-  const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [replyTo, setReplyTo] = useState<any | null>(null);
-
-  const fetchComments = useCallback(async () => {
-    if (!videoId) return;
-    setLoading(true);
-    const { data } = await supabase
-      .from("video_comments")
-      .select("*")
-      .eq("video_id", videoId)
-      .order("created_at", { ascending: false });
-    const userIds = [...new Set((data || []).map((c) => c.user_id))];
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, first_name, last_name, avatar_url")
-      .in("id", userIds.length ? userIds : ["__none__"]);
-    const map = new Map((profiles || []).map((p) => [p.id, p]));
-    const all = (data || []).map((c) => ({ ...c, user: map.get(c.user_id) }));
-    // Build parent/reply tree
-    const parents = all.filter((c) => !c.parent_id);
-    const replies = all.filter((c) => c.parent_id);
-    const tree = parents.map((p) => ({
-      ...p,
-      replies: replies.filter((r) => r.parent_id === p.id),
-    }));
-    setComments(tree);
-    setLoading(false);
-  }, [videoId]);
-
-  useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
-
-  // Live updates
-  useEffect(() => {
-    if (!videoId) return;
-    const channel = supabase
-      .channel(`video-comments-${videoId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "video_comments", filter: `video_id=eq.${videoId}` },
-        () => fetchComments()
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [videoId, fetchComments]);
-
-  const submit = async () => {
-    if (!currentUser) {
-      toast.error("Please login to comment");
-      return;
-    }
-    if (!text.trim()) return;
-    const { error } = await supabase.from("video_comments").insert({
-      video_id: videoId,
-      user_id: currentUser.id,
-      content: text.trim(),
-      parent_id: replyTo?.id || null,
-    });
-    if (error) {
-      toast.error("Failed");
-      return;
-    }
-    setText("");
-    setReplyTo(null);
-    onCommentAdded?.();
-    fetchComments();
-  };
-
-  const renderComment = (c: any, isReply = false) => (
-    <div key={c.id} className={cn("flex gap-2", isReply && "ml-8 mt-2")}>
-      <Avatar className="h-8 w-8">
-        <AvatarImage src={c.user?.avatar_url || ""} />
-        <AvatarFallback>{c.user?.first_name?.[0] || "U"}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold">
-            @{c.user?.first_name?.toLowerCase()}
-          </span>
-          <span className="text-[10px] text-white/40">
-            {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
-          </span>
-        </div>
-        <p className="text-xs mt-0.5 break-words text-white/90">{c.content}</p>
-        <div className="flex items-center gap-3 mt-1 text-[10px] text-white/50">
-          <button className="hover:text-white flex items-center gap-1">
-            <Heart className="h-3 w-3" />
-            {c.likes_count || 0}
-          </button>
-          {!isReply && (
-            <button
-              className="hover:text-white"
-              onClick={() => setReplyTo(c)}
-            >
-              Reply
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="flex flex-col h-full bg-zinc-950 text-white">
-      <ScrollArea className="flex-1 px-4 py-3">
-        {loading ? (
-          <div className="flex justify-center py-8">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white/60" />
-          </div>
-        ) : comments.length === 0 ? (
-          <div className="text-center text-xs text-white/50 py-8">
-            No comments yet. Be the first!
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {comments.map((c) => (
-              <div key={c.id}>
-                {renderComment(c)}
-                {c.replies?.map((r: any) => renderComment(r, true))}
-              </div>
-            ))}
-          </div>
-        )}
-      </ScrollArea>
-      {replyTo && (
-        <div className="flex items-center justify-between bg-white/5 px-3 py-1.5 text-xs">
-          <span className="text-white/60">
-            Replying to @{replyTo.user?.first_name?.toLowerCase()}
-          </span>
-          <button onClick={() => setReplyTo(null)} className="text-primary">
-            Cancel
-          </button>
-        </div>
-      )}
-      <div className="p-3 border-t border-white/10 flex items-center gap-2">
-        <Input
-          value={text}
-          placeholder={
-            currentUser
-              ? replyTo
-                ? "Write a reply..."
-                : "Add a comment..."
-              : "Login to comment"
-          }
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-          disabled={!currentUser}
-          className="text-xs bg-white/5 border-white/10 text-white placeholder:text-white/40"
-        />
-        <Button size="icon" onClick={submit} disabled={!text.trim()}>
-          <Send className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
-  );
-};
+// Desktop and mobile reuse one persisted comments experience.
+export const CommentsPanel = ({ videoId, currentUser }: { videoId: string; currentUser: any; onCommentAdded?: () => void }) => (
+  <VideoCommentThreadPanel key={videoId} videoId={videoId} currentUser={currentUser} />
+);
 
 // ---- Creator Videos Panel ----
 const CreatorVideosPanel = ({
@@ -410,8 +246,23 @@ export const RightPanel = ({
   commentsCount: number;
 }) => {
   const [tab, setTab] = useState<"comments" | "creator">("comments");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const counts = useVideoCommentCounts();
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setTab("comments"); setSheetOpen(false);
+    const open = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== videoId) return;
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setTab("comments");
+        panel.current?.focus({ preventScroll: true });
+      } else setSheetOpen(true);
+    };
+    window.addEventListener("soma-open-video-comments", open);
+    return () => window.removeEventListener("soma-open-video-comments", open);
+  }, [videoId]);
   return (
-    <div data-scrollable className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
+    <div ref={panel} tabIndex={-1} data-scrollable className="flex flex-col h-full bg-zinc-950 border-l border-white/10">
       <div className="flex border-b border-white/10 shrink-0">
         <button
           onClick={() => setTab("comments")}
@@ -422,7 +273,7 @@ export const RightPanel = ({
               : "text-white/50 hover:text-white/80"
           )}
         >
-          Comments ({fmt(commentsCount)})
+          Comments ({fmt(counts[videoId] ?? commentsCount)})
         </button>
         <button
           onClick={() => setTab("creator")}
@@ -436,6 +287,7 @@ export const RightPanel = ({
           Creator videos
         </button>
       </div>
+      <VideoComments isOpen={sheetOpen} onClose={() => setSheetOpen(false)} videoId={videoId} currentUser={currentUser} />
       <div className="flex-1 min-h-0">
         {tab === "comments" ? (
           <CommentsPanel
@@ -578,12 +430,12 @@ export const VerticalActions = ({
         </div>
         <span className="text-white text-[11px] font-semibold">{fmt(video.likes_count)}</span>
       </button>
-      <div className="flex flex-col items-center gap-1">
+      <Button variant="ghost" aria-label="Open video comments" onClick={() => openVideoComments(video.id)} className="h-auto flex-col gap-1 p-0 hover:bg-transparent">
         <div className="p-3 rounded-full bg-white/10 backdrop-blur">
           <MessageCircle className="h-5 w-5 text-white" />
         </div>
         <span className="text-white text-[11px] font-semibold">{fmt(video.comments_count)}</span>
-      </div>
+      </Button>
       <button onClick={() => onSave(video.id)} className="flex flex-col items-center gap-1 group">
         <div
           className={cn(
@@ -795,7 +647,7 @@ const LandscapeLayout = ({
                 <Heart className={cn("h-4 w-4 mr-1.5", isLiked && "fill-current")} />
                 {fmt(video.likes_count)}
               </Button>
-              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
+              <Button variant="ghost" size="sm" aria-label="Open video comments" onClick={() => openVideoComments(video.id)} className="text-white hover:bg-white/10">
                 <MessageCircle className="h-4 w-4 mr-1.5" />
                 {fmt(video.comments_count)}
               </Button>
@@ -1015,7 +867,8 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   const [index, setIndex] = useState(0);
   const { isMuted, setIsMuted } = useVideoSound();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const stableVideos = useMemo(() => dedupeById(videos), [videos]);
+  const commentCounts = useVideoCommentCounts();
+  const stableVideos = useMemo(() => dedupeById(videos).map(video => ({ ...video, comments_count: commentCounts[video.id] ?? video.comments_count })), [videos, commentCounts]);
   const current = stableVideos[index];
   const stageRef = useRef<HTMLDivElement>(null);
   const wheelLockRef = useRef(0);
