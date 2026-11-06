@@ -49,6 +49,6 @@
 - [ ] Verify real signed-in follow/unfollow persistence and immediate counts — blocked by unavailable managed session for external Supabase.
 - [x] Save employer replies as applicant-targeted notifications linked to the application and job; live trigger confirmed, 15 regression tests passed, build OK.
 - [ ] Verify reply delivery between real employer/applicant accounts — blocked by external unmanaged Supabase authentication.
-- [ ] Repair video likes from unique records, consolidate mutations and verify database concurrency.
-- [ ] Remember account-scoped playback sound and restore blocked sound on interaction without player design changes.
-- [ ] Verify video regression tests and available live playback; authenticated device checks require external Supabase session.
+- [x] Repair 19 video like counts from unique records, consolidate mutations, serialize parent-row writes and prevent counter overwrites; live reconciliation shows zero incorrect/negative counts.
+- [x] Remember account-scoped playback sound and restore blocked sound on interaction without player design changes; ten regression tests and controlled browser rejection/recovery passed, build OK.
+- [ ] Verify real signed-in video likes across simultaneous devices and native autoplay/third-party embeds — blocked by unavailable managed session for external Supabase; local tests do not establish physical-device behavior.
