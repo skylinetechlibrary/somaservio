@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.guard_video_comment_count() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN NEW.comments_count := (SELECT count(*) FROM public.video_comments WHERE video_id=NEW.id AND NOT coalesce(is_hidden,false)); RETURN NEW; END $$;
+CREATE TRIGGER guard_video_comment_count BEFORE UPDATE OF comments_count ON public.videos FOR EACH ROW EXECUTE FUNCTION public.guard_video_comment_count();
+REVOKE ALL ON FUNCTION public.guard_video_comment_count() FROM PUBLIC,anon,authenticated;
+UPDATE public.videos v SET comments_count=(SELECT count(*) FROM public.video_comments c WHERE c.video_id=v.id AND NOT coalesce(c.is_hidden,false)) WHERE coalesce(v.comments_count,0) IS DISTINCT FROM (SELECT count(*) FROM public.video_comments c WHERE c.video_id=v.id AND NOT coalesce(c.is_hidden,false));

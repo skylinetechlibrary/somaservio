@@ -118,7 +118,7 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
     const person = people.get(comment.user_id);
     const name = [person?.first_name, person?.last_name].filter(Boolean).join(" ") || "SOMA member";
     return <div className={cn("flex min-w-0 gap-2.5", isReply && "ml-10")} key={comment.id}>
-      <OptimizedImage src={person?.avatar_url || undefined} alt="" className="h-8 w-8 shrink-0 rounded-full" fallback={<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs">{name[0]}</span>} />
+      {person?.avatar_url ? <OptimizedImage src={person.avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-full" fallback={<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs">{name[0]}</span>} /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs">{name[0]}</span>}
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold break-words">{name}</p>
         <p className="mt-1 whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{comment.content}</p>
