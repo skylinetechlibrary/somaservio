@@ -47,3 +47,5 @@
 - [x] Add public searchable Followers/Following lists, linked identities and login-gated follow actions without widening table reads; sanitized public RPCs intentionally retain public-execution advisory warnings.
 - [x] Verify real public lists, search, navigation and login return at 320, 394 and 1280px; 11 tests pass, build OK; follow writes use existing RLS and unique relationship index.
 - [ ] Verify real signed-in follow/unfollow persistence and immediate counts — blocked by unavailable managed session for external Supabase.
+- [x] Save employer replies as applicant-targeted notifications linked to the application and job; live trigger confirmed, 15 regression tests passed, build OK.
+- [ ] Verify reply delivery between real employer/applicant accounts — blocked by external unmanaged Supabase authentication.
