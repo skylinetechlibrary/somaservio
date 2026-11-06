@@ -55,3 +55,5 @@
 - [x] Hide numbered drag-and-drop tab settings, fit five tabs on phones, remove public Overview, show saved dates, expand saved video menus and hide empty social headings.
 - [x] Verify profile updates with 13 passing tests and isolated desktop/mobile browser checks at 320/390/540/1280px; number and drag ordering, hidden settings, bookmark date, menus and no overflow passed. Build OK.
 - [ ] Verify updated profile order persistence, real saved dates and bookmark removal with a live account — blocked by unavailable external Supabase session; isolated checks do not verify live writes.
+- [ ] Upgrade video comments entry points, collapsed reply threads, reply interactions and persisted instant counts without changing playback.
+- [ ] Verify comment threading/count rules and desktop/mobile interactions; report live-account limits.
