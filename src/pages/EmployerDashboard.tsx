@@ -296,8 +296,10 @@ const EmployerDashboard = () => {
                 {selectedApp.email && <div><p className="text-muted-foreground">Email</p><p className="font-medium">{selectedApp.email}</p></div>}
                 {selectedApp.phone && <div><p className="text-muted-foreground">Phone</p><p className="font-medium">{selectedApp.phone}</p></div>}
                 {selectedApp.location && <div><p className="text-muted-foreground">Location</p><p className="font-medium">{selectedApp.location}</p></div>}
+                {selectedApp.years_experience && <div><p className="text-muted-foreground">Experience</p><p className="font-medium">{selectedApp.years_experience}</p></div>}
                 {selectedApp.expected_salary && <div><p className="text-muted-foreground">Expected Salary</p><p className="font-medium">UGX {selectedApp.expected_salary}/=</p></div>}
               </div>
+              {selectedApp.skills && <div><p className="text-xs text-muted-foreground mb-1">Skills</p><p className="text-xs whitespace-pre-line">{selectedApp.skills}</p></div>}
               {selectedApp.cover_letter && <div><p className="text-xs text-muted-foreground mb-1">Cover Letter</p><ScrollArea className="h-32"><div className="p-3 bg-muted rounded text-xs whitespace-pre-line">{selectedApp.cover_letter}</div></ScrollArea></div>}
               {selectedApp.cover_letter_url && (
                 <div><div className="mb-1 flex items-center justify-between"><p className="text-xs text-muted-foreground">Application Letter</p><Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => handleDownloadCoverLetter(selectedApp.cover_letter_url)}><Download className="h-3 w-3 mr-1" />Open</Button></div>
