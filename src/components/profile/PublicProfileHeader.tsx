@@ -37,7 +37,7 @@ export default function PublicProfileHeader({ profile, followersCount, following
     { name: "LinkedIn", href: profile.linkedin, Icon: Linkedin, tone: "profile-social-linkedin" },
     { name: "Instagram", href: profile.instagram, Icon: Instagram, tone: "profile-social-instagram" },
     { name: "Twitter", href: profile.twitter, Icon: Twitter, tone: "profile-social-facebook" },
-  ].filter((link) => link.href);
+  ].filter((link) => link.href?.trim());
 
   const shareProfile = async () => {
     const url = `https://somakonnect.com/profile/${profile.id}`;

@@ -12,3 +12,19 @@ export function orderProfileTabs<T extends { value: string }>(items: T[], order:
   const normalized = normalizeProfileTabOrder(order);
   return [...items].sort((a, b) => normalized.indexOf(a.value) - normalized.indexOf(b.value));
 }
+
+export function profileTabCapacity(width: number): number {
+  return width < 640 ? 5 : Math.max(5, Math.floor((width - 64) / 98));
+}
+
+export function moveProfileTab(order: string[], value: string, position: number): string[] {
+  const from = order.indexOf(value);
+  if (from < 0 || !Number.isInteger(position) || position < 1 || position > order.length) return [...order];
+  const next = order.filter((key) => key !== value);
+  next.splice(position - 1, 0, value);
+  return next;
+}
+
+export function publicProfileTab(value: string | null): string {
+  return !value || value === "overview" || value === "saved" || value === "downloads" ? "resources" : value;
+}
