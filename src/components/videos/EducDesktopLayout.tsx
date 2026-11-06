@@ -45,6 +45,7 @@ import {
 } from "./VideoDesktopLayout";
 import type { VideoTab } from "./VideoTabs";
 import { useVideoSound } from "@/hooks/useVideoSound";
+import { openVideoComments, useVideoCommentCounts } from "@/hooks/useVideoCommentCounts";
 
 interface Props {
   videos: any[];
@@ -174,7 +175,9 @@ const EducDesktopLayout = ({
     userLevel,
   ]);
 
-  const current = filtered[index];
+  const commentCounts = useVideoCommentCounts();
+  const selectedVideo = filtered[index];
+  const current = selectedVideo ? { ...selectedVideo, comments_count: commentCounts[selectedVideo.id] ?? selectedVideo.comments_count } : undefined;
   const orientation = useOrientation(
     current?.video_url || "",
     current?.thumbnail_url
@@ -593,7 +596,7 @@ const EducDesktopLayout = ({
                       <Heart className={cn("h-4 w-4 mr-1.5", isLiked && "fill-current")} />
                       {fmt(current.likes_count)}
                     </Button>
-                    <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
+                    <Button aria-label="Open video comments" onClick={() => openVideoComments(current.id)} variant="ghost" size="sm" className="text-white hover:bg-white/10">
                       <MessageCircle className="h-4 w-4 mr-1.5" />
                       {fmt(current.comments_count)}
                     </Button>

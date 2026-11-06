@@ -246,17 +246,17 @@ const VideoFeed = ({
     setCommentsOpen(true);
   };
 
-  const handleCommentAdded = () => {
+  const handleCommentAdded = (count: number) => {
     if (selectedVideoId) {
       setLocalVideos(prev => dedupeById(prev.map(v =>
         v.id === selectedVideoId
-          ? { ...v, comments_count: v.comments_count + 1 }
+          ? { ...v, comments_count: count }
           : v
       )));
       if (setVideos) {
         setVideos(prev => dedupeById(prev.map(v =>
           v.id === selectedVideoId
-            ? { ...v, comments_count: v.comments_count + 1 }
+            ? { ...v, comments_count: count }
             : v
         )));
       }
