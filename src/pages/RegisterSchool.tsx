@@ -111,6 +111,7 @@ const RegisterSchool = () => {
         try { localStorage.removeItem("soma_pending_school_owner"); } catch {}
         await supabase.auth.signOut().catch(() => {});
         if (active) {
+          toast.info("You've been signed out. Create a school owner account to register a new school.");
           setStep(1);
           setCheckingSession(false);
         }
