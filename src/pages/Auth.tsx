@@ -273,6 +273,9 @@ const Auth = () => {
             await supabase.auth.signOut({ scope: "local" }).catch(() => {});
             setRedirecting(false);
             setLoading(false);
+            // Send the user to the form that matches their account status.
+            if (guard.reason === "account_exists") setAuthTab("login");
+            else if (guard.reason === "account_not_found") setAuthTab("signup");
             showAlert(
               guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
               guard.message ||
