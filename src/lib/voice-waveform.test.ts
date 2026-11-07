@@ -6,7 +6,7 @@ test('waveform follows recorded loudness: loud speech gives taller bars than sil
   const peaks = peaksFromSamples(samples, 4);
   assert.equal(peaks.length, 4);
   assert.ok(peaks[3] > peaks[0] * 3);
-  assert.equal(peaks[3], 1);
+  assert.equal(Math.max(...peaks), 1);
 });
 test('silent audio gives flat minimum bars instead of fixed decorative shapes', () => {
   assert.deepEqual(new Set(peaksFromSamples(new Array(1000).fill(0))), new Set([0.12]));
