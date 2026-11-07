@@ -19,7 +19,7 @@ export const ChatWindow=({conversation,messages,currentUserId,onBack,onSend,onAd
  const other=conversation.participants.find(p=>p.user_id!==currentUserId);const name=[other?.user?.first_name,other?.user?.last_name].filter(Boolean).join(' ')||'SOMA member';
  const self=conversation.participants.find(p=>p.user_id===currentUserId)?.user;
  const checkPermission=async()=>{if(!other)return;const {data,error}=await supabase.rpc('can_message_user',{target_user_id:other.user_id});if(!error)setCanMessage(data===true);};
- const follow=async()=>{if(!other||following)return;setFollowing(true);const {error}=await (supabase.rpc as unknown as (fn:string,args:Record<string,unknown>)=>Promise<{error:unknown}>)('set_profile_follow',{_target_id:other.user_id,_following:true});setFollowing(false);if(error){toast.error('Unable to follow right now');return;}toast.success(`You now follow ${name}`);void checkPermission();};
+ const follow=async()=>{if(!other||following)return;setFollowing(true);const {error}=await supabase.rpc('set_profile_follow',{_target_id:other.user_id,_following:true});setFollowing(false);if(error){toast.error('Unable to follow right now');return;}toast.success(`You now follow ${name}`);void checkPermission();};
  const typing=useTypingIndicator(conversation.id),{isOnline,lastSeen}=usePresence(other?.user_id||null);
  const virtual=useVirtualizer({count:messages.length,getScrollElement:()=>scroll.current,estimateSize:()=>100,overscan:8,getItemKey:i=>messages[i]?.id||i});
  const readRef=useRef(onRead);readRef.current=onRead;
