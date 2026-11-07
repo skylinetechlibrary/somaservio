@@ -785,7 +785,7 @@ const Auth = () => {
                   <p className="text-center text-sm text-muted-foreground">
                     Don't have an account?{" "}
                     <button type="button" onClick={() => switchAuthTab("signup")} className="font-semibold text-primary hover:underline">
-                      Register Now
+                      Sign Up
                     </button>
                   </p>
                 </form>
