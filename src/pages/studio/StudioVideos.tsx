@@ -29,6 +29,7 @@ import PaginationControls from "@/components/ui/pagination-controls";
 import { MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useSchoolContentScope, useUploaderNames } from "@/hooks/useSchoolContentScope";
+import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
 
 /* ------------------------- helpers ------------------------- */
 function fmtDur(s?: number | null) {
@@ -72,6 +73,13 @@ const PAGE_SIZE = MANAGEMENT_PAGE_SIZE;
 export default function StudioVideos() {
   const { channel } = useStudioChannel();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
+  // Inside the creator portal uploads open in-page instead of navigating away.
+  const creatorUpload = useCreatorUpload();
+  const inCreator = !!creatorUpload;
+  const startUpload = () => {
+    if (creatorUpload) creatorUpload.open("video");
+    else if (requireApproval()) navigate("/studio/videos/upload");
+  };
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -258,7 +266,7 @@ export default function StudioVideos() {
           <h1 className="text-2xl font-bold">Channel content</h1>
           <p className="text-sm text-muted-foreground">Manage every video on your channel.</p>
         </div>
-        <Button onClick={() => { if (requireApproval()) navigate("/studio/videos/upload"); }}>
+        <Button onClick={startUpload}>
           <Plus className="h-4 w-4 mr-1" />Upload video
         </Button>
       </div>
@@ -387,7 +395,7 @@ export default function StudioVideos() {
                     <VideoIcon className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
                     <div className="font-medium mb-1">No videos match your filters</div>
                     <div className="text-sm text-muted-foreground mb-4">Try adjusting the filters, or upload your first video.</div>
-                    <Button size="sm" onClick={() => { if (requireApproval()) navigate("/studio/videos/upload"); }}>
+                    <Button size="sm" onClick={startUpload}>
                       <Plus className="h-4 w-4 mr-1" />Upload video
                     </Button>
                   </td>
@@ -445,7 +453,7 @@ export default function StudioVideos() {
                             <Button size="icon" variant="ghost" className="h-7 w-7" title="Analytics" onClick={() => navigate(`/studio/analytics?video=${v.id}`)}>
                               <BarChart3 className="h-3.5 w-3.5" />
                             </Button>
-                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Comments" onClick={() => navigate(`/studio/comments?video=${v.id}`)}>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Comments" onClick={() => navigate(`${inCreator ? "/creator" : "/studio"}/comments?video=${v.id}`)}>
                               <MessageSquare className="h-3.5 w-3.5" />
                             </Button>
                             <Button asChild size="icon" variant="ghost" className="h-7 w-7" title="View on SOMA KONNECT">
@@ -530,7 +538,7 @@ export default function StudioVideos() {
           <Card className="p-8 text-center">
             <VideoIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
             <div className="text-sm font-medium">No videos</div>
-            <Button asChild size="sm" className="mt-3"><Link to="/studio/videos/upload"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
+            <Button size="sm" className="mt-3" onClick={startUpload}><Plus className="h-4 w-4 mr-1" />Upload</Button>
           </Card>
         )}
         {rows.map((v: any) => {
@@ -563,7 +571,7 @@ export default function StudioVideos() {
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setEditVideoId(v.id)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate(`/studio/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate(`${inCreator ? "/creator" : "/studio"}/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
                     {canDelete(v) && <DropdownMenuSeparator />}
                     {canDelete(v) && (
