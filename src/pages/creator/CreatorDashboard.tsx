@@ -383,16 +383,30 @@ const CreatorDashboard = () => {
           <ul className="p-2">
             {opportunities.map((o) => (
               <li key={o.text}>
-                <Link
-                  to={o.to}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <span className="flex-1 text-muted-foreground">{o.text}</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                </Link>
+                {"upload" in o && o.upload ? (
+                  <button
+                    type="button"
+                    onClick={() => openUpload(o.upload)}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-muted"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1 text-muted-foreground">{o.text}</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                ) : (
+                  <Link
+                    to={(o as { to: string }).to}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1 text-muted-foreground">{o.text}</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
