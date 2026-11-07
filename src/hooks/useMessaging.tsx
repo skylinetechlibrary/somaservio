@@ -19,6 +19,7 @@ export const useMessaging = () => {
  const conversationRef=useRef(conversations);conversationRef.current=conversations;
  const userRef=useRef<string|null>(null); const [userId,setUserId]=useState<string|null>(null);
  const sending=useRef(new Set<string>()); const acked=useRef(new Set<string>());
+ const searchRef=useRef(''); const requestVersion=useRef(0);
  const refreshConversations=useCallback(async (older=false,id?:string) => {
   const last=older?conversationRef.current.at(-1):undefined;
   const {data,error}=await supabase.rpc('messaging_conversations',{p_before:last?.updated_at,p_before_id:last?.id,p_limit:30,p_id:id});
@@ -28,13 +29,16 @@ export const useMessaging = () => {
   if(!id)setHasMoreConversations(rows.length===30);
  },[]);
  const fetchMessages=useCallback(async (id:string,older=false,search?:string) => {
+  const version=++requestVersion.current;
+  if(search!==undefined)searchRef.current=search;
+  const query=searchRef.current;
   setLoading(true);const first=older?messageRef.current[0]:undefined;
-  const {data,error}=await supabase.rpc('messaging_history',{p_conversation:id,p_before:first?.created_at,p_before_id:first?.id,p_limit:MESSAGE_PAGE_SIZE,p_search:search||undefined});
-  if(selected.current!==id)return;
+  const {data,error}=await supabase.rpc('messaging_history',{p_conversation:id,p_before:first?.created_at,p_before_id:first?.id,p_limit:MESSAGE_PAGE_SIZE,p_search:query||undefined});
+  if(selected.current!==id||version!==requestVersion.current)return;
   setLoading(false); if(error){toast.error('Unable to load messages');return;}
-  const rows=await decode(data as unknown as Message[]); if(selected.current!==id)return;
-  setMessages(prev=>older?mergeMessages(rows,prev):mergeMessages(rows,prev.filter(m=>m.pending||m.failed)));
-  setHasOlder(!search && rows.length===MESSAGE_PAGE_SIZE);
+  const rows=await decode(data as unknown as Message[]); if(selected.current!==id||version!==requestVersion.current)return;
+  setMessages(prev=>older?mergeMessages(prev,rows):search!==undefined?rows:mergeMessages(prev,rows).filter(m=>!m.deleted_by?.includes(userRef.current||'')));
+  if(older||search!==undefined||!messageRef.current.length)setHasOlder(!query && rows.length===MESSAGE_PAGE_SIZE);
  },[]);
  const acknowledge=useCallback(async (id:string,ids:string[],read:boolean) => {
   const fresh=ids.filter(mid=>!acked.current.has(`${mid}:${read}`));if(!fresh.length)return;
@@ -66,7 +70,7 @@ export const useMessaging = () => {
  const isBlocked=async(id:string)=>{if(!userRef.current)return false;const {data}=await supabase.from('blocked_users').select('id').eq('blocker_id',userRef.current).eq('blocked_id',id).limit(1);return !!data?.length;};
  const deleteConversation=async(id:string)=>{const {error}=await supabase.from('conversations').delete().eq('id',id);if(error){toast.error('Unable to delete conversation');return;}if(selected.current===id)setCurrentConversation(null);void refreshConversations();};
  useEffect(()=>{let alive=true;void supabase.auth.getUser().then(({data})=>{if(alive){userRef.current=data.user?.id||null;setUserId(userRef.current);void refreshConversations();}});return()=>{alive=false;};},[refreshConversations]);
- useEffect(()=>{setMessages([]);acked.current.clear();if(currentConversation){void fetchMessages(currentConversation);if(!conversationRef.current.some(c=>c.id===currentConversation))void refreshConversations(false,currentConversation);}},[currentConversation,fetchMessages,refreshConversations]);
+ useEffect(()=>{setMessages([]);searchRef.current='';acked.current.clear();if(currentConversation){void fetchMessages(currentConversation);if(!conversationRef.current.some(c=>c.id===currentConversation))void refreshConversations(false,currentConversation);}},[currentConversation,fetchMessages,refreshConversations]);
  useEffect(()=>{
   if(!userId)return;let timer:ReturnType<typeof setTimeout>|undefined;
   const refresh=()=>{clearTimeout(timer);timer=setTimeout(()=>void refreshConversations(),350);};

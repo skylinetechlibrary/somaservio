@@ -21,3 +21,6 @@
 - Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
 - Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
 - All video comment surfaces reuse one thread panel; database triggers own persisted counts and unique comment likes, while shared count notifications synchronize visible feed controls without touching playback.
+- Private messaging reuses existing records with UUID-idempotent sends, timestamp/ID cursor RPCs and virtualized history; recipient/active-conversation subscriptions avoid global message channels.
+- Message attachments use owner/conversation-scoped R2 keys and membership-checked short-lived signing; public and generic multipart brokers must never authorize private message buckets.
+- Chat themes are scoped to the messaging shell, leaving global app theming unchanged; legacy encoded messages are decoded without claiming end-to-end encryption.
