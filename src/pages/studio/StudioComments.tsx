@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Trash2, EyeOff, Eye } from "lucide-react";
+import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
+import { useCurrentUserId } from "@/hooks/useCreatorDashboard";
+
+const HIDE_LIMIT = 6;
 
 interface CommentRow {
   id: string;
@@ -21,7 +25,11 @@ interface CommentRow {
 }
 
 export default function StudioComments() {
-  const { scopeOwnerId } = useStudioChannel();
+  const { scopeOwnerId: channelOwnerId } = useStudioChannel();
+  // In the creator portal moderation is always for the signed-in creator's own videos.
+  const inCreator = !!useCreatorUpload();
+  const currentUserId = useCurrentUserId();
+  const scopeOwnerId = inCreator ? currentUserId : channelOwnerId;
   const qc = useQueryClient();
 
   const { data: rows = [] } = useQuery<CommentRow[]>({
@@ -79,10 +87,22 @@ export default function StudioComments() {
 
   const table = (s: CommentRow["source"]) => s === "video" ? "video_comments" : "anthem_comments";
 
+  const hiddenPerVideo = new Map<string, number>();
+  rows.forEach((r) => { if (r.source === "video" && r.is_hidden && r.parent_id) hiddenPerVideo.set(r.parent_id, (hiddenPerVideo.get(r.parent_id) ?? 0) + 1); });
+
   const toggleHide = async (c: CommentRow) => {
-    const { error } = await supabase.from(table(c.source)).update({ is_hidden: !c.is_hidden }).eq("id", c.id);
-    if (error) toast.error(error.message);
-    else { toast.success(c.is_hidden ? "Comment shown" : "Comment hidden"); qc.invalidateQueries({ queryKey: ["studio-comments-v2", scopeOwnerId] }); }
+    if (c.source === "video") {
+      // Server-enforced: only the video's creator, max 6 hidden comments per video.
+      const { data, error } = await (supabase as any).rpc("set_video_comment_hidden", { p_comment_id: c.id, p_hidden: !c.is_hidden });
+      if (error) { toast.error(error.message || "Could not update this comment"); return; }
+      const count = (data as any[])?.[0]?.hidden_count;
+      toast.success(c.is_hidden ? "Comment unhidden" : `Comment hidden${typeof count === "number" ? ` (${count}/${HIDE_LIMIT} on this video)` : ""}`);
+    } else {
+      const { error } = await supabase.from(table(c.source)).update({ is_hidden: !c.is_hidden }).eq("id", c.id);
+      if (error) { toast.error(error.message); return; }
+      toast.success(c.is_hidden ? "Comment unhidden" : "Comment hidden");
+    }
+    qc.invalidateQueries({ queryKey: ["studio-comments-v2", scopeOwnerId] });
   };
 
   const del = async (c: CommentRow) => {
@@ -95,7 +115,7 @@ export default function StudioComments() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold">Comments</h1>
-        <p className="text-sm text-muted-foreground">Moderate comments across your videos and anthems. Hidden comments stay in the database but disappear from public view.</p>
+        <p className="text-sm text-muted-foreground">Moderate comments across your videos and anthems. Hidden comments stay saved but disappear from public view. You can hide up to {HIDE_LIMIT} comments per video.</p>
       </div>
       <Card>
         {rows.length === 0 && <div className="p-8 text-center text-sm text-muted-foreground">No comments yet.</div>}
@@ -109,12 +129,16 @@ export default function StudioComments() {
                     <Badge variant="outline" className="text-[10px] uppercase">{c.source}</Badge>
                     {name} on <span className="font-medium text-foreground truncate">{c.parent_title}</span>
                     {c.is_hidden && <Badge variant="secondary" className="text-[10px]">Hidden</Badge>}
+                    {c.source === "video" && c.parent_id && (hiddenPerVideo.get(c.parent_id) ?? 0) > 0 && (
+                      <span className="text-[10px]">{hiddenPerVideo.get(c.parent_id)}/{HIDE_LIMIT} hidden on this video</span>
+                    )}
                   </div>
                   <div className="text-sm mt-1 whitespace-pre-wrap">{c.content}</div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => toggleHide(c)} title={c.is_hidden ? "Show" : "Hide"}>
-                    {c.is_hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  <Button variant="outline" size="sm" className="h-8 px-2.5" onClick={() => toggleHide(c)}>
+                    {c.is_hidden ? <Eye className="mr-1 h-4 w-4" /> : <EyeOff className="mr-1 h-4 w-4" />}
+                    {c.is_hidden ? "Unhide" : "Hide"}
                   </Button>
                   <Button variant="ghost" size="icon" onClick={() => del(c)} title="Delete">
                     <Trash2 className="h-4 w-4" />
