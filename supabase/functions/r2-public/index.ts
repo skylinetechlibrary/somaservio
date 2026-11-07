@@ -8,8 +8,8 @@ import { presignR2Url, r2Config } from "../_shared/r2.ts";
 
 const ALLOWED_BUCKETS = new Set([
   "library-resources", "thumbnails", "video-thumbnails", "exam-board-logos",
-  "exam-files", "exam-thumbnails", "avatars", "message-images", "message-voice",
-  "message-files", "group-avatars", "applications-cv", "applications-cover-letters",
+  "exam-files", "exam-thumbnails", "avatars",
+  "group-avatars", "applications-cv", "applications-cover-letters",
   "school-logos", "school-covers", "school-media", "school-admin-photos",
   "provider-logos", "provider-gallery", "school-resources",
   "anthem-covers", "anthem-audio",

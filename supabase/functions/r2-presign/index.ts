@@ -2,6 +2,7 @@
 // r2-presign: uses auth.getUser (getClaims is not available in this SDK version)
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { presignR2Url, r2Config, r2Head, r2EnsureCors } from "../_shared/r2.ts";
+import { authorizeMessageObject } from "../_shared/message-media.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,6 +15,7 @@ interface PresignBody {
   path: string;   // object path within the bucket folder
   expiresIn?: number;
   contentType?: string;
+  fileSize?: number;
 }
 
 const ALLOWED_BUCKETS = new Set([
@@ -48,18 +50,24 @@ Deno.serve(async (req) => {
     const body = (await req.json()) as PresignBody;
     if (!body?.op || !body?.bucket || !body?.path) return json({ error: "Missing op/bucket/path" }, 400);
     if (!ALLOWED_BUCKETS.has(body.bucket)) return json({ error: "Unknown bucket" }, 400);
+    const privateMessage = body.bucket.startsWith('message-');
+    if (privateMessage) {
+      const allowed = await authorizeMessageObject(supabase, userId, body);
+      if (!allowed) return json({ error: 'Private attachment access denied' }, 403);
+    }
 
     const cfg = r2Config();
     const key = `${body.bucket}/${body.path}`.replace(/\/+/g, "/");
-    const expiresIn = Math.min(Math.max(body.expiresIn || 3600, 60), 60 * 60 * 24);
+    const expiresIn = Math.min(Math.max(body.expiresIn || 3600, 60), privateMessage ? 300 : 60 * 60 * 24);
 
     if (body.op === "upload") {
-      const allowedToUpload = await canUploadForSchoolApproval(userId);
+      const allowedToUpload = privateMessage || await canUploadForSchoolApproval(userId);
       if (!allowedToUpload) return json({ error: "School approval required before uploading content" }, 403);
 
       // Ensure the bucket has CORS rules so the browser preflight succeeds.
       await r2EnsureCors(cfg);
-      const url = await presignR2Url(cfg, "PUT", key, expiresIn);
+      if (privateMessage && (await r2Head(cfg,key)).exists) return json({error:'Attachment already exists'},409);
+      const url = await presignR2Url(cfg, "PUT", key, expiresIn, privateMessage ? { 'content-type': body.contentType, 'content-length': String(body.fileSize) } : {});
       return json({ url, key, expiresIn });
     }
 
@@ -67,6 +75,7 @@ Deno.serve(async (req) => {
       // Optional existence check for legacy fallback. r2Head treats 403/404 as not-found.
       const head = await r2Head(cfg, key).catch(() => ({ exists: false }));
       if (!head.exists) return json({ exists: false, key }); // 200 so client can fall back cleanly
+      if (privateMessage && (!head.size || head.size > 52428800)) return json({error:'Attachment exceeds allowed size'},403);
       const url = await presignR2Url(cfg, "GET", key, expiresIn);
       return json({ url, key, exists: true, expiresIn });
     }
