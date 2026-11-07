@@ -35,7 +35,7 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
   const [url, setUrl] = useState(''), [error, setError] = useState(false), [peaks, setPeaks] = useState<number[]>(), [viewer, setViewer] = useState(false), [downloading, setDownloading] = useState(false);
   const [offset, setOffset] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  const swipe = useRef<{ x: number; y: number; id: number; active: boolean } | null>(null);
+  const swipe = useRef<{ x: number; y: number; id: number; active: boolean } | null>(null), swiped = useRef(false);
   const status = messageStatus(message); const shared = message.message_type === 'share' ? parseShareMessage(message.content) : null;
   const voice = message.message_type === 'voice'; const video = message.message_type === 'file' && /\.(mp4|mov|webm)$/i.test(message.file_name || '');
   const isDocument = message.message_type === 'file' && !video;
@@ -87,12 +87,12 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
     <div
       className={`relative flex items-end py-1 select-none sm:select-text ${isOwn ? 'justify-end' : 'justify-start'}`}
       style={{ touchAction: 'pan-y' }}
-      onPointerDown={e => { if (e.button !== 0) return; swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, active: true }; timer.current = setTimeout(() => setHighlight(true), 500); }}
+      onPointerDown={e => { if (e.button !== 0) return; swiped.current = false; swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, active: true }; timer.current = setTimeout(() => setHighlight(true), 500); }}
       onPointerMove={e => {
         const start = swipe.current; if (!start?.active || start.id !== e.pointerId) return;
         const next = swipeReplyOffset(e.clientX - start.x, e.clientY - start.y);
         if (next === null) { start.active = false; clearTimeout(timer.current); setOffset(0); return; }
-        if (next > 6) clearTimeout(timer.current);
+        if (next > 6) { clearTimeout(timer.current); swiped.current = true; }
         setOffset(next);
       }}
       onPointerUp={endSwipe}
@@ -100,7 +100,7 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
     >
       {offset > 0 && <span aria-hidden className="absolute left-1 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-muted grid place-items-center" style={{ opacity: Math.min(1, offset / SWIPE_REPLY_THRESHOLD), transform: `translateY(-50%) scale(${0.6 + Math.min(1, offset / SWIPE_REPLY_THRESHOLD) * 0.4})` }}><Reply className="h-4 w-4" /></span>}
       <div className="flex flex-col max-w-[85%] sm:max-w-[76%] min-w-0" style={{ transform: offset ? `translateX(${offset}px)` : undefined, transition: offset ? 'none' : 'transform .18s ease-out' }}>
-        <div className={`chat-bubble min-w-0 ${voice ? 'px-2 py-1.5' : 'px-3 py-2'}`} data-own={isOwn} onClick={() => setHighlight(!highlight)}>
+        <div className={`chat-bubble min-w-0 ${voice ? 'px-2 py-1.5' : 'px-3 py-2'}`} data-own={isOwn} onClick={() => { if (swiped.current) { swiped.current = false; return; } setHighlight(!highlight); }}>
           {message.deleted_for_everyone ? <p className="text-sm italic text-muted-foreground">Message deleted</p> : <>
             {message.forwarded && <p className="text-xs text-muted-foreground italic mb-1">Forwarded</p>}
             {!isOwn && !voice && message.sender && <Link to={`/profile/${message.sender_id}`} onClick={e => e.stopPropagation()} className="text-xs font-semibold text-primary">{message.sender.first_name} {message.sender.last_name}</Link>}
