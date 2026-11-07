@@ -78,6 +78,31 @@ const RegisterSchool = () => {
         }
       }
 
+      // Schools are only created through this registration flow by a
+      // school-owner account that was just created here. Any other signed-in
+      // session (an existing personal or school account) is signed out and
+      // must create a new school-owner account in Step 1.
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      let pendingOwner = false;
+      try { pendingOwner = localStorage.getItem("soma_pending_school_owner") === "1"; } catch {}
+      let allowed = pendingOwner;
+      if (!allowed && user.user_metadata?.account_type === "school_owner") {
+        const { count } = await supabase
+          .from("schools")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_id", user.id);
+        allowed = (count ?? 0) === 0;
+      }
+      if (!allowed) {
+        await supabase.auth.signOut().catch(() => {});
+        if (active) {
+          setStep(1);
+          setCheckingSession(false);
+        }
+        return;
+      }
+
       try {
         await supabase.rpc("claim_school_admin_role" as any);
         try { localStorage.removeItem("soma_pending_school_owner"); } catch {}
@@ -87,13 +112,14 @@ const RegisterSchool = () => {
       if (active) setStep((prev) => (prev === 3 ? 3 : 2));
     };
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!active) return;
-      if (session?.user) void enterStepTwo();
-      setCheckingSession(false);
+      if (session?.user) await enterStepTwo();
+      if (active) setCheckingSession(false);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session?.user) setTimeout(() => void enterStepTwo(), 0);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Only react to a new sign-in; the initial session is handled above.
+      if (event === "SIGNED_IN" && session?.user) setTimeout(() => void enterStepTwo(), 0);
     });
     return () => {
       active = false;
@@ -139,6 +165,7 @@ const RegisterSchool = () => {
     }
     setLoading(true);
     try {
+      try { localStorage.setItem("soma_pending_school_owner", "1"); } catch {}
       try {
         const { data: check } = await supabase.functions.invoke("check-email", {
           body: { email: normalizedEmail },
