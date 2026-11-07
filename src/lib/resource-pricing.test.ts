@@ -1,38 +1,37 @@
-import { describe, expect, it } from "vitest";
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { canDownloadResource, needsCaptureProtection, parseDemoPrice, resourcePriceLabel } from "./resource-pricing";
 
-describe("resource pricing", () => {
-  it("labels free resources FREE", () => {
-    expect(resourcePriceLabel({ is_free: true, price: 0 })).toBe("FREE");
-  });
+test("free resources are tagged FREE", () => {
+  assert.equal(resourcePriceLabel({ is_free: true, price: 0 }), "FREE");
+});
 
-  it("labels paid resources with their demo price in UGX", () => {
-    expect(resourcePriceLabel({ is_free: false, price: 1500 })).toBe("UGX 1,500/=");
-  });
+test("paid resources show their demo price in UGX", () => {
+  assert.equal(resourcePriceLabel({ is_free: false, price: 1500 }), "UGX 1,500/=");
+});
 
-  it("blocks downloads of paid resources for other users", () => {
-    expect(canDownloadResource({ is_free: false, price: 1000, uploader_id: "owner" }, "learner")).toBe(false);
-    expect(canDownloadResource({ is_free: false, price: 1000, uploader_id: "owner" }, null)).toBe(false);
-  });
+test("paid resources cannot be downloaded by other users", () => {
+  assert.equal(canDownloadResource({ is_free: false, price: 1000, uploader_id: "owner" }, "learner"), false);
+  assert.equal(canDownloadResource({ is_free: false, price: 1000, uploader_id: "owner" }, null), false);
+});
 
-  it("lets the uploader download their own paid resource", () => {
-    expect(canDownloadResource({ is_free: false, price: 1000, uploader_id: "owner" }, "owner")).toBe(true);
-  });
+test("the uploader can still download their own paid resource", () => {
+  assert.equal(canDownloadResource({ is_free: false, price: 1000, uploader_id: "owner" }, "owner"), true);
+});
 
-  it("keeps free resources downloadable", () => {
-    expect(canDownloadResource({ is_free: true, uploader_id: "owner" }, "learner")).toBe(true);
-  });
+test("free resources stay downloadable", () => {
+  assert.equal(canDownloadResource({ is_free: true, uploader_id: "owner" }, "learner"), true);
+});
 
-  it("protects paid previews from screen capture for non-owners only", () => {
-    expect(needsCaptureProtection({ is_free: false, uploader_id: "owner" }, "learner")).toBe(true);
-    expect(needsCaptureProtection({ is_free: false, uploader_id: "owner" }, "owner")).toBe(false);
-    expect(needsCaptureProtection({ is_free: true }, "learner")).toBe(false);
-  });
+test("paid previews are screenshot-protected for everyone except the uploader", () => {
+  assert.equal(needsCaptureProtection({ is_free: false, uploader_id: "owner" }, "learner"), true);
+  assert.equal(needsCaptureProtection({ is_free: false, uploader_id: "owner" }, "owner"), false);
+  assert.equal(needsCaptureProtection({ is_free: true }, "learner"), false);
+});
 
-  it("requires a positive whole demo price when Free is turned off", () => {
-    expect(parseDemoPrice("")).toHaveProperty("error");
-    expect(parseDemoPrice("0")).toHaveProperty("error");
-    expect(parseDemoPrice("12.5")).toHaveProperty("error");
-    expect(parseDemoPrice("2,000")).toEqual({ price: 2000 });
-  });
+test("turning Free off requires a positive whole demo price", () => {
+  assert.ok("error" in parseDemoPrice(""));
+  assert.ok("error" in parseDemoPrice("0"));
+  assert.ok("error" in parseDemoPrice("12.5"));
+  assert.deepEqual(parseDemoPrice("2,000"), { price: 2000 });
 });
