@@ -401,3 +401,21 @@ All colors MUST be HSL.
   .wooden-library { --library-height: calc(100svh - 3.5rem); }
   .bookshelf-stage { padding-bottom: 1.5rem; }
 }
+
+/* Paid resources: no long-press save/select on phones, and nothing to print. */
+.capture-guard,
+.capture-guard * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.capture-guard img,
+.capture-guard canvas {
+  -webkit-user-drag: none;
+  pointer-events: auto;
+}
+@media print {
+  body:has([data-capture-guard="on"]) * {
+    visibility: hidden !important;
+  }
+}

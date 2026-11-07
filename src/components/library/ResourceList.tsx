@@ -14,8 +14,11 @@ import { useStableAsync } from "@/hooks/useStableAsync";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
+import { canDownloadResource } from "@/lib/resource-pricing";
 
 interface Resource {
+  is_free?: boolean | null;
+  price?: number | null;
   id: string;
   title: string;
   class_level: string;
@@ -106,7 +109,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
       if (!hasFetchedRef.current) setLoading(true);
       let query = supabase.
       from('resources').
-      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, share_count, exam_board_id').
+      select('id, title, class_level, class_levels, resource_type, subject, subjects, term, source_name, source_type, source_ref_id, file_path, file_type, file_size, thumbnail_path, created_at, download_count, uploader_id, uploaded_by_user_id, like_count, preview_count, share_count, exam_board_id, is_free, price').
       eq('status', 'approved').
       eq('public_library', true);
 
@@ -410,6 +413,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
     if (!user) {
       toast({ title: "Login Required", description: "Please login to download resources.", variant: "destructive" });
       navigate("/auth");
+      return;
+    }
+    if (!canDownloadResource(resource as any, user.id)) {
+      toast({ title: "View only", description: "Paid resources can be read in SOMA KONNECT but not downloaded." });
       return;
     }
     const atts = attachmentsByResource[resource.id] || [];

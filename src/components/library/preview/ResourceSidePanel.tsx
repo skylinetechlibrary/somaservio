@@ -38,6 +38,8 @@ interface Props {
   currentPage?: number;
   onSelectRelated?: (id: string) => void;
   onDownloadRelated?: (resource: PanelResource) => void;
+  /** Paid parent resource: its attachments are view-only too. */
+  attachmentsLocked?: boolean;
 }
 
 const formatSize = (bytes?: number | null) => {
@@ -336,7 +338,7 @@ type Attachment = {
   file_path: string; file_type: string | null; file_size: number | null;
 };
 
-const AttachedPanel = ({ resourceId }: { resourceId: string }) => {
+const AttachedPanel = ({ resourceId, locked = false }: { resourceId: string; locked?: boolean }) => {
   const [items, setItems] = useState<Attachment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -390,6 +392,9 @@ const AttachedPanel = ({ resourceId }: { resourceId: string }) => {
                 </p>
               </div>
             </div>
+            {locked ? (
+              <p className="mt-2 text-[10px] text-muted-foreground">Included with this paid resource · view only</p>
+            ) : (
             <div className="mt-2 flex items-center gap-2">
               <Button size="sm" variant="outline" className="h-7 flex-1 gap-1 text-[11px]" onClick={() => open(a.file_path)}>
                 <Eye className="h-3 w-3" /> Preview
@@ -398,6 +403,7 @@ const AttachedPanel = ({ resourceId }: { resourceId: string }) => {
                 <Download className="h-3 w-3" /> Download
               </Button>
             </div>
+            )}
           </div>
         ))}
       </div>
@@ -434,18 +440,18 @@ const EditPanel = () => (
 
 /* ------------------------------ main component ----------------------------- */
 
-const ResourceSidePanel = ({ resource, currentPage, onSelectRelated, onDownloadRelated }: Props) => {
+const ResourceSidePanel = ({ resource, currentPage, onSelectRelated, onDownloadRelated, attachmentsLocked = false }: Props) => {
   const [tab, setTab] = useState<PanelTab>("ai");
   const [relatedCardView, setRelatedCardView] = useState(false);
 
   const body = useMemo(() => {
     switch (tab) {
       case "related": return <RelatedPanel resource={resource} onSelectRelated={onSelectRelated} onDownloadRelated={onDownloadRelated} cardView={relatedCardView} onToggleView={() => setRelatedCardView((value) => !value)} />;
-      case "attached": return <AttachedPanel resourceId={resource.id} />;
+      case "attached": return <AttachedPanel resourceId={resource.id} locked={attachmentsLocked} />;
       case "edit": return <EditPanel />;
       default: return <AIAssistantPanel resource={resource} currentPage={currentPage} />;
     }
-  }, [tab, resource, currentPage, onSelectRelated, onDownloadRelated, relatedCardView]);
+  }, [tab, resource, currentPage, onSelectRelated, onDownloadRelated, relatedCardView, attachmentsLocked]);
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-card">

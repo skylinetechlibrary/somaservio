@@ -26,6 +26,7 @@ import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment }
 import RelatedResourcesPicker, { persistRelations, type RelatedRef } from "@/components/library/RelatedResourcesPicker";
 import PublishAsSelector from "@/components/publish/PublishAsSelector";
 import { Switch } from "@/components/ui/switch";
+import { parseDemoPrice } from "@/lib/resource-pricing";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
 import { useMyCurriculumContext } from "@/hooks/useCurriculum";
 import { useLevelClasses, ENUM_CLASS_IDS } from "@/hooks/useLevelClasses";
@@ -76,6 +77,9 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
     editingResource ? editingResource.public_library !== false : true
   );
   const [isFree, setIsFree] = useState<boolean>(editingResource?.is_free !== false);
+  const [priceInput, setPriceInput] = useState<string>(
+    editingResource?.is_free === false && Number(editingResource?.price) > 0 ? String(editingResource.price) : ''
+  );
   const [isPublic, setIsPublic] = useState<boolean>(editingResource?.is_public !== false);
 
   const [title, setTitle] = useState(editingResource?.title || '');
@@ -314,6 +318,15 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       toast({ title: "Missing file", description: "Please select a file to upload.", variant: "destructive" });
       return;
     }
+    let demoPrice = 0;
+    if (!isFree) {
+      const parsed = parseDemoPrice(priceInput);
+      if ("error" in parsed) {
+        toast({ title: "Demo price required", description: parsed.error, variant: "destructive" });
+        return;
+      }
+      demoPrice = parsed.price;
+    }
 
     setUploading(true);
     try {
@@ -382,6 +395,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
         streams: publishSchoolId ? selectedStreams : [],
         public_library: publishSchoolId ? publicLibrary : true,
         is_free: isFree,
+        price: isFree ? 0 : demoPrice,
         is_public: isPublic,
       };
 
@@ -466,6 +480,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
       selectedStreams: [selectedStreams, setSelectedStreams],
       publicLibrary: [publicLibrary, setPublicLibrary],
       isFree: [isFree, setIsFree],
+      priceInput: [priceInput, setPriceInput],
       isPublic: [isPublic, setIsPublic],
       source: [source, setSource as any],
     },
@@ -774,10 +789,30 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label>Free Resource</Label>
-                  <p className="text-xs text-muted-foreground">Learners can download it at no cost.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {isFree ? "Learners can view and download it at no cost." : "Paid: view-only, no downloads, screenshots blocked."}
+                  </p>
                 </div>
                 <Switch checked={isFree} onCheckedChange={setIsFree} />
               </div>
+              {!isFree && (
+                <div className="space-y-1.5 rounded-md bg-muted/50 p-2.5">
+                  <Label htmlFor="resource-demo-price">Demo price (UGX)</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-muted-foreground">UGX</span>
+                    <Input
+                      id="resource-demo-price"
+                      inputMode="numeric"
+                      placeholder="e.g. 1,000"
+                      value={priceInput}
+                      onChange={(e) => setPriceInput(e.target.value.replace(/[^\d,]/g, ''))}
+                      className="h-9"
+                    />
+                    <span className="text-sm text-muted-foreground">/=</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">Demo only — payments aren't live yet, so no money is collected.</p>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label>Public — visible to all users</Label>
