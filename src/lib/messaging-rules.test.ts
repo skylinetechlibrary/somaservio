@@ -1,0 +1,8 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { attachmentError,mergeMessages,recordingMime,messageStatus } from './messaging-rules';
+test('stable IDs replace optimistic messages without duplicates',()=>{const rows=mergeMessages([{id:'a',created_at:'2026-01-01',pending:true}],[{id:'a',created_at:'2026-01-01',pending:false},{id:'b',created_at:'2026-01-02',pending:false}]);assert.equal(rows.length,2);assert.equal(rows[0].pending,false);});
+test('retries and reconnects preserve 5000 unique messages in order',()=>{const rows=Array.from({length:5000},(_,i)=>({id:String(i),created_at:new Date(1000*i).toISOString()}));assert.deepEqual(mergeMessages(rows,rows.slice(-50)),rows);});
+test('attachment size and executable validation',()=>{assert.equal(attachmentError({name:'cv.pdf',type:'application/pdf',size:52428800}),null);assert.ok(attachmentError({name:'cv.pdf',type:'application/pdf',size:52428801}));assert.ok(attachmentError({name:'x.html',type:'text/plain',size:100}));});
+test('browser-supported recording codec selected rather than forcing WebM',()=>{assert.equal(recordingMime(t=>t==='audio/mp4'),'audio/mp4');assert.equal(recordingMime(t=>t==='audio/webm'),'audio/webm');assert.equal(recordingMime(()=>false),undefined);});
+test('sent delivered and read are separate acknowledgement states',()=>{assert.equal(messageStatus({}),'sent');assert.equal(messageStatus({delivered_at:'now'}),'delivered');assert.equal(messageStatus({is_read:true}),'read');assert.equal(messageStatus({pending:true}),'sending');assert.equal(messageStatus({failed:true}),'failed');});
