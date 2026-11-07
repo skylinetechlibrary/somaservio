@@ -53,9 +53,18 @@ const RegisterSchool = () => {
 
     // Flags the signed-in account as a school-owner account (role = school_admin).
     // Needed for the Google pathway where signup metadata can't be supplied.
-    const enterStepTwo = async () => {
+    // Serialise checks: getSession and SIGNED_IN can both fire after OAuth.
+    let chain: Promise<void> = Promise.resolve();
+    let approvedUserId: string | null = null;
+    const enterStepTwo = () => {
+      chain = chain.then(runStepTwoCheck).catch((e) => console.warn("School registration check failed:", e));
+      return chain;
+    };
+
+    const runStepTwoCheck = async () => {
       // Google signup must never reuse an account that already exists.
       let googleIntent: string | null = null;
+      let freshGoogleSignup = false;
       try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
       if (googleIntent) {
         try { localStorage.removeItem("soma_google_intent"); } catch {}
@@ -73,28 +82,33 @@ const RegisterSchool = () => {
             });
             return;
           }
+          let pendingOwner = false;
+          try { pendingOwner = localStorage.getItem("soma_pending_school_owner") === "1"; } catch {}
+          freshGoogleSignup = googleIntent === "signup" && pendingOwner && !!guard && guard.allowed !== false;
         } catch (e) {
           console.warn("Google auth guard skipped:", e);
         }
       }
 
       // Schools are only created through this registration flow by a
-      // school-owner account that was just created here. Any other signed-in
-      // session (an existing personal or school account) is signed out and
-      // must create a new school-owner account in Step 1.
+      // school-owner account created here. Any other signed-in session
+      // (a personal account, or an owner who already has a school) is signed
+      // out and must create a new school-owner account in Step 1.
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      let pendingOwner = false;
-      try { pendingOwner = localStorage.getItem("soma_pending_school_owner") === "1"; } catch {}
-      let allowed = pendingOwner;
-      if (!allowed && user.user_metadata?.account_type === "school_owner") {
-        const { count } = await supabase
-          .from("schools")
-          .select("id", { count: "exact", head: true })
-          .eq("owner_id", user.id);
-        allowed = (count ?? 0) === 0;
+      let allowed = freshGoogleSignup || approvedUserId === user.id;
+      if (!allowed) {
+        const [{ data: profile }, { count }] = await Promise.all([
+          supabase.from("profiles").select("account_type").eq("id", user.id).maybeSingle(),
+          supabase.from("schools").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
+        ]);
+        const isSchoolOwnerAccount =
+          (profile as any)?.account_type === "school_owner" ||
+          user.user_metadata?.account_type === "school_owner";
+        allowed = isSchoolOwnerAccount && (count ?? 0) === 0;
       }
       if (!allowed) {
+        try { localStorage.removeItem("soma_pending_school_owner"); } catch {}
         await supabase.auth.signOut().catch(() => {});
         if (active) {
           setStep(1);
@@ -102,6 +116,7 @@ const RegisterSchool = () => {
         }
         return;
       }
+      approvedUserId = user.id;
 
       try {
         await supabase.rpc("claim_school_admin_role" as any);
@@ -165,7 +180,6 @@ const RegisterSchool = () => {
     }
     setLoading(true);
     try {
-      try { localStorage.setItem("soma_pending_school_owner", "1"); } catch {}
       try {
         const { data: check } = await supabase.functions.invoke("check-email", {
           body: { email: normalizedEmail },
