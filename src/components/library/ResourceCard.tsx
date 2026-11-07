@@ -14,6 +14,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Copy, Check } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
+import { LockedDownload, ResourcePriceTag } from "@/components/library/ResourcePriceTag";
+import { canDownloadResource } from "@/lib/resource-pricing";
 
 interface ResourceCardProps {
   resource: {
@@ -34,6 +36,8 @@ interface ResourceCardProps {
     uploaded_by_user_id?: string;
     source_type?: string | null;
     source_name?: string | null;
+    is_free?: boolean | null;
+    price?: number | null;
   };
   uploaderProfile?: {
     id: string;
@@ -230,6 +234,7 @@ const ResourceCard = ({
         <div
           className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
           onClick={handlePreviewClick}>
+          <ResourcePriceTag resource={resource} />
           {thumbnailUrl ?
           <img
             src={thumbnailUrl}
@@ -375,7 +380,10 @@ const ResourceCard = ({
               </div>
             </PopoverContent>
           </Popover>
-          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-slate-400 hover:text-slate-100" />
+          {canDownloadResource(resource, currentUserId) ?
+          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-slate-400 hover:text-slate-100" /> :
+          <LockedDownload count={resource.download_count} className="text-slate-400" />
+          }
         </div>
 
       </div>

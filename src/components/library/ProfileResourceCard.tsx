@@ -11,6 +11,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Copy, Check } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
+import { LockedDownload, ResourcePriceTag } from "@/components/library/ResourcePriceTag";
+import { canDownloadResource } from "@/lib/resource-pricing";
 
 interface ProfileResourceCardProps {
   resource: {
@@ -24,6 +26,10 @@ interface ProfileResourceCardProps {
     like_count?: number;
     thumbnail_path?: string;
     created_at: string;
+    is_free?: boolean | null;
+    price?: number | null;
+    uploader_id?: string | null;
+    uploaded_by_user_id?: string | null;
   };
   currentUserId?: string;
   onPreview: () => void;
@@ -177,6 +183,7 @@ const ProfileResourceCard = ({ resource, currentUserId, onPreview, onDownload, d
         <div
           className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
           onClick={handlePreviewClick}>
+          <ResourcePriceTag resource={resource} />
           {thumbnailUrl ? (
             <img src={thumbnailUrl} alt={resource.title} className="w-full h-full object-cover object-top" loading="lazy" />
           ) : pdfUrl ? (
@@ -261,7 +268,9 @@ const ProfileResourceCard = ({ resource, currentUserId, onPreview, onDownload, d
               </div>
             </PopoverContent>
           </Popover>
-          <DownloadButton count={resource.download_count} onClick={onDownload} />
+          {canDownloadResource(resource, currentUserId)
+            ? <DownloadButton count={resource.download_count} onClick={onDownload} />
+            : <LockedDownload count={resource.download_count} />}
         </div>
       </div>
     </div>
