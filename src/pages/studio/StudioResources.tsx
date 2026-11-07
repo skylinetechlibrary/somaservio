@@ -12,10 +12,16 @@ import { FileText, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, MANAGEMENT_PAGE_SIZE } from "@/hooks/usePagination";
+import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
+import { useCurrentUserId } from "@/hooks/useCreatorDashboard";
 
 export default function StudioResources() {
   const { channel } = useStudioChannel();
-  const ownerId = channel?.refId;
+  // Creator portal: always list every resource the signed-in creator uploaded.
+  const creatorUpload = useCreatorUpload();
+  const inCreator = !!creatorUpload;
+  const currentUserId = useCurrentUserId();
+  const ownerId = inCreator ? currentUserId : channel?.refId;
 
   const {
     scope, setScope, schoolFilter, setSchoolFilter, schools, schoolIds, schoolNameById, hasSchoolTargets, key: scopeKey,
@@ -27,8 +33,8 @@ export default function StudioResources() {
   const [teacherScope, setTeacherScope] = useState<ContentScope>("mine");
   const effScope: ContentScope = isTeacherChannel ? teacherScope : scope;
   const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
-  const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
-  const isSchoolChannel = channel?.type === "school";
+  const showScopeTabs = !inCreator && (isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets));
+  const isSchoolChannel = !inCreator && channel?.type === "school";
   /** School channel: "admin" = uploads by the school's own admins, "teachers" = everything else. */
   const [schoolTab, setSchoolTab] = useState<"admin" | "teachers">("admin");
 
@@ -55,11 +61,14 @@ export default function StudioResources() {
   });
 
   const { data: allResources = [] } = useQuery({
-    queryKey: ["studio-resources-list", channel?.id, schoolOwnerId, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
-    enabled: !!ownerId && (channel?.type !== "school" || !!schoolOwnerId),
+    queryKey: ["studio-resources-list", inCreator ? `creator:${ownerId}` : channel?.id, schoolOwnerId, showScopeTabs ? `${effScope}:${scopeKey}` : "channel"],
+    enabled: !!ownerId && (!isSchoolChannel || !!schoolOwnerId),
+    staleTime: inCreator ? 0 : undefined,
     queryFn: async () => {
       let qb: any = supabase.from("resources").select("*");
-      if (channel?.type === "school") {
+      if (inCreator) {
+        qb = qb.or(`uploader_id.eq.${ownerId},uploaded_by_user_id.eq.${ownerId}`);
+      } else if (channel?.type === "school") {
         // Everything published under this school, no matter which teacher uploaded it.
         qb = qb.eq("published_school_id", channel.refId!);
       } else if (isTeacherChannel && effScope === "schools") {
@@ -108,7 +117,11 @@ export default function StudioResources() {
           <h1 className="text-2xl font-bold">Resources</h1>
           <p className="text-sm text-muted-foreground">PDFs, e-books, past papers, workbooks and more.</p>
         </div>
-        <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload resource</Link></Button>
+        {inCreator ? (
+          <Button onClick={() => creatorUpload!.open("resource")}><Plus className="h-4 w-4 mr-1" />Upload resource</Button>
+        ) : (
+          <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload resource</Link></Button>
+        )}
       </div>
 
       {showScopeTabs && (
@@ -162,8 +175,12 @@ export default function StudioResources() {
           <Card className="p-10 col-span-full text-center">
             <FileText className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
             <div className="font-medium">No resources yet</div>
-            <div className="text-sm text-muted-foreground mb-4">Use the Library upload to add your first resource.</div>
-            <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
+            <div className="text-sm text-muted-foreground mb-4">{inCreator ? "Upload your first resource without leaving this page." : "Use the Library upload to add your first resource."}</div>
+            {inCreator ? (
+              <Button onClick={() => creatorUpload!.open("resource")}><Plus className="h-4 w-4 mr-1" />Upload</Button>
+            ) : (
+              <Button asChild><Link to="/library"><Plus className="h-4 w-4 mr-1" />Upload</Link></Button>
+            )}
           </Card>
         )}
         {pageItems.map((r: any) => {
