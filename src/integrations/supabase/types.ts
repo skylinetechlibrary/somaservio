@@ -1377,6 +1377,33 @@ export type Database = {
           },
         ]
       }
+      creator_comment_restrictions: {
+        Row: {
+          created_at: string
+          creator_id: string
+          id: string
+          normalized_word: string
+          updated_at: string
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          id?: string
+          normalized_word: string
+          updated_at?: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          id?: string
+          normalized_word?: string
+          updated_at?: string
+          word?: string
+        }
+        Relationships: []
+      }
       curricula: {
         Row: {
           code: string
@@ -7598,6 +7625,14 @@ export type Database = {
         Args: { _account_type: string; _education_level?: string }
         Returns: undefined
       }
+      comment_has_restricted_word: {
+        Args: { _content: string; _creator: string }
+        Returns: boolean
+      }
+      comment_restriction_normalize: {
+        Args: { joined: boolean; t: string }
+        Returns: string
+      }
       confirm_demo_course_payment: {
         Args: { _order_id: string }
         Returns: string
@@ -7625,6 +7660,7 @@ export type Database = {
         Args: { school_code_param: string }
         Returns: string
       }
+      get_creator_engagement: { Args: never; Returns: Json }
       get_follow_counts: {
         Args: { _user_id: string }
         Returns: {
@@ -7821,6 +7857,7 @@ export type Database = {
         Returns: boolean
       }
       is_user_online: { Args: { _user_id: string }; Returns: boolean }
+      is_video_owner: { Args: { _video_id: string }; Returns: boolean }
       issue_course_certificate: {
         Args: { _course_id: string }
         Returns: string
@@ -8110,6 +8147,14 @@ export type Database = {
       set_teacher_employment_status: {
         Args: { _employment_id: string; _status: string }
         Returns: undefined
+      }
+      set_video_comment_hidden: {
+        Args: { p_comment_id: string; p_hidden: boolean }
+        Returns: {
+          comment_id: string
+          hidden_count: number
+          is_hidden: boolean
+        }[]
       }
       set_video_comment_like: {
         Args: { p_comment_id: string; p_liked: boolean }
