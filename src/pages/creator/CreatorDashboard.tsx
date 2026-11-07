@@ -413,7 +413,7 @@ const CreatorDashboard = () => {
         </Card>
 
         <Card>
-          <CardHead title="Upcoming Live Lesson" action={{ label: "View all", to: "/studio/live" }} />
+          <CardHead title="Upcoming Live Lesson" action={{ label: "View all", to: "/creator/live" }} />
           {upcomingLive.isLoading ? (
             <div className="space-y-3 p-4"><Skeleton className="aspect-video w-full rounded-xl" /><Skeleton className="h-4 w-2/3" /></div>
           ) : !upcomingLive.data ? (
@@ -439,7 +439,7 @@ const CreatorDashboard = () => {
                   <Users2 className="h-3.5 w-3.5" /> {upcomingLive.data.class_level?.replace(/_/g, " ")}
                 </p>
                 <Button size="sm" variant="outline" asChild className="mt-1">
-                  <Link to="/studio/live">Manage Live Lesson</Link>
+                  <Link to="/creator/live">Manage Live Lesson</Link>
                 </Button>
               </div>
               <div className="rounded-xl border border-border/60 p-3">
