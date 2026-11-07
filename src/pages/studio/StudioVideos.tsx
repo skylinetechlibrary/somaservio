@@ -450,9 +450,11 @@ export default function StudioVideos() {
                             <Button size="icon" variant="ghost" className="h-7 w-7" title="Edit" onClick={() => setEditVideoId(v.id)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
-                            <Button size="icon" variant="ghost" className="h-7 w-7" title="Analytics" onClick={() => navigate(`/studio/analytics?video=${v.id}`)}>
-                              <BarChart3 className="h-3.5 w-3.5" />
-                            </Button>
+                            {!inCreator && (
+                              <Button size="icon" variant="ghost" className="h-7 w-7" title="Analytics" onClick={() => navigate(`/studio/analytics?video=${v.id}`)}>
+                                <BarChart3 className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                             <Button size="icon" variant="ghost" className="h-7 w-7" title="Comments" onClick={() => navigate(`${inCreator ? "/creator" : "/studio"}/comments?video=${v.id}`)}>
                               <MessageSquare className="h-3.5 w-3.5" />
                             </Button>
