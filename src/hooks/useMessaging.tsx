@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { decryptMessage } from '@/lib/encryption';
-import { mergeMessages, MESSAGE_PAGE_SIZE } from '@/lib/messaging-rules';
+import { mergeMessages, MESSAGE_PAGE_SIZE, sendFailureReason } from '@/lib/messaging-rules';
 import { toast } from 'sonner';
 export interface ChatIdentity { first_name: string; last_name: string; avatar_url?: string; email?: string; username?: string; is_verified?: boolean }
 export interface Message {
@@ -57,7 +57,7 @@ export const useMessaging = () => {
    const confirmed={...(data as unknown as Message),sender:self,pending:false,failed:false};
    if(selected.current===conversationId)setMessages(prev=>mergeMessages(prev,[confirmed]));
    void refreshConversations(false,conversationId);
-  }catch(error){if(selected.current===conversationId)setMessages(prev=>prev.map(m=>m.id===id?{...m,pending:false,failed:true}:m));toast.error('Message not confirmed. Retry from its menu.');throw error;}finally{sending.current.delete(id);}
+  }catch(error){if(selected.current===conversationId)setMessages(prev=>prev.map(m=>m.id===id?{...m,pending:false,failed:true}:m));toast.error(sendFailureReason((error as {message?:string})?.message));throw error;}finally{sending.current.delete(id);}
  };
  const retryMessage=async(m:Message)=>sendMessage(m.conversation_id,m.content,m.message_type,m.media_url,m.file_name,m.file_size,m.voice_duration,m.reply_to_id,m.forwarded,m.id);
  const mutate=async(operation:PromiseLike<{error:unknown}>)=>{const {error}=await operation;if(error){toast.error('Unable to save this change');return;}if(selected.current)void fetchMessages(selected.current);};
