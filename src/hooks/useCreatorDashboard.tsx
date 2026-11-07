@@ -88,7 +88,9 @@ export function useCreatorDashboard() {
   const overview = useQuery({
     queryKey: ["creator-overview", userId],
     enabled: !!userId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     retry: 1,
     queryFn: async () => {
       const since = new Date(Date.now() - 30 * 864e5).toISOString();
