@@ -8,7 +8,6 @@ import { UserMenu } from '@/components/UserMenu';
 import SchoolFiltersComponent from '@/components/schools/SchoolFilters';
 import TrendingSchools from '@/components/schools/TrendingSchools';
 import SchoolsList from '@/components/schools/SchoolsList';
-import AddSchoolForm from '@/components/schools/AddSchoolForm';
 import { useSchools } from '@/hooks/useSchools';
 import { supabase } from '@/integrations/supabase/client';
 import type { SchoolFilters } from '@/components/schools/types';
@@ -16,7 +15,23 @@ import { useCountryCurriculumOptions } from '@/components/schools/curriculumOpti
 
 const Schools = () => {
   const navigate = useNavigate();
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [leavingForRegistration, setLeavingForRegistration] = useState(false);
+
+  // New schools are only created through the Register School flow with a
+  // fresh school-owner account, so the current user is signed out first.
+  const handleAddSchool = async () => {
+    setLeavingForRegistration(true);
+    try {
+      ['teacher_active_school', 'teacher_session_context', 'soma_education_level', 'post_login_redirect']
+        .forEach((key) => localStorage.removeItem(key));
+    } catch {}
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    }
+    navigate('/register-school', { replace: true });
+  };
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasSchool, setHasSchool] = useState(false);
   const [mySchoolIds, setMySchoolIds] = useState<string[]>([]);
@@ -103,7 +118,8 @@ const Schools = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setShowAddForm(!showAddForm)}
+                onClick={handleAddSchool}
+                disabled={leavingForRegistration}
                 className="text-primary"
               >
                 <Plus className="h-4 w-4 mr-1" />
@@ -122,15 +138,6 @@ const Schools = () => {
           </div>
         </div>
       </header>
-
-      {/* Add School Form (conditional) */}
-      {showAddForm && isAuthenticated && (
-        <section className="py-6 border-b border-border">
-          <div className="container mx-auto px-4">
-            <AddSchoolForm />
-          </div>
-        </section>
-      )}
 
       {/* Filters - mobile/tablet only */}
       <div className="lg:hidden">

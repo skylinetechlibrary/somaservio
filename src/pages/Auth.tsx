@@ -93,7 +93,7 @@ const Auth = () => {
       window.localStorage.removeItem("soma_rq_cache_v1");
     } catch {}
   };
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // Email may be prefilled (e.g. after invitation signup). The password never is.
   const [loginEmail, setLoginEmail] = useState(searchParams.get("email")?.trim().toLowerCase() ?? "");
   const [loginPassword, setLoginPassword] = useState("");
@@ -120,6 +120,14 @@ const Auth = () => {
     searchParams.get("tab") === "signup" ? "signup" : "login",
   );
   const [redirecting, setRedirecting] = useState(false);
+  const switchAuthTab = (tab: "login" | "signup") => {
+    setAuthTab(tab);
+    const next = new URLSearchParams(searchParams);
+    if (tab === "signup") next.set("tab", "signup");
+    else next.delete("tab");
+    setSearchParams(next, { replace: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   // Blocking (manually dismissed) alert dialog
   const [alertInfo, setAlertInfo] = useState<{ title: string; message: string } | null>(null);
   // Set when a login attempt is blocked because the email is not verified yet.
@@ -265,6 +273,9 @@ const Auth = () => {
             await supabase.auth.signOut({ scope: "local" }).catch(() => {});
             setRedirecting(false);
             setLoading(false);
+            // Send the user to the form that matches their account status.
+            if (guard.reason === "account_exists") setAuthTab("login");
+            else if (guard.reason === "account_not_found") setAuthTab("signup");
             showAlert(
               guard.reason === "account_exists" ? "Email Already Exists" : "No Account Found",
               guard.message ||
@@ -706,14 +717,20 @@ const Auth = () => {
               </p>
             </div>
 
-            <Tabs value={authTab} onValueChange={(v) => setAuthTab(v as "login" | "signup")} className="w-full">
+            <Tabs value={authTab} onValueChange={(v) => switchAuthTab(v as "login" | "signup")} className="w-full">
+              {/* Only the current mode and Register School appear at the top;
+                  switching between Sign In and Sign Up happens via the footer link. */}
               <TabsList className="mx-auto grid h-11 w-full max-w-xs grid-cols-2 rounded-xl border border-auth-line bg-muted p-0">
-                <TabsTrigger value="login" className="auth-tab h-10 rounded-l-xl rounded-r-none text-sm font-semibold data-[state=active]:shadow-sm">
-                  Sign In
+                <TabsTrigger value={authTab} className="auth-tab h-10 rounded-l-xl rounded-r-none text-sm font-semibold data-[state=active]:shadow-sm">
+                  {authTab === "login" ? "Sign In" : "Sign Up"}
                 </TabsTrigger>
-                <TabsTrigger value="signup" className="auth-tab h-10 rounded-l-none rounded-r-xl text-sm font-semibold data-[state=active]:shadow-sm">
-                  Sign Up
-                </TabsTrigger>
+                <button
+                  type="button"
+                  onClick={() => navigate("/register-school")}
+                  className="auth-tab inline-flex h-10 items-center justify-center rounded-l-none rounded-r-xl text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Register School
+                </button>
               </TabsList>
 
               <TabsContent value="login" className="mt-5">
@@ -765,6 +782,12 @@ const Auth = () => {
                   <Button type="submit" className="mx-auto flex h-11 w-full max-w-xs items-center justify-center gap-2 rounded-xl text-sm font-semibold" disabled={loading || checkingProvider}>
                     {loading ? "Signing in…" : "Sign In"}<ArrowRight className="h-4 w-4" />
                   </Button>
+                  <p className="text-center text-sm text-muted-foreground">
+                    Don't have an account?{" "}
+                    <button type="button" onClick={() => switchAuthTab("signup")} className="font-semibold text-primary hover:underline">
+                      Register Now
+                    </button>
+                  </p>
                 </form>
               </TabsContent>
 
@@ -1001,6 +1024,12 @@ const Auth = () => {
                   <Button type="submit" className="h-11 w-full gap-2 rounded-xl text-sm font-semibold" disabled={loading || !acceptedTerms}>
                     {loading ? "Creating account…" : "Create Account"}<ArrowRight className="h-4 w-4" />
                   </Button>
+                  <p className="text-center text-sm text-muted-foreground">
+                    Already have an account?{" "}
+                    <button type="button" onClick={() => switchAuthTab("login")} className="font-semibold text-primary hover:underline">
+                      Login
+                    </button>
+                  </p>
                 </form>
               </TabsContent>
             </Tabs>
