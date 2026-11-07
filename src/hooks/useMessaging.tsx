@@ -1,775 +1,85 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { RealtimeChannel } from '@supabase/supabase-js';
-import { encryptMessage, decryptMessage } from '@/lib/encryption';
+import { decryptMessage } from '@/lib/encryption';
+import { mergeMessages, MESSAGE_PAGE_SIZE } from '@/lib/messaging-rules';
 import { toast } from 'sonner';
-
+export interface ChatIdentity { first_name: string; last_name: string; avatar_url?: string; email?: string; username?: string; is_verified?: boolean }
 export interface Message {
-  id: string;
-  conversation_id: string;
-  sender_id: string;
-  content: string;
-  encrypted_content?: string;
-  is_encrypted: boolean;
-  message_type: 'text' | 'image' | 'voice' | 'file' | 'share';
-  media_url?: string;
-  file_name?: string;
-  file_size?: number;
-  voice_duration?: number;
-  created_at: string;
-  edited_at?: string;
-  deleted_for_everyone: boolean;
-  deleted_by?: string[];
-  sender?: {
-    first_name: string;
-    last_name: string;
-    avatar_url?: string;
-  };
-  reactions?: Array<{
-    id: string;
-    user_id: string;
-    reaction: string;
-    user?: {
-      first_name: string;
-      last_name: string;
-      avatar_url?: string;
-    };
-  }>;
-  read_by?: Array<{
-    user_id: string;
-    read_at: string;
-  }>;
+ id:string; conversation_id:string; sender_id:string; receiver_id?:string; content:string; encrypted_content?:string; is_encrypted:boolean;
+ message_type:'text'|'image'|'voice'|'file'|'share'; media_url?:string; file_name?:string; file_size?:number; voice_duration?:number; created_at:string;
+ edited_at?:string; deleted_for_everyone:boolean; deleted_by?:string[]; sender?:ChatIdentity; reply_to_id?:string; reply_preview?:{id:string;content:string;message_type:string}; forwarded?:boolean; delivered_at?:string; is_read?:boolean; pending?:boolean; failed?:boolean;
+ reactions?:Array<{id:string;user_id:string;reaction:string;user?:ChatIdentity}>; read_by?:Array<{user_id:string;read_at:string}>;
 }
-
-export interface Conversation {
-  id: string;
-  name?: string;
-  is_group: boolean;
-  avatar_url?: string;
-  created_at: string;
-  updated_at: string;
-  participants: Array<{
-    id: string;
-    user_id: string;
-    is_admin: boolean;
-    is_muted: boolean;
-    user?: {
-      first_name: string;
-      last_name: string;
-      avatar_url?: string;
-      email?: string;
-    };
-  }>;
-  last_message?: Message;
-  unread_count?: number;
-}
-
+export interface Conversation { id:string; name?:string; is_group:boolean; avatar_url?:string; created_at:string; updated_at:string; participants:Array<{id:string;user_id:string;is_admin:boolean;is_muted:boolean;user?:ChatIdentity}>; last_message?:Message; unread_count?:number }
+async function decode(rows: Message[]) { return Promise.all(rows.map(async row => ({...row,content:row.is_encrypted && row.encrypted_content ? await decryptMessage(row.encrypted_content):row.content}))); }
 export const useMessaging = () => {
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [currentConversation, setCurrentConversation] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [profileCache, setProfileCache] = useState<Record<string, any>>({});
-
-  // Cache profiles to avoid repeated queries
-  const getProfile = async (userId: string) => {
-    if (profileCache[userId]) return profileCache[userId];
-    
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('first_name, last_name, avatar_url, email')
-      .eq('id', userId)
-      .single();
-    
-    if (profile) {
-      setProfileCache(prev => ({ ...prev, [userId]: profile }));
-    }
-    return profile;
-  };
-
-  // Fetch conversations with HIGHLY OPTIMIZED batch queries
-  const fetchConversations = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Single optimized query to get ALL data at once
-      const { data: myParticipations } = await supabase
-        .from('conversation_participants')
-        .select(`
-          conversation_id,
-          conversations (
-            id,
-            is_group,
-            name,
-            avatar_url,
-            created_by,
-            updated_at,
-            created_at
-          )
-        `)
-        .eq('user_id', user.id);
-
-      if (!myParticipations || myParticipations.length === 0) {
-        setConversations([]);
-        return;
-      }
-
-      // Extract unique conversation IDs
-      const conversationIds = [...new Set(myParticipations.map(p => p.conversation_id))];
-
-      // Batch fetch ALL participants for ALL conversations in ONE query
-      const { data: allParticipants } = await supabase
-        .from('conversation_participants')
-        .select('conversation_id, user_id, is_admin, is_muted, id')
-        .in('conversation_id', conversationIds);
-
-      // Batch fetch ALL profiles in ONE query
-      const userIds = [...new Set(allParticipants?.map(p => p.user_id) || [])];
-      const { data: allProfiles } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name, avatar_url, email')
-        .in('id', userIds);
-
-      // Create profile lookup map
-      const profileMap = new Map(allProfiles?.map(p => [p.id, p]) || []);
-
-      // Batch fetch last messages for ALL conversations in ONE query
-      const { data: allLastMessages } = await supabase
-        .from('messages')
-        .select('*')
-        .in('conversation_id', conversationIds)
-        .order('created_at', { ascending: false });
-
-      // Group messages by conversation and get the first (latest) one
-      const lastMessageMap = new Map<string, any>();
-      allLastMessages?.forEach(msg => {
-        if (!lastMessageMap.has(msg.conversation_id)) {
-          lastMessageMap.set(msg.conversation_id, msg);
-        }
-      });
-
-      // Batch fetch unread counts for ALL conversations in ONE query
-      const { data: unreadMessages } = await supabase
-        .from('messages')
-        .select('conversation_id, id')
-        .in('conversation_id', conversationIds)
-        .eq('receiver_id', user.id)
-        .is('is_read', false);
-
-      // Count unread messages per conversation
-      const unreadCountMap = new Map<string, number>();
-      unreadMessages?.forEach(msg => {
-        unreadCountMap.set(
-          msg.conversation_id,
-          (unreadCountMap.get(msg.conversation_id) || 0) + 1
-        );
-      });
-
-      // Assemble conversations with all data (with proper async handling)
-      const conversationsWithDetails = await Promise.all(
-        myParticipations.map(async (participation) => {
-          const convo = participation.conversations;
-          if (!convo) return null;
-
-          // Get participants for this conversation
-          const participants = allParticipants
-            ?.filter(p => p.conversation_id === convo.id)
-            .map(p => ({
-              id: p.id,
-              user_id: p.user_id,
-              is_admin: p.is_admin || false,
-              is_muted: p.is_muted || false,
-              user: profileMap.get(p.user_id),
-            })) || [];
-
-          // Skip if no participants
-          if (participants.length === 0) return null;
-
-          // Get last message for this conversation
-          const lastMsg = lastMessageMap.get(convo.id);
-          let lastMessage = null;
-          if (lastMsg) {
-            lastMessage = {
-              ...lastMsg,
-              sender: profileMap.get(lastMsg.sender_id),
-            };
-            
-            // Decrypt if encrypted (with proper await)
-            if (lastMsg.is_encrypted && lastMsg.encrypted_content) {
-              try {
-                const decrypted = await decryptMessage(lastMsg.encrypted_content);
-                lastMessage.content = decrypted;
-              } catch (err) {
-                console.error('Decryption error:', err);
-              }
-            }
-          }
-
-          // Get unread count for this conversation
-          const unreadCount = unreadCountMap.get(convo.id) || 0;
-
-          return {
-            id: convo.id,
-            is_group: convo.is_group || false,
-            name: convo.name || null,
-            avatar_url: convo.avatar_url || null,
-            created_by: convo.created_by || null,
-            updated_at: convo.updated_at || '',
-            created_at: convo.created_at || '',
-            participants,
-            last_message: lastMessage as any,
-            unread_count: unreadCount,
-          };
-        })
-      );
-
-      const validConversations = conversationsWithDetails.filter(
-        (conv): conv is NonNullable<typeof conv> => conv !== null
-      );
-
-      // Sort by updated_at descending (most recent first)
-      validConversations.sort((a, b) => 
-        new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-      );
-
-      // Deduplicate by conversation ID
-      const seenIds = new Set<string>();
-      let uniqueConversations = validConversations.filter((conv) => {
-        if (seenIds.has(conv.id)) return false;
-        seenIds.add(conv.id);
-        return true;
-      });
-
-      // Defensive dedup: collapse 1-to-1 chats that share the same participant pair.
-      // Keep the most recently updated one and merge unread counts.
-      const pairMap = new Map<string, typeof uniqueConversations[number]>();
-      const collapsed: typeof uniqueConversations = [];
-      for (const conv of uniqueConversations) {
-        if (conv.is_group || conv.participants.length !== 2) {
-          collapsed.push(conv);
-          continue;
-        }
-        const key = conv.participants.map((p) => p.user_id).sort().join('|');
-        const existing = pairMap.get(key);
-        if (!existing) {
-          pairMap.set(key, conv);
-          collapsed.push(conv);
-        } else {
-          // Merge unread counts; keep the entry with newer last message
-          existing.unread_count = (existing.unread_count || 0) + (conv.unread_count || 0);
-          const existingTime = existing.last_message
-            ? new Date(existing.last_message.created_at).getTime()
-            : new Date(existing.updated_at).getTime();
-          const convTime = conv.last_message
-            ? new Date(conv.last_message.created_at).getTime()
-            : new Date(conv.updated_at).getTime();
-          if (convTime > existingTime) {
-            existing.last_message = conv.last_message;
-            existing.updated_at = conv.updated_at;
-          }
-        }
-      }
-      uniqueConversations = collapsed.filter((c, i, self) =>
-        i === self.findIndex((x) => x.id === c.id)
-      );
-
-      // Sort again by last activity
-      uniqueConversations.sort((a, b) => {
-        const at = a.last_message ? new Date(a.last_message.created_at).getTime() : new Date(a.updated_at).getTime();
-        const bt = b.last_message ? new Date(b.last_message.created_at).getTime() : new Date(b.updated_at).getTime();
-        return bt - at;
-      });
-
-      setConversations(uniqueConversations);
-    } catch (error) {
-      console.error('Error fetching conversations:', error);
-      toast.error('Failed to load conversations');
-    }
-  };
-
-  // Fetch messages for a conversation
-  const fetchMessages = async (conversationId: string) => {
-    try {
-      setLoading(true);
-      const { data: messagesData, error } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-
-      // Fetch related data and decrypt messages
-      const messagesWithDetails = await Promise.all(
-        (messagesData || []).map(async (msg) => {
-          // Get sender profile from cache
-          const sender = await getProfile(msg.sender_id);
-
-          // Get reactions
-          const { data: reactions } = await supabase
-            .from('message_reactions')
-            .select('*')
-            .eq('message_id', msg.id);
-
-          const reactionsWithUsers = await Promise.all(
-            (reactions || []).map(async (r) => {
-              const user = await getProfile(r.user_id);
-              return { ...r, user: user || undefined };
-            })
-          );
-
-          // Get read receipts
-          const { data: readBy } = await supabase
-            .from('message_read_receipts')
-            .select('user_id, read_at')
-            .eq('message_id', msg.id);
-
-          // Decrypt if needed
-          let content = msg.content;
-          if (msg.is_encrypted && msg.encrypted_content) {
-            content = await decryptMessage(msg.encrypted_content);
-          }
-
-          return {
-            ...msg,
-            content,
-            sender: sender || undefined,
-            reactions: reactionsWithUsers,
-            read_by: readBy || [],
-          } as Message;
-        })
-      );
-
-      setMessages(messagesWithDetails);
-
-      // Mark as read
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await Promise.all(
-          messagesWithDetails
-            .filter(msg => msg.sender_id !== user.id)
-            .map((msg) =>
-              supabase.from('message_read_receipts').upsert({
-                message_id: msg.id,
-                user_id: user.id,
-                read_at: new Date().toISOString(),
-              })
-            )
-        );
-
-        // Update last_read_at
-        await supabase
-          .from('conversation_participants')
-          .update({ last_read_at: new Date().toISOString() })
-          .eq('conversation_id', conversationId)
-          .eq('user_id', user.id);
-        
-        // Refresh conversations to update unread counts
-        await fetchConversations();
-      }
-    } catch (error) {
-      console.error('Error fetching messages:', error);
-      toast.error('Failed to load messages');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Send message
-  const sendMessage = async (
-    conversationId: string,
-    content: string,
-    type: 'text' | 'image' | 'voice' | 'file' = 'text',
-    mediaUrl?: string,
-    fileName?: string,
-    fileSize?: number,
-    voiceDuration?: number
-  ) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Get receiver_id (for 1-to-1 chats)
-      const { data: participants } = await supabase
-        .from('conversation_participants')
-        .select('user_id')
-        .eq('conversation_id', conversationId);
-
-      // For 1-to-1 chats, use the other participant. For groups, use sender as fallback
-      const receiverId = participants?.find((p) => p.user_id !== user.id)?.user_id || user.id;
-
-      // Encrypt message
-      const encrypted = await encryptMessage(content);
-
-      const { error } = await supabase.from('messages').insert({
-        conversation_id: conversationId,
-        sender_id: user.id,
-        receiver_id: receiverId,
-        content: type === 'text' ? content : '',
-        encrypted_content: encrypted,
-        is_encrypted: true,
-        message_type: type,
-        media_url: mediaUrl,
-        file_name: fileName,
-        file_size: fileSize,
-        voice_duration: voiceDuration,
-      });
-
-      if (error) throw error;
-
-      await fetchMessages(conversationId);
-    } catch (error) {
-      console.error('Error sending message:', error);
-      toast.error('Failed to send message');
-    }
-  };
-
-  // Add reaction
-  const addReaction = async (messageId: string, reaction: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { error } = await supabase.from('message_reactions').upsert({
-        message_id: messageId,
-        user_id: user.id,
-        reaction,
-      });
-
-      if (error) throw error;
-
-      if (currentConversation) {
-        await fetchMessages(currentConversation);
-      }
-    } catch (error) {
-      console.error('Error adding reaction:', error);
-    }
-  };
-
-  // Remove reaction
-  const removeReaction = async (messageId: string, reaction: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { error } = await supabase
-        .from('message_reactions')
-        .delete()
-        .eq('message_id', messageId)
-        .eq('user_id', user.id)
-        .eq('reaction', reaction);
-
-      if (error) throw error;
-
-      if (currentConversation) {
-        await fetchMessages(currentConversation);
-      }
-    } catch (error) {
-      console.error('Error removing reaction:', error);
-    }
-  };
-
-  // Delete message
-  const deleteMessage = async (messageId: string, forEveryone: boolean = false) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      if (forEveryone) {
-        await supabase
-          .from('messages')
-          .update({ deleted_for_everyone: true })
-          .eq('id', messageId)
-          .eq('sender_id', user.id);
-      } else {
-        const { data: msg } = await supabase
-          .from('messages')
-          .select('deleted_by')
-          .eq('id', messageId)
-          .single();
-
-        const deletedBy = [...(msg?.deleted_by || []), user.id];
-        await supabase
-          .from('messages')
-          .update({ deleted_by: deletedBy })
-          .eq('id', messageId);
-      }
-
-      if (currentConversation) {
-        await fetchMessages(currentConversation);
-      }
-    } catch (error) {
-      console.error('Error deleting message:', error);
-      toast.error('Failed to delete message');
-    }
-  };
-
-  // Block user
-  const blockUser = async (userId: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { error } = await supabase.from('blocked_users').insert({
-        blocker_id: user.id,
-        blocked_id: userId,
-      });
-
-      if (error) throw error;
-      toast.success('User blocked');
-      await fetchConversations();
-    } catch (error) {
-      console.error('Error blocking user:', error);
-      toast.error('Failed to block user');
-    }
-  };
-
-  // Unblock user
-  const unblockUser = async (userId: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { error } = await supabase
-        .from('blocked_users')
-        .delete()
-        .eq('blocker_id', user.id)
-        .eq('blocked_id', userId);
-
-      if (error) throw error;
-      toast.success('User unblocked');
-    } catch (error) {
-      console.error('Error unblocking user:', error);
-      toast.error('Failed to unblock user');
-    }
-  };
-
-  // Check if user is blocked
-  const isBlocked = async (userId: string): Promise<boolean> => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return false;
-
-      const { data } = await supabase
-        .from('blocked_users')
-        .select('*')
-        .or(`blocker_id.eq.${user.id},blocker_id.eq.${userId}`)
-        .or(`blocked_id.eq.${user.id},blocked_id.eq.${userId}`)
-        .limit(1)
-        .single();
-
-      return !!data;
-    } catch {
-      return false;
-    }
-  };
-
-  // Realtime subscriptions
-  useEffect(() => {
-    const channel = supabase
-      .channel('messaging')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'messages' },
-        () => {
-          if (currentConversation) {
-            fetchMessages(currentConversation);
-          }
-          fetchConversations();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'conversations' },
-        () => {
-          fetchConversations();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [currentConversation]);
-
-  useEffect(() => {
-    fetchConversations();
-  }, []);
-
-  useEffect(() => {
-    if (currentConversation) {
-      fetchMessages(currentConversation);
-    }
-  }, [currentConversation]);
-
-  // Edit message
-  const editMessage = async (messageId: string, newContent: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Check if message was sent within last 3 minutes
-      const { data: msg } = await supabase
-        .from('messages')
-        .select('created_at, sender_id')
-        .eq('id', messageId)
-        .single();
-
-      if (!msg || msg.sender_id !== user.id) {
-        toast.error('Cannot edit this message');
-        return;
-      }
-
-      const messageAge = Date.now() - new Date(msg.created_at).getTime();
-      if (messageAge > 3 * 60 * 1000) {
-        toast.error('Can only edit messages within 3 minutes');
-        return;
-      }
-
-      const encrypted = await encryptMessage(newContent);
-      
-      const { error } = await supabase
-        .from('messages')
-        .update({
-          content: newContent,
-          encrypted_content: encrypted,
-          edited_at: new Date().toISOString(),
-        })
-        .eq('id', messageId);
-
-      if (error) throw error;
-
-      if (currentConversation) {
-        await fetchMessages(currentConversation);
-      }
-      toast.success('Message edited');
-    } catch (error) {
-      console.error('Error editing message:', error);
-      toast.error('Failed to edit message');
-    }
-  };
-
-  // Send message to multiple users (broadcast)
-  const sendBroadcastMessage = async (
-    userIds: string[],
-    content: string,
-    type: 'text' | 'image' | 'voice' | 'file' = 'text',
-    mediaUrl?: string,
-    fileName?: string,
-    fileSize?: number,
-    voiceDuration?: number
-  ) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Create or get conversation with each user
-      const results = await Promise.all(
-        userIds.map(async (userId) => {
-          const { data: conversationId, error } = await supabase.rpc(
-            'get_or_create_conversation',
-            { other_user_id: userId }
-          );
-          
-          if (error || !conversationId) {
-            console.error('Error creating conversation:', error);
-            return null;
-          }
-
-          // Send message to this conversation
-          const encrypted = await encryptMessage(content);
-          
-          const { error: msgError } = await supabase.from('messages').insert({
-            conversation_id: conversationId,
-            sender_id: user.id,
-            receiver_id: userId,
-            content: type === 'text' ? content : '',
-            encrypted_content: encrypted,
-            is_encrypted: true,
-            message_type: type,
-            media_url: mediaUrl,
-            file_name: fileName,
-            file_size: fileSize,
-            voice_duration: voiceDuration,
-          });
-
-          return msgError ? null : conversationId;
-        })
-      );
-
-      const successCount = results.filter(r => r !== null).length;
-      toast.success(`Message sent to ${successCount} user(s)`);
-      await fetchConversations();
-    } catch (error) {
-      console.error('Error broadcasting message:', error);
-      toast.error('Failed to send broadcast message');
-    }
-  };
-
-  // Delete conversation
-  const deleteConversation = async (conversationId: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Delete all messages in this conversation
-      await supabase
-        .from('messages')
-        .delete()
-        .eq('conversation_id', conversationId);
-
-      // Delete all conversation participants
-      await supabase
-        .from('conversation_participants')
-        .delete()
-        .eq('conversation_id', conversationId);
-
-      // Delete the conversation itself
-      const { error } = await supabase
-        .from('conversations')
-        .delete()
-        .eq('id', conversationId);
-
-      if (error) throw error;
-
-      // Clear current conversation if it's the deleted one
-      if (currentConversation === conversationId) {
-        setCurrentConversation(null);
-        setMessages([]);
-      }
-
-      // Refresh conversations
-      await fetchConversations();
-      toast.success('Conversation deleted');
-    } catch (error) {
-      console.error('Error deleting conversation:', error);
-      toast.error('Failed to delete conversation');
-    }
-  };
-
-  // Get total unread count
-  const getTotalUnreadCount = () => {
-    return conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
-  };
-
-  return {
-    conversations,
-    currentConversation,
-    setCurrentConversation,
-    messages,
-    loading,
-    sendMessage,
-    sendBroadcastMessage,
-    editMessage,
-    deleteConversation,
-    addReaction,
-    removeReaction,
-    deleteMessage,
-    getTotalUnreadCount,
-    blockUser,
-    unblockUser,
-    isBlocked,
-    refreshConversations: fetchConversations,
-  };
+ const [conversations,setConversations]=useState<Conversation[]>([]),[currentConversation,setCurrentConversation]=useState<string|null>(null),[messages,setMessages]=useState<Message[]>([]),[loading,setLoading]=useState(false),[hasOlder,setHasOlder]=useState(false),[hasMoreConversations,setHasMoreConversations]=useState(false);
+ const selected=useRef(currentConversation); selected.current=currentConversation;
+ const messageRef=useRef(messages);messageRef.current=messages;
+ const conversationRef=useRef(conversations);conversationRef.current=conversations;
+ const userRef=useRef<string|null>(null); const [userId,setUserId]=useState<string|null>(null);
+ const sending=useRef(new Set<string>()); const acked=useRef(new Set<string>());
+ const refreshConversations=useCallback(async (older=false,id?:string) => {
+  const last=older?conversationRef.current.at(-1):undefined;
+  const {data,error}=await supabase.rpc('messaging_conversations',{p_before:last?.updated_at,p_before_id:last?.id,p_limit:30,p_id:id});
+  if(error) {toast.error('Unable to load chats');return;}
+  const rows=await Promise.all((data as unknown as Conversation[]).map(async c=>({...c,last_message:c.last_message?(await decode([c.last_message]))[0]:undefined})));
+  setConversations(prev=> older || id ? [...new Map([...prev,...rows].map(c=>[c.id,c])).values()].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)):rows);
+  if(!id)setHasMoreConversations(rows.length===30);
+ },[]);
+ const fetchMessages=useCallback(async (id:string,older=false,search?:string) => {
+  setLoading(true);const first=older?messageRef.current[0]:undefined;
+  const {data,error}=await supabase.rpc('messaging_history',{p_conversation:id,p_before:first?.created_at,p_before_id:first?.id,p_limit:MESSAGE_PAGE_SIZE,p_search:search||undefined});
+  if(selected.current!==id)return;
+  setLoading(false); if(error){toast.error('Unable to load messages');return;}
+  const rows=await decode(data as unknown as Message[]); if(selected.current!==id)return;
+  setMessages(prev=>older?mergeMessages(rows,prev):mergeMessages(rows,prev.filter(m=>m.pending||m.failed)));
+  setHasOlder(!search && rows.length===MESSAGE_PAGE_SIZE);
+ },[]);
+ const acknowledge=useCallback(async (id:string,ids:string[],read:boolean) => {
+  const fresh=ids.filter(mid=>!acked.current.has(`${mid}:${read}`));if(!fresh.length)return;
+  const {error}=await supabase.rpc('messaging_ack',{p_conversation:id,p_ids:fresh.slice(0,100),p_read:read});
+  if(!error){fresh.slice(0,100).forEach(mid=>acked.current.add(`${mid}:${read}`));if(read)setConversations(prev=>prev.map(c=>c.id===id?{...c,unread_count:0}:c));}
+ },[]);
+ const sendMessage=async(conversationId:string,content:string,type:Message['message_type']='text',mediaUrl?:string,fileName?:string,fileSize?:number,voiceDuration?:number,replyId?:string,forwarded=false,retryId?:string) => {
+  const uid=userRef.current;if(!uid)throw new Error('Login required');
+  const id=retryId||crypto.randomUUID();if(sending.current.has(id))return;sending.current.add(id);
+  const c=conversationRef.current.find(c=>c.id===conversationId);const self=c?.participants.find(p=>p.user_id===uid)?.user;
+  const optimistic:Message={id,conversation_id:conversationId,sender_id:uid,content,is_encrypted:false,message_type:type,media_url:mediaUrl,file_name:fileName,file_size:fileSize,voice_duration:voiceDuration,reply_to_id:replyId,forwarded,created_at:new Date().toISOString(),deleted_for_everyone:false,pending:true,sender:self};
+  if(selected.current===conversationId)setMessages(prev=>mergeMessages(prev,[optimistic]));
+  try {
+   const {data,error}=await supabase.rpc('messaging_send',{p_id:id,p_conversation:conversationId,p_content:content,p_type:type,p_media:mediaUrl,p_name:fileName,p_size:fileSize,p_duration:voiceDuration,p_reply:replyId,p_forwarded:forwarded});
+   if(error)throw error;
+   const confirmed={...(data as unknown as Message),sender:self,pending:false,failed:false};
+   if(selected.current===conversationId)setMessages(prev=>mergeMessages(prev,[confirmed]));
+   void refreshConversations(false,conversationId);
+  }catch(error){if(selected.current===conversationId)setMessages(prev=>prev.map(m=>m.id===id?{...m,pending:false,failed:true}:m));toast.error('Message not confirmed. Retry from its menu.');throw error;}finally{sending.current.delete(id);}
+ };
+ const retryMessage=async(m:Message)=>sendMessage(m.conversation_id,m.content,m.message_type,m.media_url,m.file_name,m.file_size,m.voice_duration,m.reply_to_id,m.forwarded,m.id);
+ const mutate=async(operation:PromiseLike<{error:unknown}>)=>{const {error}=await operation;if(error){toast.error('Unable to save this change');return;}if(selected.current)void fetchMessages(selected.current);};
+ const addReaction=async(id:string,reaction:string)=>{if(userRef.current)await mutate(supabase.from('message_reactions').upsert({message_id:id,user_id:userRef.current,reaction},{onConflict:'message_id,user_id,reaction',ignoreDuplicates:true}));};
+ const removeReaction=async(id:string,reaction:string)=>{if(userRef.current)await mutate(supabase.from('message_reactions').delete().eq('message_id',id).eq('user_id',userRef.current).eq('reaction',reaction));};
+ const editMessage=async(id:string,content:string)=>{await mutate(supabase.from('messages').update({content,encrypted_content:null,is_encrypted:false}).eq('id',id).eq('sender_id',userRef.current||''));};
+ const deleteMessage=async(id:string,everyone=false)=>{await mutate(everyone?supabase.from('messages').update({deleted_for_everyone:true}).eq('id',id).eq('sender_id',userRef.current||''):supabase.rpc('messaging_hide',{p_message:id}));};
+ const blockUser=async(id:string)=>{if(userRef.current)await mutate(supabase.from('blocked_users').upsert({blocker_id:userRef.current,blocked_id:id},{onConflict:'blocker_id,blocked_id',ignoreDuplicates:true}));};
+ const unblockUser=async(id:string)=>{if(userRef.current)await mutate(supabase.from('blocked_users').delete().eq('blocker_id',userRef.current).eq('blocked_id',id));};
+ const isBlocked=async(id:string)=>{if(!userRef.current)return false;const {data}=await supabase.from('blocked_users').select('id').eq('blocker_id',userRef.current).eq('blocked_id',id).limit(1);return !!data?.length;};
+ const deleteConversation=async(id:string)=>{const {error}=await supabase.from('conversations').delete().eq('id',id);if(error){toast.error('Unable to delete conversation');return;}if(selected.current===id)setCurrentConversation(null);void refreshConversations();};
+ useEffect(()=>{let alive=true;void supabase.auth.getUser().then(({data})=>{if(alive){userRef.current=data.user?.id||null;setUserId(userRef.current);void refreshConversations();}});return()=>{alive=false;};},[refreshConversations]);
+ useEffect(()=>{setMessages([]);acked.current.clear();if(currentConversation){void fetchMessages(currentConversation);if(!conversationRef.current.some(c=>c.id===currentConversation))void refreshConversations(false,currentConversation);}},[currentConversation,fetchMessages,refreshConversations]);
+ useEffect(()=>{
+  if(!userId)return;let timer:ReturnType<typeof setTimeout>|undefined;
+  const refresh=()=>{clearTimeout(timer);timer=setTimeout(()=>void refreshConversations(),350);};
+  const channel=supabase.channel(`messaging-inbox-${userId}-${crypto.randomUUID()}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:`receiver_id=eq.${userId}`},payload=>{const m=payload.new as Message;void acknowledge(m.conversation_id,[m.id],false);refresh();}).on('postgres_changes',{event:'*',schema:'public',table:'conversation_participants',filter:`user_id=eq.${userId}`},refresh).subscribe();
+  const reconnect=()=>{void refreshConversations();if(selected.current)void fetchMessages(selected.current);};window.addEventListener('online',reconnect);
+  const interval=setInterval(()=>{if(document.visibilityState==='visible')void refreshConversations();},60000);
+  return()=>{clearTimeout(timer);clearInterval(interval);window.removeEventListener('online',reconnect);void supabase.removeChannel(channel);};
+ },[userId,refreshConversations,fetchMessages,acknowledge]);
+ useEffect(()=>{if(!currentConversation)return;let timer:ReturnType<typeof setTimeout>|undefined;
+  const refresh=()=>{clearTimeout(timer);timer=setTimeout(()=>void fetchMessages(currentConversation),150);};
+  const channel=supabase.channel(`messaging-chat-${currentConversation}-${crypto.randomUUID()}`).on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:`conversation_id=eq.${currentConversation}`},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh();});
+  const interval=setInterval(()=>{if(document.visibilityState==='visible')refresh();},15000);
+  return()=>{clearTimeout(timer);clearInterval(interval);void supabase.removeChannel(channel);};
+ },[currentConversation,fetchMessages]);
+ return {conversations,currentConversation,setCurrentConversation,messages,loading,hasOlder,hasMoreConversations,loadOlder:()=>currentConversation?fetchMessages(currentConversation,true):Promise.resolve(),loadConversations:()=>refreshConversations(true),searchMessages:(q:string)=>currentConversation?fetchMessages(currentConversation,false,q):Promise.resolve(),acknowledge,sendMessage,retryMessage,editMessage,deleteConversation,addReaction,removeReaction,deleteMessage,blockUser,unblockUser,isBlocked,refreshConversations,getTotalUnreadCount:()=>conversations.reduce((s,c)=>s+(c.unread_count||0),0)};
 };

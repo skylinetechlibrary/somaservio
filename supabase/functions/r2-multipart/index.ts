@@ -40,6 +40,9 @@ Deno.serve(async (req) => {
     const { op, bucket, path } = body || {};
     if (!op || !bucket || !path) return json({ error: "Missing op/bucket/path" }, 400);
     if (!ALLOWED_BUCKETS.has(bucket)) return json({ error: "Unknown bucket" }, 400);
+    // Private chat files use bounded, owner/conversation-authorized single PUTs.
+    // Never allow the generic multipart broker to bypass chat authorization.
+    if (String(bucket).startsWith('message-')) return json({ error: 'Use private message upload authorization' }, 403);
     const cfg = r2Config();
     const key = `${bucket}/${path}`.replace(/\/+/g, "/");
 

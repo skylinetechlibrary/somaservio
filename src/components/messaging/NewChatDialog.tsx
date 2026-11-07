@@ -32,7 +32,8 @@ export const NewChatDialog = ({ open, onOpenChange, onChatCreated }: NewChatDial
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isGroupChat, setIsGroupChat] = useState(false);
+  const isGroupChat = false;
+  const setIsGroupChat = (_value: boolean) => {};
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [groupName, setGroupName] = useState('');
 
@@ -162,7 +163,7 @@ export const NewChatDialog = ({ open, onOpenChange, onChatCreated }: NewChatDial
 
         if (convError) throw convError;
 
-        onChatCreated(conversationId);
+        if (conversationId) onChatCreated(conversationId);
       }
 
       onOpenChange(false);
@@ -188,34 +189,6 @@ export const NewChatDialog = ({ open, onOpenChange, onChatCreated }: NewChatDial
         <DialogHeader>
           <DialogTitle>New Chat</DialogTitle>
         </DialogHeader>
-
-        <div className="flex gap-2 mb-4">
-          <Button
-            variant={!isGroupChat ? 'default' : 'outline'}
-            onClick={() => setIsGroupChat(false)}
-            className="flex-1"
-          >
-            <MessageSquare className="h-4 w-4 mr-2" />
-            Direct Message
-          </Button>
-          <Button
-            variant={isGroupChat ? 'default' : 'outline'}
-            onClick={() => setIsGroupChat(true)}
-            className="flex-1"
-          >
-            <Users className="h-4 w-4 mr-2" />
-            Group Chat
-          </Button>
-        </div>
-
-        {isGroupChat && (
-          <Input
-            placeholder="Group name..."
-            value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
-            className="mb-4"
-          />
-        )}
 
         <Input
           placeholder="Search users..."
