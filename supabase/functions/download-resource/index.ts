@@ -78,6 +78,15 @@ serve(async (req) => {
       );
     }
 
+    // Paid resources are view-only: only their uploader may download the file.
+    const isUploader = resource.uploader_id === user.id || resource.uploaded_by_user_id === user.id;
+    if (resource.is_free === false && !isUploader) {
+      return new Response(
+        JSON.stringify({ error: 'Paid resources can be viewed but not downloaded' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Get user profile
     const { data: profile, error: profileError } = await supabaseClient
       .from('profiles')
