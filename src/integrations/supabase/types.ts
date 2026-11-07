@@ -2880,16 +2880,19 @@ export type Database = {
           created_at: string | null
           deleted_by: string[] | null
           deleted_for_everyone: boolean | null
+          delivered_at: string | null
           edited_at: string | null
           encrypted_content: string | null
           file_name: string | null
           file_size: number | null
+          forwarded: boolean
           id: string
           is_encrypted: boolean | null
           is_read: boolean | null
           media_url: string | null
           message_type: string | null
           receiver_id: string
+          reply_to_id: string | null
           sender_id: string
           voice_duration: number | null
         }
@@ -2899,16 +2902,19 @@ export type Database = {
           created_at?: string | null
           deleted_by?: string[] | null
           deleted_for_everyone?: boolean | null
+          delivered_at?: string | null
           edited_at?: string | null
           encrypted_content?: string | null
           file_name?: string | null
           file_size?: number | null
+          forwarded?: boolean
           id?: string
           is_encrypted?: boolean | null
           is_read?: boolean | null
           media_url?: string | null
           message_type?: string | null
           receiver_id: string
+          reply_to_id?: string | null
           sender_id: string
           voice_duration?: number | null
         }
@@ -2918,16 +2924,19 @@ export type Database = {
           created_at?: string | null
           deleted_by?: string[] | null
           deleted_for_everyone?: boolean | null
+          delivered_at?: string | null
           edited_at?: string | null
           encrypted_content?: string | null
           file_name?: string | null
           file_size?: number | null
+          forwarded?: boolean
           id?: string
           is_encrypted?: boolean | null
           is_read?: boolean | null
           media_url?: string | null
           message_type?: string | null
           receiver_id?: string
+          reply_to_id?: string | null
           sender_id?: string
           voice_duration?: number | null
         }
@@ -7840,6 +7849,49 @@ export type Database = {
           similarity: number
           word_count: number
         }[]
+      }
+      messaging_ack: {
+        Args: { p_conversation: string; p_ids: string[]; p_read?: boolean }
+        Returns: undefined
+      }
+      messaging_attachment_allowed: {
+        Args: { p_bucket: string; p_path: string }
+        Returns: boolean
+      }
+      messaging_conversations: {
+        Args: {
+          p_before?: string
+          p_before_id?: string
+          p_id?: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      messaging_hide: { Args: { p_message: string }; Returns: undefined }
+      messaging_history: {
+        Args: {
+          p_before?: string
+          p_before_id?: string
+          p_conversation: string
+          p_limit?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      messaging_send: {
+        Args: {
+          p_content: string
+          p_conversation: string
+          p_duration?: number
+          p_forwarded?: boolean
+          p_id: string
+          p_media?: string
+          p_name?: string
+          p_reply?: string
+          p_size?: number
+          p_type?: string
+        }
+        Returns: Json
       }
       my_country_blocked: { Args: never; Returns: boolean }
       my_school_employments: {
