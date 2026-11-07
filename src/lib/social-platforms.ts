@@ -73,13 +73,14 @@ export function makeSocialLink(url: string, id: string = newId()): SocialLink {
 export function readSocialLinks(profile: Record<string, any> | null | undefined): SocialLink[] {
   if (!profile) return [];
   const stored = profile.social_links;
+  const listed: SocialLink[] = [];
   if (Array.isArray(stored)) {
-    return stored
-      .map((item: any) => (typeof item?.url === "string" ? normalizeSocialUrl(item.url) : null) && item)
-      .filter(Boolean)
-      .map((item: any) => makeSocialLink(normalizeSocialUrl(item.url)!, String(item.id || newId())));
+    for (const item of stored) {
+      const n = typeof item?.url === "string" ? normalizeSocialUrl(item.url) : null;
+      if (n && !listed.some((l) => l.url === n)) listed.push(makeSocialLink(n, String(item.id || newId())));
+    }
   }
-  const urls: string[] = [];
+  const urls: string[] = listed.map((l) => l.url);
   const push = (value: unknown) => {
     if (typeof value !== "string" || !value.trim()) return;
     const n = normalizeSocialUrl(value);
@@ -94,8 +95,8 @@ export function readSocialLinks(profile: Record<string, any> | null | undefined)
     }
     push(value);
   }
-  if (stored && typeof stored === "object") Object.values(stored).forEach(push);
-  return urls.map((u) => makeSocialLink(u));
+  if (stored && typeof stored === "object" && !Array.isArray(stored)) Object.values(stored).forEach(push);
+  return [...listed, ...urls.slice(listed.length).map((u) => makeSocialLink(u))];
 }
 
 /** First link per platform for the existing public-profile columns (null clears). */
