@@ -24,8 +24,6 @@ async function setup() {
     CREATE TABLE resources (id uuid PRIMARY KEY, uploader_id uuid, uploaded_by_user_id uuid, preview_count int DEFAULT 0);
     CREATE TABLE saved_resources (resource_id uuid, user_id uuid);
     CREATE POLICY "Anyone can view video comments" ON video_comments FOR SELECT USING (true);
-    CREATE TRIGGER video_comment_before_write BEFORE INSERT OR DELETE OR UPDATE ON video_comments FOR EACH ROW EXECUTE FUNCTION pg_catalog.suppress_redundant_updates_trigger();
-    DROP TRIGGER video_comment_before_write ON video_comments;
     INSERT INTO videos (id, user_id) VALUES ('${video}', '${creator}');
   `);
   await db.exec(migration);
