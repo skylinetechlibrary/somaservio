@@ -572,7 +572,7 @@ export default function StudioVideos() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setEditVideoId(v.id)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>
+                    {!inCreator && <DropdownMenuItem onClick={() => navigate(`/studio/analytics?video=${v.id}`)}><BarChart3 className="h-4 w-4 mr-2" />Analytics</DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => navigate(`${inCreator ? "/creator" : "/studio"}/comments?video=${v.id}`)}><MessageSquare className="h-4 w-4 mr-2" />Comments</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => window.open(`/videos?id=${v.id}`, "_blank")}><ExternalLink className="h-4 w-4 mr-2" />View public</DropdownMenuItem>
                     {canDelete(v) && <DropdownMenuSeparator />}
