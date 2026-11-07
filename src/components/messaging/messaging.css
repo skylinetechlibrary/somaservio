@@ -4,7 +4,12 @@
 .chat-bubble{background:hsl(var(--chat-received));color:hsl(var(--foreground));border-radius:8px;}
 .chat-bubble[data-own=true]{background:hsl(var(--chat-sent));}
 .chat-read{color:hsl(var(--chat-read));}
-.chat-wave{display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;}
-.chat-wave span{width:3px;flex-shrink:0;background:hsl(var(--muted-foreground));border-radius:2px;}
+.chat-wave{display:flex;align-items:center;justify-content:space-between;gap:1px;height:24px;overflow:visible;}
+.chat-wave span{width:2px;flex-shrink:0;background:hsl(var(--muted-foreground) / .7);border-radius:2px;transition:height .08s linear;}
 .chat-wave span[data-played=true]{background:hsl(var(--chat-read));}
+.chat-wave .chat-wave-dot{position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:9999px;background:hsl(var(--chat-read));pointer-events:none;}
+.chat-live-wave{display:flex;align-items:center;justify-content:flex-end;gap:2px;height:28px;overflow:hidden;}
+.chat-live-wave span{width:2px;flex-shrink:0;background:hsl(var(--chat-read));border-radius:2px;transition:height .07s linear;}
+.chat-record-dot{width:10px;height:10px;border-radius:9999px;background:hsl(var(--destructive));animation:chat-pulse 1s ease-in-out infinite;}
+@keyframes chat-pulse{50%{opacity:.25;}}
 @media(min-width:768px){.messaging-shell{height:calc(100dvh - 1rem);}}
