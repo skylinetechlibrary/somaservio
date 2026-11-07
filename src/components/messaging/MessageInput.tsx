@@ -1,210 +1,30 @@
-import { useState, useRef } from 'react';
+import { useState,useRef,useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Send, Image, Paperclip, Mic, X } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { uploadToR2, type R2Bucket } from '@/lib/r2';
+import { Send,Paperclip,Mic,X,Square,Smile } from 'lucide-react';
+import { uploadMessageMedia } from '@/lib/messaging-media';
+import { attachmentError,ATTACHMENT_MAX_COUNT,recordingMime } from '@/lib/messaging-rules';
 import { toast } from 'sonner';
 import { sendTypingIndicator } from '@/hooks/useTypingIndicator';
-
-interface MessageInputProps {
-  conversationId: string;
-  onSend: (
-    content: string,
-    type?: 'text' | 'image' | 'voice' | 'file',
-    mediaUrl?: string,
-    fileName?: string,
-    fileSize?: number,
-    voiceDuration?: number
-  ) => Promise<void>;
-}
-
-export const MessageInput = ({ conversationId, onSend }: MessageInputProps) => {
-  const [message, setMessage] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const recordingStartTime = useRef<number>(0);
-
-  const handleSend = async () => {
-    if (!message.trim()) return;
-
-    await onSend(message.trim());
-    setMessage('');
-    await sendTypingIndicator(conversationId, false);
-  };
-
-  const handleTyping = (value: string) => {
-    setMessage(value);
-    if (value.length > 0) {
-      sendTypingIndicator(conversationId, true);
-    } else {
-      sendTypingIndicator(conversationId, false);
-    }
-  };
-
-  const uploadFile = async (file: File, bucket: string): Promise<string | null> => {
-    try {
-      setUploading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
-
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-
-      const up = await uploadToR2(bucket as R2Bucket, fileName, file, file.type);
-      return up.publicUrl;
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast.error('Failed to upload file');
-      return null;
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
-      return;
-    }
-
-    const url = await uploadFile(file, 'message-images');
-    if (url) {
-      await onSend('', 'image', url, file.name, file.size);
-    }
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const url = await uploadFile(file, 'message-files');
-    if (url) {
-      await onSend('', 'file', url, file.name, file.size);
-    }
-  };
-
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
-      recordingStartTime.current = Date.now();
-
-      mediaRecorder.ondataavailable = (e) => {
-        audioChunksRef.current.push(e.data);
-      };
-
-      mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const duration = Math.floor((Date.now() - recordingStartTime.current) / 1000);
-
-        const file = new File([audioBlob], `voice-${Date.now()}.webm`, {
-          type: 'audio/webm',
-        });
-
-        const url = await uploadFile(file, 'message-voice');
-        if (url) {
-          await onSend('Voice message', 'voice', url, file.name, file.size, duration);
-        }
-
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      mediaRecorder.start();
-      setIsRecording(true);
-      toast.success('Recording started');
-    } catch (error) {
-      console.error('Recording error:', error);
-      toast.error('Failed to start recording');
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      toast.success('Recording stopped');
-    }
-  };
-
-  return (
-    <div className="border-t bg-background p-4">
-      <div className="flex items-center gap-2">
-        <input
-          ref={imageInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleImageUpload}
-        />
-        <input
-          ref={fileInputRef}
-          type="file"
-          className="hidden"
-          onChange={handleFileUpload}
-        />
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => imageInputRef.current?.click()}
-          disabled={uploading}
-        >
-          <Image className="h-5 w-5" />
-        </Button>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-        >
-          <Paperclip className="h-5 w-5" />
-        </Button>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={isRecording ? stopRecording : startRecording}
-          className={isRecording ? 'text-destructive' : ''}
-        >
-          {isRecording ? <X className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-        </Button>
-
-        <Input
-          value={message}
-          onChange={(e) => handleTyping(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-          placeholder="Type a message..."
-          className="flex-1"
-          disabled={uploading || isRecording}
-        />
-
-        <Button
-          size="icon"
-          onClick={handleSend}
-          disabled={!message.trim() || uploading || isRecording}
-        >
-          <Send className="h-5 w-5" />
-        </Button>
-      </div>
-
-      {uploading && (
-        <p className="text-xs text-muted-foreground mt-2">Uploading file...</p>
-      )}
-
-      {isRecording && (
-        <p className="text-xs text-destructive mt-2 animate-pulse">Recording... Click X to stop</p>
-      )}
-    </div>
-  );
+export interface MessageInputProps { conversationId:string; onSend:(content:string,type?:'text'|'image'|'voice'|'file',mediaUrl?:string,fileName?:string,fileSize?:number,voiceDuration?:number)=>Promise<void>; replyLabel?:string; onCancelReply?:()=>void }
+export const MessageInput=({conversationId,onSend,replyLabel,onCancelReply}:MessageInputProps)=>{
+ const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[recording,setRecording]=useState(false),[duration,setDuration]=useState(0),[preview,setPreview]=useState<{file:File;url:string;duration:number}|null>(null),[emoji,setEmoji]=useState(false);
+ const files=useRef<HTMLInputElement>(null),recorder=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),chunks=useRef<Blob[]>([]),started=useRef(0),cancelled=useRef(false);
+ const previewRef=useRef(preview);previewRef.current=preview;
+ useEffect(()=>()=>{cancelled.current=true;if(recorder.current?.state==='recording')recorder.current.stop();stream.current?.getTracks().forEach(t=>t.stop());if(previewRef.current)URL.revokeObjectURL(previewRef.current.url);},[]);
+ useEffect(()=>{if(!recording)return;const timer=setInterval(()=>setDuration(Math.floor((Date.now()-started.current)/1000)),250);return()=>clearInterval(timer);},[recording]);
+ const clearPreview=()=>{if(preview)URL.revokeObjectURL(preview.url);setPreview(null);};
+ const send=async()=>{if(!message.trim()||busy)return;setBusy(true);try{await onSend(message.trim());setMessage('');onCancelReply?.();void sendTypingIndicator(conversationId,false);}catch{/* failed bubble retains message */}finally{setBusy(false);}};
+ const upload=async(file:File,seconds?:number)=>{const url=await uploadMessageMedia(file,conversationId,setProgress);await onSend('',seconds!==undefined?'voice':file.type.startsWith('image/')?'image':'file',url,file.name,file.size,seconds);};
+ const selectFiles=async(e:React.ChangeEvent<HTMLInputElement>)=>{const selected=Array.from(e.target.files||[]);e.target.value='';if(selected.length>ATTACHMENT_MAX_COUNT){toast.error('Select at most 10 attachments');return;}const invalid=selected.map(attachmentError).find(Boolean);if(invalid){toast.error(invalid);return;}setBusy(true);try{for(const file of selected)await upload(file);}catch(e){toast.error(e instanceof Error?e.message:'Attachment failed');}finally{setBusy(false);setProgress(0);}};
+ const start=async()=>{try{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')throw new Error('Voice recording is unavailable in this browser');const media=await navigator.mediaDevices.getUserMedia({audio:true});stream.current=media;const mime=recordingMime(t=>MediaRecorder.isTypeSupported(t));const r=new MediaRecorder(media,mime?{mimeType:mime}:undefined);recorder.current=r;cancelled.current=false;chunks.current=[];started.current=Date.now();setDuration(0);r.ondataavailable=e=>{if(e.data.size)chunks.current.push(e.data);};r.onstop=()=>{media.getTracks().forEach(t=>t.stop());if(cancelled.current)return;const type=r.mimeType||chunks.current[0]?.type||'audio/webm';const blob=new Blob(chunks.current,{type});const seconds=Math.ceil((Date.now()-started.current)/1000);const file=new File([blob],`voice-${Date.now()}.${type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm'}`,{type});setPreview({file,url:URL.createObjectURL(blob),duration:seconds});};r.start();setRecording(true);}catch(e){toast.error(e instanceof Error?e.message:'Microphone unavailable');}};
+ const stop=(cancel=false)=>{cancelled.current=cancel;recorder.current?.stop();setRecording(false);};
+ return <div className="shrink-0 border-t bg-card p-2 sm:p-3 pb-[max(.5rem,env(safe-area-inset-bottom))]">
+ {replyLabel&&<div className="flex items-center gap-2 border-l-2 border-primary px-2 py-1 mb-2 text-xs"><span className="flex-1 truncate">Replying to {replyLabel}</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label="Cancel reply" onClick={onCancelReply}><X className="h-3 w-3"/></Button></div>}
+ {recording?<div className="flex items-center gap-3"><Button variant="ghost" size="icon" aria-label="Cancel recording" onClick={()=>stop(true)}><X/></Button><span className="text-destructive flex-1">Recording · {Math.floor(duration/60)}:{String(duration%60).padStart(2,'0')}</span><Button size="icon" aria-label="Stop recording" onClick={()=>stop()}><Square className="h-4 w-4"/></Button></div>:
+ preview?<div className="flex items-center gap-2"><Button size="icon" variant="ghost" aria-label="Discard voice message" onClick={clearPreview}><X/></Button><audio controls src={preview.url} className="h-10 flex-1 min-w-0"/><Button size="icon" aria-label="Send voice message" disabled={busy} onClick={async()=>{setBusy(true);try{await upload(preview.file,preview.duration);clearPreview();}catch{toast.error('Voice message failed');}finally{setBusy(false);}}}><Send className="h-4 w-4"/></Button></div>:
+ <div className="flex items-center gap-1 sm:gap-2"><Button size="icon" variant="ghost" className="shrink-0 h-9 w-9" aria-label="Emoji" onClick={()=>setEmoji(!emoji)}><Smile className="h-5 w-5"/></Button><Input aria-label="Message" maxLength={10000} value={message} onChange={e=>{setMessage(e.target.value);void sendTypingIndicator(conversationId,!!e.target.value);}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void send();}}} placeholder="Type a message…" className="min-w-0 flex-1 rounded-full bg-muted border-0"/><input ref={files} type="file" multiple className="hidden" onChange={selectFiles}/><Button variant="ghost" size="icon" className="shrink-0 h-9 w-9" disabled={busy} aria-label="Attach files" onClick={()=>files.current?.click()}><Paperclip className="h-5 w-5"/></Button><Button size="icon" className="shrink-0 h-10 w-10 rounded-full" disabled={busy} aria-label={message.trim()?'Send message':'Record voice message'} onClick={()=>message.trim()?void send():void start()}>{message.trim()?<Send className="h-5 w-5"/>:<Mic className="h-5 w-5"/>}</Button></div>}
+ {emoji&&<div className="flex flex-wrap gap-1 pt-2">{['😀','😂','❤️','👍','🙏','🎉','😊','😢'].map(e=><Button key={e} size="icon" variant="ghost" onClick={()=>{setMessage(m=>m+e);setEmoji(false);}}>{e}</Button>)}</div>}
+ {busy&&<div className="text-xs text-muted-foreground mt-1" role="status">{progress?`Uploading · ${progress}%`:'Sending…'}<progress max={100} value={progress} className="w-full h-1"/></div>}
+ </div>;
 };
