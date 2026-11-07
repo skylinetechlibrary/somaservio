@@ -24,3 +24,4 @@
 - Private messaging reuses existing records with UUID-idempotent sends, timestamp/ID cursor RPCs and virtualized history; recipient/active-conversation subscriptions avoid global message channels.
 - Message attachments use owner/conversation-scoped R2 keys and membership-checked short-lived signing; public and generic multipart brokers must never authorize private message buckets.
 - Chat themes are scoped to the messaging shell, leaving global app theming unchanged; legacy encoded messages are decoded without claiming end-to-end encryption.
+- New schools are created only in the Register School flow by a school-owner account made there; other signed-in sessions are signed out first, so existing accounts never gain school-admin rights by visiting it.
