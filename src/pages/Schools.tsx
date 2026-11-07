@@ -22,6 +22,10 @@ const Schools = () => {
   const handleAddSchool = async () => {
     setLeavingForRegistration(true);
     try {
+      ['teacher_active_school', 'teacher_session_context', 'soma_education_level', 'post_login_redirect']
+        .forEach((key) => localStorage.removeItem(key));
+    } catch {}
+    try {
       await supabase.auth.signOut();
     } catch {
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
