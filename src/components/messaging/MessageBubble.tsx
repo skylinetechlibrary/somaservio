@@ -38,7 +38,7 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
   const swipe = useRef<{ x: number; y: number; id: number; active: boolean } | null>(null);
   const status = messageStatus(message); const shared = message.message_type === 'share' ? parseShareMessage(message.content) : null;
   const voice = message.message_type === 'voice'; const video = message.message_type === 'file' && /\.(mp4|mov|webm)$/i.test(message.file_name || '');
-  const document = message.message_type === 'file' && !video;
+  const isDocument = message.message_type === 'file' && !video;
   const ready = !!message.media_url && !message.pending && !message.failed && !message.deleted_for_everyone;
 
   const load = () => {
@@ -51,14 +51,14 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
   };
   useEffect(() => {
     let alive = true; setUrl(''); setError(false);
-    if (ready && !document) {
+    if (ready && !isDocument) {
       const media = message.media_url!;
       (video ? resolveMessageMedia(media) : messageMediaObjectUrl(media))
         .then(u => { if (!alive) return; setUrl(u); if (voice) void messageVoicePeaks(media).then(p => { if (alive) setPeaks(p); }).catch(() => undefined); })
         .catch(() => { if (alive) setError(true); });
     }
     return () => { alive = false; clearTimeout(timer.current); };
-  }, [message.media_url, ready, document, video, voice]);
+  }, [message.media_url, ready, isDocument, video, voice]);
 
   const download = async (event?: React.MouseEvent) => {
     event?.stopPropagation();
@@ -105,7 +105,7 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
             {message.forwarded && <p className="text-xs text-muted-foreground italic mb-1">Forwarded</p>}
             {!isOwn && !voice && message.sender && <Link to={`/profile/${message.sender_id}`} onClick={e => e.stopPropagation()} className="text-xs font-semibold text-primary">{message.sender.first_name} {message.sender.last_name}</Link>}
             {message.reply_preview && <div className="border-l-2 border-primary bg-muted/50 px-2 py-1 text-xs mb-1 truncate">{message.reply_preview.content || message.reply_preview.message_type}</div>}
-            {message.media_url && !document && !url && !error && !voice && <p className="text-xs text-muted-foreground">{message.failed ? 'Attachment not sent' : 'Loading attachment…'}</p>}
+            {message.media_url && !isDocument && !url && !error && !voice && <p className="text-xs text-muted-foreground">{message.failed ? 'Attachment not sent' : 'Loading attachment…'}</p>}
             {error && <Button variant="ghost" size="sm" onClick={e => { e.stopPropagation(); void load(); }}>Attachment unavailable · Retry</Button>}
             {url && message.message_type === 'image' && (
               <button type="button" className="block" aria-label="Open photo" onClick={e => { e.stopPropagation(); setViewer(true); }}>
@@ -129,7 +129,7 @@ export const MessageBubble = ({ message, isOwn, onAddReaction, onRemoveReaction,
                 onError={() => setError(true)}
               />
             )}
-            {document && message.media_url && (
+            {isDocument && message.media_url && (
               <button type="button" onClick={download} disabled={!ready || downloading} className="flex items-center gap-3 py-1 text-left w-full min-w-[200px]" aria-label={`Download ${message.file_name || 'file'}`}>
                 <span className="relative h-11 w-9 shrink-0 rounded-sm bg-destructive text-destructive-foreground grid place-items-center">
                   {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : fileExtension(message.file_name) === 'PDF' ? <span className="text-[10px] font-bold">PDF</span> : <FileText className="h-5 w-5" />}

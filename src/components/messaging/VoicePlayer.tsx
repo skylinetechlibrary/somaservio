@@ -67,7 +67,7 @@ export function VoicePlayer({ src, peaks, duration: initialDuration = 0, side, s
   );
 
   return (
-    <div className="flex items-center gap-2 w-[228px] sm:w-[260px] max-w-full" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+    <div className="flex items-center gap-2 w-[228px] sm:w-[260px] max-w-full" onClick={e => e.stopPropagation()}>
       {sidePosition === 'left' && sideSlot}
       <button type="button" onClick={toggle} disabled={!src} aria-label={playing ? 'Pause voice message' : 'Play voice message'} className="h-8 w-7 shrink-0 grid place-items-center text-muted-foreground disabled:opacity-50">
         {playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
@@ -82,7 +82,7 @@ export function VoicePlayer({ src, peaks, duration: initialDuration = 0, side, s
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(progress * duration)}
           className="chat-wave relative cursor-pointer touch-none"
-          onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); seek(e.clientX); }}
+          onPointerDown={e => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); seek(e.clientX); }}
           onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e.clientX); }}
           onKeyDown={e => { const el = audio.current; if (!el || !duration) return; if (e.key === 'ArrowRight') el.currentTime = Math.min(duration, el.currentTime + 5); if (e.key === 'ArrowLeft') el.currentTime = Math.max(0, el.currentTime - 5); setProgress(el.currentTime / duration); }}
         >
