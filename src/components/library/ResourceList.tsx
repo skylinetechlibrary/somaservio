@@ -14,8 +14,11 @@ import { useStableAsync } from "@/hooks/useStableAsync";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
+import { canDownloadResource } from "@/lib/resource-pricing";
 
 interface Resource {
+  is_free?: boolean | null;
+  price?: number | null;
   id: string;
   title: string;
   class_level: string;

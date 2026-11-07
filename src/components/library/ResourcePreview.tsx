@@ -16,7 +16,9 @@ import { trackView } from "@/lib/tracker";
 import ResourceSidePanel from "@/components/library/preview/ResourceSidePanel";
 import type { PanelResource } from "@/components/library/preview/ResourceSidePanel";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { PanelRightOpen } from "lucide-react";
+import { PanelRightOpen, Lock } from "lucide-react";
+import CaptureGuard from "@/components/library/viewer/CaptureGuard";
+import { canDownloadResource, needsCaptureProtection, resourcePriceLabel, isPaidResource } from "@/lib/resource-pricing";
 
 
 // WhatsApp brand glyph
@@ -39,6 +41,10 @@ interface Resource {
   file_size: number;
   created_at: string;
   download_count: number;
+  is_free?: boolean | null;
+  price?: number | null;
+  uploader_id?: string | null;
+  uploaded_by_user_id?: string | null;
 }
 
 interface ResourcePreviewProps {
@@ -76,6 +82,16 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   const [zoomRevision, setZoomRevision] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+  const [viewerId, setViewerId] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => { if (!cancelled) setViewerId(data.session?.user?.id ?? null); });
+    return () => { cancelled = true; };
+  }, []);
+  const paid = isPaidResource(resource);
+  // Until the viewer is known, treat paid content as locked.
+  const downloadAllowed = viewerId === undefined ? !paid : canDownloadResource(resource, viewerId);
+  const protectCapture = viewerId === undefined ? paid : needsCaptureProtection(resource, viewerId);
   const nativeFullscreenRef = useRef(false);
 
   const changeZoom = (value: number) => {
@@ -370,7 +386,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
         <div className="w-full h-full flex flex-col items-center justify-center gap-4">
           <FileText className="h-14 w-14 text-muted-foreground" />
           <p className="text-muted-foreground text-sm">PowerPoint preview is not supported in-app yet.</p>
-          <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>
+          {downloadAllowed && <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>}
         </div>
       );
     }
@@ -382,7 +398,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
         <p className="text-muted-foreground text-sm">
           Preview is not available for .{ext} files.
         </p>
-        <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>
+        {downloadAllowed && <Button onClick={onDownload} variant="outline" size="sm">Download File</Button>}
       </div>
     );
   };
@@ -467,6 +483,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <Badge variant="secondary" className="text-[11px] tabular-nums">
+            {resourcePriceLabel(resource)}
+          </Badge>
           <Badge variant="outline" className="text-xs hidden sm:inline-flex">
             {resource.file_type?.toUpperCase() || "FILE"}{resource.file_size ? ` • ${formatFileSize(resource.file_size)}` : ""}
           </Badge>
@@ -475,9 +494,15 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
           <Button variant="ghost" size="icon" onClick={() => setPanelOpen(true)} className="h-8 w-8 lg:hidden" title="AI Assistant & resources">
             <PanelRightOpen className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={onDownload} className="h-8 w-8" title="Download">
-            <Download className="h-4 w-4" />
-          </Button>
+          {downloadAllowed ? (
+            <Button variant="ghost" size="icon" onClick={onDownload} className="h-8 w-8" title="Download">
+              <Download className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button variant="ghost" size="icon" disabled className="h-8 w-8" title="Paid resources cannot be downloaded" aria-label="Download unavailable for paid resource">
+              <Lock className="h-4 w-4" />
+            </Button>
+          )}
           <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8" title="Close">
             <X className="h-4 w-4" />
           </Button>
@@ -521,7 +546,9 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
           else handlePrev();
         }}
       >
-        {renderContent()}
+        <CaptureGuard active={protectCapture} className="h-full w-full">
+          {renderContent()}
+        </CaptureGuard>
 
         {showPager && (
           <>
@@ -564,6 +591,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
               currentPage={currentPage}
               onSelectRelated={onSelectRelated}
               onDownloadRelated={onDownloadRelated}
+              attachmentsLocked={!downloadAllowed}
             />
           </div>
         </aside>
@@ -577,6 +605,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
             currentPage={currentPage}
             onSelectRelated={(id) => { setPanelOpen(false); onSelectRelated?.(id); }}
             onDownloadRelated={onDownloadRelated}
+            attachmentsLocked={!downloadAllowed}
           />
         </SheetContent>
       </Sheet>
