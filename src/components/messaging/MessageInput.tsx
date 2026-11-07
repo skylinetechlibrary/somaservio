@@ -136,7 +136,7 @@ export const MessageInput = ({ conversationId, onSend, replyLabel, onCancelReply
           <div className="flex-1 min-w-0 rounded-full bg-muted px-3 py-1"><VoicePlayer src={preview.url} peaks={preview.peaks} duration={preview.duration} /></div>
         </> : <>
           <Button size="icon" variant="ghost" className="shrink-0 h-9 w-9" aria-label="Emoji" onClick={() => setEmoji(!emoji)}><Smile className="h-5 w-5" /></Button>
-          <Input ref={input} aria-label="Message" maxLength={10000} value={message} onChange={e => { setMessage(e.target.value); void sendTypingIndicator(conversationId, !!e.target.value); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Type a message…" className="min-w-0 flex-1 rounded-full bg-muted border-0" />
+          <Input ref={input} aria-label="Message" maxLength={10000} value={message} onChange={e => { setMessage(e.target.value); void sendTypingIndicator(conversationId, !!e.target.value); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Type a message…" className="h-9 min-w-0 flex-1 rounded-2xl bg-muted border-0" />
           <input ref={files} type="file" multiple className="hidden" onChange={selectFiles} />
           <Button variant="ghost" size="icon" className="shrink-0 h-9 w-9" disabled={busy} aria-label="Attach files" onClick={() => files.current?.click()}><Paperclip className="h-5 w-5" /></Button>
         </>}

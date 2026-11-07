@@ -1,9 +1,12 @@
-.messaging-shell { --background: 190 24% 96%; --foreground: 200 28% 15%; --card: 0 0% 100%; --card-foreground: 200 28% 15%; --muted: 192 18% 92%; --muted-foreground: 200 12% 42%; --border: 192 16% 84%; --input: 192 16% 84%; --primary: 159 90% 28%; --primary-foreground: 0 0% 100%; --accent: 159 60% 90%; --accent-foreground: 159 90% 20%; --chat-canvas: 170 20% 93%; --chat-sent: 151 64% 86%; --chat-received: 0 0% 100%; --chat-read: 190 100% 37%; color:hsl(var(--foreground)); background:hsl(var(--background)); height:calc(100dvh - 5rem); min-height:0; display:flex;flex-direction:column; }
-.messaging-shell[data-chat-theme=dark] { --background: 202 50% 7%; --foreground: 190 18% 94%; --card: 201 30% 13%; --card-foreground: 190 18% 94%; --muted: 200 25% 19%; --muted-foreground: 192 12% 70%; --border: 200 20% 26%; --input: 200 20% 26%; --primary: 153 100% 39%; --primary-foreground: 200 45% 8%; --accent: 169 50% 22%; --accent-foreground: 190 18% 94%; --chat-canvas: 200 60% 5%; --chat-sent: 163 100% 22%; --chat-received: 200 23% 18%; --chat-read: 190 100% 48%; }
+.messaging-shell { --background: 190 24% 96%; --foreground: 200 28% 15%; --card: 0 0% 100%; --card-foreground: 200 28% 15%; --muted: 192 18% 92%; --muted-foreground: 200 12% 42%; --border: 192 16% 84%; --input: 192 16% 84%; --primary: 159 90% 28%; --primary-foreground: 0 0% 100%; --accent: 159 60% 90%; --accent-foreground: 159 90% 20%; --chat-canvas: 170 20% 93%; --chat-sent: 151 64% 86%; --chat-received: 0 0% 100%; --chat-read: 190 100% 37%; --chat-brand: 230 65% 52%; color:hsl(var(--foreground)); background:hsl(var(--background)); height:calc(100dvh - 5rem); min-height:0; display:flex;flex-direction:column; }
+.messaging-shell[data-chat-theme=dark] { --background: 202 50% 7%; --foreground: 190 18% 94%; --card: 201 30% 13%; --card-foreground: 190 18% 94%; --muted: 200 25% 19%; --muted-foreground: 192 12% 70%; --border: 200 20% 26%; --input: 200 20% 26%; --primary: 153 100% 39%; --primary-foreground: 200 45% 8%; --accent: 169 50% 22%; --accent-foreground: 190 18% 94%; --chat-canvas: 200 60% 5%; --chat-sent: 163 100% 22%; --chat-received: 200 23% 18%; --chat-read: 190 100% 48%; --chat-brand: 225 85% 64%; }
 .chat-canvas{background:hsl(var(--chat-canvas));}
 .chat-bubble{background:hsl(var(--chat-received));color:hsl(var(--foreground));border-radius:8px;}
 .chat-bubble[data-own=true]{background:hsl(var(--chat-sent));}
 .chat-read{color:hsl(var(--chat-read));}
+.chat-new-chat{color:hsl(var(--chat-brand));}
+.chat-new-chat:hover{color:hsl(var(--chat-brand));background:hsl(var(--muted));}
+.chat-verified{color:hsl(var(--card));fill:hsl(var(--chat-brand));}
 .chat-wave{display:flex;align-items:center;justify-content:space-between;gap:1px;height:24px;overflow:visible;}
 .chat-wave span{width:2px;flex-shrink:0;background:hsl(var(--muted-foreground) / .7);border-radius:2px;transition:height .08s linear;}
 .chat-wave span[data-played=true]{background:hsl(var(--chat-read));}
