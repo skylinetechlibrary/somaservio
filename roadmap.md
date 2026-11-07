@@ -58,3 +58,6 @@
 - [x] Upgrade video comment entry points, collapsed counted replies, reply-to-reply and persisted likes; shared panel and unique-like records preserve playback. Reconciled 13 stale comment totals; live count mismatch check is zero.
 - [x] Verify threading, cascade deletion, duplicate likes, count persistence and rollback with six tests; seven existing like/playback regressions pass. Isolated browser flows passed at 320/390/834/1280px, including desktop tab and tablet sheet entry; build OK.
 - [ ] Verify comments, reply likes and cross-account live updates with a real signed-in account — blocked by unavailable external Supabase session; sample browser flows do not establish live authenticated writes.
+- [ ] Upgrade existing private messaging layout, composer, voice playback, attachments, reply/forward and discovery.
+- [ ] Harden messaging permissions and private R2 access; add bounded cursor queries, idempotent sends and receipts.
+- [ ] Run messaging regression and responsive checks; document real-account, physical-device and load-test limitations.
