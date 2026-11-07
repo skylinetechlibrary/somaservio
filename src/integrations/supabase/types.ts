@@ -7878,6 +7878,7 @@ export type Database = {
         }
         Returns: Json
       }
+      messaging_identity: { Args: { p_user: string }; Returns: Json }
       messaging_send: {
         Args: {
           p_content: string
