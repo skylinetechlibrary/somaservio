@@ -63,3 +63,7 @@
 - [x] Run messaging rule/database regressions and isolated responsive sending/reply/virtualization checks at 320/390/834/1166px; build OK. Detailed limitations recorded in docs/private-messaging-validation.md.
 - [ ] Verify two-account text/media/voice, receipts, interrupted-network recovery and Android/iPhone playback — blocked by unavailable external Supabase sessions and physical devices.
 - [ ] Establish production capacity with concurrent load testing — blocked by unavailable authenticated load-test accounts and agreed production traffic budget; no million-user claim.
+- [x] Creator portal: live dashboard views/bookmarks, in-page uploads (dashboard, videos, resources, courses)
+- [x] Creator portal: remove Audience and Analytics from navigation
+- [x] Creator settings: single Add Social Media list with platform detection; comment word restrictions
+- [x] Creator community: Hide/Unhide video comments, max 6 per video, creator-only (tests pass; signed-in check unavailable)
