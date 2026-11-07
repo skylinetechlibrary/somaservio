@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, FolderOpen, Video, FileText, Radio, Users, MessagesSquare,
-  BarChart3, Bell, DollarSign, CalendarDays, Trophy, Lightbulb, Settings,
+  LayoutDashboard, FolderOpen, Video, FileText, Radio, MessagesSquare,
+  Bell, DollarSign, CalendarDays, Trophy, Lightbulb, Settings,
   UserRound, School, Clapperboard, ChevronDown, ExternalLink, ArrowLeft, GraduationCap,
 } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
@@ -14,14 +14,12 @@ import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 const allContentChildren = [
   { to: "/creator/videos", label: "Videos", icon: Video },
   { to: "/creator/resources", label: "Resources", icon: FileText },
-  { to: "/courses/manage", label: "Courses", icon: GraduationCap },
+  { to: "/creator/courses", label: "Courses", icon: GraduationCap },
   { to: "/creator/live", label: "Live Lessons", icon: Radio },
 ];
 
 const creatorItems = [
-  { to: "/creator/audience", label: "Audience", icon: Users },
   { to: "/creator/comments", label: "Community", icon: MessagesSquare },
-  { to: "/creator/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/creator/activity", label: "Activity", icon: Bell },
   { to: "/creator/monetization", label: "Earnings", icon: DollarSign },
   { to: "/creator/calendar", label: "Calendar", icon: CalendarDays },
@@ -46,7 +44,7 @@ const CreatorSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { pathname } = useLocation();
   const { data: profile } = useCreatorProfile();
   const { enabled: coursesEnabled } = useCoursesEnabled();
-  const contentChildren = allContentChildren.filter((c) => coursesEnabled || c.to !== "/courses/manage");
+  const contentChildren = allContentChildren.filter((c) => coursesEnabled || c.to !== "/creator/courses");
   const [contentOpen, setContentOpen] = useState(
     allContentChildren.some((c) => pathname.startsWith(c.to)),
   );

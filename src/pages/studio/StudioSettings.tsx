@@ -7,6 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { uploadToR2 } from "@/lib/r2";
+import { readSocialLinks, type SocialLink } from "@/lib/social-platforms";
+import { SocialLinksEditor } from "@/components/creator/SocialLinksEditor";
+import { RestrictedWordsEditor } from "@/components/creator/RestrictedWordsEditor";
 
 export default function StudioSettings() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -14,10 +17,7 @@ export default function StudioSettings() {
   const [lastName, setLastName] = useState("");
   const [bio, setBio] = useState("");
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
-  const [twitter, setTwitter] = useState("");
-  const [instagram, setInstagram] = useState("");
-  const [youtube, setYoutube] = useState("");
-  const [website, setWebsite] = useState("");
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -31,8 +31,7 @@ export default function StudioSettings() {
         setLastName(data.last_name ?? "");
         setBio((data as any).bio ?? "");
         setBannerUrl((data as any).banner_url ?? null);
-        const s = (data as any).social_links ?? {};
-        setTwitter(s.twitter ?? ""); setInstagram(s.instagram ?? ""); setYoutube(s.youtube ?? ""); setWebsite(s.website ?? "");
+        setSocialLinks(readSocialLinks(data as any));
       }
     })();
   }, []);
@@ -55,7 +54,6 @@ export default function StudioSettings() {
       last_name: lastName,
       bio,
       banner_url: bannerUrl,
-      social_links: { twitter, instagram, youtube, website },
     } as any).eq("id", userId);
     setBusy(false);
     if (error) toast.error(error.message); else toast.success("Settings saved");
@@ -83,13 +81,13 @@ export default function StudioSettings() {
       </Card>
 
       <Card className="p-4 space-y-3">
-        <div className="font-medium">Social links</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><Label>Website</Label><Input value={website} onChange={(e) => setWebsite(e.target.value)} /></div>
-          <div><Label>YouTube</Label><Input value={youtube} onChange={(e) => setYoutube(e.target.value)} /></div>
-          <div><Label>Twitter / X</Label><Input value={twitter} onChange={(e) => setTwitter(e.target.value)} /></div>
-          <div><Label>Instagram</Label><Input value={instagram} onChange={(e) => setInstagram(e.target.value)} /></div>
-        </div>
+        <div className="font-medium">Social media</div>
+        <SocialLinksEditor userId={userId} links={socialLinks} onChange={setSocialLinks} />
+      </Card>
+
+      <Card className="p-4 space-y-3">
+        <div className="font-medium">Comment word restrictions</div>
+        <RestrictedWordsEditor userId={userId} />
       </Card>
 
       <div className="flex justify-end"><Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save settings"}</Button></div>

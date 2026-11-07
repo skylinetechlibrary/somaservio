@@ -71,11 +71,12 @@ function fmtDur(s?: number) {
   return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
-export default function StudioVideoUpload() {
+export default function StudioVideoUpload({ onDone }: { onDone?: () => void } = {}) {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
   const returnTo = sp.get("returnTo") || "/studio/videos";
-  const goBack = () => navigate(returnTo);
+  const embedded = !!onDone;
+  const goBack = () => (onDone ? onDone() : navigate(returnTo));
   const qc = useQueryClient();
   const { channel, scopeSchoolId } = useStudioChannel();
   const { targets: publishTargets } = usePublishTargets();
@@ -497,6 +498,8 @@ export default function StudioVideoUpload() {
       qc.invalidateQueries({ queryKey: ["studio-videos"] }),
       qc.invalidateQueries({ queryKey: ["studio-dashboard"] }),
       qc.invalidateQueries({ queryKey: ["studio-content"] }),
+      qc.invalidateQueries({ queryKey: ["creator-overview"] }),
+      qc.invalidateQueries({ queryKey: ["creator-engagement"] }),
     ]);
 
     draft.clear();
@@ -585,7 +588,7 @@ export default function StudioVideoUpload() {
           </p>
         </div>
 
-        {returnTo !== "/studio/videos" && (
+        {!embedded && returnTo !== "/studio/videos" && (
           <Button asChild variant="outline" size="sm">
             <Link to={returnTo}><ChevronLeft className="h-4 w-4 mr-1" />Back to Dashboard</Link>
           </Button>

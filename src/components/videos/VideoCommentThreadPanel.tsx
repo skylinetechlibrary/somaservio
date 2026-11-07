@@ -82,7 +82,10 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
       const next = [...rows.filter(row => row.id !== data.id), data];
       setRows(next); callback.current?.(next.length); publishVideoCommentCount(videoId, next.length); setText(""); setReplyTo(null);
       busy.current.delete("submit"); void load();
-    } catch { toast.error("Could not send your comment. Please try again."); }
+    } catch (error: any) {
+      const restricted = /restricted by this creator/i.test(String(error?.message ?? "")) || error?.hint === "COMMENT_RESTRICTED";
+      toast.error(restricted ? "Your comment contains a word this creator does not allow. Please edit it and try again." : "Could not send your comment. Please try again.");
+    }
     finally { busy.current.delete("submit"); setSubmitting(false); }
   };
   const toggleLike = async (comment: CommentRow) => {

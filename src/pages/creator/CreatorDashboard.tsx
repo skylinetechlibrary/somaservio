@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sparkline, Donut, SEGMENT_COLORS } from "@/components/creator/charts";
 import { useCreatorDashboard, useCreatorProfile } from "@/hooks/useCreatorDashboard";
+import { useCreatorUpload, type CreatorUploadKind } from "@/components/creator/CreatorUploadProvider";
+import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
 import { cn } from "@/lib/utils";
 
 const compact = (n: number) =>
@@ -41,15 +43,19 @@ const ErrorState = ({ onRetry }: { onRetry: () => void }) => (
   </div>
 );
 
-const EmptyState = ({ title, hint, action }: { title: string; hint: string; action?: { label: string; to: string } }) => (
+const EmptyState = ({ title, hint, action }: { title: string; hint: string; action?: { label: string; to?: string; onClick?: () => void } }) => (
   <div className="flex flex-col items-center gap-2 p-6 text-center">
     <Sparkles className="h-6 w-6 text-muted-foreground" />
     <p className="text-sm font-medium">{title}</p>
     <p className="max-w-xs text-xs text-muted-foreground">{hint}</p>
     {action && (
-      <Button size="sm" asChild className="mt-1">
-        <Link to={action.to}>{action.label}</Link>
-      </Button>
+      action.onClick ? (
+        <Button size="sm" className="mt-1" onClick={action.onClick}>{action.label}</Button>
+      ) : (
+        <Button size="sm" asChild className="mt-1">
+          <Link to={action.to ?? "/creator"}>{action.label}</Link>
+        </Button>
+      )
     )}
   </div>
 );
@@ -92,17 +98,27 @@ const duration = (s?: number | null) => {
 const CreatorDashboard = () => {
   const navigate = useNavigate();
   const { data: profile } = useCreatorProfile();
-  const { overview, upcomingLive } = useCreatorDashboard();
+  const { overview, upcomingLive, engagement } = useCreatorDashboard();
+  const upload = useCreatorUpload();
+  const { enabled: coursesEnabled } = useCoursesEnabled();
+  const openUpload = (kind: CreatorUploadKind) => upload?.open(kind);
   const d = overview.data;
   const s = d?.stats;
+  const e = engagement.data;
+  // Live totals from the engagement endpoint win over the slower overview snapshot.
+  const videoViews = e ? Number(e.video_views) : s?.videoViews;
+  const contentViews = e ? Number(e.video_views) + Number(e.resource_views) : s?.contentViews;
+  const bookmarks = e ? Number(e.video_bookmarks) + Number(e.resource_bookmarks) : undefined;
+  const live = (kind: "videos" | "resources", id?: string) => (id && e ? e[kind]?.[id] : undefined);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   const statCards = [
     { label: "Followers", icon: Users, value: s ? s.followers.toLocaleString() : "—", trend: s?.followersTrend, extra: s ? `+${s.newFollowers}` : "", series: s?.series.followers, color: "hsl(var(--primary))" },
-    { label: "Content Views", icon: Eye, value: s ? compact(s.contentViews) : "—", trend: null, series: s?.series.contentViews, color: "hsl(221 83% 53%)" },
-    { label: "Video Views", icon: Youtube, value: s ? compact(s.videoViews) : "—", trend: null, series: s?.series.videoViews, color: "hsl(0 84% 60%)" },
+    { label: "Content Views", icon: Eye, value: contentViews != null ? compact(contentViews) : "—", trend: null, series: s?.series.contentViews, color: "hsl(221 83% 53%)" },
+    { label: "Video Views", icon: Youtube, value: videoViews != null ? compact(videoViews) : "—", trend: null, series: s?.series.videoViews, color: "hsl(0 84% 60%)" },
+    { label: "Bookmarks", icon: Bookmark, value: bookmarks != null ? compact(bookmarks) : "—", trend: null, series: undefined, color: "hsl(262 83% 58%)" },
     { label: "Resource Downloads", icon: Download, value: s ? compact(s.downloads) : "—", trend: null, series: s?.series.downloads, color: "hsl(190 90% 45%)" },
     { label: "Engagement Rate", icon: Heart, value: s ? `${s.engagementRate.toFixed(1)}%` : "—", trend: null, series: s?.series.engagement, color: "hsl(38 92% 50%)" },
     { label: "New Followers", icon: UserPlus, value: s ? `+${s.newFollowers}` : "—", trend: s?.followersTrend, series: s?.series.newFollowers, color: "hsl(160 84% 39%)" },
@@ -121,8 +137,8 @@ const CreatorDashboard = () => {
   }
 
   const opportunities = [
-    { text: "Publish a new revision resource for your top class.", to: "/library?upload=1" },
-    { text: "Record a short 5–7 minute explainer video.", to: "/studio/videos/upload" },
+    { text: "Publish a new revision resource for your top class.", upload: "resource" as const },
+    { text: "Record a short 5–7 minute explainer video.", upload: "video" as const },
     { text: "Schedule a live Q&A session before exams.", to: "/go-live" },
     { text: "Share your public profile to grow your followers.", to: profile?.id ? `/profile/${profile.id}` : "/profile" },
   ];
@@ -138,7 +154,7 @@ const CreatorDashboard = () => {
           <p className="text-sm text-muted-foreground">Here's what's happening with your educational content.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => navigate("/library?upload=1")}>
+          <Button variant="outline" onClick={() => openUpload("resource")}>
             <Upload className="mr-1.5 h-4 w-4" /> Upload Content
           </Button>
           <DropdownMenu>
@@ -148,8 +164,9 @@ const CreatorDashboard = () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => navigate("/studio/videos/upload")}>New video</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/library?upload=1")}>New resource</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openUpload("video")}>New video</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openUpload("resource")}>New resource</DropdownMenuItem>
+              {coursesEnabled && <DropdownMenuItem onClick={() => openUpload("course")}>New course</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => navigate("/go-live")}>New live lesson</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -157,7 +174,7 @@ const CreatorDashboard = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
         {statCards.map((c) => (
           <Card key={c.label} className="p-3.5">
             <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -188,7 +205,7 @@ const CreatorDashboard = () => {
       {/* Content performance + Audience */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Card>
-          <CardHead title="Content Performance" action={{ label: "View all analytics", to: "/studio/analytics" }} />
+          <CardHead title="Content Performance" />
           {overview.isError ? (
             <ErrorState onRetry={() => overview.refetch()} />
           ) : overview.isLoading ? (
@@ -205,7 +222,7 @@ const CreatorDashboard = () => {
             <EmptyState
               title="No content yet"
               hint="Upload your first educational resource to start building your audience."
-              action={{ label: "Upload content", to: "/library?upload=1" }}
+              action={{ label: "Upload content", onClick: () => openUpload("resource") }}
             />
           ) : (
             <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -215,10 +232,10 @@ const CreatorDashboard = () => {
                   <Thumb src={d.topVideo.thumbnail_url} label={d.topVideo.title} badge={duration(d.topVideo.duration_seconds)} />
                   <p className="truncate text-sm font-semibold">{d.topVideo.title}</p>
                   <div className="flex flex-wrap gap-3">
-                    <Metric icon={Eye} value={compact(d.topVideo.views_count || 0)} />
+                    <Metric icon={Eye} value={compact(live("videos", d.topVideo.id)?.views ?? d.topVideo.views_count ?? 0)} />
                     <Metric icon={Heart} value={compact(d.topVideo.likes_count || 0)} tone="text-rose-500" />
                     <Metric icon={MessageSquare} value={compact(d.topVideo.comments_count || 0)} />
-                    <Metric icon={Bookmark} value={compact(d.topVideo.bookmarks_count || 0)} />
+                    <Metric icon={Bookmark} value={compact(live("videos", d.topVideo.id)?.bookmarks ?? d.topVideo.bookmarks_count ?? 0)} />
                   </div>
                 </div>
               )}
@@ -229,7 +246,8 @@ const CreatorDashboard = () => {
                   <p className="truncate text-sm font-semibold">{d.topResource.title}</p>
                   <div className="flex flex-wrap gap-3">
                     <Metric icon={Download} value={compact(d.topResource.download_count || 0)} />
-                    <Metric icon={Eye} value={compact(d.topResource.preview_count || 0)} />
+                    <Metric icon={Eye} value={compact(live("resources", d.topResource.id)?.views ?? d.topResource.preview_count ?? 0)} />
+                    <Metric icon={Bookmark} value={compact(live("resources", d.topResource.id)?.bookmarks ?? 0)} />
                     <Metric icon={Star} value={compact(d.topResource.like_count || 0)} tone="text-amber-500" />
                   </div>
                 </div>
@@ -251,7 +269,7 @@ const CreatorDashboard = () => {
 
         <div className="space-y-4">
           <Card>
-            <CardHead title="Audience Overview" action={{ label: "View full report", to: "/studio/audience" }} />
+            <CardHead title="Audience Overview" />
             {overview.isError ? (
               <ErrorState onRetry={() => overview.refetch()} />
             ) : overview.isLoading ? (
@@ -338,7 +356,7 @@ const CreatorDashboard = () => {
       {/* Bottom row */}
       <div className="grid gap-4 xl:grid-cols-3">
         <Card>
-          <CardHead title="Content Insights" action={{ label: "View all insights", to: "/studio/analytics" }} />
+          <CardHead title="Content Insights" />
           {overview.isLoading ? (
             <div className="space-y-3 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
           ) : insights.length === 0 ? (
@@ -365,23 +383,37 @@ const CreatorDashboard = () => {
           <ul className="p-2">
             {opportunities.map((o) => (
               <li key={o.text}>
-                <Link
-                  to={o.to}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <span className="flex-1 text-muted-foreground">{o.text}</span>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                </Link>
+                {"upload" in o && o.upload ? (
+                  <button
+                    type="button"
+                    onClick={() => openUpload(o.upload)}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-muted"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1 text-muted-foreground">{o.text}</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                ) : (
+                  <Link
+                    to={(o as { to: string }).to}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <span className="flex-1 text-muted-foreground">{o.text}</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
         </Card>
 
         <Card>
-          <CardHead title="Upcoming Live Lesson" action={{ label: "View all", to: "/studio/live" }} />
+          <CardHead title="Upcoming Live Lesson" action={{ label: "View all", to: "/creator/live" }} />
           {upcomingLive.isLoading ? (
             <div className="space-y-3 p-4"><Skeleton className="aspect-video w-full rounded-xl" /><Skeleton className="h-4 w-2/3" /></div>
           ) : !upcomingLive.data ? (
@@ -407,7 +439,7 @@ const CreatorDashboard = () => {
                   <Users2 className="h-3.5 w-3.5" /> {upcomingLive.data.class_level?.replace(/_/g, " ")}
                 </p>
                 <Button size="sm" variant="outline" asChild className="mt-1">
-                  <Link to="/studio/live">Manage Live Lesson</Link>
+                  <Link to="/creator/live">Manage Live Lesson</Link>
                 </Button>
               </div>
               <div className="rounded-xl border border-border/60 p-3">

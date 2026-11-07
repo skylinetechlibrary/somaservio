@@ -73,13 +73,24 @@ export interface CreatorStats {
   };
 }
 
+export interface CreatorEngagement {
+  video_views: number;
+  video_bookmarks: number;
+  resource_views: number;
+  resource_bookmarks: number;
+  videos: Record<string, { views: number; bookmarks: number }>;
+  resources: Record<string, { views: number; bookmarks: number }>;
+}
+
 export function useCreatorDashboard() {
   const userId = useCurrentUserId();
 
   const overview = useQuery({
     queryKey: ["creator-overview", userId],
     enabled: !!userId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     retry: 1,
     queryFn: async () => {
       const since = new Date(Date.now() - 30 * 864e5).toISOString();
@@ -241,5 +252,21 @@ export function useCreatorDashboard() {
     },
   });
 
-  return { overview, upcomingLive, userId };
+  // Live views/bookmarks counted from real records server-side (bookmarks of
+  // other users are private, so the creator can only read these totals).
+  const engagement = useQuery({
+    queryKey: ["creator-engagement", userId],
+    enabled: !!userId,
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("get_creator_engagement");
+      if (error) throw error;
+      return (data ?? null) as CreatorEngagement | null;
+    },
+  });
+
+  return { overview, upcomingLive, engagement, userId };
 }

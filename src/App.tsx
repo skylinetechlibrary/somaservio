@@ -120,6 +120,7 @@ const CreatorActivity = lazyWithRetry(() => import("./pages/creator/CreatorActiv
 const CreatorCalendar = lazyWithRetry(() => import("./pages/creator/CreatorCalendar"));
 const CreatorAchievements = lazyWithRetry(() => import("./pages/creator/CreatorAchievements"));
 const CreatorOpportunities = lazyWithRetry(() => import("./pages/creator/CreatorOpportunities"));
+const CreatorCourses = lazyWithRetry(() => import("./pages/creator/CreatorCourses"));
 const StudioLayout = lazyWithRetry(() => import("./pages/studio/StudioLayout"));
 const StudioDashboard = lazyWithRetry(() => import("./pages/studio/StudioDashboard"));
 
@@ -280,9 +281,10 @@ const App = () => (
                 <Route path="videos/upload" element={<StudioVideoUpload />} />
                 <Route path="resources" element={<StudioResources />} />
                 <Route path="live" element={<StudioLive />} />
-                <Route path="audience" element={<StudioAudience />} />
+                <Route path="courses" element={<FeatureGate feature="courses" name="Courses"><CreatorCourses /></FeatureGate>} />
+                <Route path="audience" element={<Navigate to="/creator" replace />} />
                 <Route path="comments" element={<StudioComments />} />
-                <Route path="analytics" element={<StudioAnalytics />} />
+                <Route path="analytics" element={<Navigate to="/creator" replace />} />
                 <Route path="monetization" element={<StudioMonetization />} />
                 <Route path="settings" element={<StudioSettings />} />
               </Route>

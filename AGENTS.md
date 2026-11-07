@@ -27,3 +27,4 @@
 - Chat themes are scoped to the messaging shell, leaving global app theming unchanged; legacy encoded messages are decoded without claiming end-to-end encryption.
 - New schools are created only in the Register School flow by a school-owner account made there; other signed-in sessions are signed out first, so existing accounts never gain school-admin rights by visiting it.
 - Library resource pricing rules live in one shared helper used by cards, previews, the upload form and the download edge function; paid resources are view-only for non-uploaders, with server-side download refusal and best-effort client screen-capture deterrents (browsers cannot block OS screenshots).
+- Creator portal uploads open the existing video, resource and course forms in-page via CreatorUploadProvider; video comment hiding and restricted-word blocking are enforced in the database (owner-only RPC, BEFORE-insert trigger), so clients cannot bypass moderation.
