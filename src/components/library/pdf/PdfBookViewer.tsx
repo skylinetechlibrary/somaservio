@@ -3,7 +3,10 @@ import { GlobalWorkerOptions, getDocument, PDFDocumentProxy } from "pdfjs-dist";
 // @ts-ignore - Vite asset URL
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { TransformWrapper, TransformComponent, ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
-import { fitPdfPages } from "@/lib/pdf-preview-layout";
+import {
+  fitPdfPages, pdfRenderPlan, pdfRenderZoom, MAX_PDF_CANVAS_PIXELS, MAX_TOUCH_PDF_CANVAS_PIXELS,
+} from "@/lib/pdf-preview-layout";
+import { useDevicePixelRatio, isCoarsePointer } from "@/hooks/useDevicePixelRatio";
 
 GlobalWorkerOptions.workerSrc = workerSrc as any;
 
@@ -34,24 +37,30 @@ interface PageCanvasProps {
   pageNumber: number;
   targetWidth: number;
   rotation: number;
+  /** Current zoom level, used to raise the drawing resolution when zoomed in. */
+  renderZoom?: number;
 }
 
-const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth, rotation }) => {
+const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth, rotation, renderZoom = 1 }) => {
   const lowCanvasRef = useRef<HTMLCanvasElement>(null);
   const highCanvasRef = useRef<HTMLCanvasElement>(null);
   const [aspect, setAspect] = useState(Math.SQRT2);
   const [highReady, setHighReady] = useState(false);
-  const lastPageRef = useRef<number | null>(null);
+  const lastPageRef = useRef<string | null>(null);
+  const dpr = useDevicePixelRatio();
 
   useEffect(() => {
-    if (!pdf || !pageNumber || pageNumber < 1 || pageNumber > pdf.numPages) return;
+    if (!pdf || !pageNumber || pageNumber < 1 || pageNumber > pdf.numPages || targetWidth < 2) return;
     let cancelled = false;
     let lowTask: any = null;
     let highTask: any = null;
-    if (lastPageRef.current !== pageNumber) setHighReady(false);
-    lastPageRef.current = pageNumber;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const pageKey = `${pageNumber}:${rotation}`;
+    const isNewPage = lastPageRef.current !== pageKey;
+    if (isNewPage) setHighReady(false);
+    lastPageRef.current = pageKey;
 
-    (async () => {
+    const run = async () => {
       try {
         const page = await pdf.getPage(pageNumber);
         if (cancelled) return;
@@ -59,13 +68,12 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth, r
         const baseViewport = page.getViewport({ scale: 1, rotation: pageRotation });
         setAspect(baseViewport.height / baseViewport.width);
 
-        // ---- Low-res instant paint ----
+        // ---- Quick first paint for a newly opened page only ----
         const lowCanvas = lowCanvasRef.current;
-        if (lowCanvas) {
-          const lowScale = (Math.min(targetWidth, 480) / baseViewport.width);
-          const lowVp = page.getViewport({ scale: lowScale, rotation: pageRotation });
-          lowCanvas.width = Math.floor(lowVp.width);
-          lowCanvas.height = Math.floor(lowVp.height);
+        if (isNewPage && lowCanvas) {
+          const lowVp = page.getViewport({ scale: Math.min(targetWidth, 480) / baseViewport.width, rotation: pageRotation });
+          lowCanvas.width = Math.max(1, Math.floor(lowVp.width));
+          lowCanvas.height = Math.max(1, Math.floor(lowVp.height));
           const lctx = lowCanvas.getContext("2d", { alpha: false });
           if (lctx) {
             lctx.fillStyle = "#ffffff";
@@ -76,33 +84,54 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth, r
         }
         if (cancelled) return;
 
-        // ---- High-DPI upgrade ----
-        const highCanvas = highCanvasRef.current;
-        if (!highCanvas) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const scale = (targetWidth / baseViewport.width) * dpr;
-        const viewport = page.getViewport({ scale, rotation: pageRotation });
-        highCanvas.width = Math.floor(viewport.width);
-        highCanvas.height = Math.floor(viewport.height);
-        const hctx = highCanvas.getContext("2d", { alpha: false });
-        if (!hctx) return;
-        hctx.fillStyle = "#ffffff";
-        hctx.fillRect(0, 0, highCanvas.width, highCanvas.height);
-        highTask = (page as any).render({ canvasContext: hctx, viewport, canvas: highCanvas } as any);
+        // ---- Sharp layer at the screen's real pixel density × zoom ----
+        // Drawn off-screen first so the visible page never blanks while
+        // resizing, zooming or entering fullscreen.
+        const plan = pdfRenderPlan({
+          cssWidth: targetWidth,
+          pageWidth: baseViewport.width,
+          pageHeight: baseViewport.height,
+          devicePixelRatio: dpr,
+          zoom: renderZoom,
+          maxPixels: isCoarsePointer() ? MAX_TOUCH_PDF_CANVAS_PIXELS : MAX_PDF_CANVAS_PIXELS,
+        });
+        const viewport = page.getViewport({ scale: plan.scale, rotation: pageRotation });
+        const offscreen = document.createElement("canvas");
+        offscreen.width = plan.width;
+        offscreen.height = plan.height;
+        const octx = offscreen.getContext("2d", { alpha: false });
+        if (!octx) return;
+        octx.fillStyle = "#ffffff";
+        octx.fillRect(0, 0, offscreen.width, offscreen.height);
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = "high";
+        highTask = (page as any).render({ canvasContext: octx, viewport, canvas: offscreen } as any);
         await highTask.promise;
-        if (!cancelled) setHighReady(true);
+        const highCanvas = highCanvasRef.current;
+        if (cancelled || !highCanvas) { offscreen.width = 0; return; }
+        highCanvas.width = offscreen.width;
+        highCanvas.height = offscreen.height;
+        highCanvas.getContext("2d", { alpha: false })?.drawImage(offscreen, 0, 0);
+        offscreen.width = 0;
+        offscreen.height = 0;
+        setHighReady(true);
       } catch (e: any) {
         if (e?.name === "RenderingCancelledException") return;
         if (e?.message?.includes("Worker was destroyed")) return;
       }
-    })();
+    };
+
+    // New pages paint at once; resize/zoom re-renders wait until movement settles.
+    if (isNewPage) void run();
+    else timer = setTimeout(() => void run(), 160);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
       try { lowTask?.cancel?.(); } catch {}
       try { highTask?.cancel?.(); } catch {}
     };
-  }, [pdf, pageNumber, targetWidth, rotation]);
+  }, [pdf, pageNumber, targetWidth, rotation, renderZoom, dpr]);
 
   return (
     <div
@@ -112,13 +141,14 @@ const PageCanvas: React.FC<PageCanvasProps> = ({ pdf, pageNumber, targetWidth, r
         aspectRatio: String(1 / aspect),
       }}
     >
-      {/* Low-res instant layer */}
+      {/* Quick first-paint layer, hidden once the sharp layer is ready */}
       <canvas
         ref={lowCanvasRef}
         className="block absolute inset-0"
-        style={{ width: "100%", height: "100%", filter: highReady ? "none" : "blur(0.4px)" }}
+        style={{ width: "100%", height: "100%", visibility: highReady ? "hidden" : "visible" }}
+        aria-hidden="true"
       />
-      {/* High-DPI upgrade layer */}
+      {/* Sharp layer */}
       <canvas
         ref={highCanvasRef}
         className="block absolute inset-0"
@@ -225,7 +255,17 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   const fit = useMemo(() => fitPdfPages(
     Math.max(1, containerSize.width - 8), Math.max(1, containerSize.height - 24), aspects,
   ), [containerSize, aspects]);
-  const pageWidth = fit.widths[0];
+  const pageWidth = Math.floor(fit.widths[0]);
+  const secondWidth = Math.floor(fit.widths[1] ?? fit.widths[0]);
+  // Re-render pages at higher resolution once a zoom gesture settles.
+  const [renderZoom, setRenderZoom] = useState(() => pdfRenderZoom(zoom));
+  const zoomTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const handleTransform = (scale: number) => {
+    onZoomChange?.(scale);
+    clearTimeout(zoomTimerRef.current);
+    zoomTimerRef.current = setTimeout(() => setRenderZoom(pdfRenderZoom(scale)), 200);
+  };
+  useEffect(() => () => clearTimeout(zoomTimerRef.current), []);
   useEffect(() => { transformRef.current?.centerView(zoom, 0); }, [zoom, zoomRevision, page, rotation, fit]);
 
   // ---- Background preload of adjacent pages (no rendering, just decode) ----
@@ -281,19 +321,19 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
   return (
     <div ref={containerRef} className="w-full h-full overflow-hidden bg-transparent" aria-label="Document pages">
       <TransformWrapper ref={transformRef} minScale={0.5} maxScale={3} initialScale={zoom}
-        centerOnInit centerZoomedOut limitToBounds onTransform={(ref) => onZoomChange?.(ref.state.scale)}
+        centerOnInit centerZoomedOut limitToBounds onTransform={(ref) => handleTransform(ref.state.scale)}
         wheel={{ disabled: true }} doubleClick={{ disabled: true }}>
       <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "max-content" }}>
       <div
         className="flex gap-3 items-center"
-        style={{ perspective: "2200px" }}
+        style={{ perspective: flipping ? "2200px" : undefined }}
       >
         {hasSpread ? (
           <>
             <div
               style={{
                 width: pageWidth,
-                transformStyle: "preserve-3d",
+                transformStyle: flipping ? "preserve-3d" : undefined,
                 transformOrigin: "right center",
                 transform:
                   flipping && flipDirection === "prev"
@@ -303,16 +343,16 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
                   flipping && flipDirection === "prev"
                     ? `brightness(${1 - flipPhase * 0.15})`
                     : undefined,
-                willChange: "transform",
+                willChange: flipping ? "transform" : undefined,
               }}
             >
-              <PageCanvas pdf={pdf} pageNumber={leftPage} targetWidth={pageWidth} rotation={rotation} />
+              <PageCanvas pdf={pdf} pageNumber={leftPage} targetWidth={pageWidth} rotation={rotation} renderZoom={renderZoom} />
             </div>
             {rightPage && rightPage <= numPages && (
               <div
                 style={{
-                  width: fit.widths[1] ?? pageWidth,
-                  transformStyle: "preserve-3d",
+                  width: secondWidth,
+                  transformStyle: flipping ? "preserve-3d" : undefined,
                   transformOrigin: "left center",
                   transform:
                     flipping && flipDirection === "next"
@@ -322,10 +362,10 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
                     flipping && flipDirection === "next"
                       ? `brightness(${1 - flipPhase * 0.15})`
                       : undefined,
-                  willChange: "transform",
+                  willChange: flipping ? "transform" : undefined,
                 }}
               >
-                <PageCanvas pdf={pdf} pageNumber={rightPage} targetWidth={fit.widths[1] ?? pageWidth} rotation={rotation} />
+                <PageCanvas pdf={pdf} pageNumber={rightPage} targetWidth={secondWidth} rotation={rotation} renderZoom={renderZoom} />
               </div>
             )}
           </>
@@ -333,16 +373,16 @@ const PdfBookViewer: React.FC<PdfBookViewerProps> = ({
           <div
             style={{
               width: pageWidth,
-              transformStyle: "preserve-3d",
+              transformStyle: flipping ? "preserve-3d" : undefined,
               transformOrigin: flipDirection === "next" ? "left center" : "right center",
               transform: flipping
                 ? `translateZ(${lift}px) rotateY(${flipDirection === "next" ? "-" : ""}${flipAngle}deg)`
                 : undefined,
               filter: flipping ? `brightness(${1 - flipPhase * 0.15})` : undefined,
-              willChange: "transform",
+              willChange: flipping ? "transform" : undefined,
             }}
           >
-            <PageCanvas pdf={pdf} pageNumber={leftPage} targetWidth={pageWidth} rotation={rotation} />
+            <PageCanvas pdf={pdf} pageNumber={leftPage} targetWidth={pageWidth} rotation={rotation} renderZoom={renderZoom} />
           </div>
         )}
       </div>
