@@ -18,6 +18,7 @@
 - Employer reply notifications are created by a database trigger alongside the saved reply, preserving applicant targeting and existing job-owner access controls.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
 - PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
+- PDF pages render through the shared `pdfRenderPlan` at live device pixel ratio × settled zoom (capped to browser canvas limits) and swap in off-screen renders; CSS upscaling a smaller bitmap is what makes previews blurry.
 - Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
 - Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
 - All video comment surfaces reuse one thread panel; database triggers own persisted counts and unique comment likes, while shared count notifications synchronize visible feed controls without touching playback.

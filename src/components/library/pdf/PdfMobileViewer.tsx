@@ -4,6 +4,11 @@ import { GlobalWorkerOptions, getDocument, PDFDocumentProxy } from "pdfjs-dist";
 // @ts-ignore - Vite will transform this to a URL string
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
+import {
+  fitPdfPages, pdfRenderPlan, MAX_PDF_CANVAS_PIXELS, MAX_TOUCH_PDF_CANVAS_PIXELS,
+} from "@/lib/pdf-preview-layout";
+import { useDevicePixelRatio, isCoarsePointer } from "@/hooks/useDevicePixelRatio";
+
 GlobalWorkerOptions.workerSrc = workerSrc as any;
 
 interface PdfMobileViewerProps {
@@ -51,13 +56,17 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
   }, [url]);
 
   // Render when page changes or on resize
+  const dpr = useDevicePixelRatio();
   useEffect(() => {
     renderPage();
-    const onResize = () => renderPage();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onResize = () => { clearTimeout(timer); timer = setTimeout(() => renderPage(), 120); };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    if (containerRef.current) ro?.observe(containerRef.current);
+    window.addEventListener("orientationchange", onResize);
+    return () => { clearTimeout(timer); ro?.disconnect(); window.removeEventListener("orientationchange", onResize); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+  }, [page, dpr, loading]);
 
   const renderPage = async () => {
     if (!pdfRef.current || !canvasRef.current || !containerRef.current) return;
@@ -69,42 +78,41 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
       const containerWidth = containerRef.current.clientWidth || window.innerWidth;
       const containerHeight = containerRef.current.clientHeight || window.innerHeight;
 
+      // Fit the whole page inside the screen, keeping its real proportions.
       const baseViewport = pdfPage.getViewport({ scale: 1 });
-      const fitWidthScale = containerWidth / baseViewport.width;
-      const scaledViewport = pdfPage.getViewport({ scale: fitWidthScale });
+      const fit = fitPdfPages(containerWidth, containerHeight, [baseViewport.width / baseViewport.height], 0);
+      const cssWidth = Math.max(1, Math.floor(fit.widths[0]));
+      const cssHeight = Math.max(1, Math.floor(fit.height));
+
+      // Draw at the screen's real pixel density (3× on many phones).
+      const plan = pdfRenderPlan({
+        cssWidth,
+        pageWidth: baseViewport.width,
+        pageHeight: baseViewport.height,
+        devicePixelRatio: window.devicePixelRatio || 1,
+        maxPixels: isCoarsePointer() ? MAX_TOUCH_PDF_CANVAS_PIXELS : MAX_PDF_CANVAS_PIXELS,
+      });
+      const viewport = pdfPage.getViewport({ scale: plan.scale });
 
       const canvas = canvasRef.current;
-      const context = canvas.getContext("2d");
+      const context = canvas.getContext("2d", { alpha: false });
       if (!context) return;
 
-      // Ensure we don't exceed container height to avoid overflow on small screens
-      const targetHeight = Math.min(scaledViewport.height, containerHeight);
-      const heightScale = targetHeight / scaledViewport.height;
-      const finalViewport = pdfPage.getViewport({ scale: fitWidthScale * heightScale });
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssWidth = Math.floor(finalViewport.width);
-      const cssHeight = Math.floor(finalViewport.height);
-
-      // Set canvas size (CSS and internal pixel size)
+      try { renderTaskRef.current?.cancel?.(); } catch {}
       canvas.style.width = `${cssWidth}px`;
       canvas.style.height = `${cssHeight}px`;
-      canvas.width = Math.floor(cssWidth * dpr);
-      canvas.height = Math.floor(cssHeight * dpr);
-
-      // Reset and paint white background
+      canvas.width = plan.width;
+      canvas.height = plan.height;
       context.setTransform(1, 0, 0, 1, 0, 0);
-      context.clearRect(0, 0, canvas.width, canvas.height);
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
-      // Apply device pixel ratio transform
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
 
-      // Cancel any in-flight render before starting a new one
-      try { renderTaskRef.current?.cancel?.(); } catch {}
-      renderTaskRef.current = (pdfPage as any).render({ canvasContext: context, viewport: finalViewport } as any);
+      renderTaskRef.current = (pdfPage as any).render({ canvasContext: context, viewport, canvas } as any);
       await (renderTaskRef.current as any).promise;
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.name === "RenderingCancelledException") return;
       console.error("PDF render error", err);
     }
   };
@@ -116,7 +124,7 @@ const PdfMobileViewer: React.FC<PdfMobileViewerProps> = ({ url, page, onPageCoun
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
         </div>
       ) : (
-        <canvas ref={canvasRef} className="block max-w-full max-h-full" />
+        <canvas ref={canvasRef} className="block" />
       )}
     </div>
   );
