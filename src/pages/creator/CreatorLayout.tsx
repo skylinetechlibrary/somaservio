@@ -9,6 +9,7 @@ import { UserMenu } from "@/components/UserMenu";
 import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
 import { useStudioAccess } from "@/hooks/useStudioAccess";
 import { StudioChannelProvider } from "@/hooks/useStudioChannel";
+import { CreatorUploadProvider } from "@/components/creator/CreatorUploadProvider";
 
 const CreatorLayout = () => {
   const [open, setOpen] = useState(false);
@@ -20,6 +21,7 @@ const CreatorLayout = () => {
 
   return (
     <StudioChannelProvider channels={channels}>
+    <CreatorUploadProvider>
     <div className="flex min-h-screen w-full bg-muted/40">
       <div className="sticky top-0 hidden h-screen lg:block">
         <CreatorSidebar />
@@ -61,6 +63,7 @@ const CreatorLayout = () => {
         </main>
       </div>
     </div>
+    </CreatorUploadProvider>
     </StudioChannelProvider>
   );
 };
