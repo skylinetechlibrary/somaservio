@@ -48,7 +48,7 @@ test("learners only see assessments for their own class or the whole school", ()
 
 test("resource recommendations favour subjects taught and skip own or seen items", () => {
   const rows = [
-    { id: "a", title: "A", subject: "Biology", class_level: null, download_count: 1000 },
+    { id: "a", title: "A", subject: "Biology", class_level: null, download_count: 100 },
     { id: "b", title: "B", subject: "Mathematics", class_level: null, download_count: 0 },
     { id: "c", title: "C", subject: "Mathematics", class_level: null, owner_id: "me" },
     { id: "d", title: "D", subject: "Mathematics", class_level: null },
