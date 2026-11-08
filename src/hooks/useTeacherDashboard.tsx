@@ -11,6 +11,8 @@ export interface TeacherLearner {
   status: string | null;
   auth_user_id: string | null;
   user_id: string | null;
+  class_id?: string | null;
+  gender?: string | null;
 }
 
 export interface TeacherResourceRow {
@@ -22,6 +24,8 @@ export interface TeacherResourceRow {
   created_at: string;
   ownership: "personal" | "school";
   source: "school_resources" | "resources";
+  /** True when this teacher uploaded it; false for other staff's school uploads. */
+  mine: boolean;
   file_path?: string | null;
   thumbnail_path?: string | null;
 }
@@ -59,19 +63,15 @@ export function useTeacherDashboard() {
   const classNames = myClasses.map((c) => c.name);
   const key = [userId, activeSchoolId, classNames.join("|")].join("::");
 
+  // Learners of the teacher's assigned classes (whole school when none are
+  // assigned yet). Resolved server-side so learner secrets stay hidden.
   const learners = useQuery({
-    queryKey: ["teacher-learners", key],
+    queryKey: ["teacher-learners", userId, activeSchoolId],
     enabled: !!userId && !!activeSchoolId,
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<TeacherLearner[]> => {
-      let q = supabase
-        .from("school_learners")
-        .select("id, full_name, learner_uid, class_name, stream, status, auth_user_id, user_id")
-        .eq("school_id", activeSchoolId!)
-        .eq("status", "active")
-        .order("full_name");
-      if (classNames.length > 0) q = q.in("class_name", classNames);
-      const { data } = await q;
+      const { data, error } = await (supabase.rpc as any)("get_teacher_learners", { _school_id: activeSchoolId });
+      if (error) throw error;
       return ((data as any[]) || []) as TeacherLearner[];
     },
   });
@@ -89,26 +89,25 @@ export function useTeacherDashboard() {
         .order("created_at", { ascending: false })
         .limit(50);
 
+      // Everything published for the school — by this teacher or other staff.
       const schoolLibReq = activeSchoolId
         ? supabase
             .from("resources")
-            .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path")
+            .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path, uploader_id, uploaded_by_user_id")
             .eq("published_school_id", activeSchoolId)
-            .or(`uploader_id.eq.${userId},uploaded_by_user_id.eq.${userId}`)
             .order("created_at", { ascending: false })
-            .limit(50)
+            .limit(200)
         : Promise.resolve({ data: [] } as any);
 
-      const schoolReq =
-        activeSchoolId && teacherRecordId
-          ? supabase
-              .from("school_resources")
-              .select("id, title, subject, class_name, resource_type, created_at, file_path")
-              .eq("school_id", activeSchoolId)
-              .eq("teacher_id", teacherRecordId)
-              .order("created_at", { ascending: false })
-              .limit(50)
-          : Promise.resolve({ data: [] } as any);
+      const schoolReq = activeSchoolId
+        ? supabase
+            .from("school_resources")
+            .select("id, title, subject, class_name, resource_type, created_at, file_path, teacher_id, uploaded_by")
+            .eq("school_id", activeSchoolId)
+            .neq("resource_type", "assignment")
+            .order("created_at", { ascending: false })
+            .limit(200)
+        : Promise.resolve({ data: [] } as any);
 
       const [personal, schoolLib, school] = (await Promise.all([
         personalReq,
@@ -127,6 +126,7 @@ export function useTeacherDashboard() {
           created_at: r.created_at,
           ownership: "personal",
           source: "resources",
+          mine: true,
           file_path: r.file_path,
           thumbnail_path: r.thumbnail_path,
         });
@@ -141,6 +141,7 @@ export function useTeacherDashboard() {
           created_at: r.created_at,
           ownership: "school",
           source: "resources",
+          mine: r.uploader_id === userId || r.uploaded_by_user_id === userId,
           file_path: r.file_path,
           thumbnail_path: r.thumbnail_path,
         });
@@ -155,6 +156,7 @@ export function useTeacherDashboard() {
           created_at: r.created_at,
           ownership: "school",
           source: "school_resources",
+          mine: r.uploaded_by === userId || (!!teacherRecordId && r.teacher_id === teacherRecordId),
           file_path: r.file_path,
         });
       }
@@ -214,7 +216,7 @@ export function useTeacherDashboard() {
       const [quizRes, homeworkRes] = (await Promise.all([
         supabase
           .from("school_quizzes")
-          .select("id, title, subject, class_name, quiz_type, is_active, total_marks, attempt_count, created_at")
+          .select("id, title, description, subject, class_name, quiz_type, is_active, total_marks, attempt_count, created_at, assessment_format, instructions, attachment_path, attachment_name, due_at, topic, term, time_limit_minutes, questions")
           .eq("school_id", activeSchoolId!)
           .eq("teacher_id", userId!)
           .order("created_at", { ascending: false })
@@ -278,11 +280,8 @@ export function useTeacherDashboard() {
         const learnerIds = Array.from(new Set(((attempts as any[]) || []).map((a) => a.learner_id).filter(Boolean)));
         let learnerNames: Record<string, string> = {};
         if (learnerIds.length > 0) {
-          const { data: ls } = await supabase
-            .from("school_learners")
-            .select("id, full_name")
-            .in("id", learnerIds);
-          ((ls as any[]) || []).forEach((l) => { learnerNames[l.id] = l.full_name; });
+          const { data: ls } = await (supabase.rpc as any)("get_teacher_learners", { _school_id: activeSchoolId });
+          ((ls as any[]) || []).forEach((l: any) => { learnerNames[l.id] = l.full_name; });
         }
         for (const a of ((attempts as any[]) || [])) {
           const quiz = quizById.get(a.quiz_id);
