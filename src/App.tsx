@@ -252,7 +252,7 @@ const App = () => (
                 <Route path="notifications" element={<TeacherNotifications />} />
                 <Route path="courses" element={<TeacherCourses />} />
                 <Route path="messages" element={<TeacherMessages />} />
-                <Route path="live/:sessionId" element={<HostLive />} />
+                <Route path="live/:sessionId" element={<FeatureGate feature="live" name="Live lessons"><HostLive /></FeatureGate>} />
               </Route>
               <Route path="/services" element={<FeatureGate feature="services" name="Services"><Services /></FeatureGate>} />
               <Route path="/services/:slug" element={<FeatureGate feature="services" name="Services"><ServiceProfile /></FeatureGate>} />
