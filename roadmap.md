@@ -67,3 +67,14 @@
 - [x] Creator portal: remove Audience and Analytics from navigation
 - [x] Creator settings: single Add Social Media list with platform detection; comment word restrictions
 - [x] Creator community: Hide/Unhide video comments, max 6 per video, creator-only (tests pass; signed-in check unavailable)
+
+## Teacher portal (in-portal workflows)
+- [ ] Upload Video / Upload Resource / Go Live open inside the portal (dialogs; live hosting stays in portal)
+- [ ] Create Assignment (multiple choice, structured, typed, AI-generated, upload)
+- [ ] Learners page shows learners of assigned classes in the school
+- [ ] Teacher + school resources appear in Resources filters; learners see them by class/subject
+- [ ] Resource recommendations by subjects taught and teacher activity
+- [ ] Courses page and Create Course inside the portal
+- [ ] Videos page Recommended tab (activity, following, subjects)
+- [ ] Exams page Create Exam (class, subject, topic, term; typed or uploaded)
+- [ ] Messages open inside the portal
