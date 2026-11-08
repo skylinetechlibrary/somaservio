@@ -19,7 +19,9 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSchoolClassOptions } from "@/hooks/useSchoolClassOptions";
-import { Copy, Mail, MessageCircle, Search, UserPlus, Check, X } from "lucide-react";
+import { useLivePeopleSearch } from "@/hooks/useLivePeopleSearch";
+import { LIVE_SEARCH_MIN_CHARS } from "@/lib/live-people-search";
+import { Copy, Loader2, Mail, MessageCircle, Search, UserPlus, Check, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -74,8 +76,6 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   // Invite dialog
   const [inviteOpen, setInviteOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<FoundLearner[]>([]);
-  const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<FoundLearner | null>(null);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -142,24 +142,18 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     onChanged?.();
   };
 
-  const runSearch = async () => {
-    if (query.trim().length < 2) {
-      toast.error("Type at least 2 characters");
-      return;
-    }
-    setSearching(true);
-    const { data, error } = await (supabase as any).rpc("search_soma_learners", {
-      _school_id: schoolId,
-      _q: query.trim(),
-    });
-    setSearching(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setResults((data || []) as FoundLearner[]);
-    if ((data || []).length === 0) toast.info("No SOMA account found — invite them by email below");
-  };
+  const {
+    results,
+    searching,
+    searchedFor,
+    error: searchError,
+    reset: resetSearch,
+  } = useLivePeopleSearch<FoundLearner>({
+    rpc: "search_soma_learners",
+    schoolId,
+    query,
+    enabled: inviteOpen && !inviteLink,
+  });
 
   const sendInvite = async () => {
     setSending(true);
@@ -199,7 +193,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
   const resetInvite = () => {
     setSelected(null);
-    setResults([]);
+    resetSearch();
     setQuery("");
     setEmail("");
     setInviteToken(null);
@@ -327,9 +321,9 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
       {/* Invite dialog */}
       <Dialog open={inviteOpen} onOpenChange={(o) => { setInviteOpen(o); if (!o) resetInvite(); }}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Invite a learner</DialogTitle>
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-lg gap-3 overflow-y-auto overflow-x-hidden rounded-lg p-4 sm:gap-4 sm:p-6">
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle className="text-base sm:text-lg">Invite a learner</DialogTitle>
             <DialogDescription>
               Search SOMA first — existing accounts are always reused. The learner sets their own
               password; the school never sees it.
@@ -339,8 +333,8 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
           {inviteLink ? (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">Share this secure invitation link:</p>
-              <div className="flex gap-2">
-                <Input readOnly value={inviteLink} />
+              <div className="flex min-w-0 gap-2">
+                <Input readOnly value={inviteLink} className="min-w-0" />
                 <Button
                   variant="outline"
                   size="icon"
@@ -385,27 +379,38 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                   <Mail className="h-4 w-4 mr-1.5" /> Email
                 </Button>
               </div>
-              <DialogFooter>
+              <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" onClick={resetInvite}>Invite another</Button>
                 <Button onClick={() => { setInviteOpen(false); resetInvite(); }}>Done</Button>
               </DialogFooter>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-3 sm:space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="learner-q">Search by name, email, phone or student ID</Label>
-                <div className="flex gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="learner-q"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && runSearch()}
-                    placeholder="Jane, jane@mail.com, 0700…"
+                    onChange={(e) => { setQuery(e.target.value); setSelected(null); }}
+                    placeholder="Start typing: Jane, jane@mail.com, 0700…"
+                    autoComplete="off"
+                    className="pl-9 pr-9"
                   />
-                  <Button variant="outline" onClick={runSearch} disabled={searching}>
-                    <Search className="h-4 w-4" />
-                  </Button>
+                  {searching && (
+                    <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+                  )}
                 </div>
+                {query.trim().length > 0 && query.trim().length < LIVE_SEARCH_MIN_CHARS && (
+                  <p className="text-xs text-muted-foreground">Keep typing…</p>
+                )}
+                {searchError && <p className="text-xs text-destructive">{searchError}</p>}
+                {!searching && !searchError && searchedFor && results.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No SOMA account matches “{searchedFor}” — invite them by email below.
+                  </p>
+                )}
               </div>
 
               {results.length > 0 && (
@@ -485,7 +490,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
               </div>
 
-              <DialogFooter>
+              <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
                 <Button onClick={sendInvite} disabled={!inviteReady || sending}>
                   {sending ? "Creating…" : "Create invitation"}
