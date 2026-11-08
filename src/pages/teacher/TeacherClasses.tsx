@@ -4,13 +4,14 @@ import { PageHeading, SectionCard, EmptyState } from "@/components/learner/share
 import { Badge } from "@/components/ui/badge";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
+import { sameClass } from "@/lib/class-labels";
 
 const TeacherClasses = () => {
   const { myClasses, workspace, subjects } = useTeacherContext();
   const { learners } = useTeacherDashboard();
 
   const countFor = (name: string) =>
-    (learners.data || []).filter((l) => (l.class_name || "").toLowerCase() === name.toLowerCase()).length;
+    (learners.data || []).filter((l) => sameClass(l.class_name, name)).length;
 
   return (
     <div>

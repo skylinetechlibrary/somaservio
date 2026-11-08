@@ -6,12 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
+import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
 
 const fmt = (v?: string | null) =>
   v ? new Date(v).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 
 const TeacherLiveLessons = () => {
   const navigate = useNavigate();
+  const upload = useCreatorUpload();
   const { workspace } = useTeacherContext();
   const { liveSessions } = useTeacherDashboard();
   const rows = (liveSessions.data as any[]) || [];
@@ -22,7 +24,7 @@ const TeacherLiveLessons = () => {
         title="Live Lessons"
         subtitle={workspace?.school?.name || "Personal workspace"}
         action={
-          <Button size="sm" className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => navigate("/go-live")}>
+          <Button size="sm" className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => upload?.open("live")}>
             <Radio className="mr-1.5 h-4 w-4" /> Go Live
           </Button>
         }
@@ -44,7 +46,7 @@ const TeacherLiveLessons = () => {
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground">{s.viewer_count ?? 0} viewers</span>
                 {s.is_active ? (
-                  <Button size="sm" className="rounded-xl" onClick={() => navigate(`/host-live/${s.id}`)}>Rejoin</Button>
+                  <Button size="sm" className="rounded-xl" onClick={() => navigate(`/teacher-dashboard/live/${s.id}`)}>Rejoin</Button>
                 ) : (
                   <Badge variant="secondary" className="text-[10px]">Ended</Badge>
                 )}

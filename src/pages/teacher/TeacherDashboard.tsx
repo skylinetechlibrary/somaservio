@@ -12,6 +12,8 @@ import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
 import RecommendationRail from "@/components/recommendations/RecommendationRail";
 import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
+import { normalizeClassLabel } from "@/lib/class-labels";
+import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
 
 const fmtDate = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -28,6 +30,7 @@ const timeAgo = (v?: string | null) => {
 
 const TeacherDashboard = () => {
   const navigate = useNavigate();
+  const upload = useCreatorUpload();
   const { fullName, workspace, activeSchoolId, myClasses, subjects } = useTeacherContext();
   const { learners, resources, videos, liveSessions, assignments, announcements, activity, performance } =
     useTeacherDashboard();
@@ -46,7 +49,7 @@ const TeacherDashboard = () => {
   const learnersByClass = useMemo(() => {
     const map: Record<string, number> = {};
     (learners.data || []).forEach((l) => {
-      const k = (l.class_name || "").toLowerCase();
+      const k = normalizeClassLabel(l.class_name);
       map[k] = (map[k] || 0) + 1;
     });
     return map;
@@ -111,13 +114,13 @@ const TeacherDashboard = () => {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" className="rounded-xl" onClick={() => navigate("/library?upload=1")}>
+          <Button size="sm" variant="outline" className="rounded-xl" onClick={() => upload?.open("resource")}>
             <Upload className="mr-1.5 h-4 w-4" /> Upload Resource
           </Button>
-          <Button size="sm" variant="outline" className="rounded-xl" onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent("/teacher-dashboard")}`)}>
+          <Button size="sm" variant="outline" className="rounded-xl" onClick={() => upload?.open("video")}>
             <Video className="mr-1.5 h-4 w-4" /> Upload Video
           </Button>
-          <Button size="sm" className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => navigate("/go-live")}>
+          <Button size="sm" className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => upload?.open("live")}>
             <Radio className="mr-1.5 h-4 w-4" /> Go Live
           </Button>
         </div>
@@ -160,7 +163,7 @@ const TeacherDashboard = () => {
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-sm font-bold">{learnersByClass[c.name.toLowerCase()] ?? 0}</span>
+                    <span className="block text-sm font-bold">{learnersByClass[normalizeClassLabel(c.name)] ?? 0}</span>
                     <span className="block text-[11px] text-muted-foreground">Learners</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
