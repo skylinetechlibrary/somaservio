@@ -5708,13 +5708,18 @@ export type Database = {
       }
       school_quizzes: {
         Row: {
+          assessment_format: string
+          attachment_name: string | null
+          attachment_path: string | null
           attempt_count: number | null
           class_id: string | null
           class_level: string | null
           class_name: string | null
           created_at: string | null
           description: string | null
+          due_at: string | null
           id: string
+          instructions: string | null
           is_active: boolean | null
           is_public: boolean | null
           questions: Json
@@ -5734,13 +5739,18 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          assessment_format?: string
+          attachment_name?: string | null
+          attachment_path?: string | null
           attempt_count?: number | null
           class_id?: string | null
           class_level?: string | null
           class_name?: string | null
           created_at?: string | null
           description?: string | null
+          due_at?: string | null
           id?: string
+          instructions?: string | null
           is_active?: boolean | null
           is_public?: boolean | null
           questions?: Json
@@ -5760,13 +5770,18 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          assessment_format?: string
+          attachment_name?: string | null
+          attachment_path?: string | null
           attempt_count?: number | null
           class_id?: string | null
           class_level?: string | null
           class_name?: string | null
           created_at?: string | null
           description?: string | null
+          due_at?: string | null
           id?: string
+          instructions?: string | null
           is_active?: boolean | null
           is_public?: boolean | null
           questions?: Json
@@ -7741,6 +7756,23 @@ export type Database = {
         Args: { school_uuid: string }
         Returns: number
       }
+      get_teacher_learners: {
+        Args: { _school_id: string }
+        Returns: {
+          auth_user_id: string
+          class_id: string
+          class_name: string
+          created_at: string
+          full_name: string
+          gender: string
+          id: string
+          learner_uid: string
+          level: string
+          status: string
+          stream: string
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -7849,6 +7881,10 @@ export type Database = {
         Returns: boolean
       }
       is_school_owner_member: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_school_teacher_any: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
       }
@@ -7992,6 +8028,7 @@ export type Database = {
           view_count: number
         }[]
       }
+      normalize_class_label: { Args: { _label: string }; Returns: string }
       recommend_live_sessions: {
         Args: { _limit?: number; _school_id?: string }
         Returns: {
@@ -8171,6 +8208,10 @@ export type Database = {
         }[]
       }
       shares_conversation_with: { Args: { _other: string }; Returns: boolean }
+      teacher_assigned_class_keys: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: string[]
+      }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
         Returns: boolean
