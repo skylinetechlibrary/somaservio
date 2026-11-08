@@ -7,8 +7,9 @@ import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 const StudioVideoUpload = lazy(() => import("@/pages/studio/StudioVideoUpload"));
 const UploadForm = lazy(() => import("@/components/library/UploadForm"));
 const CourseBuilder = lazy(() => import("@/components/courses/CourseBuilder"));
+const GoLive = lazy(() => import("@/pages/GoLive"));
 
-export type CreatorUploadKind = "video" | "resource" | "course";
+export type CreatorUploadKind = "video" | "resource" | "course" | "live";
 
 interface Ctx {
   open: (kind: CreatorUploadKind) => void;
@@ -16,7 +17,7 @@ interface Ctx {
 
 const CreatorUploadCtx = createContext<Ctx | null>(null);
 
-/** Returns the in-portal upload opener, or null outside the creator portal. */
+/** Returns the in-portal upload opener, or null outside a portal that hosts one. */
 export const useCreatorUpload = () => useContext(CreatorUploadCtx);
 
 const Loading = () => (
@@ -25,30 +26,44 @@ const Loading = () => (
   </div>
 );
 
+interface ProviderProps {
+  children: ReactNode;
+  /** School new uploads/courses/live lessons are made for (teacher workspace). */
+  schoolId?: string | null;
+  /** Where the live host studio opens; required to enable the "live" kind. */
+  liveHostPath?: (sessionId: string) => string;
+  /** Extra query keys to refresh after an upload closes. */
+  refreshKeys?: string[];
+}
+
 /**
  * Hosts the existing upload forms (video wizard, library resource form, course
- * builder) as in-page dialogs so creators never leave the portal to upload.
+ * builder, Go Live form) as in-page dialogs so creators and teachers never
+ * leave their portal to upload.
  */
-export function CreatorUploadProvider({ children }: { children: ReactNode }) {
+export function CreatorUploadProvider({ children, schoolId, liveHostPath, refreshKeys = [] }: ProviderProps) {
   const qc = useQueryClient();
   const [kind, setKind] = useState<CreatorUploadKind | null>(null);
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
+  const refreshKeyList = refreshKeys.join("|");
 
   const refresh = useCallback(() => {
     for (const key of [
       "creator-overview", "creator-engagement", "studio-resources-list", "studio-videos-list",
-      "studio-videos", "courses",
+      "studio-videos", "courses", ...refreshKeyList.split("|").filter(Boolean),
     ]) void qc.invalidateQueries({ queryKey: [key] });
-  }, [qc]);
+  }, [qc, refreshKeyList]);
 
   const close = useCallback(() => { setKind(null); refresh(); }, [refresh]);
 
   const open = useCallback((next: CreatorUploadKind) => {
-    if (next !== "course" && !requireApproval()) return;
+    if (next === "live" && !liveHostPath) return;
+    if (next !== "course" && next !== "live" && !requireApproval()) return;
     setKind(next);
-  }, [requireApproval]);
+  }, [requireApproval, liveHostPath]);
 
   const value = useMemo(() => ({ open }), [open]);
+  const school = schoolId === undefined ? undefined : schoolId;
 
   return (
     <CreatorUploadCtx.Provider value={value}>
@@ -61,7 +76,11 @@ export function CreatorUploadProvider({ children }: { children: ReactNode }) {
             <DialogTitle>Upload video</DialogTitle>
             <DialogDescription>Upload a new video to your channel.</DialogDescription>
           </DialogHeader>
-          {kind === "video" && <Suspense fallback={<Loading />}><StudioVideoUpload onDone={close} /></Suspense>}
+          {kind === "video" && (
+            <Suspense fallback={<Loading />}>
+              <StudioVideoUpload onDone={close} defaultSchoolId={school} />
+            </Suspense>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -73,7 +92,21 @@ export function CreatorUploadProvider({ children }: { children: ReactNode }) {
           </DialogHeader>
           {kind === "resource" && (
             <Suspense fallback={<Loading />}>
-              <UploadForm onClose={close} onSaved={refresh} />
+              <UploadForm onClose={close} onSaved={refresh} defaultSchoolId={school ?? null} />
+            </Suspense>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={kind === "live"} onOpenChange={(o) => !o && close()}>
+        <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto p-3 sm:p-4">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Go live</DialogTitle>
+            <DialogDescription>Start a live lesson.</DialogDescription>
+          </DialogHeader>
+          {kind === "live" && liveHostPath && (
+            <Suspense fallback={<Loading />}>
+              <GoLive embedded onDone={close} schoolId={school ?? null} hostPath={liveHostPath} />
             </Suspense>
           )}
         </DialogContent>
@@ -81,7 +114,7 @@ export function CreatorUploadProvider({ children }: { children: ReactNode }) {
 
       {kind === "course" && (
         <Suspense fallback={null}>
-          <CourseBuilder open onOpenChange={(o) => { if (!o) close(); }} course={null} defaultSchoolId={null} />
+          <CourseBuilder open onOpenChange={(o) => { if (!o) close(); }} course={null} defaultSchoolId={school ?? null} />
         </Suspense>
       )}
     </CreatorUploadCtx.Provider>
