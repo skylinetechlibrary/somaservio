@@ -1,3 +1,4 @@
+import { sameClass } from "@/lib/class-labels";
 import {
   createContext,
   useCallback,
@@ -204,10 +205,9 @@ export const TeacherProvider = ({
 
   const myClasses = useMemo(() => {
     if (!workspace) return [];
-    const assigned = workspace.class_names.map((n) => n.toLowerCase());
-    if (assigned.length === 0) return classes;
-    const matched = classes.filter((c) => assigned.includes((c.name || "").toLowerCase()));
-    return matched.length > 0 ? matched : classes.filter(() => false);
+    if (workspace.class_names.length === 0) return classes;
+    // "Primary 1", "P1" and "Primary One" are the same class.
+    return classes.filter((c) => workspace.class_names.some((n) => sameClass(n, c.name)));
   }, [classes, workspace]);
 
   const fullName = useMemo(() => {
