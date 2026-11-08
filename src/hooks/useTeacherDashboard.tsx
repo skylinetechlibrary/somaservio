@@ -39,6 +39,8 @@ export interface TeacherVideoRow {
   views_count: number | null;
   created_at: string;
   ownership: "personal" | "school";
+  /** Full row for opening the in-portal player. */
+  raw: any;
 }
 
 export interface TeacherActivityItem {
@@ -171,7 +173,7 @@ export function useTeacherDashboard() {
     queryFn: async (): Promise<TeacherVideoRow[]> => {
       const { data } = await supabase
         .from("videos")
-        .select("id, title, subject, class, thumbnail_url, views_count, created_at, published_school_id, deleted")
+        .select("id, user_id, title, description, subject, class, topic, thumbnail_url, video_url, duration_seconds, views_count, likes_count, bookmarks_count, shares_count, created_at, published_school_id, deleted")
         .eq("user_id", userId!)
         .order("created_at", { ascending: false })
         .limit(60);
@@ -187,6 +189,7 @@ export function useTeacherDashboard() {
           views_count: v.views_count,
           created_at: v.created_at,
           ownership: v.published_school_id ? "school" : "personal",
+          raw: v,
         }));
     },
   });
