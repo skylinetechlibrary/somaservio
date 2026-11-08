@@ -60,7 +60,8 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
     setTitle(""); setClassId(""); setSubject(taught[0] ?? ""); setTopic(""); setTerm(""); setInstructions("");
     setDueAt(""); setDuration(isExam ? "60" : "0"); setFormat("mcq"); setQuestions([blankQuestion("mcq")]);
     setFile(null); setUploadMarks("100"); setPublish(true);
-  }, [open, isExam, taught]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isExam, taught.join("|")]);
 
   const subjectOptions = useMemo(
     () => Array.from(new Set([...taught, ...SUBJECTS].filter(Boolean))),
@@ -359,7 +360,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
                     <Textarea
                       value={q.answer ?? ""}
                       onChange={(e) => updateQ(i, { answer: e.target.value })}
-                      placeholder="Marking guide / model answer (only you see this)"
+                      placeholder="Marking guide / model answer (for your marking)"
                       className="min-h-[48px] text-xs"
                     />
                   )}
