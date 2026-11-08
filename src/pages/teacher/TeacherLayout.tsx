@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate, useSearchParams, Link } from "react-router-dom";
+import { Outlet, useNavigate, useSearchParams, Link, useLocation } from "react-router-dom";
 import { Menu, Search, MessageCircle, School, Check, ChevronsUpDown, UserRound, ArrowLeft } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,10 @@ import { TeacherProvider, useTeacherContext } from "@/hooks/useTeacherContext";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { CreatorUploadProvider } from "@/components/creator/CreatorUploadProvider";
+
+const liveHostPath = (id: string) => `/teacher-dashboard/live/${id}`;
+const TEACHER_REFRESH_KEYS = ["teacher-videos", "teacher-resources", "teacher-live", "teacher-dashboard-stats", "teacher-courses"];
 
 const WorkspaceSwitcher = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { workspaces, workspace, activeSchoolId, setActiveSchoolId } = useTeacherContext();
@@ -69,7 +73,9 @@ const WorkspaceSwitcher = ({ onNavigate }: { onNavigate?: () => void }) => {
 };
 
 const TeacherShell = () => {
-  const { loading, workspaces, fullName, workspace } = useTeacherContext();
+  const { loading, workspaces, fullName, workspace, activeSchoolId } = useTeacherContext();
+  const { pathname } = useLocation();
+  const fullBleed = pathname.startsWith("/teacher-dashboard/messages");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -86,6 +92,7 @@ const TeacherShell = () => {
   if (workspaces.length === 0) return null;
 
   return (
+    <CreatorUploadProvider schoolId={activeSchoolId} liveHostPath={liveHostPath} refreshKeys={TEACHER_REFRESH_KEYS}>
     <div className="flex min-h-screen w-full bg-muted/30">
       <div className="sticky top-0 hidden h-screen lg:block">
         <TeacherSidebar />
@@ -122,7 +129,7 @@ const TeacherShell = () => {
           <div className="ml-auto flex items-center gap-1.5">
             <WorkspaceSwitcher onNavigate={() => setOpen(false)} />
             <NotificationBell />
-            <Button variant="ghost" size="icon" className="relative" onClick={() => navigate("/messages")} aria-label="Messages">
+            <Button variant="ghost" size="icon" className="relative" onClick={() => navigate("/teacher-dashboard/messages")} aria-label="Messages">
               <MessageCircle className="h-5 w-5" />
               {unread > 0 && (
                 <Badge variant="destructive" className="absolute -right-0.5 -top-0.5 h-4 min-w-[16px] px-1 text-[10px]">
@@ -140,11 +147,12 @@ const TeacherShell = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 lg:pb-8">
+        <main className={fullBleed ? "w-full min-w-0 flex-1" : "mx-auto w-full max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 lg:pb-8"}>
           <Outlet />
         </main>
       </div>
     </div>
+    </CreatorUploadProvider>
   );
 };
 

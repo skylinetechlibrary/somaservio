@@ -14,13 +14,13 @@ const MAIN = [
   { to: "/teacher-dashboard/learners", label: "Learners", icon: Users },
   { to: "/teacher-dashboard/assignments", label: "Assignments", icon: ClipboardList },
   { to: "/teacher-dashboard/resources", label: "Resources", icon: BookOpen },
-  { to: "/courses/manage", label: "Courses", icon: GraduationCap },
+  { to: "/teacher-dashboard/courses", label: "Courses", icon: GraduationCap },
   { to: "/teacher-dashboard/live-lessons", label: "Live Lessons", icon: Radio },
   { to: "/teacher-dashboard/videos", label: "Videos", icon: Clapperboard },
   { to: "/teacher-dashboard/exams", label: "Exams", icon: FileText },
   { to: "/teacher-dashboard/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/teacher-dashboard/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/messages", label: "Messages", icon: MessageCircle },
+  { to: "/teacher-dashboard/messages", label: "Messages", icon: MessageCircle },
   { to: "/teacher-dashboard/notifications", label: "Notifications", icon: Bell },
 ];
 
