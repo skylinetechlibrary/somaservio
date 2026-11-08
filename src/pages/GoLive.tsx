@@ -15,7 +15,18 @@ import { useToast } from "@/hooks/use-toast";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import LoadingScreen from "@/components/LoadingScreen";
 
-const GoLive = () => {
+interface GoLiveProps {
+  /** Render as a form only (inside a portal dialog), without page chrome. */
+  embedded?: boolean;
+  /** Called once the teacher starts or resumes a session from the embedded form. */
+  onDone?: () => void;
+  /** School the session is hosted for, when started from a school workspace. */
+  schoolId?: string | null;
+  /** Where the host studio lives; defaults to the public host page. */
+  hostPath?: (sessionId: string) => string;
+}
+
+const GoLive = ({ embedded = false, onDone, schoolId = null, hostPath = (id) => `/host-live/${id}` }: GoLiveProps = {}) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { isBlocked, requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
@@ -75,7 +86,8 @@ const GoLive = () => {
 
   const handleResumeSession = () => {
     if (existingSession) {
-      navigate(`/host-live/${existingSession.id}`);
+      navigate(hostPath(existingSession.id));
+      onDone?.();
     }
   };
 
@@ -189,6 +201,7 @@ const GoLive = () => {
         streaming_platform: platform,
         is_active: true,
       };
+      if (schoolId) sessionData.school_id = schoolId;
 
       if (platform === "youtube") {
         sessionData.youtube_video_id = extractYoutubeId(youtubeVideoId);
@@ -207,7 +220,8 @@ const GoLive = () => {
         description: "Students can now join your class",
       });
 
-      navigate(`/host-live/${data.id}`);
+      navigate(hostPath(data.id));
+      onDone?.();
     } catch (error) {
       console.error("Error starting live session:", error);
       toast({
@@ -221,14 +235,16 @@ const GoLive = () => {
   };
 
   if (checkingExisting) {
-    return (
+    return embedded ? (
+      <div className="flex justify-center p-8 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>
+    ) : (
       <LoadingScreen />
     );
   }
 
   if (isBlocked) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+      <div className={embedded ? "flex justify-center p-2" : "min-h-screen bg-background flex items-center justify-center px-4"}>
         {approvalDialog}
         <Alert className="max-w-md border-amber-500/50 bg-amber-500/5">
           <AlertCircle className="h-4 w-4" />
@@ -245,19 +261,21 @@ const GoLive = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className={embedded ? "" : "min-h-screen bg-background pb-20"}>
       {approvalDialog}
-      <Navigation />
+      {!embedded && <Navigation />}
 
-      <div className="container mx-auto px-4 py-6 max-w-lg">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mb-3 -ml-2 gap-1 text-muted-foreground"
-          onClick={() => navigate("/live-now")}
-        >
-          <ArrowLeft className="h-4 w-4" /> Back
-        </Button>
+      <div className={embedded ? "" : "container mx-auto px-4 py-6 max-w-lg"}>
+        {!embedded && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mb-3 -ml-2 gap-1 text-muted-foreground"
+            onClick={() => navigate("/live-now")}
+          >
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Button>
+        )}
 
         {existingSession && (
           <Alert className="mb-4 border-destructive">
@@ -279,7 +297,7 @@ const GoLive = () => {
           </Alert>
         )}
 
-        <Card className={existingSession ? "opacity-50 pointer-events-none" : ""}>
+        <Card className={`${existingSession ? "opacity-50 pointer-events-none" : ""} ${embedded ? "border-0 shadow-none" : ""}`}>
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-2 text-lg">
               <Video className="h-5 w-5 text-red-500" />
