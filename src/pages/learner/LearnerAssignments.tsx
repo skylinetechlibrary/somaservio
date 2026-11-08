@@ -10,6 +10,8 @@ import { useLearnerContent } from "@/hooks/useLearnerContent";
 import QuizRunner, { type LearnerQuiz } from "@/components/learner/QuizRunner";
 import LearnerResourceGrid from "@/components/learner/LearnerResourceGrid";
 import { PageHeading, SectionCard, EmptyState } from "@/components/learner/shared";
+import { visibleToLearner } from "@/lib/assessments";
+import { normalizeClassLabel } from "@/lib/class-labels";
 
 const COMPETITION_TYPES = ["competition", "challenge", "contest"];
 
@@ -26,12 +28,13 @@ const LearnerAssignments = () => {
     (async () => {
       const [quizRes, attemptRes] = await Promise.all<any>([
         (supabase as any).from("school_quizzes")
-          .select("id, title, description, subject, class_name, quiz_type, questions, time_limit_minutes, total_marks")
+          .select("id, title, description, subject, class_name, quiz_type, questions, time_limit_minutes, total_marks, assessment_format, instructions, attachment_path, attachment_name, due_at")
           .eq("school_id", activeSchoolId).eq("is_active", true),
         (supabase as any).from("school_quiz_attempts").select("quiz_id").eq("learner_id", enrollment.id),
       ]);
       if (!alive) return;
-      setQuizzes((quizRes.data as LearnerQuiz[]) || []);
+      // Only assessments for the learner's own class (or set for the whole school).
+      setQuizzes(((quizRes.data as LearnerQuiz[]) || []).filter((q) => visibleToLearner(q, enrollment.class_name, normalizeClassLabel)));
       setDone(new Set(((attemptRes.data as any[]) || []).map((a) => a.quiz_id)));
     })();
     return () => { alive = false; };
@@ -70,7 +73,13 @@ const LearnerAssignments = () => {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{quiz.title}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {[quiz.subject, `${quiz.questions?.length || 0} questions`, `${quiz.time_limit_minutes}min`].filter(Boolean).join(" • ")}
+                        {[
+                          quiz.quiz_type === "exam" ? "Exam" : null,
+                          quiz.subject,
+                          quiz.questions?.length ? `${quiz.questions.length} questions` : quiz.attachment_path ? "Question paper" : null,
+                          quiz.time_limit_minutes ? `${quiz.time_limit_minutes}min` : null,
+                          quiz.due_at ? `Due ${new Date(quiz.due_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : null,
+                        ].filter(Boolean).join(" • ")}
                       </p>
                     </div>
                     {done.has(quiz.id) ? (

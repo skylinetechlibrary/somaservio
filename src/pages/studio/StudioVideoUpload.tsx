@@ -71,7 +71,7 @@ function fmtDur(s?: number) {
   return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
-export default function StudioVideoUpload({ onDone }: { onDone?: () => void } = {}) {
+export default function StudioVideoUpload({ onDone, defaultSchoolId }: { onDone?: () => void; defaultSchoolId?: string | null } = {}) {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
   const returnTo = sp.get("returnTo") || "/studio/videos";
@@ -82,7 +82,9 @@ export default function StudioVideoUpload({ onDone }: { onDone?: () => void } = 
   const { targets: publishTargets } = usePublishTargets();
 
   const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
-    (channel?.type === "school" || channel?.type === "teacher") ? (scopeSchoolId ?? null) : null
+    defaultSchoolId !== undefined
+      ? defaultSchoolId
+      : (channel?.type === "school" || channel?.type === "teacher") ? (scopeSchoolId ?? null) : null
   );
 
   const { isBlockedByPendingSchool, pendingSchool } = useSchoolOwnerStatus();

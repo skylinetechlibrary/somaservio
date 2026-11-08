@@ -16,3 +16,6 @@
 .chat-record-dot{width:10px;height:10px;border-radius:9999px;background:hsl(var(--destructive));animation:chat-pulse 1s ease-in-out infinite;}
 @keyframes chat-pulse{50%{opacity:.25;}}
 @media(min-width:1024px){.messaging-shell{height:calc(100dvh - 1rem);}}
+/* Inside the teacher portal: fill the space below the portal's own 3.5rem header. */
+.messaging-shell[data-embedded=true]{height:calc(100dvh - 3.5rem);}
+@media(min-width:1024px){.messaging-shell[data-embedded=true]{height:calc(100dvh - 3.5rem);}}
