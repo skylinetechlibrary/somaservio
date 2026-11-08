@@ -1,43 +1,52 @@
-import { FileText } from "lucide-react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { FileText, Plus } from "lucide-react";
 import { PageHeading, SectionCard, EmptyState } from "@/components/learner/shared";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
-
-const fmt = (v: string) => new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+import CreateAssessmentDialog from "@/components/teacher/CreateAssessmentDialog";
+import AssessmentList from "@/components/teacher/AssessmentList";
 
 const TeacherExams = () => {
-  const { workspace } = useTeacherContext();
+  const qc = useQueryClient();
+  const { workspace, activeSchoolId } = useTeacherContext();
   const { assignments } = useTeacherDashboard();
+  const [creating, setCreating] = useState(false);
   const exams = ((assignments.data?.quizzes as any[]) || []).filter((q) => q.quiz_type === "exam");
 
   return (
     <div>
-      <PageHeading title="Exams" subtitle={workspace?.school?.name || "Personal workspace"} />
+      <PageHeading
+        title="Exams"
+        subtitle={workspace?.school?.name || "Personal workspace"}
+        action={
+          activeSchoolId ? (
+            <Button size="sm" className="rounded-xl" onClick={() => setCreating(true)}>
+              <Plus className="mr-1.5 h-4 w-4" /> Create Exam
+            </Button>
+          ) : undefined
+        }
+      />
       <SectionCard>
-        {assignments.isLoading ? (
-          <div className="space-y-2">{[0, 1].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
-        ) : exams.length === 0 ? (
-          <EmptyState icon={FileText} title="No exams yet" hint="Exams you set for your classes appear here." />
+        {!activeSchoolId ? (
+          <EmptyState icon={FileText} title="Choose a school" hint="Switch to a school workspace to set exams." />
         ) : (
-          <ul className="space-y-2">
-            {exams.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 rounded-xl border border-border/60 p-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{e.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[e.class_name, e.subject].filter(Boolean).join(" • ")} · {e.total_marks ?? 0} marks · {fmt(e.created_at)}
-                  </span>
-                </span>
-                <Badge variant={e.is_active ? "default" : "secondary"} className="text-[10px]">
-                  {e.is_active ? "Active" : "Closed"}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          <AssessmentList
+            rows={exams}
+            loading={assignments.isLoading}
+            emptyTitle="No exams yet"
+            emptyHint="Type the questions, generate them with AI, or upload a question paper."
+          />
         )}
       </SectionCard>
+
+      <CreateAssessmentDialog
+        open={creating}
+        onOpenChange={setCreating}
+        mode="exam"
+        onCreated={() => void qc.invalidateQueries({ queryKey: ["teacher-assignments"] })}
+      />
     </div>
   );
 };
