@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Users, GraduationCap, BookOpen, Clapperboard, Radio, ClipboardList,
   Upload, Video, ChevronRight, CalendarDays, Megaphone, Activity, BarChart3, FileText,
@@ -29,7 +29,6 @@ const timeAgo = (v?: string | null) => {
 };
 
 const TeacherDashboard = () => {
-  const navigate = useNavigate();
   const upload = useCreatorUpload();
   const { fullName, workspace, activeSchoolId, myClasses, subjects } = useTeacherContext();
   const { learners, resources, videos, liveSessions, assignments, announcements, activity, performance } =
