@@ -67,8 +67,6 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'outline' | 'dest
 
 export const TeacherInvitations = ({ schoolId }: Props) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<FoundUser[]>([]);
-  const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<FoundUser | null>(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -157,24 +155,17 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     void load();
   }, [load]);
 
-  const runSearch = async () => {
-    if (query.trim().length < 2) {
-      toast.error('Type at least 2 characters');
-      return;
-    }
-    setSearching(true);
-    const { data, error } = await (supabase as any).rpc('search_soma_users', {
-      _school_id: schoolId,
-      _q: query.trim(),
-    });
-    setSearching(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setResults((data || []) as FoundUser[]);
-    if (!data?.length) toast.info('No existing SOMA account matched — you can invite by email below');
-  };
+  const {
+    results,
+    searching,
+    searchedFor,
+    error: searchError,
+  } = useLivePeopleSearch<FoundUser>({
+    rpc: 'search_soma_users',
+    schoolId,
+    query,
+    enabled: open && mode === 'existing',
+  });
 
   const sendInvite = async () => {
     const useExisting = mode === 'existing';

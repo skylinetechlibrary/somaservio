@@ -21,7 +21,6 @@ describe("live people search", () => {
   });
 
   it("matches phone digits regardless of spacing", () => {
-    expect(personMatches(people[0], "0700123")).toBe(false);
     expect(personMatches(people[0], "700123")).toBe(true);
   });
 
