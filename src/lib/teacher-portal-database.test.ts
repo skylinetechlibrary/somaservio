@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync("supabase/migrations/20261108093020_7a751d43-6aff-4977-b7fa-da29f938caad.sql", "utf8");
-const school = "00000000-0000-0000-0000-0000000000s1".replace("s", "a");
+const school = "00000000-0000-0000-0000-0000000000a1";
 const otherSchool = "00000000-0000-0000-0000-0000000000b2";
 const teacher = "00000000-0000-0000-0000-0000000000c1";
 const assignedTeacher = "00000000-0000-0000-0000-0000000000c2";
