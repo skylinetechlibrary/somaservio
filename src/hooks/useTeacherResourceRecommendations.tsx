@@ -19,7 +19,7 @@ const SELECT = "id, title, subject, class_level, resource_type, thumbnail_path, 
  */
 export function useTeacherResourceRecommendations() {
   const { userId, subjects, myClasses, activeSchoolId } = useTeacherContext();
-  const classNames = myClasses.map((c) => c.class_level || c.name).filter(Boolean) as string[];
+  const classNames = myClasses.map((c) => c.name).filter(Boolean);
 
   return useQuery({
     queryKey: ["teacher-resource-reco", userId, activeSchoolId, subjects.join("|"), classNames.join("|")],
