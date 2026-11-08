@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,6 +27,10 @@ import {
 const HostLive = () => {
   const { sessionId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Inside the teacher portal the session stays within the portal frame.
+  const inTeacherPortal = location.pathname.startsWith("/teacher-dashboard");
+  const exitPath = inTeacherPortal ? "/teacher-dashboard/live-lessons" : "/live-now";
   const { toast } = useToast();
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -71,7 +75,7 @@ const HostLive = () => {
 
       if (error || !data) {
         toast({ title: "Error", description: "Live session not found", variant: "destructive" });
-        navigate("/live-now");
+        navigate(exitPath);
         return;
       }
 
@@ -87,7 +91,7 @@ const HostLive = () => {
 
       if (!ownerCheck) {
         toast({ title: "Error", description: "You are not the host of this session", variant: "destructive" });
-        navigate("/live-now");
+        navigate(exitPath);
         return;
       }
 
@@ -189,7 +193,7 @@ const HostLive = () => {
         description: "Your class has been ended successfully",
       });
 
-      navigate("/live-now", { replace: true });
+      navigate(exitPath, { replace: true });
     } catch (error) {
       console.error("Error ending live session:", error);
       toast({
@@ -216,7 +220,7 @@ const HostLive = () => {
             <VideoOff className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
             <h2 className="text-xl font-semibold mb-2">Live session ended</h2>
             <p className="text-muted-foreground mb-6">This live session has been ended.</p>
-            <Button onClick={() => navigate("/live-now")}>Back to Live Sessions</Button>
+            <Button onClick={() => navigate(exitPath)}>Back to Live Sessions</Button>
           </CardContent>
         </Card>
       </div>
@@ -232,7 +236,7 @@ const HostLive = () => {
   const isYouTube = session.streaming_platform === 'youtube';
 
   return (
-    <div className="h-screen flex flex-col md:flex-row bg-background">
+    <div className={`${inTeacherPortal ? "h-[calc(100dvh-5.5rem)] overflow-hidden rounded-2xl border border-border/60 sm:h-[calc(100dvh-6rem)]" : "h-screen"} flex flex-col md:flex-row bg-background`}>
       {/* Main Video Area */}
       <div className="flex-1 flex flex-col min-h-0">
         {/* Header with Back button */}
