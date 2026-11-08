@@ -99,6 +99,8 @@ const TeacherExams = lazyWithRetry(() => import("./pages/teacher/TeacherExams"))
 const TeacherAnalytics = lazyWithRetry(() => import("./pages/teacher/TeacherAnalytics"));
 const TeacherCalendar = lazyWithRetry(() => import("./pages/teacher/TeacherCalendar"));
 const TeacherNotifications = lazyWithRetry(() => import("./pages/teacher/TeacherNotifications"));
+const TeacherCourses = lazyWithRetry(() => import("./pages/teacher/TeacherCourses"));
+const TeacherMessages = lazyWithRetry(() => import("./pages/teacher/TeacherMessages"));
 const ProviderDashboard = lazyWithRetry(() => import("./pages/ProviderDashboard"));
 const LearnerLayout = lazyWithRetry(() => import("./pages/learner/LearnerLayout"));
 const LearnerDashboard = lazyWithRetry(() => import("./pages/learner/LearnerDashboard"));
@@ -248,6 +250,9 @@ const App = () => (
                 <Route path="analytics" element={<TeacherAnalytics />} />
                 <Route path="calendar" element={<TeacherCalendar />} />
                 <Route path="notifications" element={<TeacherNotifications />} />
+                <Route path="courses" element={<TeacherCourses />} />
+                <Route path="messages" element={<TeacherMessages />} />
+                <Route path="live/:sessionId" element={<HostLive />} />
               </Route>
               <Route path="/services" element={<FeatureGate feature="services" name="Services"><Services /></FeatureGate>} />
               <Route path="/services/:slug" element={<FeatureGate feature="services" name="Services"><ServiceProfile /></FeatureGate>} />
