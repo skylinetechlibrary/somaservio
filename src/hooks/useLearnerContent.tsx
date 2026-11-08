@@ -1,3 +1,4 @@
+import { sameClass } from "@/lib/class-labels";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLearnerContext } from "@/hooks/useLearnerContext";
@@ -121,7 +122,7 @@ export const useLearnerContent = () => {
       if ("teacher_id" in r) {
         const classOk = !r.class_id && !r.class_name
           ? true
-          : (classId && r.class_id === classId) || (className && r.class_name === className);
+          : (classId && r.class_id === classId) || sameClass(r.class_name, className);
         const streamOk = !r.stream || r.stream === "All" || (stream && r.stream === stream);
         return classOk && streamOk;
       }
