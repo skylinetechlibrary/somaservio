@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invitationUrl } from "@/lib/site-url";
 import { sendInvitationEmail } from "@/lib/invitation-email";
-import { Link2, Mail, MessageCircle, Plus, Search, UserCheck } from 'lucide-react';
+import { Link2, Loader2, Mail, MessageCircle, Plus, Search, UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,8 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
+import { useLivePeopleSearch } from '@/hooks/useLivePeopleSearch';
+import { LIVE_SEARCH_MIN_CHARS } from '@/lib/live-people-search';
 import { toast } from 'sonner';
 
 interface Props {
@@ -67,8 +69,6 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'outline' | 'dest
 
 export const TeacherInvitations = ({ schoolId }: Props) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<FoundUser[]>([]);
-  const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<FoundUser | null>(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -157,24 +157,17 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     void load();
   }, [load]);
 
-  const runSearch = async () => {
-    if (query.trim().length < 2) {
-      toast.error('Type at least 2 characters');
-      return;
-    }
-    setSearching(true);
-    const { data, error } = await (supabase as any).rpc('search_soma_users', {
-      _school_id: schoolId,
-      _q: query.trim(),
-    });
-    setSearching(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setResults((data || []) as FoundUser[]);
-    if (!data?.length) toast.info('No existing SOMA account matched — you can invite by email below');
-  };
+  const {
+    results,
+    searching,
+    searchedFor,
+    error: searchError,
+  } = useLivePeopleSearch<FoundUser>({
+    rpc: 'search_soma_users',
+    schoolId,
+    query,
+    enabled: open && mode === 'existing',
+  });
 
   const sendInvite = async () => {
     const useExisting = mode === 'existing';
@@ -228,7 +221,6 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     toast.success('Invitation created');
     setSelected(null);
     setQuery('');
-    setResults([]);
     setInviteEmail('');
     void load();
   };
@@ -289,38 +281,51 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
               <Plus className="mr-1 h-4 w-4" />Invite Teacher
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Invite a teacher</DialogTitle>
+          <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-lg gap-3 overflow-y-auto overflow-x-hidden rounded-lg p-4 sm:gap-4 sm:p-6">
+            <DialogHeader className="pr-6 text-left">
+              <DialogTitle className="text-base sm:text-lg">Invite a teacher</DialogTitle>
             </DialogHeader>
 
-            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'existing' | 'new'); setSelected(null); setLastLink(null); }}>
+            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'existing' | 'new'); setSelected(null); setLastLink(null); }} className="min-w-0">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="existing">Existing SOMA user</TabsTrigger>
-                <TabsTrigger value="new">New user</TabsTrigger>
+                <TabsTrigger value="existing" className="truncate px-2 text-xs sm:text-sm">Existing SOMA user</TabsTrigger>
+                <TabsTrigger value="new" className="truncate px-2 text-xs sm:text-sm">New user</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="existing" className="space-y-4 pt-3">
+              <TabsContent value="existing" className="space-y-3 pt-3">
                 <div>
-                  <Label>Search existing SOMA users</Label>
-                  <div className="mt-1 flex gap-2">
+                  <Label htmlFor="teacher-q">Search existing SOMA users</Label>
+                  <div className="relative mt-1">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
+                      id="teacher-q"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Name, email or phone"
-                      onKeyDown={(e) => e.key === 'Enter' && runSearch()}
+                      placeholder="Start typing a name, email or phone"
+                      autoComplete="off"
+                      className="pl-9 pr-9"
                     />
-                    <Button type="button" onClick={runSearch} disabled={searching}>
-                      <Search className="h-4 w-4" />
-                    </Button>
+                    {searching && (
+                      <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+                    )}
                   </div>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     Existing accounts are reused — a teacher never gets a second account, and the school never sees their password.
                   </p>
                 </div>
 
+                {query.trim().length > 0 && query.trim().length < LIVE_SEARCH_MIN_CHARS && (
+                  <p className="text-xs text-muted-foreground">Keep typing…</p>
+                )}
+                {searchError && <p className="text-xs text-destructive">{searchError}</p>}
+                {!searching && !searchError && searchedFor && results.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No existing SOMA account matches “{searchedFor}”. Use the New user tab to invite by email.
+                  </p>
+                )}
+
                 {results.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="max-h-56 space-y-2 overflow-y-auto">
                     {results.map((u) => {
                       const isLearnerAccount = u.account_type === 'learner';
                       const blocked = u.already_employed || isLearnerAccount;
