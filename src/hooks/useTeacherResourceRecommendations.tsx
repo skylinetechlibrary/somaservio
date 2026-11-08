@@ -6,11 +6,16 @@ import { rankResources, type RecoCandidate } from "@/lib/teacher-resource-reco";
 export interface RecommendedResource extends RecoCandidate {
   resource_type: string | null;
   thumbnail_path: string | null;
+  file_path: string | null;
+  file_type: string | null;
+  file_size: number | null;
+  created_at: string;
+  source_name: string | null;
   reason: string;
   score: number;
 }
 
-const SELECT = "id, title, subject, class_level, resource_type, thumbnail_path, download_count, uploader_id";
+const SELECT = "id, title, subject, class_level, resource_type, thumbnail_path, download_count, uploader_id, file_path, file_type, file_size, created_at, source_name";
 
 /**
  * Library resources for the teacher, ranked by subjects they teach, the
