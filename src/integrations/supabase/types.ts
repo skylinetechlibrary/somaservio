@@ -7760,6 +7760,7 @@ export type Database = {
         Args: { _school_id: string }
         Returns: {
           auth_user_id: string
+          avatar_url: string
           class_id: string
           class_name: string
           created_at: string
