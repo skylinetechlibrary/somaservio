@@ -44,9 +44,11 @@ interface UploadFormProps {
   onClose: () => void;
   editingResource?: any | null;
   onSaved?: () => void;
+  /** Pre-selects "Publish as" this school for new uploads (e.g. from the teacher portal). */
+  defaultSchoolId?: string | null;
 }
 
-const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
+const UploadForm = ({ onClose, editingResource, onSaved, defaultSchoolId = null }: UploadFormProps) => {
   const { countryId: uploaderCountryId, curriculumId: uploaderCurriculumId } = useMyCurriculumContext();
   const navigate = useNavigate();
   const isEditing = !!editingResource;
@@ -57,7 +59,7 @@ const UploadForm = ({ onClose, editingResource, onSaved }: UploadFormProps) => {
   const [educationLevel, setEducationLevel] = useState<EducationLevel | ''>('');
   const [sourceName, setSourceName] = useState('');
   const [publishSchoolId, setPublishSchoolId] = useState<string | null>(
-    editingResource?.published_school_id ?? null
+    editingResource ? (editingResource.published_school_id ?? null) : defaultSchoolId
   );
   /** Extra schools the same resource is copied to (multi-school teachers). */
   const [extraSchoolIds, setExtraSchoolIds] = useState<string[]>([]);
