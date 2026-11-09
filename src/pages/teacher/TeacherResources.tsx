@@ -77,7 +77,7 @@ const TeacherResources = () => {
   const recoRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return recoData.filter((r) => {
-      if (cls !== "all" && normalizeClassLabel(r.class_level) !== cls) return false;
+      if (cls !== "all" && normalizeClassLabel(label(r.class_level)) !== cls) return false;
       if (subject !== "all" && (r.subject || "").toLowerCase() !== subject.toLowerCase()) return false;
       if (type !== "all" && r.resource_type !== type) return false;
       if (!q) return true;
