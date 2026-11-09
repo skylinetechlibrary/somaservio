@@ -42,6 +42,58 @@ export function scoreResource(r: RecoCandidate, s: TeacherRecoSignals) {
   return { score, reason };
 }
 
+/** Same recommendation sources the teacher Videos page offers. */
+export type ResourceRecoMode = "for_you" | "subjects" | "following" | "teachers" | "discovery";
+
+export interface ResourceRecoSources {
+  /** People the teacher follows. */
+  following: Set<string>;
+  /** Fellow teachers at the teacher's schools. */
+  teachers: Set<string>;
+}
+
+const newest = <T extends { created_at?: string | null }>(a: T, b: T) =>
+  (b.created_at ?? "").localeCompare(a.created_at ?? "");
+
+/**
+ * Picks resources for one recommendation filter. Already-seen and own
+ * uploads are never suggested; "For you" keeps the existing ranking.
+ */
+export function pickResourceRecommendations<T extends RecoCandidate & { created_at?: string | null }>(
+  rows: T[],
+  s: TeacherRecoSignals,
+  mode: ResourceRecoMode,
+  sources: ResourceRecoSources,
+  limit = 12,
+): Array<T & { score: number; reason: string }> {
+  const fresh = rows.filter((r) => !s.seenIds.has(r.id) && !(s.userId && r.owner_id === s.userId));
+  const taught = new Set(s.subjects.map(norm));
+  switch (mode) {
+    case "subjects":
+      return rankResources(fresh.filter((r) => taught.has(norm(r.subject))), s, limit);
+    case "following":
+      return fresh
+        .filter((r) => r.owner_id && sources.following.has(r.owner_id))
+        .sort(newest)
+        .slice(0, limit)
+        .map((r) => ({ ...r, score: 1, reason: "From someone you follow" }));
+    case "teachers":
+      return fresh
+        .filter((r) => r.owner_id && sources.teachers.has(r.owner_id))
+        .sort(newest)
+        .slice(0, limit)
+        .map((r) => ({ ...r, score: 1, reason: "From a fellow teacher" }));
+    case "discovery":
+      return fresh
+        .filter((r) => !taught.has(norm(r.subject)))
+        .sort(newest)
+        .slice(0, limit)
+        .map((r) => ({ ...r, score: 1, reason: "Something new in the library" }));
+    default:
+      return rankResources(fresh, s, limit);
+  }
+}
+
 export function rankResources<T extends RecoCandidate>(rows: T[], s: TeacherRecoSignals, limit = 12) {
   return rows
     .map((r) => ({ ...r, ...scoreResource(r, s) }))
