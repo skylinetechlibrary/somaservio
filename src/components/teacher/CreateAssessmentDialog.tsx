@@ -12,8 +12,11 @@ import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useAIRouter } from "@/hooks/useAIRouter";
 import { uploadToR2 } from "@/lib/r2";
 import { SUBJECTS } from "@/lib/constants";
+import { useAssessmentScope } from "@/hooks/useAssessmentScope";
+import { groupByName, singleId, topicText } from "@/lib/assessment-scope";
+import AssessmentScopeFields, { emptyScope, termName, type ScopeValue } from "@/components/teacher/AssessmentScopeFields";
 import {
-  ASSESSMENT_FORMATS, TERMS, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
+  ASSESSMENT_FORMATS, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
   type AssessmentFormat, type AssessmentQuestion, type QuestionKind,
 } from "@/lib/assessments";
 import { cn } from "@/lib/utils";
@@ -41,9 +44,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
 
   const [title, setTitle] = useState("");
   const [classId, setClassId] = useState("");
-  const [subject, setSubject] = useState("");
-  const [topic, setTopic] = useState("");
-  const [term, setTerm] = useState("");
+  const [scope, setScope] = useState<ScopeValue>(emptyScope());
   const [instructions, setInstructions] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [duration, setDuration] = useState(isExam ? "60" : "0");
@@ -57,17 +58,47 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
 
   useEffect(() => {
     if (!open) return;
-    setTitle(""); setClassId(""); setSubject(taught[0] ?? ""); setTopic(""); setTerm(""); setInstructions("");
+    setTitle(""); setClassId(""); setScope(emptyScope()); setInstructions("");
     setDueAt(""); setDuration(isExam ? "60" : "0"); setFormat("mcq"); setQuestions([blankQuestion("mcq")]);
     setFile(null); setUploadMarks("100"); setPublish(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, isExam, taught.join("|")]);
+  }, [open, isExam]);
 
-  const subjectOptions = useMemo(
-    () => Array.from(new Set([...taught, ...SUBJECTS].filter(Boolean))),
-    [taught],
-  );
   const selectedClass = myClasses.find((c) => c.id === classId) ?? null;
+  const scopeClasses = useMemo(() => (selectedClass ? [selectedClass] : myClasses), [selectedClass, myClasses]);
+  const curriculum = useAssessmentScope({
+    schoolId: activeSchoolId,
+    classes: scopeClasses,
+    subject: scope.subject,
+    term: scope.term,
+    theme: scope.theme,
+  });
+
+  // Subjects come from the class's curriculum; subjects the teacher teaches
+  // are listed first. Without any configured curriculum, fall back to the
+  // teacher's subjects (then the general list) so the form is never empty.
+  const subjectOptions = useMemo(() => {
+    const taughtSet = new Set(taught.map((s) => s.trim().toLowerCase()));
+    const list = curriculum.subjects.length
+      ? curriculum.subjects
+      : curriculum.loadingSubjects
+        ? []
+        : groupByName((taught.length ? taught : [...SUBJECTS]).map((name, i) => ({ name, order: i })));
+    return [...list].sort((a, b) => Number(taughtSet.has(b.name.toLowerCase())) - Number(taughtSet.has(a.name.toLowerCase())));
+  }, [curriculum.subjects, curriculum.loadingSubjects, taught]);
+
+  // Keep the chosen subject valid for the selected class; preselect a taught one.
+  useEffect(() => {
+    if (!open || curriculum.loadingSubjects) return;
+    if (scope.subject && subjectOptions.some((s) => s.name === scope.subject)) return;
+    const taughtSet = new Set(taught.map((s) => s.trim().toLowerCase()));
+    const preferred = subjectOptions.find((s) => taughtSet.has(s.name.toLowerCase()))?.name ?? "";
+    if (preferred !== scope.subject) setScope((s) => ({ ...emptyScope(preferred), term: s.term }));
+  }, [open, subjectOptions, curriculum.loadingSubjects, scope.subject, taught]);
+
+  const subject = scope.subject;
+  const term = termName(scope.term);
+  const topicNames = scope.topics.length ? scope.topics : scope.customTopic.trim() ? [scope.customTopic.trim()] : [];
+  const topic = topicText(scope.topics, scope.customTopic);
   const defaultKind: QuestionKind = format === "structured" ? "structured" : format === "typed" ? "typed" : "mcq";
   const marks = format === "upload" ? Number(uploadMarks) || 0 : totalMarks(questions);
 
