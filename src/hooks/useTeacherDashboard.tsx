@@ -13,6 +13,7 @@ export interface TeacherLearner {
   user_id: string | null;
   class_id?: string | null;
   gender?: string | null;
+  avatar_url?: string | null;
 }
 
 export interface TeacherResourceRow {

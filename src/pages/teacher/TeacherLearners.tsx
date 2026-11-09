@@ -6,9 +6,33 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import OptimizedImage from "@/components/OptimizedImage";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
-import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
+import { useTeacherDashboard, type TeacherLearner } from "@/hooks/useTeacherDashboard";
 import { classOptions, normalizeClassLabel } from "@/lib/class-labels";
+import { cn } from "@/lib/utils";
+
+const initials = (name: string) =>
+  name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+
+/** Student profile picture with an initials fallback when none is set. */
+const LearnerAvatar = ({ learner, className }: { learner: TeacherLearner; className?: string }) => {
+  const fallback = (
+    <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary", className)}>
+      {initials(learner.full_name)}
+    </span>
+  );
+  if (!learner.avatar_url) return fallback;
+  return (
+    <OptimizedImage
+      src={learner.avatar_url}
+      alt={learner.full_name}
+      fallback={fallback}
+      className={cn("shrink-0 rounded-full object-cover", className)}
+      skeletonClassName="rounded-full"
+    />
+  );
+};
 
 const TeacherLearners = () => {
   const [params] = useSearchParams();
@@ -31,12 +55,12 @@ const TeacherLearners = () => {
     return (learners.data || []).filter((l) => {
       if (cls !== "all" && normalizeClassLabel(l.class_name) !== cls) return false;
       if (!q) return true;
-      return `${l.full_name} ${l.learner_uid ?? ""}`.toLowerCase().includes(q);
+      return `${l.full_name} ${l.class_name ?? ""} ${l.stream ?? ""}`.toLowerCase().includes(q);
     });
   }, [learners.data, search, cls]);
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeading
         title="Learners"
         subtitle={workspace?.school?.name || "Personal workspace"}
@@ -53,11 +77,11 @@ const TeacherLearners = () => {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or learner ID…"
-            className="h-9 min-w-0 flex-1 rounded-xl sm:max-w-xs"
+            placeholder="Search by name or class…"
+            className="h-9 min-w-[10rem] flex-1 rounded-xl sm:max-w-xs"
           />
           <Select value={cls} onValueChange={setCls}>
-            <SelectTrigger className="h-9 w-40 rounded-xl"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-9 w-full rounded-xl min-[400px]:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All my classes</SelectItem>
               {options.map((c) => (
@@ -77,39 +101,41 @@ const TeacherLearners = () => {
           <EmptyState icon={Users} title="No learners found" hint="Learners enrolled in your classes appear here." />
         ) : (
           <>
-            <ul className="space-y-2 sm:hidden">
+            <ul className="space-y-2 md:hidden">
               {rows.map((l) => (
-                <li key={l.id} className="flex items-center gap-3 rounded-xl border border-border/60 p-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                    {l.full_name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
-                  </span>
+                <li key={l.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border/60 p-3">
+                  <LearnerAvatar learner={l} className="h-10 w-10" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{l.full_name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {[l.class_name, l.stream, l.learner_uid].filter(Boolean).join(" • ")}
+                      {[l.class_name, l.stream].filter(Boolean).join(" • ") || "—"}
                     </span>
                   </span>
+                  <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{l.status || "active"}</Badge>
                 </li>
               ))}
             </ul>
-            <table className="hidden w-full text-sm sm:table">
+            <table className="hidden w-full table-fixed text-sm md:table">
               <thead>
                 <tr className="border-b border-border/60 text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Learner</th>
-                  <th className="py-2 pr-3 font-medium">Learner ID</th>
+                  <th className="w-[45%] py-2 pr-3 font-medium">Learner</th>
                   <th className="py-2 pr-3 font-medium">Class</th>
                   <th className="py-2 pr-3 font-medium">Stream</th>
-                  <th className="py-2 font-medium">Status</th>
+                  <th className="w-24 py-2 font-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((l) => (
                   <tr key={l.id} className="border-b border-border/40 last:border-0">
-                    <td className="py-2.5 pr-3 font-medium">{l.full_name}</td>
-                    <td className="py-2.5 pr-3 text-muted-foreground">{l.learner_uid || "—"}</td>
-                    <td className="py-2.5 pr-3">{l.class_name || "—"}</td>
-                    <td className="py-2.5 pr-3">{l.stream || "—"}</td>
-                    <td className="py-2.5">
+                    <td className="py-2 pr-3">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <LearnerAvatar learner={l} className="h-8 w-8" />
+                        <span className="truncate font-medium">{l.full_name}</span>
+                      </span>
+                    </td>
+                    <td className="truncate py-2 pr-3">{l.class_name || "—"}</td>
+                    <td className="truncate py-2 pr-3">{l.stream || "—"}</td>
+                    <td className="py-2">
                       <Badge variant="secondary" className="text-[10px] capitalize">{l.status || "active"}</Badge>
                     </td>
                   </tr>
