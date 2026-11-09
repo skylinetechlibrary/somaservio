@@ -12,8 +12,11 @@ import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useAIRouter } from "@/hooks/useAIRouter";
 import { uploadToR2 } from "@/lib/r2";
 import { SUBJECTS } from "@/lib/constants";
+import { useAssessmentScope } from "@/hooks/useAssessmentScope";
+import { groupByName, singleId, topicText } from "@/lib/assessment-scope";
+import AssessmentScopeFields, { emptyScope, termName, type ScopeValue } from "@/components/teacher/AssessmentScopeFields";
 import {
-  ASSESSMENT_FORMATS, TERMS, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
+  ASSESSMENT_FORMATS, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
   type AssessmentFormat, type AssessmentQuestion, type QuestionKind,
 } from "@/lib/assessments";
 import { cn } from "@/lib/utils";
@@ -41,9 +44,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
 
   const [title, setTitle] = useState("");
   const [classId, setClassId] = useState("");
-  const [subject, setSubject] = useState("");
-  const [topic, setTopic] = useState("");
-  const [term, setTerm] = useState("");
+  const [scope, setScope] = useState<ScopeValue>(emptyScope());
   const [instructions, setInstructions] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [duration, setDuration] = useState(isExam ? "60" : "0");
@@ -57,17 +58,47 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
 
   useEffect(() => {
     if (!open) return;
-    setTitle(""); setClassId(""); setSubject(taught[0] ?? ""); setTopic(""); setTerm(""); setInstructions("");
+    setTitle(""); setClassId(""); setScope(emptyScope()); setInstructions("");
     setDueAt(""); setDuration(isExam ? "60" : "0"); setFormat("mcq"); setQuestions([blankQuestion("mcq")]);
     setFile(null); setUploadMarks("100"); setPublish(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, isExam, taught.join("|")]);
+  }, [open, isExam]);
 
-  const subjectOptions = useMemo(
-    () => Array.from(new Set([...taught, ...SUBJECTS].filter(Boolean))),
-    [taught],
-  );
   const selectedClass = myClasses.find((c) => c.id === classId) ?? null;
+  const scopeClasses = useMemo(() => (selectedClass ? [selectedClass] : myClasses), [selectedClass, myClasses]);
+  const curriculum = useAssessmentScope({
+    schoolId: activeSchoolId,
+    classes: scopeClasses,
+    subject: scope.subject,
+    term: scope.term,
+    theme: scope.theme,
+  });
+
+  // Subjects come from the class's curriculum; subjects the teacher teaches
+  // are listed first. Without any configured curriculum, fall back to the
+  // teacher's subjects (then the general list) so the form is never empty.
+  const subjectOptions = useMemo(() => {
+    const taughtSet = new Set(taught.map((s) => s.trim().toLowerCase()));
+    const list = curriculum.subjects.length
+      ? curriculum.subjects
+      : curriculum.loadingSubjects
+        ? []
+        : groupByName((taught.length ? taught : [...SUBJECTS]).map((name, i) => ({ name, order: i })));
+    return [...list].sort((a, b) => Number(taughtSet.has(b.name.toLowerCase())) - Number(taughtSet.has(a.name.toLowerCase())));
+  }, [curriculum.subjects, curriculum.loadingSubjects, taught]);
+
+  // Keep the chosen subject valid for the selected class; preselect a taught one.
+  useEffect(() => {
+    if (!open || curriculum.loadingSubjects) return;
+    if (scope.subject && subjectOptions.some((s) => s.name === scope.subject)) return;
+    const taughtSet = new Set(taught.map((s) => s.trim().toLowerCase()));
+    const preferred = subjectOptions.find((s) => taughtSet.has(s.name.toLowerCase()))?.name ?? "";
+    if (preferred !== scope.subject) setScope((s) => ({ ...emptyScope(preferred), term: s.term }));
+  }, [open, subjectOptions, curriculum.loadingSubjects, scope.subject, taught]);
+
+  const subject = scope.subject;
+  const term = termName(scope.term);
+  const topicNames = scope.topics.length ? scope.topics : scope.customTopic.trim() ? [scope.customTopic.trim()] : [];
+  const topic = topicText(scope.topics, scope.customTopic);
   const defaultKind: QuestionKind = format === "structured" ? "structured" : format === "typed" ? "typed" : "mcq";
   const marks = format === "upload" ? Number(uploadMarks) || 0 : totalMarks(questions);
 
@@ -92,7 +123,8 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         subject,
         classLevel: selectedClass?.name,
         term,
-        topics: topic ? [topic] : [],
+        theme: scope.theme || undefined,
+        topics: topicNames,
         duration: `${duration || 60} minutes`,
         mcqCount: aiCounts.mcq,
         structuredCount: aiCounts.structured,
@@ -106,7 +138,8 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
     const picked = [...take("mcq", aiCounts.mcq), ...take("structured", aiCounts.structured), ...take("typed", aiCounts.typed)];
     if (!picked.length) { toast.error("The AI reply couldn't be read. Please try again."); return; }
     setQuestions(picked);
-    if (!title.trim()) setTitle(`${subject}${topic ? ` — ${topic}` : ""} ${isExam ? "Exam" : "Assignment"}`);
+    const topicLabel = topicNames.length === 1 ? ` — ${topicNames[0]}` : topicNames.length > 1 ? ` — ${topicNames.length} topics` : "";
+    if (!title.trim()) setTitle(`${subject}${topicLabel} ${isExam ? "Exam" : "Assignment"}`);
     toast.success(`${picked.length} questions generated. Review and edit before saving.`);
   };
 
@@ -141,8 +174,12 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         description: instructions.trim() || null,
         instructions: instructions.trim() || null,
         subject,
-        topic: topic.trim() || null,
-        term: term || null,
+        subject_id: curriculum.subjectIds.length === 1 ? curriculum.subjectIds[0] : null,
+        theme: scope.theme || null,
+        theme_id: scope.theme ? singleId(curriculum.themes, [scope.theme]) : null,
+        topic,
+        topic_id: singleId(curriculum.topics, scope.topics),
+        term,
         class_id: selectedClass?.id ?? null,
         class_name: selectedClass?.name ?? null,
         quiz_type: isExam ? "exam" : "quiz",
@@ -181,50 +218,39 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-6">
+            <div className="min-w-0 space-y-1.5 sm:col-span-6">
               <Label htmlFor="as-title">Title</Label>
               <Input id="as-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isExam ? "e.g. End of Term 1 Mathematics" : "e.g. Fractions practice"} />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5 sm:col-span-2">
               <Label>Class</Label>
-              <Select value={classId || WHOLE_SCHOOL} onValueChange={(v) => setClassId(v === WHOLE_SCHOOL ? "" : v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select value={classId || WHOLE_SCHOOL} onValueChange={(v) => { setClassId(v === WHOLE_SCHOOL ? "" : v); setScope((s) => ({ ...s, theme: "", topics: [] })); }}>
+                <SelectTrigger className="min-w-0"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={WHOLE_SCHOOL}>All my classes</SelectItem>
                   {myClasses.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Subject</Label>
-              <Select value={subject} onValueChange={setSubject}>
-                <SelectTrigger><SelectValue placeholder="Choose subject" /></SelectTrigger>
-                <SelectContent>
-                  {subjectOptions.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="as-topic">Topic</Label>
-              <Input id="as-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Fractions" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Term</Label>
-              <Select value={term} onValueChange={setTerm}>
-                <SelectTrigger><SelectValue placeholder="Choose term" /></SelectTrigger>
-                <SelectContent>{TERMS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
+            <AssessmentScopeFields
+              value={scope}
+              onChange={setScope}
+              subjects={subjectOptions}
+              themes={curriculum.themes}
+              topics={curriculum.topics}
+              loadingSubjects={curriculum.loadingSubjects}
+              loadingTopics={curriculum.loadingTopics}
+            />
+            <div className="min-w-0 space-y-1.5 sm:col-span-3">
               <Label htmlFor="as-duration">{isExam ? "Duration (minutes)" : "Time limit (minutes, 0 = none)"}</Label>
               <Input id="as-duration" type="number" min={0} value={duration} onChange={(e) => setDuration(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5 sm:col-span-3">
               <Label htmlFor="as-due">{isExam ? "Exam date" : "Due date"}</Label>
-              <Input id="as-due" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+              <Input id="as-due" type="datetime-local" className="min-w-0" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="min-w-0 space-y-1.5 sm:col-span-6">
               <Label htmlFor="as-instr">Instructions</Label>
               <Textarea id="as-instr" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Instructions for learners" className="min-h-[64px]" />
             </div>
@@ -253,7 +279,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
 
           {format === "ai" && (
             <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
                 {(["mcq", "structured", "typed"] as QuestionKind[]).map((k) => (
                   <div key={k} className="space-y-1">
                     <Label className="text-[11px]">{KIND_LABEL[k]}</Label>
@@ -300,10 +326,10 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
             <div className="space-y-3">
               {questions.map((q, i) => (
                 <div key={i} className="space-y-2 rounded-xl border border-border/60 p-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-muted-foreground">Q{i + 1}</span>
                     <Select value={kindOf(q)} onValueChange={(v) => updateQ(i, { ...blankQuestion(v as QuestionKind), question: q.question, marks: q.marks })}>
-                      <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-8 w-36 text-xs sm:w-40"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {(["mcq", "structured", "typed"] as QuestionKind[]).map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
                       </SelectContent>

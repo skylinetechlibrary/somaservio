@@ -39,6 +39,9 @@ export interface SchoolClassRow {
   stream: string | null;
   streams: string[] | null;
   subject_ids: string[] | null;
+  class_level?: string | null;
+  curriculum_id?: string | null;
+  curriculum_class_id?: string | null;
 }
 
 interface TeacherContextValue {
@@ -188,7 +191,7 @@ export const TeacherProvider = ({
     void (async () => {
       const { data } = await supabase
         .from("school_classes")
-        .select("id, name, level, stream, streams, subject_ids")
+        .select("id, name, level, stream, streams, subject_ids, class_level, curriculum_id, curriculum_class_id")
         .eq("school_id", activeSchoolId)
         .order("name");
       if (active) setClasses((data as any[]) || []);

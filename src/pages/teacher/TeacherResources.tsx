@@ -14,9 +14,20 @@ import { useTeacherResourceRecommendations, type RecommendedResource } from "@/h
 import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
 import { classOptions, normalizeClassLabel } from "@/lib/class-labels";
 import { downloadResourceFile } from "@/lib/library-download";
+import type { ResourceRecoMode } from "@/lib/teacher-resource-reco";
+import { cn } from "@/lib/utils";
 
 const fmt = (v: string) => new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const label = (t?: string | null) => (t || "").replace(/_/g, " ");
+
+/** Same recommendation filters as the teacher Videos page. */
+const RECO_FILTERS: Array<{ id: ResourceRecoMode; label: string; hint: string }> = [
+  { id: "for_you", label: "For you", hint: "Save or download library resources to improve these picks." },
+  { id: "subjects", label: "My subjects", hint: "Resources matching the subjects assigned to you appear here." },
+  { id: "following", label: "Following", hint: "Follow teachers and creators to see their resources here." },
+  { id: "teachers", label: "Teachers", hint: "Resources by other teachers at your school appear here." },
+  { id: "discovery", label: "Discover", hint: "Fresh resources you haven't seen yet." },
+];
 
 type Previewable = {
   id: string; title: string; subject: string | null; class_level: string; resource_type: string | null;
@@ -28,8 +39,9 @@ const TeacherResources = () => {
   const upload = useCreatorUpload();
   const { workspace, fullName, subjects: taught, myClasses } = useTeacherContext();
   const { resources } = useTeacherDashboard();
-  const reco = useTeacherResourceRecommendations();
-  const [tab, setTab] = useState<"all" | "mine" | "school">("all");
+  const [tab, setTab] = useState<"all" | "mine" | "school" | "recommended">("all");
+  const [recoMode, setRecoMode] = useState<ResourceRecoMode>("for_you");
+  const reco = useTeacherResourceRecommendations(recoMode, tab === "recommended");
   const [search, setSearch] = useState("");
   const [cls, setCls] = useState("all");
   const [subject, setSubject] = useState("all");
@@ -42,7 +54,11 @@ const TeacherResources = () => {
     () => Array.from(new Set([...taught, ...data.map((r) => r.subject || "")].filter(Boolean))).sort(),
     [data, taught],
   );
-  const typeOpts = useMemo(() => Array.from(new Set(data.map((r) => r.resource_type || "").filter(Boolean))).sort(), [data]);
+  const recoData = reco.data || [];
+  const typeOpts = useMemo(
+    () => Array.from(new Set([...data, ...(tab === "recommended" ? recoData : [])].map((r) => r.resource_type || "").filter(Boolean))).sort(),
+    [data, recoData, tab],
+  );
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -57,8 +73,21 @@ const TeacherResources = () => {
     });
   }, [data, tab, search, cls, subject, type]);
 
+  // Recommended results respect the same search, class, subject and type filters.
+  const recoRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return recoData.filter((r) => {
+      if (cls !== "all" && normalizeClassLabel(label(r.class_level)) !== cls) return false;
+      if (subject !== "all" && (r.subject || "").toLowerCase() !== subject.toLowerCase()) return false;
+      if (type !== "all" && r.resource_type !== type) return false;
+      if (!q) return true;
+      return `${r.title} ${r.subject ?? ""} ${r.class_level ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [recoData, search, cls, subject, type]);
+  const activeReco = RECO_FILTERS.find((f) => f.id === recoMode)!;
+
   const filtered = tab !== "all" || cls !== "all" || subject !== "all" || type !== "all" || search.trim() !== "";
-  const clear = () => { setTab("all"); setCls("all"); setSubject("all"); setType("all"); setSearch(""); };
+  const clear = () => { setTab("all"); setRecoMode("for_you"); setCls("all"); setSubject("all"); setType("all"); setSearch(""); };
 
   const openRow = (r: TeacherResourceRow) =>
     setPreview({ ...r, class_level: r.class_name || "", file_path: r.file_path ?? null });
@@ -79,11 +108,14 @@ const TeacherResources = () => {
 
       <SectionCard>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-            <TabsList className="h-9 rounded-xl">
-              <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
-              <TabsTrigger value="mine" className="text-xs">My uploads</TabsTrigger>
-              <TabsTrigger value="school" className="text-xs">School</TabsTrigger>
+          <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="w-full min-w-0 sm:w-auto">
+            <TabsList className="flex h-9 w-full rounded-xl sm:inline-flex sm:w-auto">
+              <TabsTrigger value="all" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">All</TabsTrigger>
+              <TabsTrigger value="mine" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">My uploads</TabsTrigger>
+              <TabsTrigger value="school" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">School</TabsTrigger>
+              <TabsTrigger value="recommended" className="flex-1 gap-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">
+                <Sparkles className="hidden h-3.5 w-3.5 min-[400px]:block" />Recommended
+              </TabsTrigger>
             </TabsList>
           </Tabs>
           <Input
@@ -93,23 +125,41 @@ const TeacherResources = () => {
             className="h-9 min-w-0 flex-1 rounded-xl sm:max-w-xs"
           />
         </div>
+        {tab === "recommended" && (
+          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Recommendation filter">
+            {RECO_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setRecoMode(f.id)}
+                aria-pressed={recoMode === f.id}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  recoMode === f.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted",
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mb-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           <Select value={cls} onValueChange={setCls}>
-            <SelectTrigger className="h-9 rounded-xl text-xs sm:w-40"><SelectValue placeholder="Class" /></SelectTrigger>
+            <SelectTrigger className="h-9 min-w-0 rounded-xl text-xs sm:w-40"><SelectValue placeholder="Class" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All classes</SelectItem>
               {classOpts.map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={subject} onValueChange={setSubject}>
-            <SelectTrigger className="h-9 rounded-xl text-xs sm:w-40"><SelectValue placeholder="Subject" /></SelectTrigger>
+            <SelectTrigger className="h-9 min-w-0 rounded-xl text-xs sm:w-40"><SelectValue placeholder="Subject" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All subjects</SelectItem>
               {subjectOpts.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={type} onValueChange={setType}>
-            <SelectTrigger className="h-9 rounded-xl text-xs capitalize sm:w-40"><SelectValue placeholder="Type" /></SelectTrigger>
+            <SelectTrigger className="h-9 min-w-0 rounded-xl text-xs capitalize sm:w-40"><SelectValue placeholder="Type" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All types</SelectItem>
               {typeOpts.map((t) => <SelectItem key={t} value={t} className="capitalize">{label(t)}</SelectItem>)}
@@ -120,7 +170,40 @@ const TeacherResources = () => {
           )}
         </div>
 
-        {resources.isLoading ? (
+        {tab === "recommended" ? (
+          reco.isLoading ? (
+            <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
+          ) : recoRows.length === 0 ? (
+            <EmptyState
+              icon={Sparkles}
+              title={recoData.length ? "No recommendations match" : "No recommendations yet"}
+              hint={recoData.length ? "Try clearing the filters." : activeReco.hint}
+            />
+          ) : (
+            <ul className="space-y-2">
+              {recoRows.map((r) => (
+                <li key={r.id}>
+                  <button
+                    onClick={() => openReco(r)}
+                    className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border/60 p-3 text-left transition-colors hover:bg-muted/50"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary/10">
+                      <FileText className="h-4 w-4 text-secondary" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{r.title}</span>
+                      <span className="block truncate text-xs capitalize text-muted-foreground">
+                        {[label(r.class_level), r.subject, label(r.resource_type)].filter(Boolean).join(" • ")} · {fmt(r.created_at)}
+                      </span>
+                      <span className="block truncate text-[11px] text-primary">{r.reason}</span>
+                    </span>
+                    <Badge variant="outline" className="hidden h-fit shrink-0 text-[10px] min-[400px]:inline-flex">Library</Badge>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : resources.isLoading ? (
           <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
         ) : rows.length === 0 ? (
           <EmptyState icon={BookOpen} title="No resources found" hint={filtered ? "Try clearing the filters." : "Resources you or your school upload appear here."} />
@@ -130,7 +213,7 @@ const TeacherResources = () => {
               <li key={`${r.source}-${r.id}`}>
                 <button
                   onClick={() => openRow(r)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-border/60 p-3 text-left transition-colors hover:bg-muted/50"
+                  className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border/60 p-3 text-left transition-colors hover:bg-muted/50"
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                     <FileText className="h-4 w-4 text-primary" />
@@ -151,38 +234,6 @@ const TeacherResources = () => {
               </li>
             ))}
           </ul>
-        )}
-      </SectionCard>
-
-      <SectionCard
-        title="Recommended for you"
-        action={<span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" />Subjects you teach & your activity</span>}
-      >
-        {reco.isLoading ? (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
-        ) : !reco.data?.length ? (
-          <EmptyState icon={Sparkles} title="No recommendations yet" hint="Save or download library resources and they'll shape these suggestions." />
-        ) : (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {reco.data.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => openReco(r)}
-                className="flex items-center gap-3 rounded-xl border border-border/60 p-3 text-left transition-colors hover:bg-muted/50"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary/10">
-                  <FileText className="h-4 w-4 text-secondary" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{r.title}</span>
-                  <span className="block truncate text-xs capitalize text-muted-foreground">
-                    {[r.class_level, r.subject, label(r.resource_type)].filter(Boolean).join(" • ")}
-                  </span>
-                  <span className="block truncate text-[11px] text-primary">{r.reason}</span>
-                </span>
-              </button>
-            ))}
-          </div>
         )}
       </SectionCard>
 
