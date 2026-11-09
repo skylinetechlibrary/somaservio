@@ -218,15 +218,15 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-6">
+            <div className="min-w-0 space-y-1.5 sm:col-span-6">
               <Label htmlFor="as-title">Title</Label>
               <Input id="as-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isExam ? "e.g. End of Term 1 Mathematics" : "e.g. Fractions practice"} />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5 sm:col-span-2">
               <Label>Class</Label>
               <Select value={classId || WHOLE_SCHOOL} onValueChange={(v) => setClassId(v === WHOLE_SCHOOL ? "" : v)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="min-w-0"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={WHOLE_SCHOOL}>All my classes</SelectItem>
                   {myClasses.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -242,15 +242,15 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
               loadingSubjects={curriculum.loadingSubjects}
               loadingTopics={curriculum.loadingTopics}
             />
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-1.5 sm:col-span-3">
               <Label htmlFor="as-duration">{isExam ? "Duration (minutes)" : "Time limit (minutes, 0 = none)"}</Label>
               <Input id="as-duration" type="number" min={0} value={duration} onChange={(e) => setDuration(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5 sm:col-span-3">
               <Label htmlFor="as-due">{isExam ? "Exam date" : "Due date"}</Label>
-              <Input id="as-due" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+              <Input id="as-due" type="datetime-local" className="min-w-0" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="min-w-0 space-y-1.5 sm:col-span-6">
               <Label htmlFor="as-instr">Instructions</Label>
               <Textarea id="as-instr" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Instructions for learners" className="min-h-[64px]" />
             </div>
