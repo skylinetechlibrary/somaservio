@@ -47,7 +47,7 @@ export default function AssessmentScopeFields({ value, onChange, subjects, theme
 
   return (
     <>
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 space-y-1.5 sm:col-span-2">
         <Label>Subject</Label>
         <Select value={value.subject} onValueChange={(v) => set({ subject: v, theme: "", topics: [], customTopic: "" })}>
           <SelectTrigger className="min-w-0" disabled={loadingSubjects && subjects.length === 0}>
@@ -59,7 +59,7 @@ export default function AssessmentScopeFields({ value, onChange, subjects, theme
         </Select>
       </div>
 
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 space-y-1.5 sm:col-span-2">
         <Label>Term <span className="font-normal text-muted-foreground">(optional)</span></Label>
         <Select value={value.term} onValueChange={(v) => set({ term: v, theme: "", topics: [] })}>
           <SelectTrigger className="min-w-0"><SelectValue placeholder="Choose term" /></SelectTrigger>
@@ -71,7 +71,7 @@ export default function AssessmentScopeFields({ value, onChange, subjects, theme
       </div>
 
       {themes.length > 0 && (
-        <div className="min-w-0 space-y-1.5 sm:col-span-2">
+        <div className="min-w-0 space-y-1.5 sm:col-span-6">
           <Label>Theme <span className="font-normal text-muted-foreground">(optional)</span></Label>
           <Select value={value.theme || ANY_THEME} onValueChange={(v) => set({ theme: v === ANY_THEME ? "" : v, topics: [] })}>
             <SelectTrigger className="min-w-0 [&>span]:truncate"><SelectValue /></SelectTrigger>
@@ -83,7 +83,7 @@ export default function AssessmentScopeFields({ value, onChange, subjects, theme
         </div>
       )}
 
-      <div className="min-w-0 space-y-1.5 sm:col-span-2">
+      <div className="min-w-0 space-y-1.5 sm:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label>
             Topics <span className="font-normal text-muted-foreground">(optional{value.topics.length ? ` · ${value.topics.length} selected` : ""})</span>
