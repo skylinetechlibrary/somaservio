@@ -225,7 +225,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
             </div>
             <div className="min-w-0 space-y-1.5 sm:col-span-2">
               <Label>Class</Label>
-              <Select value={classId || WHOLE_SCHOOL} onValueChange={(v) => setClassId(v === WHOLE_SCHOOL ? "" : v)}>
+              <Select value={classId || WHOLE_SCHOOL} onValueChange={(v) => { setClassId(v === WHOLE_SCHOOL ? "" : v); setScope((s) => ({ ...s, theme: "", topics: [] })); }}>
                 <SelectTrigger className="min-w-0"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={WHOLE_SCHOOL}>All my classes</SelectItem>
@@ -279,7 +279,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
 
           {format === "ai" && (
             <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
                 {(["mcq", "structured", "typed"] as QuestionKind[]).map((k) => (
                   <div key={k} className="space-y-1">
                     <Label className="text-[11px]">{KIND_LABEL[k]}</Label>
@@ -326,10 +326,10 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
             <div className="space-y-3">
               {questions.map((q, i) => (
                 <div key={i} className="space-y-2 rounded-xl border border-border/60 p-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-muted-foreground">Q{i + 1}</span>
                     <Select value={kindOf(q)} onValueChange={(v) => updateQ(i, { ...blankQuestion(v as QuestionKind), question: q.question, marks: q.marks })}>
-                      <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-8 w-36 text-xs sm:w-40"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {(["mcq", "structured", "typed"] as QuestionKind[]).map((k) => <SelectItem key={k} value={k}>{KIND_LABEL[k]}</SelectItem>)}
                       </SelectContent>
