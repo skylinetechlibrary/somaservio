@@ -84,8 +84,7 @@ export function pickResourceRecommendations<T extends RecoCandidate & { created_
         .slice(0, limit)
         .map((r) => ({ ...r, score: 1, reason: "From a fellow teacher" }));
     case "discovery":
-      return fresh
-        .filter((r) => !taught.has(norm(r.subject)))
+      return [...fresh]
         .sort(newest)
         .slice(0, limit)
         .map((r) => ({ ...r, score: 1, reason: "Something new in the library" }));
