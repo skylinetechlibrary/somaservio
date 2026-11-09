@@ -123,7 +123,8 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         subject,
         classLevel: selectedClass?.name,
         term,
-        topics: topic ? [topic] : [],
+        theme: scope.theme || undefined,
+        topics: topicNames,
         duration: `${duration || 60} minutes`,
         mcqCount: aiCounts.mcq,
         structuredCount: aiCounts.structured,
@@ -137,7 +138,8 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
     const picked = [...take("mcq", aiCounts.mcq), ...take("structured", aiCounts.structured), ...take("typed", aiCounts.typed)];
     if (!picked.length) { toast.error("The AI reply couldn't be read. Please try again."); return; }
     setQuestions(picked);
-    if (!title.trim()) setTitle(`${subject}${topic ? ` — ${topic}` : ""} ${isExam ? "Exam" : "Assignment"}`);
+    const topicLabel = topicNames.length === 1 ? ` — ${topicNames[0]}` : topicNames.length > 1 ? ` — ${topicNames.length} topics` : "";
+    if (!title.trim()) setTitle(`${subject}${topicLabel} ${isExam ? "Exam" : "Assignment"}`);
     toast.success(`${picked.length} questions generated. Review and edit before saving.`);
   };
 
@@ -172,8 +174,12 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         description: instructions.trim() || null,
         instructions: instructions.trim() || null,
         subject,
-        topic: topic.trim() || null,
-        term: term || null,
+        subject_id: curriculum.subjectIds.length === 1 ? curriculum.subjectIds[0] : null,
+        theme: scope.theme || null,
+        theme_id: scope.theme ? singleId(curriculum.themes, [scope.theme]) : null,
+        topic,
+        topic_id: singleId(curriculum.topics, scope.topics),
+        term,
         class_id: selectedClass?.id ?? null,
         class_name: selectedClass?.name ?? null,
         quiz_type: isExam ? "exam" : "quiz",
@@ -227,27 +233,16 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Subject</Label>
-              <Select value={subject} onValueChange={setSubject}>
-                <SelectTrigger><SelectValue placeholder="Choose subject" /></SelectTrigger>
-                <SelectContent>
-                  {subjectOptions.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="as-topic">Topic</Label>
-              <Input id="as-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g. Fractions" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Term</Label>
-              <Select value={term} onValueChange={setTerm}>
-                <SelectTrigger><SelectValue placeholder="Choose term" /></SelectTrigger>
-                <SelectContent>{TERMS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
+            <AssessmentScopeFields
+              value={scope}
+              onChange={setScope}
+              subjects={subjectOptions}
+              themes={curriculum.themes}
+              topics={curriculum.topics}
+              loadingSubjects={curriculum.loadingSubjects}
+              loadingTopics={curriculum.loadingTopics}
+            />
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="as-duration">{isExam ? "Duration (minutes)" : "Time limit (minutes, 0 = none)"}</Label>
               <Input id="as-duration" type="number" min={0} value={duration} onChange={(e) => setDuration(e.target.value)} />
             </div>
