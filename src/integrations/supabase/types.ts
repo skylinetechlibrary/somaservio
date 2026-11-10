@@ -7739,6 +7739,7 @@ export type Database = {
           username: string
         }[]
       }
+      get_profile_tab_order: { Args: { p_user_id: string }; Returns: Json }
       get_provider_average_rating: {
         Args: { provider_uuid: string }
         Returns: number

@@ -36,8 +36,8 @@ const UserProfile = () => {
   const [followStates, setFollowStates] = useState<Record<string, boolean>>({});
   const [pendingFollow, setPendingFollow] = useState<string | null>(null);
   const followLock = useRef(false);
-  const tabPreferences = useProfileTabOrder();
   const { userId } = useParams();
+  const tabPreferences = useProfileTabOrder(userId);
   // Tab lives in the URL (?tab=...) so Back from a video restores it.
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = publicProfileTab(searchParams.get("tab"));

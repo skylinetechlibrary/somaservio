@@ -16,7 +16,7 @@ import { useAssessmentScope } from "@/hooks/useAssessmentScope";
 import { groupByName, singleId, topicText } from "@/lib/assessment-scope";
 import AssessmentScopeFields, { emptyScope, termName, type ScopeValue } from "@/components/teacher/AssessmentScopeFields";
 import {
-  ASSESSMENT_FORMATS, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
+  ASSESSMENT_FORMATS, assessmentClassTargets, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
   type AssessmentFormat, type AssessmentQuestion, type QuestionKind,
 } from "@/lib/assessments";
 import { cn } from "@/lib/utils";
@@ -167,7 +167,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         attachment_path = path;
         attachment_name = file.name;
       }
-      const { error } = await (supabase as any).from("school_quizzes").insert({
+      const base = {
         school_id: activeSchoolId,
         teacher_id: userId,
         title: title.trim(),
@@ -180,8 +180,6 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         topic,
         topic_id: singleId(curriculum.topics, scope.topics),
         term,
-        class_id: selectedClass?.id ?? null,
-        class_name: selectedClass?.name ?? null,
         quiz_type: isExam ? "exam" : "quiz",
         assessment_format: format,
         questions: format === "upload" ? [] : questions.map((q) => ({ ...q, kind: kindOf(q) })),
@@ -191,7 +189,13 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         attachment_path,
         attachment_name,
         is_active: publish,
-      });
+      };
+      // "All my classes" means each class the teacher is assigned to, never the
+      // whole school; only teachers without assigned classes set school-wide work.
+      const targets = assessmentClassTargets(selectedClass, myClasses);
+      const { error } = await (supabase as any)
+        .from("school_quizzes")
+        .insert(targets.map((c) => ({ ...base, class_id: c?.id ?? null, class_name: c?.name ?? null })));
       if (error) throw error;
       toast.success(isExam ? "Exam created" : "Assignment created");
       onCreated?.();
@@ -228,7 +232,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
               <Select value={classId || WHOLE_SCHOOL} onValueChange={(v) => { setClassId(v === WHOLE_SCHOOL ? "" : v); setScope((s) => ({ ...s, theme: "", topics: [] })); }}>
                 <SelectTrigger className="min-w-0"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={WHOLE_SCHOOL}>All my classes</SelectItem>
+                  <SelectItem value={WHOLE_SCHOOL}>{myClasses.length ? "All my classes" : "Whole school"}</SelectItem>
                   {myClasses.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>

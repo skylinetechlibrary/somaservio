@@ -48,7 +48,7 @@ export default function AssessmentList({ rows, loading, emptyTitle, emptyHint }:
                 {q.attachment_path && <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {[q.class_name || "All my classes", q.subject, q.topic, q.term].filter(Boolean).join(" • ")}
+                {[q.class_name || "Whole school", q.subject, q.topic, q.term].filter(Boolean).join(" • ")}
               </span>
               <span className="block truncate text-[11px] text-muted-foreground">
                 {formatLabel(q.assessment_format)} · {q.total_marks ?? 0} marks

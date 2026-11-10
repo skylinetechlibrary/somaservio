@@ -146,3 +146,16 @@ export function visibleToLearner(
   const a = normalize(quiz.class_name);
   return a !== "" && a === normalize(learnerClass);
 }
+
+/**
+ * Which classes a new assignment/exam is saved for. A chosen class gets it
+ * alone; "All my classes" means one copy per assigned class. Only a teacher
+ * with no assigned classes sets school-wide work (a single unclassed copy).
+ */
+export function assessmentClassTargets<C extends { id: string; name: string }>(
+  selected: C | null,
+  myClasses: C[],
+): Array<C | null> {
+  if (selected) return [selected];
+  return myClasses.length ? myClasses : [null];
+}
