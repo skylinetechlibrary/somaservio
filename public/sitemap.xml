@@ -61,14 +61,20 @@
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://somakonnect.com/schools/the-pearl-africa-primary-school-7gl09</loc>
-    <lastmod>2026-11-03</lastmod>
+    <loc>https://somakonnect.com/schools/arua-international-school-s0kcr</loc>
+    <lastmod>2026-11-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://somakonnect.com/schools/arua-international-school-s0kcr</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://somakonnect.com/schools/skavio-tech-school-vrcaz</loc>
+    <lastmod>2026-11-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://somakonnect.com/schools/the-pearl-africa-primary-school-7gl09</loc>
+    <lastmod>2026-11-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -87,12 +93,6 @@
   <url>
     <loc>https://somakonnect.com/schools/st-allan-primary-schoools-kihm2</loc>
     <lastmod>2026-10-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://somakonnect.com/schools/skavio-tech-school-vrcaz</loc>
-    <lastmod>2026-09-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
