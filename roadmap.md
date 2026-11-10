@@ -78,3 +78,7 @@
 - [x] Videos page Recommended tab (activity, following, subjects)
 - [x] Exams page Create Exam (class, subject, topic, term; typed or uploaded)
 - [x] Messages open inside the portal
+- [x] Learners list shows profile pictures, no learner ID
+- [x] Assignment & Exam forms: class-driven subjects, optional Term (All terms), Theme, multi-select Topics with All
+- [x] Resources: Recommended in filter bar with Videos-style For you / My subjects / Following / Teachers / Discover
+- [ ] Verify the teacher portal pages signed in as a real teacher — blocked by external unmanaged Supabase (no test session)
