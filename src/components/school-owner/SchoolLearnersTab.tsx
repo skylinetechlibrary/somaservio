@@ -1,4 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  enrollmentGroup, modeLabel, modeOf, statusLabel, eventLabel, hasPendingChange,
+  type EnrollmentGroup, type LearningMode,
+} from '@/lib/learner-enrollment';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Search, UserPlus, Copy, RefreshCw, Eye, EyeOff, Pencil, UserMinus, Trash2,
-  LayoutGrid, List, Activity, Download,
+  LayoutGrid, List, Activity, Download, ArrowLeftRight, History, UserRound, WifiOff, MonitorSmartphone, School as SchoolIcon,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -34,7 +41,37 @@ interface Learner {
   approved_at?: string | null;
   user_id?: string | null;
   auth_user_id?: string | null;
+  learning_mode?: string | null;
+  requested_mode?: string | null;
+  mode_started_at?: string | null;
+  verification_note?: string | null;
+  ended_at?: string | null;
 }
+
+interface EnrollmentStats {
+  physical_active: number;
+  online_active: number;
+  pending: number;
+  former: number;
+  suspended: number;
+  unique_learners: number;
+}
+
+interface EnrollmentEvent {
+  id: string;
+  event_type: string;
+  from_mode: string | null;
+  to_mode: string | null;
+  from_status: string | null;
+  to_status: string | null;
+  class_name: string | null;
+  stream: string | null;
+  effective_at: string;
+  note: string | null;
+}
+
+type ListTab = Exclude<EnrollmentGroup, 'hidden'>;
+const today = () => format(new Date(), 'yyyy-MM-dd');
 
 interface SchoolInfo {
   name?: string | null;
@@ -70,6 +107,21 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
   const [filterClass, setFilterClass] = useState('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [revealedCodes, setRevealedCodes] = useState<Set<string>>(new Set());
+  const [tab, setTab] = useState<ListTab>('physical');
+  const [stats, setStats] = useState<EnrollmentStats | null>(null);
+  const [inviteSignal, setInviteSignal] = useState(0);
+
+  // Enrollment type change / end physical enrollment
+  const [modeTarget, setModeTarget] = useState<{ learner: Learner; mode: LearningMode; ending: boolean } | null>(null);
+  const [modeDate, setModeDate] = useState(today());
+  const [modeNote, setModeNote] = useState('');
+  const [modeClassId, setModeClassId] = useState('');
+  const [modeEndChoice, setModeEndChoice] = useState<'online' | 'end'>('online');
+  const [modeSaving, setModeSaving] = useState(false);
+
+  // History
+  const [historyFor, setHistoryFor] = useState<Learner | null>(null);
+  const [history, setHistory] = useState<EnrollmentEvent[]>([]);
 
   // Edit state
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
@@ -84,13 +136,17 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
 
   const fetchData = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('school_learners')
-      .select('*')
-      .eq('school_id', schoolId)
-      .order('created_at', { ascending: false });
+    const [{ data }, statsRes] = await Promise.all([
+      supabase
+        .from('school_learners')
+        .select('*')
+        .eq('school_id', schoolId)
+        .order('created_at', { ascending: false }),
+      (supabase as any).rpc('school_enrollment_stats', { _school_id: schoolId }),
+    ]);
     const rows = (data as Learner[]) || [];
     setLearners(rows);
+    setStats(((statsRes?.data as EnrollmentStats[]) || [])[0] ?? null);
     setLoading(false);
 
     const ids = Array.from(new Set(rows.map(l => l.auth_user_id || l.user_id).filter(Boolean))) as string[];
@@ -161,6 +217,70 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
     fetchData();
   };
 
+  const openModeChange = (learner: Learner, mode: LearningMode, ending = false) => {
+    setModeTarget({ learner, mode, ending });
+    setModeDate(today());
+    setModeNote('');
+    setModeEndChoice('online');
+    const current = learner.class_id
+      ? availableClasses.find(c => c.id === learner.class_id)
+      : availableClasses.find(c => c.name === learner.class_name);
+    setModeClassId(current?.id || '');
+  };
+
+  /** Physical <-> online through the school's authorized enrollment action (recorded in history). */
+  const saveModeChange = async () => {
+    if (!modeTarget) return;
+    setModeSaving(true);
+    const { learner, ending } = modeTarget;
+    let error: { message: string } | null = null;
+    if (ending && modeEndChoice === 'end') {
+      ({ error } = await supabase.rpc('set_learner_enrollment_status', { _enrollment_id: learner.id, _status: 'ended' }));
+    } else {
+      const cls = availableClasses.find(c => c.id === modeClassId);
+      ({ error } = await (supabase as any).rpc('change_learner_enrollment_mode', {
+        _enrollment_id: learner.id,
+        _mode: modeTarget.mode,
+        _effective_at: new Date(`${modeDate}T12:00:00`).toISOString(),
+        _note: modeNote.trim() || null,
+        _class_id: cls?.id ?? null,
+        _class_name: cls?.name ?? null,
+        _stream: null,
+      }));
+    }
+    setModeSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(
+      ending && modeEndChoice === 'end'
+        ? 'Physical enrollment ended'
+        : `${learner.full_name} is now an ${modeLabel(modeTarget.mode)}`,
+    );
+    setModeTarget(null);
+    fetchData();
+  };
+
+  /** Ends an online learner's access to this school only. */
+  const endOnlineAccess = async (learner: Learner) => {
+    if (!window.confirm(`End ${learner.full_name}'s online access to this school? Their SOMA account, history and other schools are not affected.`)) return;
+    const { error } = await supabase.rpc('set_learner_enrollment_status', { _enrollment_id: learner.id, _status: 'ended' });
+    if (error) { toast.error(error.message); return; }
+    toast.success('Online access ended');
+    fetchData();
+  };
+
+  const openHistory = async (learner: Learner) => {
+    setHistoryFor(learner);
+    setHistory([]);
+    const { data, error } = await (supabase as any)
+      .from('school_learner_enrollment_events')
+      .select('id, event_type, from_mode, to_mode, from_status, to_status, class_name, stream, effective_at, note')
+      .eq('enrollment_id', learner.id)
+      .order('effective_at', { ascending: false })
+      .limit(50);
+    if (error) { toast.error(error.message); return; }
+    setHistory((data as EnrollmentEvent[]) || []);
+  };
+
   /** Removes the learner from THIS school only. The SOMA account is never deleted. */
   const deleteLearner = async (learner: Learner) => {
     if (!ENDED_STATUSES.includes(learner.status)) {
@@ -198,11 +318,40 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
     onViewActivity(uid, learner.full_name);
   };
 
-  const filtered = learners.filter(l => {
-    const matchSearch = l.full_name.toLowerCase().includes(search.toLowerCase()) || l.learner_uid.toLowerCase().includes(search.toLowerCase());
-    const matchClass = filterClass === 'all' || l.class_name === availableClasses.find(c => c.id === filterClass)?.name;
+  const grouped = useMemo(() => {
+    const g: Record<ListTab, Learner[]> = { physical: [], online: [], pending: [], former: [] };
+    // Former: only learners with no current or pending relationship here (one card per learner).
+    const liveKeys = new Set(
+      learners.filter(l => !['ended', 'left', 'graduated', 'rejected'].includes(l.status)).map(l => l.auth_user_id || l.user_id || l.id),
+    );
+    const seenFormer = new Set<string>();
+    for (const l of learners) {
+      const group = enrollmentGroup(l);
+      if (group === 'hidden') continue;
+      if (group === 'former') {
+        const key = l.auth_user_id || l.user_id || l.id;
+        if (liveKeys.has(key) || seenFormer.has(key)) continue;
+        seenFormer.add(key);
+      }
+      g[group].push(l);
+    }
+    return g;
+  }, [learners]);
+
+  const q = search.trim().toLowerCase();
+  const filtered = (tab === 'pending' ? [] : grouped[tab]).filter(l => {
+    const matchSearch = !q || l.full_name.toLowerCase().includes(q) || (l.learner_uid || '').toLowerCase().includes(q)
+      || (l.class_name || '').toLowerCase().includes(q);
+    const matchClass = filterClass === 'all' || l.class_id === filterClass || l.class_name === availableClasses.find(c => c.id === filterClass)?.name;
     return matchSearch && matchClass;
   });
+  const changeRequests = learners.filter(hasPendingChange).length;
+  const tabCount: Record<ListTab, number> = {
+    physical: stats?.physical_active ?? grouped.physical.filter(l => l.status === 'active').length,
+    online: stats?.online_active ?? grouped.online.filter(l => l.status === 'active').length,
+    pending: stats?.pending ?? grouped.pending.length + changeRequests,
+    former: stats?.former ?? grouped.former.length,
+  };
 
   /** Printable / downloadable class list with school branding and SOMA KONNECT tracking footer. */
   const downloadClassList = () => {
@@ -220,6 +369,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
         <td>${escapeHtml(l.learner_uid)}</td>
         <td>${escapeHtml(l.class_name || '—')}</td>
         <td>${escapeHtml(l.stream || '—')}</td>
+        <td>${escapeHtml(modeLabel(l.learning_mode))}</td>
         <td>${escapeHtml(l.gender || '—')}</td>
         <td>${escapeHtml(l.parent_contact || '—')}</td>
         <td>${escapeHtml(l.status)}</td>
@@ -254,13 +404,14 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       </header>
       <div class="bar">
         <div><b>Class:</b> ${escapeHtml(className)}</div>
+        <div><b>List:</b> ${escapeHtml(tab === 'online' ? 'Online learners' : tab === 'former' ? 'Former learners' : 'Physical learners')}</div>
         <div><b>No. of learners:</b> ${filtered.length}</div>
         <div><b>Generated:</b> ${escapeHtml(generatedAt)}</div>
         <div><b>Reference:</b> ${escapeHtml(ref)}</div>
       </div>
       <table>
         <thead><tr>
-          <th>#</th><th>Learner Name</th><th>Learner ID</th><th>Class</th><th>Stream</th>
+          <th>#</th><th>Learner Name</th><th>Learner ID</th><th>Class</th><th>Stream</th><th>Enrollment</th>
           <th>Gender</th><th>Parent Contact</th><th>Status</th><th>Joined</th>
         </tr></thead>
         <tbody>${rows}</tbody>
@@ -280,8 +431,29 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
 
   const statusColor = (s: string) => s === 'active' ? 'default' : s === 'suspended' ? 'destructive' : 'secondary';
 
-  const ActionButtons = ({ learner }: { learner: Learner }) => (
+  const ActionButtons = ({ learner }: { learner: Learner }) => {
+    const uid = learner.auth_user_id || learner.user_id;
+    const current = ['active', 'suspended'].includes(learner.status);
+    const mode = modeOf(learner);
+    return (
     <>
+      {uid && (
+        <Button asChild variant="ghost" size="icon" className="h-7 w-7" title="Open learner profile">
+          <Link to={`/profile/${uid}`} aria-label={`Open ${learner.full_name}'s profile`}><UserRound className="h-3.5 w-3.5" /></Link>
+        </Button>
+      )}
+      {current && (
+        <Button
+          variant="ghost" size="icon" className="h-7 w-7"
+          onClick={() => openModeChange(learner, mode === 'physical' ? 'online' : 'physical')}
+          title={mode === 'physical' ? 'Change to Online Learner' : 'Convert to Physical Learner'}
+        >
+          <ArrowLeftRight className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openHistory(learner)} title="Enrollment history">
+        <History className="h-3.5 w-3.5" />
+      </Button>
       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openActivity(learner)} title="View learner activity">
         <Activity className="h-3.5 w-3.5" />
       </Button>
@@ -294,7 +466,17 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => resetCode(learner.id)} title="Reset secret code">
         <RefreshCw className="h-3.5 w-3.5" />
       </Button>
-      {!ENDED_STATUSES.includes(learner.status) && (
+      {current && mode === 'physical' && (
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openModeChange(learner, 'online', true)} title="Transfer / end physical enrollment">
+          <UserMinus className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      {current && mode === 'online' && (
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => endOnlineAccess(learner)} title="End online access">
+          <WifiOff className="h-3.5 w-3.5" />
+        </Button>
+      )}
+      {!current && !ENDED_STATUSES.includes(learner.status) && (
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => endEnrollment(learner)} title="End enrollment at this school">
           <UserMinus className="h-3.5 w-3.5" />
         </Button>
@@ -310,7 +492,8 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
     </>
-  );
+    );
+  };
 
   const LearnerMeta = ({ learner }: { learner: Learner }) => (
     <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
@@ -328,31 +511,87 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       {learner.stream && <p>Stream: {learner.stream}</p>}
       {learner.gender && <p>Gender: {learner.gender}</p>}
       {learner.parent_contact && <p>Parent: {learner.parent_contact}</p>}
-      <p>Joined: {format(new Date(learner.created_at), 'dd MMM yyyy, HH:mm')}</p>
-      {learner.approved_at && <p>Approved: {format(new Date(learner.approved_at), 'dd MMM yyyy')}</p>}
-      <p className="capitalize">Enrollment: {learner.enrollment_type?.replace('_', ' ') || 'invitation'}</p>
+      <p>Started: {format(new Date(learner.mode_started_at || learner.approved_at || learner.created_at), 'dd MMM yyyy')}</p>
+      {learner.ended_at && ENDED_STATUSES.includes(learner.status) && <p>Ended: {format(new Date(learner.ended_at), 'dd MMM yyyy')}</p>}
+      {learner.learning_mode !== 'online' && learner.verification_note && (
+        <p className="truncate" title={learner.verification_note}>Verified: {learner.verification_note}</p>
+      )}
+      <p className="capitalize">Joined via: {learner.enrollment_type?.replace('_', ' ') || 'invitation'}</p>
     </div>
   );
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
-      <LearnerRequestsAndInvites schoolId={schoolId} onChanged={fetchData} />
+      {/* Enrollment statistics — online learners never count as physical */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {([
+          ['physical', 'Active Physical', tabCount.physical, SchoolIcon],
+          ['online', 'Active Online', tabCount.online, MonitorSmartphone],
+          ['pending', 'Pending Enrollments', tabCount.pending, UserPlus],
+          ['former', 'Former Learners', tabCount.former, History],
+        ] as const).map(([key, label, value, Icon]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`flex min-w-0 items-center gap-2 rounded-lg border p-3 text-left transition-colors ${
+              tab === key ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-accent'
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0">
+              <span className="block text-lg font-bold leading-none">{value}</span>
+              <span className="block truncate text-[11px] text-muted-foreground">{label}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {stats && (
+        <p className="text-xs text-muted-foreground">
+          {stats.unique_learners} unique learner{stats.unique_learners === 1 ? '' : 's'} currently associated with this school
+          {stats.suspended ? ` (${stats.suspended} suspended)` : ''}. Online learners are not counted as physical learners.
+        </p>
+      )}
+
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-lg font-bold">Learners ({learners.length})</h2>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as ListTab)} className="min-w-0 max-w-full">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
+            <TabsTrigger value="physical" className="text-xs sm:text-sm">Physical ({grouped.physical.length})</TabsTrigger>
+            <TabsTrigger value="online" className="text-xs sm:text-sm">Online ({grouped.online.length})</TabsTrigger>
+            <TabsTrigger value="pending" className="text-xs sm:text-sm">Pending ({tabCount.pending})</TabsTrigger>
+            <TabsTrigger value="former" className="text-xs sm:text-sm">Former ({grouped.former.length})</TabsTrigger>
+          </TabsList>
+        </Tabs>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={downloadClassList}>
-            <Download className="h-4 w-4 mr-1" /> Class List
+          <Button size="sm" onClick={() => { setTab('pending'); setInviteSignal((n) => n + 1); }}>
+            <UserPlus className="h-4 w-4 mr-1" /> Invite
           </Button>
-          <div className="flex rounded-md border border-border overflow-hidden">
-            <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-none" onClick={() => setView('grid')} title="Grid view">
-              <LayoutGrid className="h-4 w-4" />
-            </Button>
-            <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-none" onClick={() => setView('list')} title="List view">
-              <List className="h-4 w-4" />
-            </Button>
-          </div>
+          {tab !== 'pending' && (
+            <>
+              <Button size="sm" variant="outline" onClick={downloadClassList}>
+                <Download className="h-4 w-4 mr-1" /> Class List
+              </Button>
+              <div className="flex rounded-md border border-border overflow-hidden">
+                <Button variant={view === 'grid' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-none" onClick={() => setView('grid')} title="Grid view">
+                  <LayoutGrid className="h-4 w-4" />
+                </Button>
+                <Button variant={view === 'list' ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8 rounded-none" onClick={() => setView('list')} title="List view">
+                  <List className="h-4 w-4" />
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </div>
+
+      {tab === 'pending' && (
+        <LearnerRequestsAndInvites
+          schoolId={schoolId}
+          schoolName={school?.name || undefined}
+          onChanged={fetchData}
+          openInviteSignal={inviteSignal}
+        />
+      )}
 
       {/* Edit Learner Dialog */}
       <Dialog open={!!editingLearner} onOpenChange={(open) => { if (!open) setEditingLearner(null); }}>
@@ -401,11 +640,128 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
         </DialogContent>
       </Dialog>
 
-      {/* Filters */}
+      {/* Change enrollment type / transfer or end physical enrollment */}
+      <Dialog open={!!modeTarget} onOpenChange={(o) => { if (!o) setModeTarget(null); }}>
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md gap-3 overflow-y-auto rounded-lg p-4 sm:p-6">
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle className="text-base sm:text-lg">
+              {modeTarget?.ending
+                ? `Transfer or end physical enrollment`
+                : modeTarget?.mode === 'physical' ? 'Convert to Physical Learner' : 'Change to Online Learner'}
+            </DialogTitle>
+          </DialogHeader>
+          {modeTarget && (
+            <div className="space-y-3 text-sm">
+              <p className="text-muted-foreground">
+                {modeTarget.learner.full_name} keeps the same SOMA account. The change and its date are saved in the enrollment history.
+              </p>
+              {modeTarget.ending && (
+                <div className="grid gap-2" role="radiogroup" aria-label="After physical attendance ends">
+                  {([
+                    ['online', 'Continue as Online Learner', 'Physical enrollment ends; online access for their class continues.'],
+                    ['end', 'End relationship with this school', 'The learner leaves (e.g. transfers). Access to this school ends.'],
+                  ] as const).map(([value, title, hint]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={modeEndChoice === value}
+                      onClick={() => setModeEndChoice(value)}
+                      className={`rounded-lg border p-3 text-left ${modeEndChoice === value ? 'border-primary bg-primary/10' : 'border-border hover:bg-accent'}`}
+                    >
+                      <span className="block font-semibold">{title}</span>
+                      <span className="block text-xs text-muted-foreground">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!(modeTarget.ending && modeEndChoice === 'end') && (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mode-date">Effective date</Label>
+                      <Input id="mode-date" type="date" max={today()} value={modeDate} onChange={(e) => setModeDate(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>{modeTarget.mode === 'online' ? 'Online class' : 'Class'}</Label>
+                      <Select value={modeClassId} onValueChange={setModeClassId}>
+                        <SelectTrigger><SelectValue placeholder="Keep current" /></SelectTrigger>
+                        <SelectContent>
+                          {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {modeTarget.mode === 'online' && (
+                    <p className="text-xs text-muted-foreground">Online learners only see resources and work set for their class.</p>
+                  )}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mode-note">
+                      {modeTarget.mode === 'physical' ? 'How was the physical admission verified?' : 'Note (optional)'}
+                    </Label>
+                    <Textarea
+                      id="mode-note"
+                      rows={2}
+                      value={modeNote}
+                      onChange={(e) => setModeNote(e.target.value)}
+                      placeholder={modeTarget.mode === 'physical' ? 'e.g. Admission no. 2026/014, fees receipt seen' : 'e.g. Moved away, continues online'}
+                    />
+                  </div>
+                </>
+              )}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button variant="outline" onClick={() => setModeTarget(null)}>Cancel</Button>
+                <Button
+                  onClick={saveModeChange}
+                  disabled={modeSaving || (modeTarget.mode === 'physical' && !modeNote.trim())}
+                  variant={modeTarget.ending && modeEndChoice === 'end' ? 'destructive' : 'default'}
+                >
+                  {modeSaving ? 'Saving…' : modeTarget.ending && modeEndChoice === 'end' ? 'End enrollment' : 'Confirm change'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Enrollment history */}
+      <Dialog open={!!historyFor} onOpenChange={(o) => { if (!o) setHistoryFor(null); }}>
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
+          <DialogHeader className="pr-6 text-left">
+            <DialogTitle className="text-base">Enrollment history — {historyFor?.full_name}</DialogTitle>
+          </DialogHeader>
+          {history.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No recorded changes yet.</p>
+          ) : (
+            <ol className="space-y-2">
+              {history.map((e) => (
+                <li key={e.id} className="rounded-lg border border-border p-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="font-semibold text-sm">{eventLabel(e.event_type)}</span>
+                    <span className="text-muted-foreground">{format(new Date(e.effective_at), 'dd MMM yyyy')}</span>
+                  </div>
+                  <p className="text-muted-foreground">
+                    {e.from_mode && e.to_mode && e.from_mode !== e.to_mode
+                      ? `${modeLabel(e.from_mode)} → ${modeLabel(e.to_mode)}`
+                      : modeLabel(e.to_mode || e.from_mode)}
+                    {e.to_status ? ` · ${e.to_status.replace('_', ' ')}` : ''}
+                    {e.class_name ? ` · ${e.class_name}` : ''}
+                    {e.stream ? ` · ${e.stream}` : ''}
+                  </p>
+                  {e.note && <p className="mt-0.5 italic text-muted-foreground">“{e.note}”</p>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {tab !== 'pending' && (
+        <>
       <div className="flex gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[180px]">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search by name or ID..." className="pl-8" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input placeholder="Search by name, ID or class..." className="pl-8" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Select value={filterClass} onValueChange={setFilterClass}>
           <SelectTrigger className="w-[140px]"><SelectValue placeholder="All Classes" /></SelectTrigger>
@@ -423,65 +779,45 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
           <CardContent className="py-8 text-center">
             <UserPlus className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
             <p className="text-muted-foreground">
-              {learners.length === 0 ? 'No learners registered yet.' : 'No learners match your search.'}
+              {grouped[tab].length === 0
+                ? tab === 'online' ? 'No online learners yet.' : tab === 'former' ? 'No former learners.' : 'No physical learners yet.'
+                : 'No learners match your search.'}
             </p>
           </CardContent>
         </Card>
-      ) : view === 'grid' ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      ) : (
+        <div className={view === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-2 sm:grid-cols-2'}>
           {filtered.map(learner => (
-            <Card key={learner.id}>
-              <CardContent className="p-4">
+            <Card key={learner.id} className="min-w-0">
+              <CardContent className={view === 'grid' ? 'p-4' : 'py-3 px-4'}>
                 <div className="flex items-start gap-3">
-                  <Avatar className="h-12 w-12 shrink-0">
+                  <Avatar className={view === 'grid' ? 'h-12 w-12 shrink-0' : 'h-10 w-10 shrink-0'}>
                     <AvatarImage src={avatarFor(learner)} alt={learner.full_name} />
                     <AvatarFallback className="text-xs">{initials(learner.full_name)}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-medium text-sm truncate">{learner.full_name}</span>
-                      <Badge variant={statusColor(learner.status)} className="text-[10px]">{learner.status}</Badge>
+                      <Badge variant="outline" className="text-[10px]">{modeLabel(learner.learning_mode)}</Badge>
+                      <Badge variant={statusColor(learner.status)} className="text-[10px]">{statusLabel(learner)}</Badge>
                     </div>
-                    <LearnerMeta learner={learner} />
+                    {view === 'grid' ? <LearnerMeta learner={learner} /> : (
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {[learner.class_name, learner.stream].filter(Boolean).join(' · ') || 'No class'} · since{' '}
+                        {format(new Date(learner.mode_started_at || learner.approved_at || learner.created_at), 'dd MMM yyyy')}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center justify-end gap-0.5 mt-2 pt-2 border-t border-border/60">
+                <div className="flex flex-wrap items-center justify-end gap-0.5 mt-2 pt-2 border-t border-border/60">
                   <ActionButtons learner={learner} />
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
-      ) : (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {filtered.map(learner => (
-            <Card key={learner.id}>
-              <CardContent className="py-3 px-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <Avatar className="h-10 w-10 shrink-0">
-                      <AvatarImage src={avatarFor(learner)} alt={learner.full_name} />
-                      <AvatarFallback className="text-xs">{initials(learner.full_name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-sm">{learner.full_name}</span>
-                        <Badge variant={statusColor(learner.status)} className="text-[10px]">{learner.status}</Badge>
-                        {learner.enrollment_type === 'application' && (
-                          <Badge variant="outline" className="text-[10px]">App</Badge>
-                        )}
-                      </div>
-                      <LearnerMeta learner={learner} />
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1 shrink-0">
-                    <ActionButtons learner={learner} />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      )}
+        </>
       )}
     </div>
   );

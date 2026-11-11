@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { GraduationCap, Clock, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { modeLabel, type LearningMode } from "@/lib/learner-enrollment";
 
 interface Props {
   schoolId: string;
@@ -30,6 +31,7 @@ type Enrollment = {
   status: string;
   class_name: string | null;
   learner_uid: string | null;
+  learning_mode?: string | null;
 };
 
 /**
@@ -45,6 +47,8 @@ export const RequestToJoinButton = ({ schoolId, schoolName, className, size = "s
   const [open, setOpen] = useState(false);
   const [classLabel, setClassLabel] = useState("");
   const [note, setNote] = useState("");
+  const [mode, setMode] = useState<LearningMode>("physical");
+  const [physicalElsewhere, setPhysicalElsewhere] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
@@ -67,6 +71,10 @@ export const RequestToJoinButton = ({ schoolId, schoolName, className, size = "s
         ["pending_request", "pending_invite", "active", "suspended"].includes(e.status),
     );
     setEnrollment(mine ?? null);
+    const physical = ((enrollRes?.data || []) as (Enrollment & { school_name?: string })[]).find(
+      (e) => e.school_id !== schoolId && e.status === "active" && e.learning_mode !== "online",
+    );
+    setPhysicalElsewhere(physical?.school_name ?? null);
     setEligible(!!eligRes?.data);
     setChecked(true);
   }, [schoolId]);
@@ -81,13 +89,14 @@ export const RequestToJoinButton = ({ schoolId, schoolName, className, size = "s
       _school_id: schoolId,
       _class_name: classLabel.trim() || null,
       _note: note.trim() || null,
+      _mode: mode,
     });
     setSubmitting(false);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success(`Request sent to ${schoolName}`);
+    toast.success(`Request sent to ${schoolName} as ${modeLabel(mode)}`);
     setOpen(false);
     setClassLabel("");
     setNote("");
@@ -109,7 +118,7 @@ export const RequestToJoinButton = ({ schoolId, schoolName, className, size = "s
     return (
       <Badge className={`gap-1.5 py-1.5 px-3 ${className ?? ""}`}>
         <CheckCircle2 className="h-3.5 w-3.5" />
-        Enrolled{enrollment.class_name ? ` · ${enrollment.class_name}` : ""}
+        {modeLabel(enrollment.learning_mode)}{enrollment.class_name ? ` · ${enrollment.class_name}` : ""}
       </Badge>
     );
   }
@@ -124,7 +133,7 @@ export const RequestToJoinButton = ({ schoolId, schoolName, className, size = "s
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>Request to join {schoolName}</DialogTitle>
             <DialogDescription>
@@ -134,6 +143,31 @@ export const RequestToJoinButton = ({ schoolId, schoolName, className, size = "s
           </DialogHeader>
 
           <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>How will you study here?</Label>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Enrollment type">
+                {(["physical", "online"] as LearningMode[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m}
+                    onClick={() => setMode(m)}
+                    className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      mode === m ? "border-primary bg-primary/10" : "border-border text-muted-foreground hover:bg-accent"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold text-foreground">{modeLabel(m)}</span>
+                    {m === "physical" ? "I attend this school in person" : "I study online with this school"}
+                  </button>
+                ))}
+              </div>
+              {mode === "physical" && physicalElsewhere && (
+                <p className="text-xs text-muted-foreground">
+                  You are still a Physical Learner at {physicalElsewhere}. Leave physically there (in My Schools) before this school can approve you as physical.
+                </p>
+              )}
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="join-class">Class / level you are joining (optional)</Label>
               <Input

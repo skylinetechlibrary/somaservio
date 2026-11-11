@@ -11,6 +11,7 @@ import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard, type TeacherLearner } from "@/hooks/useTeacherDashboard";
 import { classOptions, normalizeClassLabel } from "@/lib/class-labels";
 import { cn } from "@/lib/utils";
+import { modeOf } from "@/lib/learner-enrollment";
 
 const initials = (name: string) =>
   name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
@@ -39,6 +40,7 @@ const TeacherLearners = () => {
   const { workspace, activeSchoolId } = useTeacherContext();
   const { learners } = useTeacherDashboard();
   const [search, setSearch] = useState("");
+  const [group, setGroup] = useState<"physical" | "online">(params.get("group") === "online" ? "online" : "physical");
   const [cls, setCls] = useState(() => {
     const c = params.get("class");
     return c ? normalizeClassLabel(c) : "all";
@@ -53,11 +55,16 @@ const TeacherLearners = () => {
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (learners.data || []).filter((l) => {
+      if (modeOf(l) !== group) return false;
       if (cls !== "all" && normalizeClassLabel(l.class_name) !== cls) return false;
       if (!q) return true;
       return `${l.full_name} ${l.class_name ?? ""} ${l.stream ?? ""}`.toLowerCase().includes(q);
     });
-  }, [learners.data, search, cls]);
+  }, [learners.data, search, cls, group]);
+  const counts = useMemo(() => {
+    const all = learners.data || [];
+    return { physical: all.filter((l) => modeOf(l) === "physical").length, online: all.filter((l) => modeOf(l) === "online").length };
+  }, [learners.data]);
 
   return (
     <div className="min-w-0">
@@ -73,6 +80,31 @@ const TeacherLearners = () => {
         </p>
       )}
       <SectionCard>
+        <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="tablist" aria-label="Learner groups">
+          {([
+            ["physical", "My School Learners"],
+            ["online", "My Online Learners"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={group === key}
+              onClick={() => setGroup(key)}
+              className={cn(
+                "min-w-0 truncate rounded-lg px-2 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+                group === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label} ({counts[key]})
+            </button>
+          ))}
+        </div>
+        {group === "online" && (
+          <p className="mb-3 text-xs text-muted-foreground">
+            Online learners study with your school remotely. They only see resources, assignments and exams set for their class.
+          </p>
+        )}
         <div className="mb-3 flex flex-wrap gap-2">
           <Input
             value={search}
@@ -98,7 +130,11 @@ const TeacherLearners = () => {
         ) : learners.isError ? (
           <EmptyState icon={Users} title="Couldn't load learners" hint="Please refresh the page to try again." />
         ) : rows.length === 0 ? (
-          <EmptyState icon={Users} title="No learners found" hint="Learners enrolled in your classes appear here." />
+          <EmptyState
+            icon={Users}
+            title={group === "online" ? "No online learners" : "No learners found"}
+            hint={group === "online" ? "Online learners in your classes appear here once the school approves them." : "Learners enrolled in your classes appear here."}
+          />
         ) : (
           <>
             <ul className="space-y-2 md:hidden">

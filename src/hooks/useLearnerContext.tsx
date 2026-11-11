@@ -10,6 +10,8 @@ export interface LearnerEnrollment {
   stream: string | null;
   level: string | null;
   school_id: string;
+  /** physical = attends the school; online = studies online with it (class-scoped access). */
+  learning_mode: "physical" | "online";
   school: {
     id: string;
     name: string;
@@ -86,7 +88,7 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
     const [enrollRes, prefRes] = await Promise.all([
       supabase
         .from("school_learners")
-        .select("id, full_name, learner_uid, class_id, class_name, stream, level, school_id, schools:school_id (id, name, logo_url, school_code, category)")
+        .select("id, full_name, learner_uid, class_id, class_name, stream, level, school_id, learning_mode, schools:school_id (id, name, logo_url, school_code, category)")
         .or(`auth_user_id.eq.${user.id},user_id.eq.${user.id}`)
         .eq("status", "active"),
       (supabase as any).from("learner_preferences").select("additional_class_ids, additional_subjects").eq("user_id", user.id).maybeSingle(),
@@ -101,6 +103,7 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
       stream: r.stream,
       level: r.level,
       school_id: r.school_id,
+      learning_mode: r.learning_mode === "online" ? "online" : "physical",
       school: r.schools ?? null,
     }));
     setEnrollments(rows);

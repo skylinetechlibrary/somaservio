@@ -1,3 +1,4 @@
+import { modeLabel } from "@/lib/learner-enrollment";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, BookOpen, Radio, Clapperboard, ClipboardList, Trophy,
@@ -75,7 +76,9 @@ export const LearnerSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold">{enrollment?.school?.name || "No school"}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">
-                    {[enrollment?.level, enrollment?.class_name, enrollment?.stream].filter(Boolean).join(" • ") || "Not enrolled"}
+                    {enrollment
+                      ? [modeLabel(enrollment.learning_mode), enrollment.class_name, enrollment.stream].filter(Boolean).join(" • ")
+                      : "Not enrolled"}
                   </span>
                 </span>
               </span>
@@ -93,7 +96,7 @@ export const LearnerSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{e.school?.name}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">
-                    {[e.class_name, e.stream].filter(Boolean).join(" • ") || "—"}
+                    {[modeLabel(e.learning_mode), e.class_name, e.stream].filter(Boolean).join(" • ")}
                   </span>
                 </span>
                 {e.school_id === activeSchoolId && <Check className="h-4 w-4 text-primary" />}

@@ -82,3 +82,6 @@
 - [x] Assignment & Exam forms: class-driven subjects, optional Term (All terms), Theme, multi-select Topics with All
 - [x] Resources: Recommended in filter bar with Videos-style For you / My subjects / Following / Teachers / Discover
 - [ ] Verify the teacher portal pages signed in as a real teacher — blocked by external unmanaged Supabase (no test session)
+- [x] Add physical/online enrollment types, transitions, transfers and history on existing school learner records; 12 database scenario tests and a live rolled-back check passed.
+- [x] Update school learner management (Physical/Online/Pending/Former), school statistics, My Learning, join requests, invitations and teacher learner groups.
+- [ ] Verify the new screens signed in as a real school admin, learner and teacher — blocked by unavailable managed session for external Supabase.

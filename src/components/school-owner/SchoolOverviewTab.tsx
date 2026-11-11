@@ -5,6 +5,52 @@ import { Badge } from '@/components/ui/badge';
 import { Eye, Users, Star, ExternalLink, TrendingUp, Upload } from 'lucide-react';
 import type { School } from '@/components/schools/types';
 import { AISchoolReports } from '@/components/school-owner/AISchoolReports';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+type EnrollmentStats = {
+  physical_active: number; online_active: number; pending: number; former: number; suspended: number; unique_learners: number;
+};
+
+/** Physical and online learners are counted separately; each learner counts once. */
+const LearnerEnrollmentStats = ({ schoolId }: { schoolId: string }) => {
+  const { data } = useQuery({
+    queryKey: ['school-enrollment-stats', schoolId],
+    queryFn: async (): Promise<EnrollmentStats | null> => {
+      const { data, error } = await (supabase as any).rpc('school_enrollment_stats', { _school_id: schoolId });
+      if (error) throw error;
+      return ((data as EnrollmentStats[]) || [])[0] ?? null;
+    },
+    staleTime: 60_000,
+  });
+  if (!data) return null;
+  const items = [
+    ['Active Physical Learners', data.physical_active],
+    ['Active Online Learners', data.online_active],
+    ['Pending Enrollments', data.pending],
+    ['Former Learners', data.former],
+  ] as const;
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Learners</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          {items.map(([label, value]) => (
+            <div key={label} className="min-w-0 rounded-lg bg-muted/50 p-3">
+              <p className="text-xl font-bold leading-none">{value}</p>
+              <p className="mt-1 truncate text-[11px] text-muted-foreground" title={label}>{label}</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {data.unique_learners} unique learner{data.unique_learners === 1 ? '' : 's'} associated with the school.
+        </p>
+      </CardContent>
+    </Card>
+  );
+};
 
 interface SchoolOverviewTabProps {
   school: School;
@@ -117,6 +163,8 @@ export const SchoolOverviewTab = ({ school, onUploadResource }: SchoolOverviewTa
           </CardContent>
         </Card>
       </div>
+
+      <LearnerEnrollmentStats schoolId={school.id} />
 
       {/* Quick Info */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

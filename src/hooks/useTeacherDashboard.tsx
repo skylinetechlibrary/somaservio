@@ -14,6 +14,9 @@ export interface TeacherLearner {
   class_id?: string | null;
   gender?: string | null;
   avatar_url?: string | null;
+  /** physical = attends the school; online = studies online with the school. */
+  learning_mode?: "physical" | "online" | string | null;
+  mode_started_at?: string | null;
 }
 
 export interface TeacherResourceRow {

@@ -22,12 +22,16 @@ import { useSchoolClassOptions } from "@/hooks/useSchoolClassOptions";
 import { useLivePeopleSearch } from "@/hooks/useLivePeopleSearch";
 import { LIVE_SEARCH_MIN_CHARS } from "@/lib/live-people-search";
 import { Copy, Loader2, Mail, MessageCircle, Search, UserPlus, Check, X } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { modeLabel, type LearningMode } from "@/lib/learner-enrollment";
 import { toast } from "sonner";
 
 interface Props {
   schoolId: string;
   schoolName?: string;
   onChanged?: () => void;
+  /** Increment to open the invite dialog from outside (e.g. a page header button). */
+  openInviteSignal?: number;
 }
 
 type JoinRequest = {
@@ -40,7 +44,39 @@ type JoinRequest = {
   class_name: string | null;
   request_note: string | null;
   requested_at: string | null;
+  status?: string;
+  learning_mode?: string | null;
+  requested_mode?: string | null;
+  request_kind?: string | null;
+  stream?: string | null;
 };
+
+const REQUEST_KIND_LABEL: Record<string, string> = {
+  join: "Join request",
+  continue_online: "Left physically · continue online",
+  change_to_physical: "Online → Physical",
+  change_to_online: "Physical → Online",
+};
+
+const ModeSelect = ({ value, onChange, id }: { value: LearningMode; onChange: (m: LearningMode) => void; id: string }) => (
+  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Enrollment type" id={id}>
+    {(["physical", "online"] as LearningMode[]).map((m) => (
+      <button
+        key={m}
+        type="button"
+        role="radio"
+        aria-checked={value === m}
+        onClick={() => onChange(m)}
+        className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+          value === m ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-accent"
+        }`}
+      >
+        <span className="block text-sm font-semibold text-foreground">{modeLabel(m)}</span>
+        {m === "physical" ? "Attends the school in person" : "Studies online with the school"}
+      </button>
+    ))}
+  </div>
+);
 
 type FoundLearner = {
   user_id: string;
@@ -62,7 +98,7 @@ const initials = (a?: string | null, b?: string | null) =>
  *  - pending "Request to Join" approvals (existing school_learners enrollment rows)
  *  - inviting learners (existing accounts are reused; new learners set their own password)
  */
-export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school", onChanged }: Props) => {
+export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school", onChanged, openInviteSignal }: Props) => {
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
@@ -72,6 +108,8 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   const [approveClass, setApproveClass] = useState("");
   const [approveLevel, setApproveLevel] = useState("");
   const [approveStream, setApproveStream] = useState("");
+  const [approveMode, setApproveMode] = useState<LearningMode>("physical");
+  const [approveNote, setApproveNote] = useState("");
 
   // Invite dialog
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -84,6 +122,8 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
   const [inviteClass, setInviteClass] = useState("");
   const [inviteLevel, setInviteLevel] = useState("");
   const [inviteStream, setInviteStream] = useState("");
+  const [inviteMode, setInviteMode] = useState<LearningMode>("physical");
+  const [inviteNote, setInviteNote] = useState("");
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [emailing, setEmailing] = useState(false);
@@ -117,6 +157,15 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     void loadRequests();
   }, [loadRequests]);
 
+  useEffect(() => {
+    if (openInviteSignal) { resetInvite(); setInviteOpen(true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openInviteSignal]);
+
+  /** Physical admission must be verified when a learner becomes physical. */
+  const needsVerification = (req: JoinRequest | null, mode: LearningMode) =>
+    !!req && mode === "physical" && (req.status === "pending_request" || req.learning_mode !== "physical");
+
   const respond = async (req: JoinRequest, approve: boolean) => {
     setWorking(req.enrollment_id);
     const { error } = await (supabase as any).rpc("respond_to_join_request", {
@@ -127,14 +176,17 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
       _level: approve ? approveLevel.trim() || null : null,
       _stream: approve ? approveStream.trim() || null : null,
       _reason: null,
+      _mode: approve ? approveMode : null,
+      _verification_note: approve && approveMode === "physical" ? approveNote.trim() || null : null,
     });
     setWorking(null);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success(approve ? "Learner enrolled" : "Request rejected");
+    toast.success(approve ? `Approved as ${modeLabel(approveMode)}` : "Request declined");
     setApproving(null);
+    setApproveNote("");
     setApproveClass("");
     setApproveLevel("");
     setApproveStream("");
@@ -177,6 +229,8 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
       _class_name: inviteClass.trim() || null,
       _level: inviteLevel.trim() || null,
       _stream: inviteStream.trim() || null,
+      _mode: inviteMode,
+      _verification_note: inviteMode === "physical" ? inviteNote.trim() || null : null,
     });
     setSending(false);
     if (error) {
@@ -203,6 +257,8 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     setInviteClass("");
     setInviteLevel("");
     setInviteStream("");
+    setInviteMode("physical");
+    setInviteNote("");
     setInviteLink(null);
   };
 
@@ -241,7 +297,15 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                 <AvatarFallback>{initials(r.full_name?.split(" ")[0], r.full_name?.split(" ")[1])}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{r.full_name || "Learner"}</p>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <p className="truncate text-sm font-semibold">{r.full_name || "Learner"}</p>
+                  <Badge variant="outline" className="text-[10px]">
+                    {REQUEST_KIND_LABEL[r.request_kind || "join"] || "Join request"}
+                  </Badge>
+                  <Badge variant="secondary" className="text-[10px]">
+                    Wants: {modeLabel(r.requested_mode || r.learning_mode)}
+                  </Badge>
+                </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {[r.email, r.phone, r.class_name].filter(Boolean).join(" · ") || "No contact details"}
                 </p>
@@ -257,7 +321,9 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                     setApproving(r);
                     setApproveClass(r.class_name || "");
                     setApproveLevel("");
-                    setApproveStream("");
+                    setApproveStream(r.stream || "");
+                    setApproveMode(((r.requested_mode || r.learning_mode) === "online" ? "online" : "physical"));
+                    setApproveNote("");
                   }}
                 >
                   <Check className="h-4 w-4 mr-1" /> Approve
@@ -278,13 +344,29 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
       {/* Approve dialog — capture school-specific academic details */}
       <Dialog open={!!approving} onOpenChange={(o) => !o && setApproving(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md gap-3 overflow-y-auto rounded-lg p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>Enroll {approving?.full_name || "learner"}</DialogTitle>
             <DialogDescription>
               These details apply to {schoolName} only. A student ID is generated on approval.
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="approve-mode">Enrollment type</Label>
+            <ModeSelect id="approve-mode" value={approveMode} onChange={setApproveMode} />
+          </div>
+          {needsVerification(approving, approveMode) && (
+            <div className="space-y-1.5">
+              <Label htmlFor="approve-note">How was the physical admission verified?</Label>
+              <Textarea
+                id="approve-note"
+                rows={2}
+                value={approveNote}
+                onChange={(e) => setApproveNote(e.target.value)}
+                placeholder="e.g. Admission no. 2026/014, report form checked"
+              />
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label>Class</Label>
@@ -312,8 +394,11 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproving(null)}>Cancel</Button>
-            <Button onClick={() => approving && respond(approving, true)} disabled={!!working}>
-              Approve & enroll
+            <Button
+              onClick={() => approving && respond(approving, true)}
+              disabled={!!working || (needsVerification(approving, approveMode) && !approveNote.trim())}
+            >
+              Approve as {approveMode === "online" ? "online" : "physical"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -461,6 +546,17 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                     <Label htmlFor="inv-phone">Phone (for WhatsApp)</Label>
                     <Input id="inv-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+2567…" />
                   </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="invite-mode">Enrollment type</Label>
+                <ModeSelect id="invite-mode" value={inviteMode} onChange={setInviteMode} />
+              </div>
+              {inviteMode === "physical" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="invite-note">Admission reference (optional)</Label>
+                  <Input id="invite-note" value={inviteNote} onChange={(e) => setInviteNote(e.target.value)} placeholder="e.g. Admission no. 2026/014" />
                 </div>
               )}
 
