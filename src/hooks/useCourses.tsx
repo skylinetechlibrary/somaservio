@@ -119,8 +119,9 @@ export const useCourseDiscovery = (filters: CourseFilters) =>
  * Courses recommended for the signed-in learner: same country + curriculum +
  * education level + class come first, then the rest of their curriculum.
  */
-export const useRecommendedCourses = (limit = 8) =>
+export const useRecommendedCourses = (limit = 8, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ["courses", "recommended", limit],
     queryFn: async () => {
       const { data: auth } = await supabase.auth.getUser();

@@ -53,13 +53,13 @@ export const StatCard = ({
   };
   return (
     <Card className="rounded-2xl border-border/60 shadow-sm">
-      <CardContent className="flex items-center gap-3 p-4">
-        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", tones[tone])}>
-          <Icon className="h-5 w-5" />
+      <CardContent className="flex flex-col items-start gap-2 p-3 min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-2.5 sm:gap-3 sm:p-4">
+        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10", tones[tone])}>
+          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </span>
         <div className="min-w-0">
           <p className="text-lg font-bold leading-tight">{value}</p>
-          <p className="truncate text-xs text-muted-foreground">{label}</p>
+          <p className="break-words text-xs leading-tight text-muted-foreground">{label}</p>
         </div>
       </CardContent>
     </Card>

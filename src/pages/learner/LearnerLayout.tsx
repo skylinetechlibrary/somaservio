@@ -52,7 +52,7 @@ const LearnerShell = () => {
           <UserMenu />
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-3 pb-24 sm:p-5 md:pb-8">
+        <main className="portal-safe mx-auto w-full min-w-0 max-w-7xl flex-1 p-3 pb-24 sm:p-5 md:pb-8">
           <Outlet />
         </main>
       </div>

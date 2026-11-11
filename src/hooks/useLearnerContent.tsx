@@ -49,6 +49,7 @@ export interface LearnerVideoItem {
   created_at: string;
   user_id: string | null;
   uploader_name: string;
+  uploader_avatar?: string | null;
   source: LearnerResourceSource;
 }
 
@@ -264,11 +265,15 @@ export const useLearnerContent = () => {
     if (ids.length) {
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, first_name, last_name, username")
+        .select("id, first_name, last_name, username, avatar_url")
         .in("id", ids);
       const map = new Map((profiles || []).map((p: any) => [p.id, nameOf(p)]));
+      const avatars = new Map((profiles || []).map((p: any) => [p.id, p.avatar_url as string | null]));
       allResources.forEach((r) => { r.uploader_name = (r.uploader_id && map.get(r.uploader_id)) || "School"; });
-      allVideos.forEach((v) => { v.uploader_name = (v.user_id && map.get(v.user_id)) || "School"; });
+      allVideos.forEach((v) => {
+        v.uploader_name = (v.user_id && map.get(v.user_id)) || "School";
+        v.uploader_avatar = (v.user_id && avatars.get(v.user_id)) || null;
+      });
     }
 
     setResources(allResources);

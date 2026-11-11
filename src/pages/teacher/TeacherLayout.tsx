@@ -23,7 +23,7 @@ const WorkspaceSwitcher = ({ onNavigate }: { onNavigate?: () => void }) => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-9 max-w-[210px] justify-between gap-2 rounded-xl px-2.5">
+        <Button variant="outline" className="h-9 min-w-0 max-w-[150px] justify-between gap-2 rounded-xl px-2.5 min-[400px]:max-w-[210px]">
           <span className="flex min-w-0 items-center gap-2">
             {workspace?.school?.logo_url ? (
               <img src={workspace.school.logo_url} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
@@ -106,10 +106,10 @@ const TeacherShell = () => {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border/60 bg-background/85 px-3 backdrop-blur-xl md:px-5">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+          <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Back to main dashboard">
+          <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/")} aria-label="Back to main dashboard">
             <ArrowLeft className="h-5 w-5" />
           </Button>
 
@@ -126,10 +126,11 @@ const TeacherShell = () => {
             />
           </form>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex min-w-0 items-center gap-1.5">
             <WorkspaceSwitcher onNavigate={() => setOpen(false)} />
             <NotificationBell />
-            <Button variant="ghost" size="icon" className="relative" onClick={() => navigate("/teacher-dashboard/messages")} aria-label="Messages">
+            {/* Phones and tablets reach Messages and their profile from the menu instead. */}
+            <Button variant="ghost" size="icon" className="relative hidden lg:inline-flex" onClick={() => navigate("/teacher-dashboard/messages")} aria-label="Messages">
               <MessageCircle className="h-5 w-5" />
               {unread > 0 && (
                 <Badge variant="destructive" className="absolute -right-0.5 -top-0.5 h-4 min-w-[16px] px-1 text-[10px]">
@@ -137,7 +138,7 @@ const TeacherShell = () => {
                 </Badge>
               )}
             </Button>
-            <div className="flex items-center gap-2 pl-1">
+            <div className="hidden items-center gap-2 pl-1 lg:flex">
               <div className="hidden text-right leading-tight xl:block">
                 <p className="max-w-[140px] truncate text-xs font-semibold">{fullName}</p>
                 <p className="text-[11px] text-muted-foreground">{workspace?.role_title || "Teacher"}</p>
@@ -147,7 +148,7 @@ const TeacherShell = () => {
           </div>
         </header>
 
-        <main className={fullBleed ? "w-full min-w-0 flex-1" : "mx-auto w-full max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 lg:pb-8"}>
+        <main className={fullBleed ? "portal-safe w-full min-w-0 flex-1" : "portal-safe mx-auto w-full min-w-0 max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 lg:pb-8"}>
           <Outlet />
         </main>
       </div>

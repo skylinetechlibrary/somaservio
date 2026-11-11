@@ -75,10 +75,10 @@ const LearnerResources = () => {
       </div>
 
       <Tabs defaultValue="teachers">
-        <TabsList className="mb-4 rounded-xl">
-          <TabsTrigger value="teachers">Teachers</TabsTrigger>
-          <TabsTrigger value="school">School</TabsTrigger>
-          <TabsTrigger value="recommended">Recommendations</TabsTrigger>
+        <TabsList className="mb-4 flex w-full rounded-xl sm:inline-flex sm:w-auto">
+          <TabsTrigger value="teachers" className="flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm">Teachers</TabsTrigger>
+          <TabsTrigger value="school" className="flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm">School</TabsTrigger>
+          <TabsTrigger value="recommended" className="flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm">Recommended</TabsTrigger>
         </TabsList>
         <TabsContent value="teachers">
           <LearnerResourceGrid items={filter(teacherResources)} loading={loading} savedIds={saved} onToggleSave={toggleSave}

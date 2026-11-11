@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { EyeOff, MoreVertical, PlayCircle, Sparkles } from "lucide-react";
+import PortalVideoCard from "@/components/portal/PortalVideoCard";
+import { PortalPagination, usePagedItems } from "@/components/portal/PortalPagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +11,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import OptimizedImage from "@/components/OptimizedImage";
 import EducVideoPlayerDialog from "@/components/videos/EducVideoPlayerDialog";
 import { SectionCard, EmptyState } from "@/components/learner/shared";
 import { useToast } from "@/hooks/use-toast";
@@ -31,14 +32,9 @@ interface Props {
   hideWhenEmpty?: boolean;
   emptyHint?: string;
   className?: string;
+  /** Cards per page; cards stack vertically and page with Prev/Next. */
+  pageSize?: number;
 }
-
-const fmtDuration = (s?: number | null) => {
-  if (!s) return null;
-  const m = Math.floor(s / 60);
-  const sec = Math.round(s % 60);
-  return `${m}:${sec.toString().padStart(2, "0")}`;
-};
 
 const RecommendationRail = ({
   title,
@@ -48,8 +44,10 @@ const RecommendationRail = ({
   hideWhenEmpty = false,
   emptyHint,
   className,
+  pageSize = 6,
 }: Props) => {
   const { data, isLoading } = useRecommendedVideos(surface, { schoolId, limit });
+  const paged = usePagedItems(data || [], pageSize, `${surface}:${schoolId}`);
   const [active, setActive] = useState<RecommendedVideo | null>(null);
   const feedback = useContentFeedback();
   const { toast } = useToast();
@@ -87,79 +85,68 @@ const RecommendationRail = ({
         </span>
       }
     >
+      <div ref={paged.anchorRef} className="scroll-mt-20" />
       {isLoading ? (
-        <div className="flex gap-3 overflow-hidden">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-40 w-56 shrink-0 rounded-xl" />
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-video w-full rounded-xl" />
           ))}
         </div>
       ) : !data?.length ? (
         <EmptyState icon={PlayCircle} title="Nothing to recommend yet" hint={emptyHint} />
       ) : (
-        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
-          {data.map((v) => (
-            <div
-              key={v.id}
-              className="group w-52 shrink-0 snap-start sm:w-56"
-            >
-              <button
-                type="button"
-                onClick={() => setActive(v)}
-                className="relative block w-full overflow-hidden rounded-xl bg-muted text-left"
-              >
-                <div className="aspect-video w-full">
-                  {v.thumbnail_url ? (
-                    <OptimizedImage
-                      src={v.thumbnail_url}
-                      alt={v.title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20">
-                      <PlayCircle className="h-8 w-8 text-primary" />
-                    </div>
-                  )}
-                </div>
-                {fmtDuration(v.duration_seconds) && (
-                  <span className="absolute bottom-1.5 right-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-medium">
-                    {fmtDuration(v.duration_seconds)}
-                  </span>
-                )}
-              </button>
-
-              <div className="mt-2 flex items-start gap-1">
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-xs font-semibold leading-snug">{v.title}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{v.uploader_name}</p>
+        <>
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+            {paged.items.map((v) => (
+              <PortalVideoCard
+                key={v.id}
+                title={v.title}
+                thumbnailUrl={v.thumbnail_url}
+                durationSeconds={v.duration_seconds}
+                uploader={{ id: v.user_id, name: v.uploader_name || "Creator", avatarUrl: v.uploader_avatar }}
+                meta={[v.class, v.subject].filter(Boolean).join(" • ") || undefined}
+                onOpen={() => setActive(v)}
+                badge={
                   <Badge
                     variant="secondary"
                     className={cn(
-                      "mt-1 max-w-full truncate rounded-full px-2 py-0 text-[10px] font-medium",
+                      "max-w-full truncate rounded-full px-2 py-0 text-[10px] font-medium",
                       v.relevant && "bg-primary/10 text-primary",
                     )}
                   >
                     {v.reason}
                   </Badge>
-                </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
-                      <MoreVertical className="h-3.5 w-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => notInterested(v)}>
-                      <EyeOff className="mr-2 h-4 w-4" /> Not interested
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => notInterested(v, true)}>
-                      <EyeOff className="mr-2 h-4 w-4" /> Show less from {v.uploader_name}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          ))}
-        </div>
+                }
+                menu={
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="More options">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => notInterested(v)}>
+                        <EyeOff className="mr-2 h-4 w-4" /> Not interested
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => notInterested(v, true)}>
+                        <EyeOff className="mr-2 h-4 w-4" /> Show less from {v.uploader_name}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                }
+              />
+            ))}
+          </div>
+          <PortalPagination
+            page={paged.page}
+            totalPages={paged.totalPages}
+            total={paged.total}
+            from={paged.from}
+            to={paged.to}
+            onChange={paged.goTo}
+            label="videos"
+          />
+        </>
       )}
 
       <EducVideoPlayerDialog

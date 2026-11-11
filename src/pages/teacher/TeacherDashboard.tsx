@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Users, GraduationCap, BookOpen, Clapperboard, Radio, ClipboardList,
@@ -13,7 +13,11 @@ import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
 import RecommendationRail from "@/components/recommendations/RecommendationRail";
 import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
 import { normalizeClassLabel } from "@/lib/class-labels";
+import OptimizedImage from "@/components/OptimizedImage";
 import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
+import CalendarEventDialog from "@/components/portal/CalendarEventDialog";
+import CalendarEventRow from "@/components/portal/CalendarEventRow";
+import { buildTeacherCalendarEvents, splitCalendarEvents, type PortalCalendarEvent } from "@/lib/portal-calendar";
 
 const fmtDate = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
@@ -30,7 +34,8 @@ const timeAgo = (v?: string | null) => {
 
 const TeacherDashboard = () => {
   const upload = useCreatorUpload();
-  const { fullName, workspace, activeSchoolId, myClasses, subjects } = useTeacherContext();
+  const { fullName, workspace, activeSchoolId, myClasses, subjects, userId } = useTeacherContext();
+  const [openEvent, setOpenEvent] = useState<PortalCalendarEvent | null>(null);
   const { learners, resources, videos, liveSessions, assignments, announcements, activity, performance } =
     useTeacherDashboard();
 
@@ -54,42 +59,19 @@ const TeacherDashboard = () => {
     return map;
   }, [learners.data]);
 
-  const schedule = useMemo(() => {
-    const items: Array<{ id: string; date: string; title: string; meta: string; type: string; status: string }> = [];
-    upcomingLive.forEach((s: any) =>
-      items.push({
-        id: `live-${s.id}`,
-        date: s.started_at || s.created_at,
-        title: s.title,
-        meta: [s.class_level, s.subject].filter(Boolean).join(" • "),
-        type: "Live lesson",
-        status: s.is_active ? "Live" : "Scheduled",
-      }),
-    );
-    (assignments.data?.quizzes || []).forEach((q: any) =>
-      items.push({
-        id: `quiz-${q.id}`,
-        date: q.created_at,
-        title: q.title,
-        meta: [q.class_name, q.subject].filter(Boolean).join(" • "),
-        type: q.quiz_type === "exam" ? "Exam" : "Quiz",
-        status: q.is_active ? "Active" : "Closed",
-      }),
-    );
-    (announcements.data || [])
-      .filter((a: any) => a.event_date)
-      .forEach((a: any) =>
-        items.push({
-          id: `event-${a.id}`,
-          date: a.event_date,
-          title: a.title,
-          meta: workspace?.school?.name || "School event",
-          type: "School event",
-          status: "Upcoming",
+  // Upcoming items sit on the day they happen (event date, due date, live start).
+  const schedule = useMemo(
+    () =>
+      splitCalendarEvents(
+        buildTeacherCalendarEvents({
+          live: upcomingLive,
+          quizzes: assignments.data?.quizzes || [],
+          updates: announcements.data || [],
+          schoolName: workspace?.school?.name ?? null,
         }),
-      );
-    return items.sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 6);
-  }, [upcomingLive, assignments.data, announcements.data, workspace]);
+      ).upcoming.slice(0, 6),
+    [upcomingLive, assignments.data, announcements.data, workspace],
+  );
 
   const recentResources = (resources.data || []).slice(0, 6);
   const recentVideos = (videos.data || []).slice(0, 4);
@@ -105,28 +87,28 @@ const TeacherDashboard = () => {
             <Badge variant="secondary" className="font-medium">
               {activeSchoolId ? workspace?.school?.name ?? "School" : "Personal Profile"}
             </Badge>
-            {subjects.length > 0 && <span className="truncate">{subjects.slice(0, 3).join(" • ")}</span>}
+            {subjects.length > 0 && <span className="min-w-0 break-words">{subjects.slice(0, 3).join(" • ")}</span>}
             <span className="flex items-center gap-1">
               <CalendarDays className="h-3.5 w-3.5" />
               {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <Button size="sm" variant="outline" className="rounded-xl" onClick={() => upload?.open("resource")}>
-            <Upload className="mr-1.5 h-4 w-4" /> Upload Resource
+            <Upload className="mr-1.5 h-4 w-4" /><span className="hidden min-[400px]:inline">Upload</span>Resource
           </Button>
           <Button size="sm" variant="outline" className="rounded-xl" onClick={() => upload?.open("video")}>
-            <Video className="mr-1.5 h-4 w-4" /> Upload Video
+            <Video className="mr-1.5 h-4 w-4" /><span className="hidden min-[400px]:inline">Upload</span>Video
           </Button>
-          <Button size="sm" className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => upload?.open("live")}>
+          <Button size="sm" className="col-span-2 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90 sm:col-span-1" onClick={() => upload?.open("live")}>
             <Radio className="mr-1.5 h-4 w-4" /> Go Live
           </Button>
         </div>
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <StatCard icon={Users} value={learners.isLoading ? "—" : learners.data?.length ?? 0} label="Learners" />
         <StatCard icon={GraduationCap} value={myClasses.length} label="Classes" tone="accent" />
         <StatCard icon={BookOpen} value={resources.isLoading ? "—" : resources.data?.length ?? 0} label="Resources" tone="success" />
@@ -177,26 +159,10 @@ const TeacherDashboard = () => {
           action={<Link to="/teacher-dashboard/calendar" className="text-xs font-medium text-primary">View calendar</Link>}
         >
           {schedule.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="Nothing scheduled" hint="Live lessons, quizzes and school events appear here." />
+            <EmptyState icon={CalendarDays} title="Nothing scheduled" hint="School events, due dates and live lessons appear here." />
           ) : (
             <ul className="space-y-2">
-              {schedule.map((s) => (
-                <li key={s.id} className="flex gap-3 rounded-xl border border-border/60 p-2.5">
-                  <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-muted text-center">
-                    <span className="text-[10px] uppercase text-muted-foreground">
-                      {new Date(s.date).toLocaleDateString(undefined, { month: "short" })}
-                    </span>
-                    <span className="text-sm font-bold leading-none">{new Date(s.date).getDate()}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{s.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{s.meta || s.type}</p>
-                  </div>
-                  <Badge variant={s.status === "Live" ? "destructive" : "secondary"} className="h-fit text-[10px]">
-                    {s.status}
-                  </Badge>
-                </li>
-              ))}
+              {schedule.map((e) => <CalendarEventRow key={e.id} event={e} onOpen={() => setOpenEvent(e)} />)}
             </ul>
           )}
         </SectionCard>
@@ -215,19 +181,27 @@ const TeacherDashboard = () => {
           ) : (
             <ul className="space-y-2">
               {recentResources.map((r) => (
-                <li key={`${r.source}-${r.id}`} className="flex items-center gap-3 rounded-xl border border-border/60 p-2.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <FileText className="h-4 w-4 text-primary" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{r.title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {[r.class_name, r.subject, r.resource_type].filter(Boolean).join(" • ")} · {fmtDate(r.created_at)}
+                <li key={`${r.source}-${r.id}`} className="min-w-0">
+                  <Link
+                    to="/teacher-dashboard/resources"
+                    className="flex min-w-0 items-start gap-3 rounded-xl border border-border/60 p-2.5 transition-colors hover:bg-muted/50"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <FileText className="h-4 w-4 text-primary" />
                     </span>
-                  </span>
-                  <Badge variant={r.ownership === "school" ? "default" : "outline"} className="h-fit text-[10px]">
-                    {r.ownership === "school" ? "School" : "My Profile"}
-                  </Badge>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 break-words text-sm font-medium">{r.title}</span>
+                      <span className="mt-0.5 block break-words text-xs capitalize text-muted-foreground">
+                        {[r.class_name, r.subject, r.resource_type].filter(Boolean).join(" • ")}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <Badge variant={r.ownership === "school" ? "default" : "outline"} className="text-[10px]">
+                          {r.ownership === "school" ? "School" : "My Profile"}
+                        </Badge>
+                        {fmtDate(r.created_at)}
+                      </span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -245,25 +219,34 @@ const TeacherDashboard = () => {
           ) : (
             <ul className="space-y-2">
               {recentVideos.map((v) => (
-                <li key={v.id} className="flex items-center gap-3 rounded-xl border border-border/60 p-2.5">
-                  <span className="h-11 w-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-                    {v.thumbnail_url ? (
-                      <img src={v.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center">
-                        <Clapperboard className="h-4 w-4 text-muted-foreground" />
+                <li key={v.id} className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border/60 p-2.5">
+                    <Link to="/teacher-dashboard/videos" className="h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                      {v.thumbnail_url ? (
+                        <OptimizedImage src={v.thumbnail_url} alt={v.title} className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center">
+                          <Clapperboard className="h-4 w-4 text-muted-foreground" />
+                        </span>
+                      )}
+                    </Link>
+                    <span className="min-w-0 flex-1">
+                      <Link to="/teacher-dashboard/videos" className="line-clamp-2 break-words text-sm font-medium hover:text-primary">{v.title}</Link>
+                      {userId ? (
+                        <Link to={`/profile/${userId}`} className="mt-0.5 block truncate text-xs font-medium text-foreground/80 hover:text-primary hover:underline">
+                          {fullName}
+                        </Link>
+                      ) : (
+                        <span className="mt-0.5 block truncate text-xs font-medium text-foreground/80">{fullName}</span>
+                      )}
+                      <span className="mt-0.5 block break-words text-[11px] text-muted-foreground">
+                        {[[v.class, v.subject].filter(Boolean).join(" • "), `${v.views_count ?? 0} views`, fmtDate(v.created_at)].filter(Boolean).join(" · ")}
                       </span>
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{v.title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {[v.class, v.subject].filter(Boolean).join(" • ")} · {v.views_count ?? 0} views · {fmtDate(v.created_at)}
+                      <Badge variant={v.ownership === "school" ? "default" : "outline"} className="mt-1 text-[10px]">
+                        {v.ownership === "school" ? "School" : "My Profile"}
+                      </Badge>
                     </span>
-                  </span>
-                  <Badge variant={v.ownership === "school" ? "default" : "outline"} className="h-fit text-[10px]">
-                    {v.ownership === "school" ? "School" : "My Profile"}
-                  </Badge>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -380,6 +363,7 @@ const TeacherDashboard = () => {
         </div>
         <LiveRecommendations schoolId={activeSchoolId} limit={5} title="Live lessons to join" />
       </div>
+      <CalendarEventDialog event={openEvent} onClose={() => setOpenEvent(null)} />
     </div>
   );
 };

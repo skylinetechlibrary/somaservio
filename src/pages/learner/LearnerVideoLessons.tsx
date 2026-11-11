@@ -1,41 +1,48 @@
 import { useMemo, useState } from "react";
-import { PlayCircle, Search, Eye } from "lucide-react";
+import { PlayCircle, Search } from "lucide-react";
+import PortalVideoCard from "@/components/portal/PortalVideoCard";
+import { PortalPagination, usePagedItems } from "@/components/portal/PortalPagination";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EducVideoPlayerDialog from "@/components/videos/EducVideoPlayerDialog";
 import { useLearnerContent, type LearnerVideoItem } from "@/hooks/useLearnerContent";
 import { PageHeading, EmptyState, timeAgo } from "@/components/learner/shared";
 
 const VideoGrid = ({ items, onOpen }: { items: LearnerVideoItem[]; onOpen: (v: LearnerVideoItem) => void }) => {
+  const paged = usePagedItems(items, 12, items.length);
   if (!items.length) return <EmptyState icon={PlayCircle} title="No video lessons yet" />;
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((v) => (
-        <Card key={v.id} className="overflow-hidden rounded-2xl border-border/60 shadow-sm transition-shadow hover:shadow-md">
-          <button onClick={() => onOpen(v)} className="block w-full text-left">
-            <div className="relative aspect-video bg-muted">
-              {v.thumbnail_url ? (
-                <img src={v.thumbnail_url} alt={v.title} loading="lazy" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full items-center justify-center"><PlayCircle className="h-8 w-8 text-muted-foreground" /></div>
-              )}
-            </div>
-            <CardContent className="p-3">
-              <p className="truncate text-sm font-semibold">{v.title}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-1">
-                {v.subject && <Badge variant="outline" className="text-[10px]">{v.subject}</Badge>}
+    <>
+      <div ref={paged.anchorRef} className="scroll-mt-20" />
+      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+        {paged.items.map((v) => (
+          <PortalVideoCard
+            key={v.id}
+            title={v.title}
+            thumbnailUrl={v.thumbnail_url}
+            uploader={{ id: v.user_id, name: v.uploader_name || "School", avatarUrl: v.uploader_avatar }}
+            meta={[`${v.views_count} views`, timeAgo(v.created_at)].join(" · ")}
+            badge={
+              <>
+                {v.subject && <Badge variant="outline" className="max-w-full truncate text-[10px]">{v.subject}</Badge>}
                 <Badge variant="secondary" className="text-[10px] capitalize">{v.source}</Badge>
-              </div>
-              <p className="mt-1 truncate text-[11px] text-muted-foreground">
-                By: {v.uploader_name} • <Eye className="inline h-3 w-3" /> {v.views_count} • {timeAgo(v.created_at)}
-              </p>
-            </CardContent>
-          </button>
-        </Card>
-      ))}
-    </div>
+              </>
+            }
+            onOpen={() => onOpen(v)}
+          />
+        ))}
+      </div>
+      <PortalPagination
+        page={paged.page}
+        totalPages={paged.totalPages}
+        total={paged.total}
+        from={paged.from}
+        to={paged.to}
+        onChange={paged.goTo}
+        label="videos"
+      />
+    </>
   );
 };
 
@@ -59,7 +66,7 @@ const LearnerVideoLessons = () => {
       </div>
 
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-video animate-pulse rounded-2xl bg-muted" />)}
         </div>
       ) : (

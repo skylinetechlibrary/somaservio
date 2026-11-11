@@ -287,11 +287,11 @@ export function useTeacherDashboard() {
     queryFn: async () => {
       const { data } = await supabase
         .from("school_updates")
-        .select("id, title, content, update_type, event_date, created_at, image_url")
+        .select("id, title, content, update_type, event_date, event_time, event_end_date, event_location, created_at, image_url")
         .eq("school_id", activeSchoolId!)
         .eq("is_published", true)
         .order("created_at", { ascending: false })
-        .limit(8);
+        .limit(60);
       return (data as any[]) || [];
     },
   });

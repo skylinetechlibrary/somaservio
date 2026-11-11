@@ -13,6 +13,8 @@ import { useTeacherDashboard } from "@/hooks/useTeacherDashboard";
 import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
 import type { RecoSurface } from "@/hooks/useRecommendations";
 import { cn } from "@/lib/utils";
+import PortalVideoCard from "@/components/portal/PortalVideoCard";
+import { PortalPagination, usePagedItems } from "@/components/portal/PortalPagination";
 
 const fmt = (v: string) => new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -28,7 +30,7 @@ const RECO_FILTERS: Array<{ id: RecoSurface; label: string; title: string; hint:
 const TeacherVideos = () => {
   const navigate = useNavigate();
   const upload = useCreatorUpload();
-  const { workspace, fullName, profile, activeSchoolId } = useTeacherContext();
+  const { workspace, fullName, profile, activeSchoolId, userId } = useTeacherContext();
   const { videos } = useTeacherDashboard();
   const [tab, setTab] = useState<"all" | "personal" | "school" | "recommended">("all");
   const [reco, setReco] = useState<RecoSurface>("for_you");
@@ -39,6 +41,8 @@ const TeacherVideos = () => {
     [videos.data, tab],
   );
   const activeReco = RECO_FILTERS.find((f) => f.id === reco)!;
+  const paged = usePagedItems(rows, 12, `${tab}:${activeSchoolId}`);
+  const me = { id: userId, name: fullName || "Me", avatarUrl: profile?.avatar_url ?? null };
 
   return (
     <div>
@@ -46,7 +50,7 @@ const TeacherVideos = () => {
         title="Videos"
         subtitle={workspace?.school?.name || "Personal workspace"}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="rounded-xl" onClick={() => navigate("/studio/videos")}>
               Open Studio
             </Button>
@@ -58,11 +62,11 @@ const TeacherVideos = () => {
       />
       <SectionCard>
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-3">
-          <TabsList className="h-9 max-w-full justify-start overflow-x-auto rounded-xl">
-            <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
-            <TabsTrigger value="personal" className="text-xs">My Videos</TabsTrigger>
-            <TabsTrigger value="school" className="text-xs">School Videos</TabsTrigger>
-            <TabsTrigger value="recommended" className="text-xs">Recommended</TabsTrigger>
+          <TabsList className="flex h-9 w-full rounded-xl sm:inline-flex sm:w-auto">
+            <TabsTrigger value="all" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">All</TabsTrigger>
+            <TabsTrigger value="personal" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">My Videos</TabsTrigger>
+            <TabsTrigger value="school" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">School</TabsTrigger>
+            <TabsTrigger value="recommended" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">Recommended</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -88,56 +92,54 @@ const TeacherVideos = () => {
               title={activeReco.title}
               surface={reco}
               schoolId={activeSchoolId}
-              limit={18}
+              limit={36}
+              pageSize={9}
               emptyHint={activeReco.hint}
               className="border-0 shadow-none [&>div]:p-0"
             />
           </div>
         ) : videos.isLoading ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-40 w-full rounded-xl" />)}
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 w-full rounded-xl" />)}
           </div>
         ) : rows.length === 0 ? (
           <EmptyState icon={Clapperboard} title="No videos yet" />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {rows.map((v) => (
-              <button
-                key={v.id}
-                onClick={() =>
-                  setPlaying({
-                    ...v.raw,
-                    uploader: { id: v.raw.user_id, first_name: fullName, last_name: "", avatar_url: profile?.avatar_url ?? null },
-                  })
-                }
-                className="overflow-hidden rounded-xl border border-border/60 text-left transition-colors hover:bg-muted/50"
-              >
-                <div className="aspect-video w-full bg-muted">
-                  {v.thumbnail_url ? (
-                    <img src={v.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <Clapperboard className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="line-clamp-2 min-w-0 text-sm font-medium">{v.title}</p>
-                    <Badge variant={v.ownership === "school" ? "default" : "outline"} className="shrink-0 text-[10px]">
-                      {v.ownership === "school" ? "School" : "My Profile"}
+          <>
+            <div ref={paged.anchorRef} className="scroll-mt-20" />
+            <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
+              {paged.items.map((v) => (
+                <PortalVideoCard
+                  key={v.id}
+                  title={v.title}
+                  thumbnailUrl={v.thumbnail_url}
+                  durationSeconds={v.raw?.duration_seconds}
+                  uploader={me}
+                  meta={[[v.class, v.subject].filter(Boolean).join(" • "), `${v.views_count ?? 0} views`, fmt(v.created_at)].filter(Boolean).join(" · ")}
+                  badge={
+                    <Badge variant={v.ownership === "school" ? "default" : "outline"} className="max-w-full truncate text-[10px]">
+                      {v.ownership === "school" ? workspace?.school?.name ?? "School" : "My Profile"}
                     </Badge>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {[v.class, v.subject].filter(Boolean).join(" • ")} · {v.views_count ?? 0} views · {fmt(v.created_at)}
-                  </p>
-                  {v.ownership === "school" && (
-                    <p className="truncate text-[11px] text-muted-foreground">By: {fullName}</p>
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>
+                  }
+                  onOpen={() =>
+                    setPlaying({
+                      ...v.raw,
+                      uploader: { id: v.raw.user_id, first_name: fullName, last_name: "", avatar_url: profile?.avatar_url ?? null },
+                    })
+                  }
+                />
+              ))}
+            </div>
+            <PortalPagination
+              page={paged.page}
+              totalPages={paged.totalPages}
+              total={paged.total}
+              from={paged.from}
+              to={paged.to}
+              onChange={paged.goTo}
+              label="videos"
+            />
+          </>
         )}
       </SectionCard>
 

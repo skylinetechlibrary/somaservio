@@ -419,3 +419,18 @@ All colors MUST be HSL.
     visibility: hidden !important;
   }
 }
+
+/* Teacher & learner portals: grid/flex children may shrink below their content,
+   so long titles or card rows never push the page sideways on small screens. */
+.portal-safe {
+  overflow-x: clip;
+}
+.portal-safe .grid > *,
+.portal-safe .flex > .flex-1 {
+  min-width: 0;
+}
+.portal-safe img,
+.portal-safe video,
+.portal-safe canvas {
+  max-width: 100%;
+}

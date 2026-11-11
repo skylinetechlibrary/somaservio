@@ -1,19 +1,23 @@
 import { useMemo, useState } from "react";
-import { BookOpen, Pencil, Plus, Users } from "lucide-react";
+import { BookOpen, Pencil, Plus, Sparkles, Users } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeading, SectionCard, EmptyState } from "@/components/learner/shared";
 import CourseBuilder from "@/components/courses/CourseBuilder";
-import { formatUGX, useMyCourses, type Course } from "@/hooks/useCourses";
+import { formatUGX, useMyCourses, useRecommendedCourses, type Course } from "@/hooks/useCourses";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 
 /** Teacher portal: personal and school courses, created and edited in-page. */
 export default function TeacherCourses() {
   const { userId, activeSchoolId, workspace } = useTeacherContext();
   const { data: courses = [], isLoading, refetch } = useMyCourses("all", activeSchoolId);
-  const [tab, setTab] = useState<"all" | "mine" | "school">("all");
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<"all" | "mine" | "school" | "recommended">("all");
+  const recommended = useRecommendedCourses(24, tab === "recommended");
   const [editing, setEditing] = useState<Course | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -40,14 +44,62 @@ export default function TeacherCourses() {
       />
       <SectionCard>
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-3">
-          <TabsList className="h-9 rounded-xl">
-            <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
-            <TabsTrigger value="mine" className="text-xs">My courses</TabsTrigger>
-            {activeSchoolId && <TabsTrigger value="school" className="text-xs">School courses</TabsTrigger>}
+          <TabsList className="flex h-9 w-full rounded-xl sm:inline-flex sm:w-auto">
+            <TabsTrigger value="all" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">All</TabsTrigger>
+            <TabsTrigger value="mine" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">My courses</TabsTrigger>
+            {activeSchoolId && (
+              <TabsTrigger value="school" className="flex-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">
+                School<span className="hidden sm:inline">&nbsp;courses</span>
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="recommended" className="flex-1 gap-1 px-2 text-[11px] sm:flex-none sm:px-3 sm:text-xs">
+              <Sparkles className="hidden h-3.5 w-3.5 min-[400px]:block" />Recommended
+            </TabsTrigger>
           </TabsList>
         </Tabs>
 
-        {isLoading ? (
+        {tab === "recommended" ? (
+          recommended.isLoading ? (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            </div>
+          ) : !(recommended.data || []).length ? (
+            <EmptyState icon={Sparkles} title="No recommended courses yet" hint="Published courses for your country, curriculum and level appear here." />
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {(recommended.data || []).map((c) => {
+                const owner = [c.owner?.first_name, c.owner?.last_name].filter(Boolean).join(" ") || c.school?.name || "Creator";
+                return (
+                  <div key={c.id} className="flex min-w-0 gap-3 rounded-xl border border-border/60 p-3 transition-colors hover:bg-muted/40">
+                    <button type="button" onClick={() => navigate(`/courses/${c.id}`)} className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-muted" aria-label={`Open ${c.title}`}>
+                      {c.cover_url && <img src={c.cover_url} alt={c.title} className="h-full w-full object-cover" loading="lazy" />}
+                    </button>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <button type="button" onClick={() => navigate(`/courses/${c.id}`)} className="block w-full text-left">
+                        <p className="line-clamp-2 break-words text-sm font-semibold">{c.title}</p>
+                      </button>
+                      {c.owner_id ? (
+                        <Link to={`/profile/${c.owner_id}`} className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-foreground/80 hover:text-primary">
+                          <Avatar className="h-5 w-5 shrink-0">
+                            {c.owner?.avatar_url && <AvatarImage src={c.owner.avatar_url} alt={owner} />}
+                            <AvatarFallback className="text-[9px]">{owner.slice(0, 1).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                          <span className="truncate">{owner}</span>
+                        </Link>
+                      ) : null}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-semibold">{formatUGX(c.price, c.currency)}</span>
+                        <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <Users className="h-3 w-3" />{c.enrollment_count} enrolled
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : isLoading ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
           </div>
@@ -61,12 +113,12 @@ export default function TeacherCourses() {
             {rows.map((c) => {
               const mine = c.owner_id === userId;
               return (
-                <div key={c.id} className="flex gap-3 rounded-xl border border-border/60 p-3">
+                <div key={c.id} className="flex min-w-0 gap-3 rounded-xl border border-border/60 p-3">
                   <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
                     {c.cover_url && <img src={c.cover_url} alt={c.title} className="h-full w-full object-cover" loading="lazy" />}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="line-clamp-2 text-sm font-semibold">{c.title}</p>
+                    <p className="line-clamp-2 break-words text-sm font-semibold">{c.title}</p>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant={c.status === "published" ? "default" : "secondary"} className="text-[10px] capitalize">{c.status.replace("_", " ")}</Badge>
                       {c.school_id && <Badge variant="outline" className="text-[10px]">School</Badge>}
