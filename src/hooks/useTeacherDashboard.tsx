@@ -117,7 +117,7 @@ export function useTeacherDashboard() {
       const schoolReq = activeSchoolId
         ? supabase
             .from("school_resources")
-            .select("id, title, subject, class_name, resource_type, created_at, file_path, teacher_id, uploaded_by, thumbnail_path, file_type, file_size, download_count, is_free, price")
+            .select("id, title, subject, class_name, resource_type, created_at, file_path, teacher_id, uploaded_by, thumbnail_path, file_type, file_size, download_count, preview_count, share_count, is_free, price")
             .eq("school_id", activeSchoolId)
             .neq("resource_type", "assignment")
             .order("created_at", { ascending: false })
@@ -195,6 +195,8 @@ export function useTeacherDashboard() {
           file_type: r.file_type,
           file_size: r.file_size,
           download_count: r.download_count,
+          preview_count: r.preview_count,
+          share_count: r.share_count,
           is_free: r.is_free,
           price: r.price,
           uploader_id: r.uploaded_by || null,

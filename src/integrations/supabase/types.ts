@@ -7859,6 +7859,13 @@ export type Database = {
         Returns: number
       }
       get_public_profile: { Args: { _user_id: string }; Returns: Json }
+      get_resource_save_counts: {
+        Args: { _ids: string[] }
+        Returns: {
+          resource_id: string
+          save_count: number
+        }[]
+      }
       get_school_average_rating: {
         Args: { school_uuid: string }
         Returns: number

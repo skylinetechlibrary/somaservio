@@ -11,7 +11,7 @@ import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { useR2Url } from "@/hooks/useR2Url";
 import DownloadButton from "@/components/library/DownloadButton";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ReportResourceDialog from "@/components/library/ReportResourceDialog";
 import { portalResourceMenu, type PortalResourceTab } from "@/lib/portal-resource-menu";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { Copy, Check } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
 import { LockedDownload, ResourcePriceTag } from "@/components/library/ResourcePriceTag";
 import { canDownloadResource } from "@/lib/resource-pricing";
+import { bumpSaveCount, useResourceSaveCount } from "@/lib/resource-save-counts";
 
 interface ResourceCardProps {
   resource: {
@@ -54,7 +55,8 @@ interface ResourceCardProps {
   attachmentCount?: number;
   onOpenRelated?: (id: string) => void;
   onPreview: () => void;
-  onDownload: () => void;
+  /** Resolve `true` after a successful download so the card can bump its count. */
+  onDownload: () => void | Promise<boolean | void>;
   /** Bucket holding the file (school resources live outside the Library bucket). */
   fileBucket?: "library-resources" | "school-resources";
   /** Likes, views and shares are Library records; hide them for other content. */
@@ -66,6 +68,8 @@ interface ResourceCardProps {
    * optional reason) with a three-dot menu instead of the engagement row.
    */
   portal?: { tab: PortalResourceTab; meta: Array<string | null | undefined>; reason?: string | null };
+  /** Portal only: let the page own the bookmark state (e.g. a shared saved list). */
+  saveControl?: { saved: boolean; onToggle: () => void | Promise<void> };
 }
 
 const portalDate = (v: string) =>
@@ -118,6 +122,7 @@ const ResourceCard = ({
   libraryEngagement = true,
   extraAction,
   portal,
+  saveControl,
 }: ResourceCardProps) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
@@ -128,6 +133,10 @@ const ResourceCard = ({
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState<boolean | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [viewCount, setViewCount] = useState(resource.preview_count || 0);
+  const [downloadCount, setDownloadCount] = useState(resource.download_count || 0);
+  const [downloading, setDownloading] = useState(false);
+  const [saveCount, setSaveCount] = useResourceSaveCount(resource.id, !!portal && libraryEngagement);
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -143,6 +152,12 @@ const ResourceCard = ({
   const thumbnailUrl = useR2Url("thumbnails", resource.thumbnail_path || null);
   const isPdf = (resource.file_type || '').toLowerCase().includes('pdf') || /\.pdf$/i.test(resource.file_path || '');
   const pdfUrl = useR2Url(fileBucket, isPdf ? (resource.file_path || null) : null);
+
+  // Refetched rows carry fresher server totals — adopt them.
+  useEffect(() => { setLikeCount(resource.like_count || 0); }, [resource.like_count]);
+  useEffect(() => { setViewCount(resource.preview_count || 0); }, [resource.preview_count]);
+  useEffect(() => { setDownloadCount(resource.download_count || 0); }, [resource.download_count]);
+  useEffect(() => { setShareCount(resource.share_count || 0); }, [resource.share_count]);
 
   useEffect(() => {
     if (currentUserId && libraryEngagement) {
@@ -190,11 +205,35 @@ const ResourceCard = ({
   };
 
   const handlePreviewClick = async () => {
-    if (!libraryEngagement) { onPreview(); return; }
+    if (!libraryEngagement) {
+      onPreview();
+      // Portal school files count views through the school stat RPC (public files only).
+      if (portal && fileBucket === "school-resources") {
+        try {
+          const { data } = await (supabase as any).rpc('increment_school_resource_stat', { _resource_id: resource.id, _stat: 'preview' });
+          if (typeof data === "number" && data > 0) setViewCount(data);
+        } catch {}
+      }
+      return;
+    }
+    setViewCount((n) => n + 1);
     try {
       await supabase.rpc('increment_preview_count' as any, { resource_uuid: resource.id });
-    } catch {}
+    } catch {
+      setViewCount((n) => Math.max(0, n - 1));
+    }
     onPreview();
+  };
+
+  const handleDownloadClick = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const ok = await onDownload();
+      if (ok === true) setDownloadCount((n) => n + 1);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const handleProfileClick = () => {
@@ -302,28 +341,46 @@ const ResourceCard = ({
     const menu = portalResourceMenu(portal.tab, resource, currentUserId, libraryEngagement);
     const meta = portal.meta.map((m) => (m || "").replace(/_/g, " ").trim()).filter(Boolean);
 
+    const isSaved = saveControl ? saveControl.saved : !!saved;
     const loadSaved = async () => {
-      if (!menu.canSave || !currentUserId || saved !== null) return;
+      if (saveControl || !menu.canSave || !currentUserId || saved !== null) return;
       const { data } = await supabase.from("saved_resources").select("id")
         .eq("user_id", currentUserId).eq("resource_id", resource.id).maybeSingle();
       setSaved(!!data);
     };
     const toggleSave = async () => {
       if (!currentUserId) { toast({ title: "Login Required", description: "Please login to save resources.", variant: "destructive" }); return; }
-      const was = !!saved;
+      const was = isSaved;
+      const delta = was ? -1 : 1;
+      setSaveCount((n) => Math.max(0, n + delta));
+      if (saveControl) {
+        try {
+          await saveControl.onToggle();
+          bumpSaveCount(resource.id, delta);
+        } catch {
+          setSaveCount((n) => Math.max(0, n - delta));
+        }
+        return;
+      }
       setSaved(!was);
       const { error } = was
         ? await supabase.from("saved_resources").delete().eq("user_id", currentUserId).eq("resource_id", resource.id)
         : await supabase.from("saved_resources").insert({ user_id: currentUserId, resource_id: resource.id });
       if (error && error.code !== "23505") {
         setSaved(was);
+        setSaveCount((n) => Math.max(0, n - delta));
         toast({ title: "Could not update saved resources", variant: "destructive" });
         return;
       }
+      if (error) setSaveCount((n) => Math.max(0, n - delta)); // already saved elsewhere
+      else bumpSaveCount(resource.id, delta);
       toast({ title: was ? "Removed from saved" : "Resource saved" });
     };
     const buy = () =>
       toast({ title: "Buying is not available yet", description: "Payments are coming soon. You can still read this resource in SOMA KONNECT." });
+
+    const toolBtn = "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md py-1 text-xs tabular-nums text-slate-300 transition-colors";
+    const divider = <span className="h-4 w-px shrink-0 bg-slate-500/60" aria-hidden />;
 
     return (
       <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
@@ -357,63 +414,87 @@ const ResourceCard = ({
               {portal.reason && <p className="mt-0.5 truncate text-[11px] font-medium text-secondary">{portal.reason}</p>}
             </div>
           </div>
-          <div className="mt-1.5 flex justify-end border-t border-border/30 pt-1.5">
+          <div className="mt-1.5 flex items-center gap-1 border-t border-border/30 pt-1.5" role="toolbar" aria-label={`Actions for ${resource.title}`}>
+            {menu.like === "toggle" ? (
+              <button
+                type="button"
+                onClick={() => void handleLike()}
+                disabled={likeLoading}
+                aria-pressed={isLiked}
+                aria-label={`${isLiked ? "Unlike" : "Like"} (${likeCount})`}
+                className={`${toolBtn} hover:bg-slate-600 hover:text-slate-100`}
+              >
+                <Heart className={`h-4 w-4 shrink-0 ${isLiked ? 'fill-destructive text-destructive' : ''}`} />
+                <span className={isLiked ? 'font-medium text-destructive' : ''}>{likeCount}</span>
+              </button>
+            ) : (
+              <span className={toolBtn} aria-label={`${likeCount} ${likeCount === 1 ? "like" : "likes"}`}>
+                <Heart className="h-4 w-4 shrink-0" />
+                <span>{likeCount}</span>
+              </span>
+            )}
+            {divider}
+            <button
+              type="button"
+              onClick={() => void handlePreviewClick()}
+              aria-label={`View (${viewCount} ${viewCount === 1 ? "view" : "views"})`}
+              className={`${toolBtn} hover:bg-slate-600 hover:text-slate-100`}
+            >
+              <Eye className="h-4 w-4 shrink-0" />
+              <span>{viewCount}</span>
+            </button>
+            {divider}
+            {menu.download === "download" ? (
+              <button
+                type="button"
+                onClick={() => void handleDownloadClick()}
+                disabled={downloading}
+                aria-label={`Download (${downloadCount})`}
+                className={`${toolBtn} hover:bg-slate-600 hover:text-slate-100 disabled:opacity-60`}
+              >
+                <Download className={`h-4 w-4 shrink-0 ${downloading ? 'animate-pulse' : ''}`} />
+                <span>{downloadCount}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={buy}
+                aria-label="Buy resource"
+                className={`${toolBtn} font-medium text-accent hover:bg-slate-600`}
+              >
+                <ShoppingCart className="h-4 w-4 shrink-0" />
+                <span>Buy</span>
+              </button>
+            )}
+            {divider}
             <Popover open={shareOpen} onOpenChange={setShareOpen}>
               <PopoverAnchor asChild>
-                <div>
+                <div className="shrink-0">
                   <DropdownMenu onOpenChange={(o) => o && void loadSaved()}>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        aria-label={`Options for ${resource.title}`}
+                        aria-label={`More options for ${resource.title}`}
                         className="flex h-7 w-10 items-center justify-center rounded-full border border-slate-500/60 text-slate-300 transition-colors hover:bg-slate-600 hover:text-slate-100"
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48" onCloseAutoFocus={(e) => e.preventDefault()}>
-                      <DropdownMenuItem onSelect={handlePreviewClick}>
-                        <Eye className="mr-2 h-4 w-4 text-primary" /> View Details
-                      </DropdownMenuItem>
-                      {menu.download === "download" ? (
-                        <DropdownMenuItem onSelect={() => void onDownload()}>
-                          <Download className="mr-2 h-4 w-4 text-accent" /> Download
-                        </DropdownMenuItem>
-                      ) : (
-                        <DropdownMenuItem onSelect={buy}>
-                          <ShoppingCart className="mr-2 h-4 w-4 text-accent" /> Buy resource
-                        </DropdownMenuItem>
-                      )}
+                    <DropdownMenuContent align="end" className="w-52" onCloseAutoFocus={(e) => e.preventDefault()}>
                       {menu.canSave && (
-                        <DropdownMenuItem onSelect={() => void toggleSave()}>
-                          <Bookmark className={`mr-2 h-4 w-4 text-primary ${saved ? 'fill-current' : ''}`} />
-                          {saved ? "Saved" : "Save Resource"}
+                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); void toggleSave(); }}>
+                          <Bookmark className={`mr-2 h-4 w-4 text-primary ${isSaved ? 'fill-current' : ''}`} />
+                          {isSaved ? "Saved" : "Save Resource"}
+                          <span className="ml-auto pl-2 text-xs tabular-nums text-muted-foreground" aria-label={`${saveCount} saves`}>{saveCount}</span>
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem onSelect={() => { setTimeout(() => void handleShare(), 0); }}>
                         <Share2 className="mr-2 h-4 w-4 text-secondary" /> Share
                       </DropdownMenuItem>
-                      {menu.like === "toggle" && (
-                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); void handleLike(); }}>
-                          <Heart className={`mr-2 h-4 w-4 ${isLiked ? 'fill-destructive text-destructive' : 'text-destructive'}`} />
-                          {isLiked ? "Liked" : "Like"}
-                          <span className="ml-auto text-xs tabular-nums text-muted-foreground">{likeCount}</span>
-                        </DropdownMenuItem>
-                      )}
-                      {menu.like === "count" && (
-                        <div className="flex items-center px-2 py-1.5 text-sm text-muted-foreground" aria-label={`${likeCount} likes`}>
-                          <Heart className="mr-2 h-4 w-4 text-destructive" />
-                          <span className="tabular-nums">{likeCount}</span>
-                          <span className="ml-1">{likeCount === 1 ? "like" : "likes"}</span>
-                        </div>
-                      )}
                       {menu.showReport && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-destructive focus:text-destructive">
-                            <Flag className="mr-2 h-4 w-4" /> Report
-                          </DropdownMenuItem>
-                        </>
+                        <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-destructive focus:text-destructive">
+                          <Flag className="mr-2 h-4 w-4" /> Report
+                        </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -529,7 +610,7 @@ const ResourceCard = ({
             onClick={handlePreviewClick}
             className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-100 transition-colors">
             <Eye className="h-4 w-4" />
-            <span>{resource.preview_count || 0}</span>
+            <span>{viewCount}</span>
           </button>
           <Popover open={shareOpen} onOpenChange={setShareOpen}>
             <PopoverTrigger asChild>
@@ -545,7 +626,7 @@ const ResourceCard = ({
           </> : <span className="text-[11px] text-slate-400">{fileExt}</span>}
           {extraAction}
           {canDownloadResource(resource, currentUserId) ?
-          <DownloadButton count={resource.download_count} onClick={onDownload} className="text-slate-400 hover:text-slate-100" /> :
+          <DownloadButton count={downloadCount} onClick={handleDownloadClick} className="text-slate-400 hover:text-slate-100" /> :
           <LockedDownload count={resource.download_count} className="text-slate-400" />
           }
         </div>

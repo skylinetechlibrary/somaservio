@@ -130,7 +130,7 @@ const TeacherResources = () => {
   const openReco = (r: RecommendedResource) =>
     setPreview({ ...r, class_level: r.class_level || "", source: "resources" });
   const download = (r: Previewable | TeacherResourceRow | RecommendedResource, source: "resources" | "school_resources") =>
-    void downloadResourceFile(r as any, source);
+    downloadResourceFile(r as any, source);
 
   return (
     <div className="space-y-4">

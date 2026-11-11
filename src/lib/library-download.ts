@@ -30,17 +30,18 @@ const fileNameFor = (r: DownloadTarget) => {
  * Library resources download through the server so paid-resource and
  * access rules are enforced there; school files use the school bucket.
  */
-export async function downloadResourceFile(r: DownloadTarget, source: "resources" | "school_resources") {
+export async function downloadResourceFile(r: DownloadTarget, source: "resources" | "school_resources"): Promise<boolean> {
   try {
     if (source === "school_resources") {
-      if (!r.file_path) { toast.error("File not available"); return; }
+      if (!r.file_path) { toast.error("File not available"); return false; }
       const url = await getR2Url("school-resources", r.file_path);
-      if (!url) { toast.error("File not available"); return; }
+      if (!url) { toast.error("File not available"); return false; }
       const res = await fetch(url);
       if (!res.ok) throw new Error();
       saveBlob(await res.blob(), fileNameFor(r));
+      void (supabase as any).rpc("increment_school_resource_stat", { _resource_id: r.id, _stat: "download" }).then(() => {}, () => {});
       toast.success("Downloaded");
-      return;
+      return true;
     }
     const { data: sess } = await supabase.auth.getSession();
     const accessToken = sess?.session?.access_token;
@@ -55,7 +56,7 @@ export async function downloadResourceFile(r: DownloadTarget, source: "resources
       let msg = `Download failed (${res.status})`;
       try { const j = await res.json(); if (j?.error) msg = j.error; } catch { /* keep default */ }
       toast.error(msg);
-      return;
+      return false;
     }
     let fileName = fileNameFor(r);
     const m = /filename="?([^"]+)"?/i.exec(res.headers.get("Content-Disposition") || "");
@@ -63,7 +64,9 @@ export async function downloadResourceFile(r: DownloadTarget, source: "resources
     const blob = new Blob([await res.arrayBuffer()], { type: res.headers.get("Content-Type") || r.file_type || "application/octet-stream" });
     saveBlob(blob, fileName);
     toast.success("Downloaded");
+    return true;
   } catch {
     toast.error("Failed to download");
+    return false;
   }
 }

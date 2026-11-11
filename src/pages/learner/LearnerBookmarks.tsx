@@ -51,7 +51,8 @@ const LearnerBookmarks = () => {
 
   const toggleSave = async (item: LearnerResourceItem) => {
     if (!userId) return;
-    await supabase.from("saved_resources").delete().eq("user_id", userId).eq("resource_id", item.id);
+    const { error } = await supabase.from("saved_resources").delete().eq("user_id", userId).eq("resource_id", item.id);
+    if (error) throw error;
     setItems((prev) => prev.filter((r) => r.id !== item.id));
     setSaved((prev) => { const n = new Set(prev); n.delete(item.id); return n; });
   };

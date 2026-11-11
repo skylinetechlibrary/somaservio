@@ -6,7 +6,7 @@ const paid = { is_free: false, price: 5000, uploader_id: "owner" };
 const free = { is_free: true, uploader_id: "owner" };
 
 test("paid resources show Buy resource instead of Download for other teachers", () => {
-  for (const tab of ["all", "mine", "school", "recommended"] as const) {
+  for (const tab of ["all", "mine", "school", "recommended", "learner"] as const) {
     assert.equal(portalResourceMenu(tab, paid, "teacher", true).download, "buy");
   }
 });
@@ -41,6 +41,20 @@ test("school-only files have no likes or saving", () => {
   const m = portalResourceMenu("school", free, "teacher", false);
   assert.equal(m.like, "hidden");
   assert.equal(m.canSave, false);
+});
+
+test("learners can like and report Library resources by others", () => {
+  const m = portalResourceMenu("learner", free, "learner1", true);
+  assert.equal(m.like, "toggle");
+  assert.equal(m.showReport, true);
+  assert.equal(m.canSave, true);
+});
+
+test("learners cannot report or save school-only files", () => {
+  const m = portalResourceMenu("learner", free, "learner1", false);
+  assert.equal(m.showReport, false);
+  assert.equal(m.canSave, false);
+  assert.equal(m.like, "hidden");
 });
 
 test("resource reports go to the shared feedback records", () => {

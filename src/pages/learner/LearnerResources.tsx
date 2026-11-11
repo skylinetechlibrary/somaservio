@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useLearnerContext } from "@/hooks/useLearnerContext";
 import { useLearnerContent, type LearnerResourceItem } from "@/hooks/useLearnerContent";
 import { PageHeading } from "@/components/learner/shared";
@@ -29,11 +30,15 @@ const LearnerResources = () => {
   const toggleSave = async (item: LearnerResourceItem) => {
     if (!userId || item.bucket !== "library-resources") return;
     if (saved.has(item.id)) {
-      await supabase.from("saved_resources").delete().eq("user_id", userId).eq("resource_id", item.id);
+      const { error } = await supabase.from("saved_resources").delete().eq("user_id", userId).eq("resource_id", item.id);
+      if (error) { toast.error("Could not update saved resources"); throw error; }
       setSaved((prev) => { const n = new Set(prev); n.delete(item.id); return n; });
+      toast.success("Removed from saved");
     } else {
-      await supabase.from("saved_resources").insert({ user_id: userId, resource_id: item.id });
+      const { error } = await supabase.from("saved_resources").insert({ user_id: userId, resource_id: item.id });
+      if (error && error.code !== "23505") { toast.error("Could not update saved resources"); throw error; }
       setSaved((prev) => new Set(prev).add(item.id));
+      toast.success("Resource saved");
     }
   };
 

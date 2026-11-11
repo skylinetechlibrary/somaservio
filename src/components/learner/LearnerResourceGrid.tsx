@@ -9,7 +9,7 @@ import ResourceViewToggle from "@/components/resources/ResourceViewToggle";
 import { useResourceViewMode } from "@/hooks/useResourceViewMode";
 import { profileFromName, useUploaderProfiles } from "@/hooks/useUploaderProfiles";
 import { supabase } from "@/integrations/supabase/client";
-import { getR2Url } from "@/lib/r2";
+import { downloadResourceFile } from "@/lib/library-download";
 import { canDownloadResource } from "@/lib/resource-pricing";
 import { toast } from "sonner";
 import { EmptyState, timeAgo } from "@/components/learner/shared";
@@ -42,18 +42,10 @@ export const LearnerResourceGrid = ({
     void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id));
   }, []);
 
-  const download = async (item: LearnerResourceItem) => {
-    if (!canDownloadResource(item, userId)) { toast.error("This paid resource is view-only."); return; }
-    try {
-      const url = await getR2Url(item.bucket, item.file_path);
-      if (!url) { toast.error("File not available"); return; }
-      if (userId && item.bucket === "library-resources") {
-        await supabase.from("downloads").insert({ user_id: userId, resource_id: item.id });
-      }
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch {
-      toast.error("Could not open this file");
-    }
+  // Library files go through the server (pricing + download records); school files use their bucket.
+  const download = async (item: LearnerResourceItem): Promise<boolean> => {
+    if (!canDownloadResource(item, userId)) { toast.error("This paid resource is view-only."); return false; }
+    return downloadResourceFile(item, item.bucket === "library-resources" ? "resources" : "school_resources");
   };
 
   if (loading) {
@@ -114,7 +106,8 @@ export const LearnerResourceGrid = ({
               currentUserId={userId}
               fileBucket={item.bucket}
               libraryEngagement={item.bucket === "library-resources"}
-              extraAction={bookmark(item, "flex items-center text-slate-400 transition-colors hover:text-slate-100")}
+              portal={{ tab: "learner", meta: [item.class_name || item.class_level, item.subject, item.resource_type] }}
+              saveControl={onToggleSave ? { saved: !!savedIds?.has(item.id), onToggle: () => onToggleSave(item) } : undefined}
               onPreview={() => setPreview(item)}
               onDownload={() => download(item)}
             />
