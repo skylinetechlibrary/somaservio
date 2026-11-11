@@ -87,3 +87,9 @@
 - [ ] Verify the new screens signed in as a real school admin, learner and teacher — blocked by unavailable managed session for external Supabase.
 - [x] Teacher assignments/exams: choose Both / Physical / Online learners as the audience
 - [x] Teacher & learner portal resources: Grid (Library cards) and List (two per row on tablet/desktop) views
+- [x] Teacher/learner portals on phones: dashboard recent resource/video cards wrap instead of hiding text; no sideways scrolling across all teacher pages (sample checks at 320–1280px)
+- [x] Hide chat and profile buttons in the teacher portal top bar on phones/tablets (still in the side menu / desktop)
+- [x] Add Recommended tab to teacher Courses
+- [x] Video cards show the uploader's linked photo and name, stack vertically and page with Prev/Next (teacher Videos, learner Video Lessons, recommendation lists)
+- [x] Calendar places items on event date/time, due date or live start (never upload date); tapping opens full details
+- [ ] Verify the above with a real signed-in teacher/learner — blocked by external unmanaged Supabase (sample-data checks only)

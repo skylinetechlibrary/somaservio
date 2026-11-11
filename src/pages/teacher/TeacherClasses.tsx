@@ -32,7 +32,7 @@ const TeacherClasses = () => {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{c.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block break-words text-xs text-muted-foreground">
                     {[c.level, (c.streams || []).join(" / ") || c.stream, subjects.slice(0, 2).join(", ")]
                       .filter(Boolean)
                       .join(" • ") || "—"}
