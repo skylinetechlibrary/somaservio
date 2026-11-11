@@ -5817,6 +5817,7 @@ export type Database = {
           school_id: string
           subject: string | null
           subject_id: string | null
+          target_audience: string
           teacher_id: string | null
           term: string | null
           theme: string | null
@@ -5848,6 +5849,7 @@ export type Database = {
           school_id: string
           subject?: string | null
           subject_id?: string | null
+          target_audience?: string
           teacher_id?: string | null
           term?: string | null
           theme?: string | null
@@ -5879,6 +5881,7 @@ export type Database = {
           school_id?: string
           subject?: string | null
           subject_id?: string | null
+          target_audience?: string
           teacher_id?: string | null
           term?: string | null
           theme?: string | null
@@ -8012,6 +8015,15 @@ export type Database = {
         Returns: string
       }
       job_viewer_display_name: { Args: { _uid: string }; Returns: string }
+      learner_can_access_school_assessment: {
+        Args: {
+          _audience: string
+          _class_id: string
+          _class_name: string
+          _school_id: string
+        }
+        Returns: boolean
+      }
       learner_can_access_school_item: {
         Args: { _class_id: string; _class_name: string; _school_id: string }
         Returns: boolean
