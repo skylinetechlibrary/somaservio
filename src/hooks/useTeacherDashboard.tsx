@@ -32,6 +32,15 @@ export interface TeacherResourceRow {
   mine: boolean;
   file_path?: string | null;
   thumbnail_path?: string | null;
+  file_type?: string | null;
+  file_size?: number | null;
+  download_count?: number | null;
+  like_count?: number | null;
+  preview_count?: number | null;
+  share_count?: number | null;
+  is_free?: boolean | null;
+  price?: number | null;
+  uploader_id?: string | null;
 }
 
 export interface TeacherVideoRow {
@@ -89,7 +98,7 @@ export function useTeacherDashboard() {
     queryFn: async (): Promise<TeacherResourceRow[]> => {
       const personalReq = supabase
         .from("resources")
-        .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path")
+        .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path, uploader_id, uploaded_by_user_id, file_type, file_size, download_count, like_count, preview_count, share_count, is_free, price")
         .is("published_school_id", null)
         .or(`uploader_id.eq.${userId},uploaded_by_user_id.eq.${userId}`)
         .order("created_at", { ascending: false })
@@ -99,7 +108,7 @@ export function useTeacherDashboard() {
       const schoolLibReq = activeSchoolId
         ? supabase
             .from("resources")
-            .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path, uploader_id, uploaded_by_user_id")
+            .select("id, title, subject, class_level, resource_type, created_at, file_path, thumbnail_path, uploader_id, uploaded_by_user_id, file_type, file_size, download_count, like_count, preview_count, share_count, is_free, price")
             .eq("published_school_id", activeSchoolId)
             .order("created_at", { ascending: false })
             .limit(200)
@@ -108,7 +117,7 @@ export function useTeacherDashboard() {
       const schoolReq = activeSchoolId
         ? supabase
             .from("school_resources")
-            .select("id, title, subject, class_name, resource_type, created_at, file_path, teacher_id, uploaded_by")
+            .select("id, title, subject, class_name, resource_type, created_at, file_path, teacher_id, uploaded_by, thumbnail_path, file_type, file_size, download_count, is_free, price")
             .eq("school_id", activeSchoolId)
             .neq("resource_type", "assignment")
             .order("created_at", { ascending: false })
@@ -135,6 +144,15 @@ export function useTeacherDashboard() {
           mine: true,
           file_path: r.file_path,
           thumbnail_path: r.thumbnail_path,
+          file_type: r.file_type,
+          file_size: r.file_size,
+          download_count: r.download_count,
+          like_count: r.like_count,
+          preview_count: r.preview_count,
+          share_count: r.share_count,
+          is_free: r.is_free,
+          price: r.price,
+          uploader_id: r.uploader_id || r.uploaded_by_user_id || null,
         });
       }
       for (const r of (schoolLib.data as any[]) || []) {
@@ -150,6 +168,15 @@ export function useTeacherDashboard() {
           mine: r.uploader_id === userId || r.uploaded_by_user_id === userId,
           file_path: r.file_path,
           thumbnail_path: r.thumbnail_path,
+          file_type: r.file_type,
+          file_size: r.file_size,
+          download_count: r.download_count,
+          like_count: r.like_count,
+          preview_count: r.preview_count,
+          share_count: r.share_count,
+          is_free: r.is_free,
+          price: r.price,
+          uploader_id: r.uploader_id || r.uploaded_by_user_id || null,
         });
       }
       for (const r of (school.data as any[]) || []) {
@@ -164,6 +191,13 @@ export function useTeacherDashboard() {
           source: "school_resources",
           mine: r.uploaded_by === userId || (!!teacherRecordId && r.teacher_id === teacherRecordId),
           file_path: r.file_path,
+          thumbnail_path: r.thumbnail_path,
+          file_type: r.file_type,
+          file_size: r.file_size,
+          download_count: r.download_count,
+          is_free: r.is_free,
+          price: r.price,
+          uploader_id: r.uploaded_by || null,
         });
       }
       return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -223,7 +257,7 @@ export function useTeacherDashboard() {
       const [quizRes, homeworkRes] = (await Promise.all([
         supabase
           .from("school_quizzes")
-          .select("id, title, description, subject, class_name, quiz_type, is_active, total_marks, attempt_count, created_at, assessment_format, instructions, attachment_path, attachment_name, due_at, topic, term, time_limit_minutes, questions")
+          .select("id, title, description, subject, class_name, quiz_type, is_active, total_marks, attempt_count, created_at, assessment_format, instructions, attachment_path, attachment_name, due_at, topic, term, time_limit_minutes, questions, target_audience")
           .eq("school_id", activeSchoolId!)
           .eq("teacher_id", userId!)
           .order("created_at", { ascending: false })

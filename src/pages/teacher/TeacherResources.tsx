@@ -8,6 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ResourcePreview from "@/components/library/ResourcePreview";
+import ResourceCard from "@/components/library/ResourceCard";
+import ResourceViewToggle from "@/components/resources/ResourceViewToggle";
+import { useResourceViewMode } from "@/hooks/useResourceViewMode";
+import { profileFromName, useUploaderProfiles } from "@/hooks/useUploaderProfiles";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
 import { useTeacherDashboard, type TeacherResourceRow } from "@/hooks/useTeacherDashboard";
 import { useTeacherResourceRecommendations, type RecommendedResource } from "@/hooks/useTeacherResourceRecommendations";
@@ -33,11 +37,36 @@ type Previewable = {
   id: string; title: string; subject: string | null; class_level: string; resource_type: string | null;
   file_path: string | null; file_type?: string | null; file_size?: number | null; created_at: string;
   source: "resources" | "school_resources"; source_name?: string | null; download_count?: number | null;
+  is_free?: boolean | null; price?: number | null; uploader_id?: string | null;
 };
+
+/** Library card fields shared by the teacher's own/school rows and recommendations. */
+const cardResource = (r: {
+  id: string; title: string; subject: string | null; file_path?: string | null; file_type?: string | null; file_size?: number | null;
+  download_count?: number | null; like_count?: number | null; preview_count?: number | null; share_count?: number | null;
+  thumbnail_path?: string | null; created_at: string; uploader_id?: string | null; is_free?: boolean | null; price?: number | null;
+}) => ({
+  id: r.id,
+  title: r.title,
+  subject: r.subject || "",
+  file_type: r.file_type || "",
+  file_size: r.file_size || 0,
+  file_path: r.file_path || "",
+  download_count: r.download_count || 0,
+  like_count: r.like_count || 0,
+  preview_count: r.preview_count || 0,
+  share_count: r.share_count || 0,
+  thumbnail_path: r.thumbnail_path || undefined,
+  created_at: r.created_at,
+  uploader_id: r.uploader_id || undefined,
+  is_free: r.is_free,
+  price: r.price,
+});
 
 const TeacherResources = () => {
   const upload = useCreatorUpload();
-  const { workspace, fullName, subjects: taught, myClasses } = useTeacherContext();
+  const { userId, workspace, fullName, subjects: taught, myClasses } = useTeacherContext();
+  const [view, setView] = useResourceViewMode();
   const { resources } = useTeacherDashboard();
   const [tab, setTab] = useState<"all" | "mine" | "school" | "recommended">("all");
   const [recoMode, setRecoMode] = useState<ResourceRecoMode>("for_you");
@@ -85,6 +114,13 @@ const TeacherResources = () => {
     });
   }, [recoData, search, cls, subject, type]);
   const activeReco = RECO_FILTERS.find((f) => f.id === recoMode)!;
+  const profiles = useUploaderProfiles(
+    tab === "recommended" ? recoRows.map((r) => r.uploader_id) : rows.map((r) => r.uploader_id),
+    view === "grid",
+  );
+  const shown = tab === "recommended" ? recoRows.length : rows.length;
+  const gridClass = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+  const listClass = "grid grid-cols-1 gap-2 sm:grid-cols-2";
 
   const filtered = tab !== "all" || cls !== "all" || subject !== "all" || type !== "all" || search.trim() !== "";
   const clear = () => { setTab("all"); setRecoMode("for_you"); setCls("all"); setSubject("all"); setType("all"); setSearch(""); };
@@ -93,6 +129,8 @@ const TeacherResources = () => {
     setPreview({ ...r, class_level: r.class_name || "", file_path: r.file_path ?? null });
   const openReco = (r: RecommendedResource) =>
     setPreview({ ...r, class_level: r.class_level || "", source: "resources" });
+  const download = (r: Previewable | TeacherResourceRow | RecommendedResource, source: "resources" | "school_resources") =>
+    void downloadResourceFile(r as any, source);
 
   return (
     <div className="space-y-4">
@@ -170,6 +208,13 @@ const TeacherResources = () => {
           )}
         </div>
 
+        {shown > 0 && !(tab === "recommended" ? reco.isLoading : resources.isLoading) && (
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">{shown} resource{shown === 1 ? "" : "s"}</span>
+            <ResourceViewToggle value={view} onChange={setView} />
+          </div>
+        )}
+
         {tab === "recommended" ? (
           reco.isLoading ? (
             <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
@@ -179,10 +224,23 @@ const TeacherResources = () => {
               title={recoData.length ? "No recommendations match" : "No recommendations yet"}
               hint={recoData.length ? "Try clearing the filters." : activeReco.hint}
             />
-          ) : (
-            <ul className="space-y-2">
+          ) : view === "grid" ? (
+            <div className={gridClass}>
               {recoRows.map((r) => (
-                <li key={r.id}>
+                <ResourceCard
+                  key={r.id}
+                  resource={cardResource(r as any)}
+                  uploaderProfile={r.uploader_id ? profiles.data?.[r.uploader_id] : undefined}
+                  currentUserId={userId ?? undefined}
+                  onPreview={() => openReco(r)}
+                  onDownload={() => download(r, "resources")}
+                />
+              ))}
+            </div>
+          ) : (
+            <ul className={listClass}>
+              {recoRows.map((r) => (
+                <li key={r.id} className="min-w-0">
                   <button
                     onClick={() => openReco(r)}
                     className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border/60 p-3 text-left transition-colors hover:bg-muted/50"
@@ -207,10 +265,28 @@ const TeacherResources = () => {
           <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
         ) : rows.length === 0 ? (
           <EmptyState icon={BookOpen} title="No resources found" hint={filtered ? "Try clearing the filters." : "Resources you or your school upload appear here."} />
-        ) : (
-          <ul className="space-y-2">
+        ) : view === "grid" ? (
+          <div className={gridClass}>
             {rows.map((r) => (
-              <li key={`${r.source}-${r.id}`}>
+              <ResourceCard
+                key={`${r.source}-${r.id}`}
+                resource={cardResource(r)}
+                uploaderProfile={
+                  (r.uploader_id && profiles.data?.[r.uploader_id]) ||
+                  profileFromName(r.uploader_id, r.mine ? fullName || "" : r.ownership === "school" ? "School staff" : "")
+                }
+                currentUserId={userId ?? undefined}
+                fileBucket={r.source === "school_resources" ? "school-resources" : "library-resources"}
+                libraryEngagement={r.source === "resources"}
+                onPreview={() => openRow(r)}
+                onDownload={() => download(r, r.source)}
+              />
+            ))}
+          </div>
+        ) : (
+          <ul className={listClass}>
+            {rows.map((r) => (
+              <li key={`${r.source}-${r.id}`} className="min-w-0">
                 <button
                   onClick={() => openRow(r)}
                   className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border/60 p-3 text-left transition-colors hover:bg-muted/50"
@@ -252,9 +328,12 @@ const TeacherResources = () => {
             file_size: preview.file_size || 0,
             created_at: preview.created_at,
             download_count: preview.download_count ?? 0,
+            is_free: preview.is_free,
+            price: preview.price,
+            uploader_id: preview.uploader_id || undefined,
           } as any}
           onClose={() => setPreview(null)}
-          onDownload={() => void downloadResourceFile(preview, preview.source)}
+          onDownload={() => download(preview, preview.source)}
         />
       )}
     </div>

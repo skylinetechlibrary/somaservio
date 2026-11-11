@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, Monitor, School, Users, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,12 +20,15 @@ import {
   ASSESSMENT_FORMATS, assessmentClassTargets, blankQuestion, kindOf, questionsFromAiExam, totalMarks, validateQuestions,
   type AssessmentFormat, type AssessmentQuestion, type QuestionKind,
 } from "@/lib/assessments";
+import { AUDIENCE_OPTIONS, audienceCounts, type AssessmentAudience } from "@/lib/assessment-audience";
+import type { TeacherLearner } from "@/hooks/useTeacherDashboard";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const KIND_LABEL: Record<QuestionKind, string> = { mcq: "Multiple choice", structured: "Structured", typed: "Typed answer" };
 const MAX_FILE = 25 * 1024 * 1024;
 const WHOLE_SCHOOL = "__all";
+const AUDIENCE_ICON = { all: Users, physical: School, online: Monitor } as const;
 
 interface Props {
   open: boolean;
@@ -53,6 +57,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
   const [file, setFile] = useState<File | null>(null);
   const [uploadMarks, setUploadMarks] = useState("100");
   const [publish, setPublish] = useState(true);
+  const [audience, setAudience] = useState<AssessmentAudience>("all");
   const [aiCounts, setAiCounts] = useState({ mcq: isExam ? 10 : 5, structured: isExam ? 4 : 2, typed: isExam ? 2 : 0 });
   const [saving, setSaving] = useState(false);
 
@@ -60,10 +65,26 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
     if (!open) return;
     setTitle(""); setClassId(""); setScope(emptyScope()); setInstructions("");
     setDueAt(""); setDuration(isExam ? "60" : "0"); setFormat("mcq"); setQuestions([blankQuestion("mcq")]);
-    setFile(null); setUploadMarks("100"); setPublish(true);
+    setFile(null); setUploadMarks("100"); setPublish(true); setAudience("all");
   }, [open, isExam]);
 
   const selectedClass = myClasses.find((c) => c.id === classId) ?? null;
+
+  // Same cached query as the teacher Learners page: the teacher's own learners only.
+  const learners = useQuery({
+    queryKey: ["teacher-learners", userId, activeSchoolId],
+    enabled: open && !!userId && !!activeSchoolId,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<TeacherLearner[]> => {
+      const { data, error } = await (supabase.rpc as any)("get_teacher_learners", { _school_id: activeSchoolId });
+      if (error) throw error;
+      return ((data as any[]) || []) as TeacherLearner[];
+    },
+  });
+  const reach = useMemo(
+    () => audienceCounts(learners.data || [], selectedClass ? [selectedClass.name] : myClasses.map((c) => c.name)),
+    [learners.data, selectedClass, myClasses],
+  );
   const scopeClasses = useMemo(() => (selectedClass ? [selectedClass] : myClasses), [selectedClass, myClasses]);
   const curriculum = useAssessmentScope({
     schoolId: activeSchoolId,
@@ -189,6 +210,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
         attachment_path,
         attachment_name,
         is_active: publish,
+        target_audience: audience,
       };
       // "All my classes" means each class the teacher is assigned to, never the
       // whole school; only teachers without assigned classes set school-wide work.
@@ -218,7 +240,7 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
       <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-3xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{isExam ? "Create exam" : "Create assignment"}</DialogTitle>
-          <DialogDescription>Learners in the chosen class see it in their dashboard once published.</DialogDescription>
+          <DialogDescription>Only the learners you choose in the selected class see it once published.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -246,6 +268,41 @@ export default function CreateAssessmentDialog({ open, onOpenChange, mode, onCre
               loadingSubjects={curriculum.loadingSubjects}
               loadingTopics={curriculum.loadingTopics}
             />
+            <div className="min-w-0 space-y-1.5 sm:col-span-6">
+              <Label id="as-audience">Who receives it?</Label>
+              <div role="radiogroup" aria-labelledby="as-audience" className="grid grid-cols-3 gap-2">
+                {AUDIENCE_OPTIONS.map((o) => {
+                  const Icon = AUDIENCE_ICON[o.id];
+                  const on = audience === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setAudience(o.id)}
+                      className={cn(
+                        "min-w-0 rounded-xl border p-2 text-left transition-colors",
+                        on ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5 text-xs font-semibold">
+                        <Icon className={cn("h-3.5 w-3.5 shrink-0", on ? "text-primary" : "text-muted-foreground")} />
+                        <span className="truncate">{o.label}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                        {learners.isLoading ? o.hint : `${reach[o.id]} learner${reach[o.id] === 1 ? "" : "s"}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!learners.isLoading && reach[audience] === 0 && (
+                <p className="text-[11px] text-muted-foreground">
+                  No {audience === "all" ? "" : `${audience} `}learners in {selectedClass ? selectedClass.name : "your classes"} yet — learners who join later will still receive it.
+                </p>
+              )}
+            </div>
             <div className="min-w-0 space-y-1.5 sm:col-span-3">
               <Label htmlFor="as-duration">{isExam ? "Duration (minutes)" : "Time limit (minutes, 0 = none)"}</Label>
               <Input id="as-duration" type="number" min={0} value={duration} onChange={(e) => setDuration(e.target.value)} />

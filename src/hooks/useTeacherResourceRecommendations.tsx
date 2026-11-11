@@ -11,11 +11,17 @@ export interface RecommendedResource extends RecoCandidate {
   file_size: number | null;
   created_at: string;
   source_name: string | null;
+  uploader_id?: string | null;
+  like_count?: number | null;
+  preview_count?: number | null;
+  share_count?: number | null;
+  is_free?: boolean | null;
+  price?: number | null;
   reason: string;
   score: number;
 }
 
-const SELECT = "id, title, subject, class_level, resource_type, thumbnail_path, download_count, uploader_id, file_path, file_type, file_size, created_at, source_name";
+const SELECT = "id, title, subject, class_level, resource_type, thumbnail_path, download_count, uploader_id, file_path, file_type, file_size, created_at, source_name, uploaded_by_user_id, like_count, preview_count, share_count, is_free, price";
 
 const libraryQuery = () =>
   supabase.from("resources").select(SELECT).eq("public_library", true).eq("status", "approved");

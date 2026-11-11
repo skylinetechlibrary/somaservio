@@ -380,3 +380,38 @@ test("9: removing an ended enrollment keeps its history and the learner's accoun
   assert.ok(ev.some((e) => e.event_type === "removed"));
   assert.equal((await stats(db, ownerA, A)).former, 0);
 });
+
+test("teachers can target assessments at physical, online or both learner types", async () => {
+  const db = await setup();
+  await db.exec(`
+    CREATE TABLE public.school_quiz_attempts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quiz_id uuid, learner_id uuid);
+    ALTER TABLE public.school_quiz_attempts ENABLE ROW LEVEL SECURITY;
+    GRANT SELECT, INSERT ON public.school_quiz_attempts TO authenticated;
+    CREATE POLICY "Learners can manage own attempts" ON public.school_quiz_attempts FOR ALL
+      USING (EXISTS (SELECT 1 FROM public.school_learners WHERE id = school_quiz_attempts.learner_id AND auth_user_id = auth.uid()));
+  `);
+  for (const f of readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort()) {
+    const sql = readFileSync(`supabase/migrations/${f}`, "utf8");
+    if (sql.includes("learner_can_access_school_assessment")) await db.exec(sql);
+  }
+  const [{ id: onlineReq }] = await join(db, john, A, "online");
+  await approve(db, ownerA, onlineReq, null, null, "Primary Five");
+  const [{ id: physReq }] = await join(db, mary, A, "physical");
+  await approve(db, ownerA, physReq, null, "Admission verified", "Primary Five");
+  await db.exec(`DELETE FROM school_quizzes; INSERT INTO school_quizzes (id, school_id, class_id, class_name, title, target_audience) VALUES
+    ('00000000-0000-0000-0000-00000000aa01', '${A}', '${classP5}', 'Primary Five', 'Both quiz', 'all'),
+    ('00000000-0000-0000-0000-00000000aa02', '${A}', '${classP5}', 'Primary Five', 'Physical quiz', 'physical'),
+    ('00000000-0000-0000-0000-00000000aa03', '${A}', '${classP5}', 'Primary Five', 'Online quiz', 'online')`);
+
+  const seen = async (uid: string) => (await as<any>(db, uid, `SELECT title FROM school_quizzes ORDER BY title`)).map((r) => r.title);
+  assert.deepEqual(await seen(john), ["Both quiz", "Online quiz"]);
+  assert.deepEqual(await seen(mary), ["Both quiz", "Physical quiz"]);
+
+  const johnRow = await enrollmentAt(db, john, A);
+  await rejects(
+    as(db, john, `INSERT INTO school_quiz_attempts (quiz_id, learner_id) VALUES ('00000000-0000-0000-0000-00000000aa02', $1)`, [johnRow.id]),
+    /row-level security/i,
+  );
+  await as(db, john, `INSERT INTO school_quiz_attempts (quiz_id, learner_id) VALUES ('00000000-0000-0000-0000-00000000aa03', $1)`, [johnRow.id]);
+  await rejects(db.exec(`UPDATE school_quizzes SET target_audience = 'everyone'`), /target_audience_check/);
+});

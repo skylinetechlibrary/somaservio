@@ -1,7 +1,7 @@
 import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Link2, Paperclip } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -52,6 +52,12 @@ interface ResourceCardProps {
   onOpenRelated?: (id: string) => void;
   onPreview: () => void;
   onDownload: () => void;
+  /** Bucket holding the file (school resources live outside the Library bucket). */
+  fileBucket?: "library-resources" | "school-resources";
+  /** Likes, views and shares are Library records; hide them for other content. */
+  libraryEngagement?: boolean;
+  /** Extra action shown beside download (e.g. a bookmark). */
+  extraAction?: ReactNode;
 }
 
 const getFileIcon = (fileType: string) => {
@@ -96,7 +102,10 @@ const ResourceCard = ({
   attachmentCount = 0,
   onOpenRelated,
   onPreview,
-  onDownload
+  onDownload,
+  fileBucket = "library-resources",
+  libraryEngagement = true,
+  extraAction,
 }: ResourceCardProps) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
@@ -118,11 +127,11 @@ const ResourceCard = ({
   const { Icon: FileIcon, color: iconColor } = getFileIcon(resource.file_type);
   const fileExt = getFileExtension(resource.file_type, resource.file_path);
   const thumbnailUrl = useR2Url("thumbnails", resource.thumbnail_path || null);
-  const isPdf = (resource.file_type || '').toLowerCase().includes('pdf');
-  const pdfUrl = useR2Url("library-resources", isPdf ? (resource.file_path || null) : null);
+  const isPdf = (resource.file_type || '').toLowerCase().includes('pdf') || /\.pdf$/i.test(resource.file_path || '');
+  const pdfUrl = useR2Url(fileBucket, isPdf ? (resource.file_path || null) : null);
 
   useEffect(() => {
-    if (currentUserId) {
+    if (currentUserId && libraryEngagement) {
       checkLikeStatus();
     }
   }, [currentUserId, resource.id]);
@@ -167,6 +176,7 @@ const ResourceCard = ({
   };
 
   const handlePreviewClick = async () => {
+    if (!libraryEngagement) { onPreview(); return; }
     try {
       await supabase.rpc('increment_preview_count' as any, { resource_uuid: resource.id });
     } catch {}
@@ -330,6 +340,7 @@ const ResourceCard = ({
 
         {/* Engagement Actions Row — muted, professional; brighten on hover */}
         <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-slate-400">
+          {libraryEngagement ? <>
           <button
             onClick={handleLike}
             disabled={likeLoading}
@@ -380,6 +391,8 @@ const ResourceCard = ({
               </div>
             </PopoverContent>
           </Popover>
+          </> : <span className="text-[11px] text-slate-400">{fileExt}</span>}
+          {extraAction}
           {canDownloadResource(resource, currentUserId) ?
           <DownloadButton count={resource.download_count} onClick={onDownload} className="text-slate-400 hover:text-slate-100" /> :
           <LockedDownload count={resource.download_count} className="text-slate-400" />

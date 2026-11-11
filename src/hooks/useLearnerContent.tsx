@@ -25,6 +25,12 @@ export interface LearnerResourceItem {
   bucket: "library-resources" | "school-resources";
   source: LearnerResourceSource;
   source_name?: string | null;
+  thumbnail_path?: string | null;
+  like_count?: number;
+  preview_count?: number;
+  share_count?: number;
+  is_free?: boolean | null;
+  price?: number | null;
 }
 
 export interface LearnerVideoItem {
@@ -148,9 +154,15 @@ export const useLearnerContent = () => {
         term: r.term,
         topic: r.topic,
         file_path: r.file_path || "",
-        file_type: null,
+        file_type: r.file_type ?? null,
         file_size: r.file_size,
         download_count: r.download_count || 0,
+        thumbnail_path: r.thumbnail_path ?? null,
+        like_count: r.like_count || 0,
+        preview_count: r.preview_count || 0,
+        share_count: r.share_count || 0,
+        is_free: r.is_free ?? null,
+        price: r.price ?? null,
         created_at: r.created_at,
         uploader_id: r.teacher_id,
         uploader_name: "",
@@ -173,6 +185,12 @@ export const useLearnerContent = () => {
         file_type: r.file_type,
         file_size: r.file_size,
         download_count: r.download_count || 0,
+        thumbnail_path: r.thumbnail_path ?? null,
+        like_count: r.like_count || 0,
+        preview_count: r.preview_count || 0,
+        share_count: r.share_count || 0,
+        is_free: r.is_free ?? null,
+        price: r.price ?? null,
         created_at: r.created_at,
         uploader_id: r.owner_user_id || r.uploaded_by_user_id || r.uploader_id,
         uploader_name: "",
@@ -194,6 +212,12 @@ export const useLearnerContent = () => {
       file_type: r.file_type,
       file_size: r.file_size,
       download_count: r.download_count || 0,
+      thumbnail_path: r.thumbnail_path ?? null,
+      like_count: r.like_count || 0,
+      preview_count: r.preview_count || 0,
+      share_count: r.share_count || 0,
+      is_free: r.is_free ?? null,
+      price: r.price ?? null,
       created_at: r.created_at,
       uploader_id: r.owner_user_id || r.uploaded_by_user_id || r.uploader_id,
       uploader_name: "",
