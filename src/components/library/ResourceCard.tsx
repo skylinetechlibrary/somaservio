@@ -1,4 +1,4 @@
-import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Link2, Paperclip } from "lucide-react";
+import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Link2, Paperclip, MoreHorizontal, Download, ShoppingCart, Bookmark, Flag } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
@@ -10,7 +10,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import PdfThumbnail from "@/components/library/PdfThumbnail";
 import { useR2Url } from "@/hooks/useR2Url";
 import DownloadButton from "@/components/library/DownloadButton";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import ReportResourceDialog from "@/components/library/ReportResourceDialog";
+import { portalResourceMenu, type PortalResourceTab } from "@/lib/portal-resource-menu";
 import { Button } from "@/components/ui/button";
 import { Copy, Check } from "lucide-react";
 import somaLogo from "@/assets/soma-logo-new.png";
@@ -58,7 +61,15 @@ interface ResourceCardProps {
   libraryEngagement?: boolean;
   /** Extra action shown beside download (e.g. a bookmark). */
   extraAction?: ReactNode;
+  /**
+   * Teacher portal layout: list-style details (uploader | date, class • subject • type,
+   * optional reason) with a three-dot menu instead of the engagement row.
+   */
+  portal?: { tab: PortalResourceTab; meta: Array<string | null | undefined>; reason?: string | null };
 }
+
+const portalDate = (v: string) =>
+  new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 const getFileIcon = (fileType: string) => {
   const type = (fileType || '').toLowerCase();
@@ -106,6 +117,7 @@ const ResourceCard = ({
   fileBucket = "library-resources",
   libraryEngagement = true,
   extraAction,
+  portal,
 }: ResourceCardProps) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(resource.like_count || 0);
@@ -114,6 +126,8 @@ const ResourceCard = ({
   const [shareCount, setShareCount] = useState(resource.share_count || 0);
 
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -236,33 +250,193 @@ const ResourceCard = ({
     }
   };
 
+  const shareContent = (
+            <PopoverContent className="w-72 p-3" align="center" sideOffset={8}>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <img src={somaLogo} alt="SOMA" className="w-8 h-8 rounded-full border border-border" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium">Share Resource</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{resource.title}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {socialPlatforms.map((p) =>
+                  <Button key={p.name} variant="ghost" size="sm"
+                  className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
+                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');registerShare();setShareOpen(false);}}>
+                      <span className="text-sm">{p.icon}</span>
+                      <span>{p.name}</span>
+                    </Button>
+                  )}
+                </div>
+                <Button variant="outline" size="sm" className="w-full" onClick={handleCopyLink}>
+                  {copied ? <><Check className="h-3.5 w-3.5 mr-1.5 text-emerald-500" /><span className="text-emerald-500">Copied!</span></> : <><Copy className="h-3.5 w-3.5 mr-1.5" />Copy Link</>}
+                </Button>
+              </div>
+            </PopoverContent>
+  );
+
+  const thumbnail = (
+    <div className="p-2.5 pb-0 bg-slate-700">
+      <div
+        className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
+        onClick={handlePreviewClick}>
+        <ResourcePriceTag resource={resource} />
+        {thumbnailUrl ?
+        <img src={thumbnailUrl} alt={resource.title} className="w-full h-full object-cover object-top" loading="lazy" /> :
+        pdfUrl ?
+        <div className="w-full h-full overflow-hidden">
+            <PdfThumbnail url={pdfUrl} className="w-full" />
+          </div> :
+        <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
+            <FileIcon className={`h-14 w-14 ${iconColor}`} />
+            <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
+          </div>
+        }
+      </div>
+    </div>
+  );
+
+  if (portal) {
+    const menu = portalResourceMenu(portal.tab, resource, currentUserId, libraryEngagement);
+    const meta = portal.meta.map((m) => (m || "").replace(/_/g, " ").trim()).filter(Boolean);
+
+    const loadSaved = async () => {
+      if (!menu.canSave || !currentUserId || saved !== null) return;
+      const { data } = await supabase.from("saved_resources").select("id")
+        .eq("user_id", currentUserId).eq("resource_id", resource.id).maybeSingle();
+      setSaved(!!data);
+    };
+    const toggleSave = async () => {
+      if (!currentUserId) { toast({ title: "Login Required", description: "Please login to save resources.", variant: "destructive" }); return; }
+      const was = !!saved;
+      setSaved(!was);
+      const { error } = was
+        ? await supabase.from("saved_resources").delete().eq("user_id", currentUserId).eq("resource_id", resource.id)
+        : await supabase.from("saved_resources").insert({ user_id: currentUserId, resource_id: resource.id });
+      if (error && error.code !== "23505") {
+        setSaved(was);
+        toast({ title: "Could not update saved resources", variant: "destructive" });
+        return;
+      }
+      toast({ title: was ? "Removed from saved" : "Resource saved" });
+    };
+    const buy = () =>
+      toast({ title: "Buying is not available yet", description: "Payments are coming soon. You can still read this resource in SOMA KONNECT." });
+
+    return (
+      <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
+        {thumbnail}
+        <div className="p-2.5 pt-2 bg-slate-700">
+          <div className="flex items-start gap-2.5">
+            <div className="relative cursor-pointer flex-shrink-0" onClick={handleProfileClick}>
+              <Avatar className="h-9 w-9">
+                <AvatarImage src={uploaderProfile?.avatar_url || ''} />
+                <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                  {uploaderProfile ? `${uploaderProfile.first_name[0] || ''}${uploaderProfile.last_name[0] || ''}` || '?' : '?'}
+                </AvatarFallback>
+              </Avatar>
+              {isOnline && <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-slate-700 bg-emerald-500" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-sm leading-tight line-clamp-2 text-border cursor-pointer" onClick={handlePreviewClick}>
+                {resource.title}
+              </h3>
+              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-400">
+                <span className="truncate cursor-pointer hover:underline" onClick={handleProfileClick}>
+                  {currentUserId && currentUserId === uploaderId ? 'You' : uploaderName}
+                </span>
+                {uploaderProfile?.is_verified && <VerifiedBadge isVerified className="h-3 w-3 shrink-0" />}
+                <span className="h-3 w-px shrink-0 bg-slate-500" aria-hidden />
+                <span className="shrink-0">{portalDate(resource.created_at)}</span>
+              </p>
+              {meta.length > 0 && (
+                <p className="mt-0.5 truncate text-xs capitalize text-slate-400">{meta.join(" • ")}</p>
+              )}
+              {portal.reason && <p className="mt-0.5 truncate text-[11px] font-medium text-secondary">{portal.reason}</p>}
+            </div>
+          </div>
+          <div className="mt-1.5 flex justify-end border-t border-border/30 pt-1.5">
+            <Popover open={shareOpen} onOpenChange={setShareOpen}>
+              <PopoverAnchor asChild>
+                <div>
+                  <DropdownMenu onOpenChange={(o) => o && void loadSaved()}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Options for ${resource.title}`}
+                        className="flex h-7 w-10 items-center justify-center rounded-full border border-slate-500/60 text-slate-300 transition-colors hover:bg-slate-600 hover:text-slate-100"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48" onCloseAutoFocus={(e) => e.preventDefault()}>
+                      <DropdownMenuItem onSelect={handlePreviewClick}>
+                        <Eye className="mr-2 h-4 w-4 text-primary" /> View Details
+                      </DropdownMenuItem>
+                      {menu.download === "download" ? (
+                        <DropdownMenuItem onSelect={() => void onDownload()}>
+                          <Download className="mr-2 h-4 w-4 text-accent" /> Download
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onSelect={buy}>
+                          <ShoppingCart className="mr-2 h-4 w-4 text-accent" /> Buy resource
+                        </DropdownMenuItem>
+                      )}
+                      {menu.canSave && (
+                        <DropdownMenuItem onSelect={() => void toggleSave()}>
+                          <Bookmark className={`mr-2 h-4 w-4 text-primary ${saved ? 'fill-current' : ''}`} />
+                          {saved ? "Saved" : "Save Resource"}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem onSelect={() => { setTimeout(() => void handleShare(), 0); }}>
+                        <Share2 className="mr-2 h-4 w-4 text-secondary" /> Share
+                      </DropdownMenuItem>
+                      {menu.like === "toggle" && (
+                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); void handleLike(); }}>
+                          <Heart className={`mr-2 h-4 w-4 ${isLiked ? 'fill-destructive text-destructive' : 'text-destructive'}`} />
+                          {isLiked ? "Liked" : "Like"}
+                          <span className="ml-auto text-xs tabular-nums text-muted-foreground">{likeCount}</span>
+                        </DropdownMenuItem>
+                      )}
+                      {menu.like === "count" && (
+                        <div className="flex items-center px-2 py-1.5 text-sm text-muted-foreground" aria-label={`${likeCount} likes`}>
+                          <Heart className="mr-2 h-4 w-4 text-destructive" />
+                          <span className="tabular-nums">{likeCount}</span>
+                          <span className="ml-1">{likeCount === 1 ? "like" : "likes"}</span>
+                        </div>
+                      )}
+                      {menu.showReport && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-destructive focus:text-destructive">
+                            <Flag className="mr-2 h-4 w-4" /> Report
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </PopoverAnchor>
+              {shareContent}
+            </Popover>
+          </div>
+        </div>
+        {menu.showReport && (
+          <ReportResourceDialog
+            resource={{ id: resource.id, title: resource.title, uploader_id: uploaderId }}
+            open={reportOpen}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl overflow-hidden bg-card border border-border/50 shadow-md w-full">
-      {/* TOP: Framed document preview */}
-      <div className="p-2.5 pb-0 bg-slate-700">
-        <div
-          className="relative w-full h-28 rounded-xl overflow-hidden cursor-pointer bg-white border border-border/30 shadow-sm"
-          onClick={handlePreviewClick}>
-          <ResourcePriceTag resource={resource} />
-          {thumbnailUrl ?
-          <img
-            src={thumbnailUrl}
-            alt={resource.title}
-            className="w-full h-full object-cover object-top"
-            loading="lazy" /> :
-          pdfUrl ?
-          <div className="w-full h-full overflow-hidden">
-              <PdfThumbnail url={pdfUrl} className="w-full" />
-            </div> :
-
-          <div className="flex flex-col items-center justify-center h-full gap-2 bg-muted/30">
-              <FileIcon className={`h-14 w-14 ${iconColor}`} />
-              <span className={`text-xs font-semibold ${iconColor}`}>{fileExt}</span>
-            </div>
-          }
-        </div>
-      </div>
+      {thumbnail}
 
       {/* BOTTOM: Info Panel */}
       <div className="p-2.5 pt-2 space-y-1.5 bg-slate-700">
@@ -366,30 +540,7 @@ const ResourceCard = ({
                 <span>{shareCount}</span>
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-72 p-3" align="center" sideOffset={8}>
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <img src={somaLogo} alt="SOMA" className="w-8 h-8 rounded-full border border-border" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium">Share Resource</p>
-                    <p className="text-[11px] text-muted-foreground truncate">{resource.title}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {socialPlatforms.map((p) =>
-                  <Button key={p.name} variant="ghost" size="sm"
-                  className={`flex flex-col items-center gap-0.5 h-12 text-[10px] ${p.color}`}
-                  onClick={() => {window.open(p.url(`Check out: ${resource.title}`, generateShareLink()), '_blank');registerShare();setShareOpen(false);}}>
-                      <span className="text-sm">{p.icon}</span>
-                      <span>{p.name}</span>
-                    </Button>
-                  )}
-                </div>
-                <Button variant="outline" size="sm" className="w-full" onClick={handleCopyLink}>
-                  {copied ? <><Check className="h-3.5 w-3.5 mr-1.5 text-emerald-500" /><span className="text-emerald-500">Copied!</span></> : <><Copy className="h-3.5 w-3.5 mr-1.5" />Copy Link</>}
-                </Button>
-              </div>
-            </PopoverContent>
+            {shareContent}
           </Popover>
           </> : <span className="text-[11px] text-slate-400">{fileExt}</span>}
           {extraAction}

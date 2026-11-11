@@ -232,6 +232,7 @@ const TeacherResources = () => {
                   resource={cardResource(r as any)}
                   uploaderProfile={r.uploader_id ? profiles.data?.[r.uploader_id] : undefined}
                   currentUserId={userId ?? undefined}
+                  portal={{ tab: "recommended", meta: [r.class_level, r.subject, r.resource_type], reason: r.reason }}
                   onPreview={() => openReco(r)}
                   onDownload={() => download(r, "resources")}
                 />
@@ -278,6 +279,7 @@ const TeacherResources = () => {
                 currentUserId={userId ?? undefined}
                 fileBucket={r.source === "school_resources" ? "school-resources" : "library-resources"}
                 libraryEngagement={r.source === "resources"}
+                portal={{ tab, meta: [r.class_name, r.subject, r.resource_type] }}
                 onPreview={() => openRow(r)}
                 onDownload={() => download(r, r.source)}
               />
