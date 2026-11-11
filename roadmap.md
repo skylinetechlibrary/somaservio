@@ -85,3 +85,5 @@
 - [x] Add physical/online enrollment types, transitions, transfers and history on existing school learner records; 12 database scenario tests and a live rolled-back check passed.
 - [x] Update school learner management (Physical/Online/Pending/Former), school statistics, My Learning, join requests, invitations and teacher learner groups.
 - [ ] Verify the new screens signed in as a real school admin, learner and teacher — blocked by unavailable managed session for external Supabase.
+- [x] Teacher assignments/exams: choose Both / Physical / Online learners as the audience
+- [x] Teacher & learner portal resources: Grid (Library cards) and List (two per row on tablet/desktop) views
