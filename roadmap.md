@@ -98,3 +98,4 @@
 - [x] Limit teacher learner lists to class-teacher classes and assigned subject classes (no whole-school fallback)
 - [x] Show class, stream and subjects on learner dashboard and admin learner cards; live refresh
 - [x] Database tests for duplicates, assignments, teacher visibility, cross-school isolation and online enrollment
+- [ ] School dashboard forms: one-at-a-time streams, unique class teacher, subject dropdown, no class description, learner subjects from class, per-class teacher assignments (invite + edit), remove teacher Title/Role

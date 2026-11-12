@@ -77,14 +77,16 @@ test("an admin edits class, stream and subjects on the same enrollment row; the 
   let row = await enrollmentAt(db, john, A);
   assert.deepEqual(row.subject_ids, [], "new learners follow their class subjects");
 
-  await edit(db, ownerA, id, classP5, "west", [maths, science]);
+  // Learners only take their class's subjects (Science is a Primary Six subject).
+  await rejects(edit(db, ownerA, id, classP5, "west", [maths, science]), /only take subjects of their class/);
+  await edit(db, ownerA, id, classP5, "west", [maths]);
   row = await enrollmentAt(db, john, A);
   assert.equal(row.id, id);
   assert.equal(row.stream, "west");
-  assert.deepEqual(row.subject_ids, [maths, science].sort());
+  assert.deepEqual(row.subject_ids, [maths]);
   const mine = await as<any>(db, john, `SELECT class_name, stream, subject_ids FROM school_learners WHERE id = $1`, [id]);
   assert.equal(mine[0].class_name, "Primary Five");
-  assert.deepEqual(mine[0].subject_ids, [maths, science].sort());
+  assert.deepEqual(mine[0].subject_ids, [maths]);
 
   // Choosing exactly the class's subjects goes back to following the class.
   await edit(db, ownerA, id, classP5, "East", [english, maths]);

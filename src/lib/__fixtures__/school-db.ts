@@ -31,6 +31,19 @@ export const assignmentMigration = (() => {
   if (existsSync(draft)) return readFileSync(draft, "utf8");
   throw new Error("class assignment migration not found");
 })();
+/** Per-class teacher assignments (streams + subjects), class-teacher uniqueness and learner subject limits. */
+export const teacherAssignmentMigration = (() => {
+  const found = readdirSync("supabase/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .reverse()
+    .map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"))
+    .find((sql) => sql.includes("FUNCTION public.teacher_class_assignments_sync"));
+  if (found) return found;
+  const draft = "/tmp/assign2/migration.sql";
+  if (existsSync(draft)) return readFileSync(draft, "utf8");
+  throw new Error("teacher class assignment migration not found");
+})();
 const respondToInvitation = readFileSync("src/lib/__fixtures__/respond_to_invitation.sql", "utf8");
 
 export const A = "00000000-0000-0000-0000-00000000000a";
@@ -69,7 +82,7 @@ export async function setup() {
     CREATE TABLE public.school_teacher_employments (id uuid DEFAULT gen_random_uuid(), user_id uuid, school_id uuid, status text, role_title text,
       department text, subjects text[] DEFAULT '{}', class_names text[] DEFAULT '{}', streams text[] DEFAULT '{}', started_at timestamptz,
       ended_at timestamptz, invited_by uuid, invitation_id uuid, updated_at timestamptz);
-    CREATE TABLE public.school_teachers (user_id uuid, school_id uuid, status text, class_names text[] DEFAULT '{}', class_ids text[] DEFAULT '{}', subjects text[] DEFAULT '{}');
+    CREATE TABLE public.school_teachers (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), full_name text, user_id uuid, school_id uuid, status text, class_names text[] DEFAULT '{}', class_ids text[] DEFAULT '{}', subjects text[] DEFAULT '{}');
     CREATE TABLE public.school_classes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid, name text NOT NULL, level text,
       streams text[] NOT NULL DEFAULT '{}', subject_ids uuid[] NOT NULL DEFAULT '{}');
     CREATE TABLE public.school_subjects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid, name text, display_order int DEFAULT 0);
@@ -165,6 +178,7 @@ export async function setup() {
   await db.exec(migration);
   await db.exec(respondToInvitation);
   await db.exec(assignmentMigration);
+  await db.exec(teacherAssignmentMigration);
   return db;
 }
 
