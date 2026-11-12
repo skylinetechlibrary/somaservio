@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, BookOpen, Pencil } from 'lucide-react';
+import { Plus, Trash2, BookOpen, Pencil, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { getClassLevelsForCategory } from '@/lib/school-taxonomy';
@@ -73,10 +73,9 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
   const [schoolSubjects, setSchoolSubjects] = useState<SchoolSubject[]>([]);
   const [librarySubjects, setLibrarySubjects] = useState<LibrarySubject[]>([]);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
-  const [customSubject, setCustomSubject] = useState('');
-  const [customSubjects, setCustomSubjects] = useState<string[]>([]);
+  const [streamInput, setStreamInput] = useState('');
   const [teachers, setTeachers] = useState<TeacherOption[]>([]);
-  const [form, setForm] = useState({ class_level: '', stream: '', description: '', subjects: [] as string[], class_teacher_id: '' });
+  const [form, setForm] = useState({ class_level: '', streams: [] as string[], subjects: [] as string[], class_teacher_id: '' });
 
   const libraryClasses = useMemo(() => getClassLevelsForCategory(category), [category]);
   const selectedClass = libraryClasses.find((c) => c.id === form.class_level) || null;
@@ -87,7 +86,30 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     subjects: p.subjects.includes(name) ? p.subjects.filter((s) => s !== name) : [...p.subjects, name],
   }));
 
-  const parseStreams = (value: string) => value.split(',').map((s) => s.trim()).filter(Boolean);
+  /** Adds one stream at a time, ignoring blanks and duplicates in any letter case. */
+  const addStream = () => {
+    const name = streamInput.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    if (name.includes(',')) { toast.error('Add one stream at a time'); return; }
+    if (form.streams.some((s) => s.toLowerCase() === name.toLowerCase())) { toast.error(`${name} is already a stream of this class`); return; }
+    setForm((p) => ({ ...p, streams: [...p.streams, name] }));
+    setStreamInput('');
+  };
+  const removeStream = (name: string) => setForm((p) => ({ ...p, streams: p.streams.filter((s) => s !== name) }));
+
+  /** School subjects not yet chosen for this class, for the Add subject dropdown. */
+  const addableSubjects = schoolSubjects.filter(
+    (s) => !form.subjects.some((n) => n.toLowerCase() === s.name.toLowerCase()),
+  );
+  const addSchoolSubject = (id: string) => {
+    const subject = schoolSubjects.find((s) => s.id === id);
+    if (!subject) return;
+    setForm((p) => ({ ...p, subjects: [...p.subjects, subject.name] }));
+  };
+
+  /** The class (other than the one being edited) that a teacher already leads, if any. */
+  const classLedBy = (userId: string) =>
+    classes.find((c) => c.id !== editingId && c.class_teacher_id === userId);
 
   useEffect(() => {
     fetchClasses();
@@ -157,9 +179,8 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
   };
 
   const resetForm = () => {
-    setForm({ class_level: '', stream: '', description: '', subjects: [], class_teacher_id: '' });
-    setCustomSubjects([]);
-    setCustomSubject('');
+    setForm({ class_level: '', streams: [], subjects: [], class_teacher_id: '' });
+    setStreamInput('');
     setEditingId(null);
   };
 
@@ -170,28 +191,15 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
       .filter((s) => (cls.subject_ids || []).includes(s.id))
       .map((s) => s.name);
     setEditingId(cls.id);
-    setCustomSubjects([]);
-    setCustomSubject('');
+    setStreamInput('');
     setForm({
       // Older classes have no curriculum id; match them to the curriculum class by name.
       class_level: cls.class_level || libraryClasses.find((c) => sameClass(c.name, cls.name))?.id || '',
-      stream: classStreams(cls).join(', '),
-      description: cls.description || '',
+      streams: classStreams(cls),
       subjects: names,
       class_teacher_id: cls.class_teacher_id || '',
     });
     setShowForm(true);
-  };
-
-  const addCustomSubject = () => {
-    const name = customSubject.trim();
-    if (!name) return;
-    const exists = [...librarySubjects.map((s) => s.name), ...customSubjects]
-      .some((n) => n.toLowerCase() === name.toLowerCase());
-    if (exists) { toast.error('Subject already listed'); return; }
-    setCustomSubjects((p) => [...p, name]);
-    setForm((p) => ({ ...p, subjects: [...p.subjects, name] }));
-    setCustomSubject('');
   };
 
   /** Ensure the selected subject names exist as school subjects and return their ids. */
@@ -234,7 +242,7 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     setSaving(true);
     try {
       const subjectIds = await ensureSchoolSubjects();
-      const streams = parseStreams(form.stream);
+      const streams = form.streams;
       const payload = {
         // Keep an existing class's name so learners' class labels stay the same.
         name: editingClass?.name || selectedClass.name,
@@ -244,7 +252,6 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
         stream: streams[0] || null,
         streams,
         subject_ids: subjectIds,
-        description: form.description.trim() || null,
       };
       const { error } = editingId
         ? await (supabase.from('school_classes') as any).update(payload).eq('id', editingId)
@@ -256,6 +263,10 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
       await Promise.all([fetchClasses(), fetchSchoolSubjects()]);
     } catch (e: any) {
       const msg = String(e?.message || '');
+      if (/already the class teacher|uq_school_classes_class_teacher/.test(msg)) {
+        toast.error(/already the class teacher/.test(msg) ? msg : 'This teacher is already class teacher of another class.');
+        return;
+      }
       toast.error(e?.code === '23505' || /already exists|uq_school_classes_school_class/.test(msg)
         ? `${selectedClass.name} already exists in this school`
         : msg || 'Failed to save class');
@@ -270,9 +281,12 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     else { toast.success('Class deleted'); fetchClasses(); }
   };
 
+  // Curriculum subjects, plus any school subjects already chosen for this class.
   const allSubjectOptions = [
     ...librarySubjects.map((s) => ({ name: s.name, custom: false })),
-    ...customSubjects.map((n) => ({ name: n, custom: true })),
+    ...form.subjects
+      .filter((n) => !librarySubjects.some((s) => s.name.toLowerCase() === n.toLowerCase()))
+      .map((n) => ({ name: n, custom: true })),
   ];
 
   const remainingClasses = libraryClasses.filter((c) => !isClassTaken(c, classes)).length;
@@ -338,7 +352,7 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                   ) : (
                     <>
                       {allSubjectOptions.length === 0 ? (
-                        <p className="text-xs text-muted-foreground mt-1">No curriculum subjects for this class yet — add your own below.</p>
+                        <p className="text-xs text-muted-foreground mt-1">No curriculum subjects for this class yet — add school subjects below.</p>
                       ) : (
                         <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-border p-2 grid grid-cols-2 gap-2">
                           {allSubjectOptions.map((s) => (
@@ -350,24 +364,47 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                           ))}
                         </div>
                       )}
-                      <div className="flex gap-2 mt-2">
-                        <Input
-                          placeholder="+ Add school subject"
-                          value={customSubject}
-                          onChange={(e) => setCustomSubject(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSubject(); } }}
-                        />
-                        <Button type="button" variant="outline" onClick={addCustomSubject}>Add</Button>
+                      <div className="mt-2">
+                        <Select value="" onValueChange={addSchoolSubject} disabled={addableSubjects.length === 0}>
+                          <SelectTrigger>
+                            <SelectValue placeholder={addableSubjects.length ? '+ Add subject' : 'All school subjects are already in this class'} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {addableSubjects.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">School subjects stay private to your school.</p>
+                      <p className="text-xs text-muted-foreground mt-1">Lists your school's subjects not yet in this class. Create new ones in the Subjects tab.</p>
                     </>
                   )}
                 </div>
 
                 <div>
                   <Label>Streams (optional)</Label>
-                  <Input placeholder="e.g. East, West, Science" value={form.stream} onChange={(e) => setForm((p) => ({ ...p, stream: e.target.value }))} />
-                  <p className="text-xs text-muted-foreground mt-1">Separate multiple streams with commas.</p>
+                  {form.streams.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {form.streams.map((st) => (
+                        <Badge key={st} variant="secondary" className="gap-1 text-xs">
+                          {st}
+                          <button type="button" className="rounded-sm hover:text-destructive" onClick={() => removeStream(st)} aria-label={`Remove stream ${st}`}>
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2 mt-2">
+                    <Input
+                      placeholder="Stream name, e.g. East"
+                      value={streamInput}
+                      onChange={(e) => setStreamInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStream(); } }}
+                    />
+                    <Button type="button" variant="outline" onClick={addStream} disabled={!streamInput.trim()}>
+                      <Plus className="h-4 w-4 mr-1" />Add
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">Add one stream at a time. Streams are saved with the class.</p>
                 </div>
 
                 <div>
@@ -379,15 +416,25 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                     <SelectTrigger><SelectValue placeholder="No class teacher" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NO_TEACHER}>No class teacher</SelectItem>
-                      {teachers.map((t) => <SelectItem key={t.user_id} value={t.user_id}>{t.name}</SelectItem>)}
+                      {teachers.map((t) => {
+                        const led = classLedBy(t.user_id);
+                        return (
+                          <SelectItem key={t.user_id} value={t.user_id} disabled={!!led}>
+                            <span className="flex items-center gap-2">
+                              {t.name}
+                              {led && <span className="text-[11px] font-medium text-muted-foreground">Class teacher of {led.name}</span>}
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground mt-1">The class teacher sees every learner in this class and is told when learners join or leave it.</p>
-                </div>
-
-                <div>
-                  <Label>Description</Label>
-                  <Input placeholder="Optional description" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
+                  {teachers.some((t) => classLedBy(t.user_id)) && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Greyed-out teachers already lead another class. A teacher can be class teacher of one class only — remove them from that class first to move them here.
+                    </p>
+                  )}
                 </div>
 
                 <Button onClick={saveClass} disabled={saving || !form.class_level} className="w-full">

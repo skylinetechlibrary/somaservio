@@ -6254,6 +6254,7 @@ export type Database = {
       }
       school_teacher_employments: {
         Row: {
+          class_assignments: Json
           class_names: string[]
           created_at: string
           curriculum_ids: string[]
@@ -6273,6 +6274,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          class_assignments?: Json
           class_names?: string[]
           created_at?: string
           curriculum_ids?: string[]
@@ -6292,6 +6294,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          class_assignments?: Json
           class_names?: string[]
           created_at?: string
           curriculum_ids?: string[]
@@ -6329,6 +6332,7 @@ export type Database = {
       }
       school_teachers: {
         Row: {
+          class_assignments: Json
           class_ids: string[] | null
           class_names: string[] | null
           created_at: string
@@ -6347,6 +6351,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          class_assignments?: Json
           class_ids?: string[] | null
           class_names?: string[] | null
           created_at?: string
@@ -6365,6 +6370,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          class_assignments?: Json
           class_ids?: string[] | null
           class_names?: string[] | null
           created_at?: string
@@ -7979,6 +7985,7 @@ export type Database = {
           }
         | {
             Args: {
+              _class_assignments?: Json
               _class_names?: string[]
               _department?: string
               _email?: string
@@ -8181,6 +8188,10 @@ export type Database = {
         }[]
       }
       normalize_class_label: { Args: { _label: string }; Returns: string }
+      normalize_teacher_class_assignments: {
+        Args: { _assignments: Json; _lenient?: boolean; _school_id: string }
+        Returns: Json
+      }
       recommend_live_sessions: {
         Args: { _limit?: number; _school_id?: string }
         Returns: {
@@ -8399,6 +8410,25 @@ export type Database = {
       teacher_assigned_class_keys: {
         Args: { _school_id: string; _user_id: string }
         Returns: string[]
+      }
+      teacher_assignment_conflict: {
+        Args: {
+          _assignments: Json
+          _employment_id: string
+          _invitation_id: string
+          _school_id: string
+          _teacher_id: string
+          _user_id: string
+        }
+        Returns: string
+      }
+      teacher_class_scopes: {
+        Args: { _school_id: string; _user_id: string }
+        Returns: {
+          class_key: string
+          streams: string[]
+          subjects: string[]
+        }[]
       }
       update_learner_assignment: {
         Args: {

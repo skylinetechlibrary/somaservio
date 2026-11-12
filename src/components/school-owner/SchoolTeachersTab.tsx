@@ -20,21 +20,15 @@ import {
   mapClassNamesToIds,
   type SchoolClassOption,
 } from '@/lib/school-taxonomy';
-
-const STAFF_TITLE_OPTIONS = [
-  'Class Teacher',
-  'Senior Teacher',
-  'Head of Department',
-  'Director of Studies (DOS)',
-  'Deputy Headteacher',
-  'Headteacher',
-  'Dean of Students',
-  'Bursar',
-  'Librarian',
-  'Games Teacher',
-  'Counselor',
-  'Other',
-] as const;
+import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
+import { useOtherTeacherAssignments } from '@/hooks/useOtherTeacherAssignments';
+import { TeacherClassAssignmentsEditor } from '@/components/school-owner/TeacherClassAssignmentsEditor';
+import {
+  assignmentLabel,
+  assignmentsFromLegacy,
+  parseAssignments,
+  type TeacherClassAssignment,
+} from '@/lib/teacher-class-assignments';
 
 interface Teacher {
   id: string;
@@ -54,6 +48,8 @@ interface Teacher {
   /** true when the row comes from school_teacher_employments (SOMA account teacher) */
   from_employment?: boolean;
   streams?: string[];
+  /** Per-class streams and subjects; the flat lists above are derived from it. */
+  class_assignments?: unknown;
 }
 
 interface Appeal {
@@ -141,10 +137,17 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
   const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const editFileInputRef = useRef<HTMLInputElement>(null);
+  const [editAssignments, setEditAssignments] = useState<TeacherClassAssignment[]>([]);
+  const { classes: schoolClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
+  const allOtherAssignments = useOtherTeacherAssignments(editingTeacher ? schoolId : null, editingTeacher?.id);
+  const otherAssignments = allOtherAssignments.filter((o) => {
+    if (!editingTeacher) return true;
+    if (o.key === `${editingTeacher.from_employment ? 'emp' : 'st'}:${editingTeacher.id}`) return false;
+    return !editingTeacher.user_id || o.user_id !== editingTeacher.user_id;
+  });
 
   const availableClasses = getClassLevelsForCategory(schoolCategory);
   const availableSubjects = getSubjectsForClassIds(form.class_ids);
-  const editAvailableSubjects = getSubjectsForClassIds(editForm.class_ids);
 
   useEffect(() => {
     void fetchData();
@@ -161,7 +164,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
       supabase.from('schools').select('school_code').eq('id', schoolId).single(),
       supabase
         .from('school_teacher_employments')
-        .select('id, user_id, status, role_title, subjects, class_names, streams, created_at')
+        .select('id, user_id, status, role_title, subjects, class_names, streams, class_assignments, created_at')
         .eq('school_id', schoolId)
         .in('status', ['active', 'suspended', 'ended', 'left', 'retired'])
         .order('created_at', { ascending: false }),
@@ -198,6 +201,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
           class_ids: [],
           class_names: e.class_names || [],
           streams: e.streams || [],
+          class_assignments: e.class_assignments,
           status: e.status,
           teacher_uid: null,
           secret_code: null,
@@ -426,7 +430,19 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
       subjects: [...normalizedTeacher.subjects],
       class_ids: [...normalizedTeacher.class_ids],
     });
+    const stored = parseAssignments(teacher.class_assignments);
+    // Older teachers only have flat lists; turn them into per-class entries the owner can adjust.
+    setEditAssignments(stored.length > 0 ? stored : assignmentsFromLegacy(
+      uniqueStrings([...(teacher.class_names || []), ...getClassNamesByIds(teacher.class_ids || [], availableClasses)]),
+      teacher.streams || [],
+      teacher.subjects || [],
+      schoolClasses,
+      schoolSubjects,
+    ));
   };
+
+  const assignmentPayload = () =>
+    editAssignments.map(({ class_id, streams, subject_ids }) => ({ class_id, streams, subject_ids }));
 
   const handleEditPhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -444,25 +460,18 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
       return;
     }
 
-    const streams = editForm.streams.split(',').map((s) => s.trim()).filter(Boolean);
-    const selectedClassNames = getClassNamesByIds(editForm.class_ids, availableClasses);
-
     setSavingEdit(true);
 
     if (editingTeacher.from_employment) {
+      // Class names, streams and subjects are filled in from these per-class entries.
       const { error } = await supabase
         .from('school_teacher_employments')
-        .update({
-          role_title: editForm.display_title.trim() || null,
-          subjects: editForm.subjects,
-          class_names: selectedClassNames.length > 0 ? selectedClassNames : editingTeacher.class_names,
-          streams,
-        } as never)
+        .update({ class_assignments: assignmentPayload() } as never)
         .eq('id', editingTeacher.id);
 
       setSavingEdit(false);
       if (error) {
-        toast.error(`Failed to update teacher: ${error.message}`);
+        toast.error(error.message || 'Failed to update teacher');
         return;
       }
       toast.success('Teacher updated');
@@ -474,11 +483,6 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     if (!editForm.full_name.trim()) {
       setSavingEdit(false);
       toast.error('Full name is required');
-      return;
-    }
-
-    if (!validateAssignments(editForm.class_ids, editForm.subjects)) {
-      setSavingEdit(false);
       return;
     }
 
@@ -500,10 +504,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
       .update({
         full_name: editForm.full_name.trim(),
         phone: editForm.phone.trim() || null,
-        subjects: editForm.subjects,
-        class_ids: editForm.class_ids,
-        class_names: selectedClassNames,
-        display_title: editForm.display_title.trim() || null,
+        class_assignments: assignmentPayload(),
         photo_url: photoUrl,
       } as never)
       .eq('id', editingTeacher.id);
@@ -511,7 +512,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     setSavingEdit(false);
 
     if (error) {
-      toast.error('Failed to update teacher');
+      toast.error(error.message || 'Failed to update teacher');
       return;
     }
 
@@ -836,46 +837,13 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
               </>
             )}
 
-            <div>
-              <Label>Title / Role</Label>
-              <Select
-                value={editForm.display_title}
-                onValueChange={(value) => setEditForm((prev) => ({ ...prev, display_title: value }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select title (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  {STAFF_TITLE_OPTIONS.map((title) => (
-                    <SelectItem key={title} value={title}>{title}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {editForm.display_title === 'Other' && (
-                <Input
-                  className="mt-2"
-                  placeholder="Enter custom title"
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, display_title: e.target.value }))}
-                />
-              )}
-            </div>
-
-            {renderAssignmentPicker(
-              editForm.subjects,
-              editAvailableSubjects,
-              editForm.class_ids,
-              (subject) => toggleSubject(subject, true),
-              (classId) => toggleClass(classId, true),
-            )}
-
-            <div>
-              <Label>Streams</Label>
-              <Input
-                value={editForm.streams}
-                onChange={(e) => setEditForm((prev) => ({ ...prev, streams: e.target.value }))}
-                placeholder="e.g. East, West (comma separated)"
-              />
-            </div>
+            <TeacherClassAssignmentsEditor
+              classes={schoolClasses}
+              subjects={schoolSubjects}
+              others={otherAssignments}
+              value={editAssignments}
+              onChange={setEditAssignments}
+            />
 
             <div>
               <Label>Employment Status</Label>
@@ -931,6 +899,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
             const teacherClassNames = teacher.class_names?.length > 0
               ? teacher.class_names
               : getClassNamesByIds(teacher.class_ids, availableClasses);
+            const perClass = parseAssignments(teacher.class_assignments);
 
             const actions = (
               <div className={view === 'grid' ? 'flex flex-wrap items-center gap-1' : 'flex shrink-0 flex-col gap-1'}>
@@ -998,10 +967,20 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
               <div className="mt-1 space-y-1 text-xs text-muted-foreground">
                 {teacher.phone && <p>{teacher.phone}</p>}
                 {teacher.from_employment && <p>SOMA account teacher{teacher.email ? ` • ${teacher.email}` : ''}</p>}
-                {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
-                {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
+                {perClass.length > 0 ? (
+                  perClass.map((a) => (
+                    <p key={a.class_id}>
+                      {assignmentLabel(a, schoolClasses.find((c) => c.id === a.class_id)?.name)}: {(a.subjects ?? []).join(', ') || 'No subjects'}
+                    </p>
+                  ))
+                ) : (
+                  <>
+                    {teacherClassNames.length > 0 && <p>Classes: {teacherClassNames.join(', ')}</p>}
+                    {(teacher.streams?.length ?? 0) > 0 && <p>Streams: {teacher.streams!.join(', ')}</p>}
+                  </>
+                )}
                 <p>Joined {new Date(teacher.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                {teacher.subjects?.length > 0 && (
+                {perClass.length === 0 && teacher.subjects?.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {teacher.subjects.map((subject) => (
                       <Badge key={subject} variant="outline" className="text-[10px]">{subject}</Badge>

@@ -19,6 +19,9 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
+import { useOtherTeacherAssignments } from '@/hooks/useOtherTeacherAssignments';
+import { TeacherClassAssignmentsEditor } from '@/components/school-owner/TeacherClassAssignmentsEditor';
+import type { TeacherClassAssignment } from '@/lib/teacher-class-assignments';
 import { useLivePeopleSearch } from '@/hooks/useLivePeopleSearch';
 import { LIVE_SEARCH_MIN_CHARS } from '@/lib/live-people-search';
 import { toast } from 'sonner';
@@ -83,16 +86,14 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
   const [lastToken, setLastToken] = useState<string | null>(null);
   const [emailing, setEmailing] = useState(false);
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
-  const [assignedClasses, setAssignedClasses] = useState<string[]>([]);
-  const [assignedStreams, setAssignedStreams] = useState<string[]>([]);
-  const [assignedSubjects, setAssignedSubjects] = useState<string[]>([]);
+  const [assignments, setAssignments] = useState<TeacherClassAssignment[]>([]);
 
-  const { classes, streamsFor, subjectsFor } = useSchoolClassOptions(schoolId);
-  const availableStreams = streamsFor(assignedClasses);
-  const availableSubjects = subjectsFor(assignedClasses);
-
-  const toggle = (value: string, list: string[], set: (v: string[]) => void) =>
-    set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+  const { classes, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
+  // Bumped after each invitation so the next one sees the classes just reserved.
+  const [assignmentsVersion, setAssignmentsVersion] = useState(0);
+  const allOthers = useOtherTeacherAssignments(open ? schoolId : null, assignmentsVersion);
+  const inviteeId = mode === 'existing' ? selected?.user_id ?? null : null;
+  const otherAssignments = allOthers.filter((o) => !inviteeId || o.user_id !== inviteeId);
 
   const [employments, setEmployments] = useState<Employment[]>([]);
   const [profiles, setProfiles] = useState<Record<string, FoundUser>>({});
@@ -203,9 +204,10 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       _last_name: (useExisting ? selected?.last_name : lastName) || null,
       _role_title: roleTitle || null,
       _department: department || null,
-      _subjects: assignedSubjects.length ? assignedSubjects : null,
-      _class_names: assignedClasses.length ? assignedClasses : null,
-      _streams: assignedStreams.length ? assignedStreams : null,
+      _subjects: null,
+      _class_names: null,
+      _streams: null,
+      _class_assignments: assignments.map(({ class_id, streams, subject_ids }) => ({ class_id, streams, subject_ids })),
     });
     setSending(false);
     if (error) {
@@ -222,6 +224,8 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     setSelected(null);
     setQuery('');
     setInviteEmail('');
+    setAssignments([]);
+    setAssignmentsVersion((v) => v + 1);
     void load();
   };
 
@@ -414,68 +418,13 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <div>
-                  <Label>Classes</Label>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {classes.length === 0 && <p className="text-xs text-muted-foreground">No classes created yet.</p>}
-                    {classes.map((c) => (
-                      <Badge
-                        key={c.id}
-                        role="button"
-                        variant={assignedClasses.includes(c.name) ? 'default' : 'outline'}
-                        className="cursor-pointer text-[11px]"
-                        onClick={() => toggle(c.name, assignedClasses, (v) => { setAssignedClasses(v); setAssignedStreams([]); setAssignedSubjects([]); })}
-                      >
-                        {c.name}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                {assignedClasses.length > 0 && (
-                  <div>
-                    <Label>Streams</Label>
-                    {availableStreams.length === 0 ? (
-                      <p className="mt-1 text-xs text-muted-foreground">The selected classes have no streams.</p>
-                    ) : (
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {availableStreams.map((s) => (
-                          <Badge
-                            key={s}
-                            role="button"
-                            variant={assignedStreams.includes(s) ? 'default' : 'outline'}
-                            className="cursor-pointer text-[11px]"
-                            onClick={() => toggle(s, assignedStreams, setAssignedStreams)}
-                          >
-                            {s}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {assignedClasses.length > 0 && (
-                  <div>
-                    <Label>Subjects</Label>
-                    <div className="mt-1 flex flex-wrap gap-1.5">
-                      {availableSubjects.length === 0 && <p className="text-xs text-muted-foreground">No subjects available for these classes.</p>}
-                      {availableSubjects.map((s) => (
-                        <Badge
-                          key={s.id}
-                          role="button"
-                          variant={assignedSubjects.includes(s.name) ? 'default' : 'outline'}
-                          className="cursor-pointer text-[11px]"
-                          onClick={() => toggle(s.name, assignedSubjects, setAssignedSubjects)}
-                        >
-                          {s.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <TeacherClassAssignmentsEditor
+                classes={classes}
+                subjects={schoolSubjects}
+                others={otherAssignments}
+                value={assignments}
+                onChange={setAssignments}
+              />
 
               <Button className="w-full" onClick={sendInvite} disabled={sending}>
                 {sending ? 'Creating…' : 'Create invitation'}

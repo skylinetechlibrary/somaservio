@@ -201,7 +201,9 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
     setEditClassId(matchingClass?.id || '');
     const stream = classStreams(matchingClass).find(s => s.toLowerCase() === (learner.stream || '').toLowerCase());
     setEditStream(stream || 'none');
-    setEditSubjects(effectiveSubjectIds(learner.subject_ids, matchingClass?.subject_ids));
+    // Only the class's own subjects can be chosen for a learner.
+    const classSubjectIds = matchingClass?.subject_ids ?? [];
+    setEditSubjects(effectiveSubjectIds(learner.subject_ids, classSubjectIds).filter(id => classSubjectIds.includes(id)));
   };
 
   const changeEditClass = (classId: string) => {
@@ -224,7 +226,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       _class_id: editClass.id,
       _stream: editStreams.length > 0 && editStream !== 'none' ? editStream : null,
       // Same as the class list: keep following the class so later class subject changes apply.
-      _subject_ids: sameIdSet(editSubjects, classSubjects) ? null : editSubjects,
+      _subject_ids: classSubjects.length === 0 || sameIdSet(editSubjects, classSubjects) ? null : editSubjects,
     });
     setEditSaving(false);
     if (error) { toast.error(error.message || 'Failed to update learner'); return; }
@@ -677,11 +679,8 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
             )}
             {editClassId && (() => {
               const classSubjects = editClass?.subject_ids ?? [];
-              // Class subjects first, then the school's other subjects (electives).
-              const ordered = [
-                ...schoolSubjects.filter(s => classSubjects.includes(s.id)),
-                ...schoolSubjects.filter(s => !classSubjects.includes(s.id)),
-              ];
+              // Learners only take subjects that belong to their class.
+              const ordered = schoolSubjects.filter(s => classSubjects.includes(s.id));
               return (
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -693,23 +692,22 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
                     )}
                   </div>
                   {ordered.length === 0 ? (
-                    <p className="text-xs text-muted-foreground mt-1">Add subjects under Classes → Subjects first.</p>
+                    <p className="text-xs text-muted-foreground mt-1">{editClass?.name ?? 'This class'} has no subjects yet. Add them by editing the class under Classes.</p>
                   ) : (
                     <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-border p-2 grid grid-cols-2 gap-2">
                       {ordered.map(s => (
                         <label key={s.id} className="flex min-w-0 items-center gap-2 text-sm">
                           <Checkbox checked={editSubjects.includes(s.id)} onCheckedChange={() => toggleEditSubject(s.id)} />
                           <span className="truncate">{s.name}</span>
-                          {!classSubjects.includes(s.id) && <Badge variant="secondary" className="px-1 py-0 text-[10px]">Extra</Badge>}
                         </label>
                       ))}
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground mt-1">
+                  {ordered.length > 0 && <p className="text-xs text-muted-foreground mt-1">
                     {sameIdSet(editSubjects, classSubjects)
                       ? `Follows ${editClass?.name ?? 'the class'} subjects, including future changes.`
                       : `${editSubjects.length} subject${editSubjects.length === 1 ? '' : 's'} chosen for this learner.`}
-                  </p>
+                  </p>}
                 </div>
               );
             })()}

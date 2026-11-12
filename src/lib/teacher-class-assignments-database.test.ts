@@ -80,7 +80,7 @@ test("two teachers cannot teach the same subject to the same class stream", asyn
   const db = await school();
   await assign(db, ownerA, tAlice, [P5(["East"], [maths])]);
   await rejects(assign(db, ownerA, tBob, [P5(["East"], [maths])]), /Mathematics in Primary Five \(East\) is already taught by Alice Achieng/);
-  await rejects(assign(db, ownerA, tBob, [P5([], [maths])]), /already taught by Alice/, "whole class overlaps every stream");
+  await rejects(assign(db, ownerA, tBob, [P5([], [maths])]), /already taught by Alice/); // whole class overlaps every stream
   await assign(db, ownerA, tBob, [P5(["West"], [maths]), P6([maths])]);
   await assign(db, ownerA, tBob, [P5(["West"], [maths, english])]);
   assert.deepEqual((await employment(db, tBob)).class_assignments[0].subjects.sort(), ["English", "Mathematics"]);
