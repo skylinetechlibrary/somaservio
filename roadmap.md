@@ -93,8 +93,8 @@
 - [x] Video cards show the uploader's linked photo and name, stack vertically and page with Prev/Next (teacher Videos, learner Video Lessons, recommendation lists)
 - [x] Calendar places items on event date/time, due date or live start (never upload date); tapping opens full details
 - [ ] Verify the above with a real signed-in teacher/learner — blocked by external unmanaged Supabase (sample-data checks only)
-- [ ] Block duplicate classes per school (dropdown "Already exists" + database rule); different schools unaffected
-- [ ] Save learner class, stream and subjects on the existing enrollment row through one authorized action; notify learner and old/new class teachers on class moves
-- [ ] Limit teacher learner lists to class-teacher classes and assigned subject classes (no whole-school fallback)
-- [ ] Show class, stream and subjects on learner dashboard and admin learner cards; live refresh
-- [ ] Database tests for duplicates, assignments, teacher visibility, cross-school isolation and online enrollment
+- [x] Block duplicate classes per school (dropdown "Already exists" + database rule); different schools unaffected
+- [x] Save learner class, stream and subjects on the existing enrollment row through one authorized action; notify learner and old/new class teachers on class moves
+- [x] Limit teacher learner lists to class-teacher classes and assigned subject classes (no whole-school fallback)
+- [x] Show class, stream and subjects on learner dashboard and admin learner cards; live refresh
+- [x] Database tests for duplicates, assignments, teacher visibility, cross-school isolation and online enrollment
