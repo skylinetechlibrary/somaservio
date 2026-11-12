@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { assignmentMigration } from "./__fixtures__/school-db";
 
 const migration = readFileSync("supabase/migrations/20261108093020_7a751d43-6aff-4977-b7fa-da29f938caad.sql", "utf8");
 const school = "00000000-0000-0000-0000-0000000000a1";
@@ -17,11 +18,14 @@ async function setup() {
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
     CREATE TABLE schools (id uuid PRIMARY KEY, status text, is_active boolean);
-    CREATE TABLE school_teacher_employments (user_id uuid, school_id uuid, status text, class_names text[] DEFAULT '{}');
-    CREATE TABLE school_teachers (user_id uuid, school_id uuid, status text, class_names text[] DEFAULT '{}', class_ids text[] DEFAULT '{}');
-    CREATE TABLE school_classes (id uuid PRIMARY KEY, school_id uuid, name text);
+    CREATE TABLE school_teacher_employments (user_id uuid, school_id uuid, status text, class_names text[] DEFAULT '{}', subjects text[] DEFAULT '{}');
+    CREATE TABLE school_teachers (user_id uuid, school_id uuid, status text, class_names text[] DEFAULT '{}', class_ids text[] DEFAULT '{}', subjects text[] DEFAULT '{}');
+    CREATE TABLE school_classes (id uuid PRIMARY KEY, school_id uuid, name text, streams text[] NOT NULL DEFAULT '{}', subject_ids uuid[] NOT NULL DEFAULT '{}');
+    CREATE TABLE school_subjects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid, name text, display_order int DEFAULT 0);
+    CREATE TABLE profiles (id uuid PRIMARY KEY, avatar_url text);
     CREATE TABLE school_learners (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid, full_name text, learner_uid text, class_id uuid,
-      class_name text, stream text, level text, gender text, status text, auth_user_id uuid, user_id uuid, secret_code text, created_at timestamptz DEFAULT now());
+      class_name text, stream text, level text, gender text, status text, auth_user_id uuid, user_id uuid, secret_code text, created_at timestamptz DEFAULT now(),
+      learning_mode text DEFAULT 'physical', mode_started_at timestamptz);
     CREATE TABLE school_quizzes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), school_id uuid, teacher_id uuid, title text);
     CREATE TABLE school_quiz_attempts (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), quiz_id uuid, learner_id uuid, score int);
     INSERT INTO schools VALUES ('${school}', 'approved', true), ('${otherSchool}', 'approved', true);
@@ -34,6 +38,7 @@ async function setup() {
       ('${otherSchool}', 'Eve', 'Primary 1', 'active');
   `);
   await db.exec(migration);
+  await db.exec(assignmentMigration);
   return db;
 }
 
@@ -48,9 +53,9 @@ test("a teacher with assigned classes sees only learners of those classes, whate
   assert.deepEqual(await learnersFor(db, assignedTeacher), ["Amina", "Brian"]);
 });
 
-test("a teacher with no assigned classes sees all active learners of their school only", async () => {
+test("a teacher with no assigned classes sees no learners (no whole-school fallback)", async () => {
   const db = await setup();
-  assert.deepEqual(await learnersFor(db, teacher), ["Amina", "Brian", "Carol"]);
+  assert.deepEqual(await learnersFor(db, teacher), []);
 });
 
 test("people who don't teach at the school see no learners", async () => {
