@@ -4923,6 +4923,7 @@ export type Database = {
       school_classes: {
         Row: {
           class_level: string | null
+          class_teacher_id: string | null
           created_at: string
           curriculum_class_id: string | null
           curriculum_id: string | null
@@ -4937,6 +4938,7 @@ export type Database = {
         }
         Insert: {
           class_level?: string | null
+          class_teacher_id?: string | null
           created_at?: string
           curriculum_class_id?: string | null
           curriculum_id?: string | null
@@ -4951,6 +4953,7 @@ export type Database = {
         }
         Update: {
           class_level?: string | null
+          class_teacher_id?: string | null
           created_at?: string
           curriculum_class_id?: string | null
           curriculum_id?: string | null
@@ -5338,6 +5341,7 @@ export type Database = {
           secret_code: string
           status: string
           stream: string | null
+          subject_ids: string[]
           updated_at: string
           user_id: string | null
           verification_note: string | null
@@ -5372,6 +5376,7 @@ export type Database = {
           secret_code: string
           status?: string
           stream?: string | null
+          subject_ids?: string[]
           updated_at?: string
           user_id?: string | null
           verification_note?: string | null
@@ -5406,6 +5411,7 @@ export type Database = {
           secret_code?: string
           status?: string
           stream?: string | null
+          subject_ids?: string[]
           updated_at?: string
           user_id?: string | null
           verification_note?: string | null
@@ -7750,6 +7756,10 @@ export type Database = {
         Args: { _account_type: string; _education_level?: string }
         Returns: undefined
       }
+      class_teacher_for: {
+        Args: { _class_id: string; _class_name: string; _school_id: string }
+        Returns: string
+      }
       comment_has_restricted_word: {
         Args: { _content: string; _creator: string }
         Returns: boolean
@@ -7885,12 +7895,15 @@ export type Database = {
           full_name: string
           gender: string
           id: string
+          is_class_teacher: boolean
           learner_uid: string
           learning_mode: string
           level: string
           mode_started_at: string
           status: string
           stream: string
+          subject_ids: string[]
+          subject_names: string[]
           user_id: string
         }[]
       }
@@ -8300,6 +8313,10 @@ export type Database = {
         Args: { _school_id: string; _user_id: string }
         Returns: string
       }
+      school_stream_matches: {
+        Args: { _stream: string; _streams: string[] }
+        Returns: boolean
+      }
       search_soma_learners: {
         Args: { _q: string; _school_id: string }
         Returns: {
@@ -8374,9 +8391,28 @@ export type Database = {
         }[]
       }
       shares_conversation_with: { Args: { _other: string }; Returns: boolean }
+      subject_label_key: { Args: { _label: string }; Returns: string }
+      subject_labels_match: {
+        Args: { _a: string; _b: string }
+        Returns: boolean
+      }
       teacher_assigned_class_keys: {
         Args: { _school_id: string; _user_id: string }
         Returns: string[]
+      }
+      update_learner_assignment: {
+        Args: {
+          _class_id: string
+          _enrollment_id: string
+          _stream?: string
+          _subject_ids?: string[]
+        }
+        Returns: {
+          class_id: string
+          class_name: string
+          stream: string
+          subject_ids: string[]
+        }[]
       }
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
