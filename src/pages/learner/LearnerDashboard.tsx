@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  BookOpen, Radio, ClipboardList, Trophy, ArrowRight, CalendarDays, Bell, PlayCircle, Megaphone,
+  BookOpen, Radio, ClipboardList, Trophy, ArrowRight, CalendarDays, Bell, PlayCircle, Megaphone, GraduationCap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import RecommendationRail from "@/components/recommendations/RecommendationRail"
 import LiveRecommendations from "@/components/recommendations/LiveRecommendations";
 
 const LearnerDashboard = () => {
-  const { enrollment, activeSchoolId, mySubjects } = useLearnerContext();
+  const { enrollment, activeSchoolId, mySubjects, assignedSubjects } = useLearnerContext();
   const { loading, resources, videos, recommended } = useLearnerContent();
 
   const [liveCount, setLiveCount] = useState(0);
@@ -36,7 +36,7 @@ const LearnerDashboard = () => {
           .order("event_date", { ascending: true }).limit(5),
         supabase.from("school_updates").select("id, title, content, created_at, update_type")
           .eq("school_id", activeSchoolId).eq("is_published", true).order("created_at", { ascending: false }).limit(4),
-        supabase.from("notifications").select("id, title, message, created_at, type")
+        supabase.from("notifications").select("id, message, created_at, type")
           .order("created_at", { ascending: false }).limit(5),
         supabase.from("school_quiz_attempts").select("percentage").eq("learner_id", enrollment.id)
           .order("percentage", { ascending: false }).limit(1),
@@ -50,7 +50,7 @@ const LearnerDashboard = () => {
       setBestScore((attemptRes.data as any[])?.[0]?.percentage ?? null);
     })();
     return () => { active = false; };
-  }, [activeSchoolId, enrollment]);
+  }, [activeSchoolId, enrollment?.id]);
 
   const continueLearning = useMemo(() => resources.filter((r) => r.source !== "library").slice(0, 6), [resources]);
   const firstName = (enrollment?.full_name || "Learner").split(" ")[0];
@@ -156,6 +156,30 @@ const LearnerDashboard = () => {
 
         {/* Right rail */}
         <div className="space-y-4">
+          <SectionCard title="My class">
+            {!enrollment?.class_name ? (
+              <EmptyState icon={GraduationCap} title="No class assigned yet" />
+            ) : (
+              <div className="space-y-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{enrollment.class_name}</span>
+                  {enrollment.stream && <Badge variant="outline" className="text-[10px]">Stream: {enrollment.stream}</Badge>}
+                  <Badge variant="secondary" className="text-[10px]">{enrollment.learning_mode === "online" ? "Online learner" : "Physical learner"}</Badge>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">My subjects</p>
+                  {assignedSubjects.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">Your school hasn't assigned subjects yet.</p>
+                  ) : (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {assignedSubjects.map((s) => <Badge key={s.id} variant="outline" className="text-[10px]">{s.name}</Badge>)}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </SectionCard>
+
           <LiveRecommendations schoolId={activeSchoolId} limit={5} />
 
           <SectionCard title="School calendar">
@@ -205,7 +229,7 @@ const LearnerDashboard = () => {
                   <li key={n.id} className="flex gap-2">
                     <Bell className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{n.title}</p>
+                      <p className="line-clamp-2 text-sm font-medium">{n.message}</p>
                       <p className="text-[11px] text-muted-foreground">{timeAgo(n.created_at)}</p>
                     </div>
                   </li>

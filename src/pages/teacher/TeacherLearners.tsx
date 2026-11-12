@@ -37,7 +37,7 @@ const LearnerAvatar = ({ learner, className }: { learner: TeacherLearner; classN
 
 const TeacherLearners = () => {
   const [params] = useSearchParams();
-  const { workspace, activeSchoolId } = useTeacherContext();
+  const { workspace, activeSchoolId, myClasses, userId } = useTeacherContext();
   const { learners } = useTeacherDashboard();
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<"physical" | "online">(params.get("group") === "online" ? "online" : "physical");
@@ -46,7 +46,7 @@ const TeacherLearners = () => {
     return c ? normalizeClassLabel(c) : "all";
   });
 
-  const hasAssignedClasses = (workspace?.class_names.length ?? 0) > 0;
+  const hasAssignedClasses = (workspace?.class_names.length ?? 0) > 0 || myClasses.some((c) => c.class_teacher_id === userId);
   const options = useMemo(
     () => classOptions([...(workspace?.class_names ?? []), ...(learners.data || []).map((l) => l.class_name)]),
     [learners.data, workspace?.class_names],
@@ -58,7 +58,7 @@ const TeacherLearners = () => {
       if (modeOf(l) !== group) return false;
       if (cls !== "all" && normalizeClassLabel(l.class_name) !== cls) return false;
       if (!q) return true;
-      return `${l.full_name} ${l.class_name ?? ""} ${l.stream ?? ""}`.toLowerCase().includes(q);
+      return `${l.full_name} ${l.class_name ?? ""} ${l.stream ?? ""} ${(l.subject_names ?? []).join(" ")}`.toLowerCase().includes(q);
     });
   }, [learners.data, search, cls, group]);
   const counts = useMemo(() => {
@@ -76,7 +76,7 @@ const TeacherLearners = () => {
       {activeSchoolId && !hasAssignedClasses && !learners.isLoading && (
         <p className="mb-3 flex items-start gap-2 rounded-xl border border-border/60 bg-card p-3 text-xs text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          Your school hasn't assigned you classes yet, so all active learners at {workspace?.school?.name ?? "the school"} are shown.
+          {workspace?.school?.name ?? "Your school"} hasn't assigned you a class or subject classes yet. Learners appear here once you are made a class teacher or given classes to teach.
         </p>
       )}
       <SectionCard>
@@ -146,17 +146,24 @@ const TeacherLearners = () => {
                     <span className="block truncate text-xs text-muted-foreground">
                       {[l.class_name, l.stream].filter(Boolean).join(" • ") || "—"}
                     </span>
+                    {(l.subject_names?.length ?? 0) > 0 && (
+                      <span className="block truncate text-[11px] text-muted-foreground/80">{l.subject_names!.join(", ")}</span>
+                    )}
                   </span>
-                  <Badge variant="secondary" className="shrink-0 text-[10px] capitalize">{l.status || "active"}</Badge>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    {l.is_class_teacher && <Badge variant="outline" className="text-[10px]">My class</Badge>}
+                    <Badge variant="secondary" className="text-[10px] capitalize">{l.status || "active"}</Badge>
+                  </span>
                 </li>
               ))}
             </ul>
             <table className="hidden w-full table-fixed text-sm md:table">
               <thead>
                 <tr className="border-b border-border/60 text-left text-xs text-muted-foreground">
-                  <th className="w-[45%] py-2 pr-3 font-medium">Learner</th>
+                  <th className="w-[32%] py-2 pr-3 font-medium">Learner</th>
                   <th className="py-2 pr-3 font-medium">Class</th>
-                  <th className="py-2 pr-3 font-medium">Stream</th>
+                  <th className="w-20 py-2 pr-3 font-medium">Stream</th>
+                  <th className="w-[28%] py-2 pr-3 font-medium">Subjects</th>
                   <th className="w-24 py-2 font-medium">Status</th>
                 </tr>
               </thead>
@@ -169,8 +176,14 @@ const TeacherLearners = () => {
                         <span className="truncate font-medium">{l.full_name}</span>
                       </span>
                     </td>
-                    <td className="truncate py-2 pr-3">{l.class_name || "—"}</td>
+                    <td className="truncate py-2 pr-3">
+                      {l.class_name || "—"}
+                      {l.is_class_teacher && <Badge variant="outline" className="ml-1.5 text-[10px]">My class</Badge>}
+                    </td>
                     <td className="truncate py-2 pr-3">{l.stream || "—"}</td>
+                    <td className="truncate py-2 pr-3" title={(l.subject_names ?? []).join(", ")}>
+                      {(l.subject_names ?? []).join(", ") || "—"}
+                    </td>
                     <td className="py-2">
                       <Badge variant="secondary" className="text-[10px] capitalize">{l.status || "active"}</Badge>
                     </td>

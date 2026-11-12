@@ -17,6 +17,11 @@ export interface TeacherLearner {
   /** physical = attends the school; online = studies online with the school. */
   learning_mode?: "physical" | "online" | string | null;
   mode_started_at?: string | null;
+  /** Subjects the learner takes (their own list, else their class's). */
+  subject_ids?: string[] | null;
+  subject_names?: string[] | null;
+  /** True when this teacher is the class teacher of the learner's class. */
+  is_class_teacher?: boolean | null;
 }
 
 export interface TeacherResourceRow {
@@ -78,12 +83,16 @@ export function useTeacherDashboard() {
   const classNames = myClasses.map((c) => c.name);
   const key = [userId, activeSchoolId, classNames.join("|")].join("::");
 
-  // Learners of the teacher's assigned classes (whole school when none are
-  // assigned yet). Resolved server-side so learner secrets stay hidden.
+  // Learners of the teacher's own responsibilities only: their class-teacher class,
+  // plus learners taking their subjects in their assigned classes. Resolved
+  // server-side so learner secrets and other classes stay hidden. Refreshed
+  // regularly so class moves by the school show up without reloading.
   const learners = useQuery({
     queryKey: ["teacher-learners", userId, activeSchoolId],
     enabled: !!userId && !!activeSchoolId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
+    refetchOnWindowFocus: true,
     queryFn: async (): Promise<TeacherLearner[]> => {
       const { data, error } = await (supabase.rpc as any)("get_teacher_learners", { _school_id: activeSchoolId });
       if (error) throw error;

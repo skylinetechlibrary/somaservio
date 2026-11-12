@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { sameClass } from "@/lib/class-labels";
+import { effectiveSubjectIds } from "@/lib/school-assignments";
 
 export interface LearnerEnrollment {
   id: string;
@@ -12,6 +14,8 @@ export interface LearnerEnrollment {
   school_id: string;
   /** physical = attends the school; online = studies online with it (class-scoped access). */
   learning_mode: "physical" | "online";
+  /** The learner's own subject list; empty = follows the class's subjects. */
+  subject_ids: string[];
   school: {
     id: string;
     name: string;
@@ -50,6 +54,8 @@ interface LearnerContextValue {
   subjects: SchoolSubjectRow[];
   /** Subject names for the learner's own class (falls back to all school subjects) */
   mySubjects: string[];
+  /** Subjects actually assigned to the learner by the school (own list, else class list). */
+  assignedSubjects: SchoolSubjectRow[];
   adminUserIds: string[];
   preferences: LearnerPreferences;
   savePreferences: (prefs: LearnerPreferences) => Promise<void>;
@@ -88,7 +94,7 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
     const [enrollRes, prefRes] = await Promise.all([
       supabase
         .from("school_learners")
-        .select("id, full_name, learner_uid, class_id, class_name, stream, level, school_id, learning_mode, schools:school_id (id, name, logo_url, school_code, category)")
+        .select("id, full_name, learner_uid, class_id, class_name, stream, level, school_id, learning_mode, subject_ids, schools:school_id (id, name, logo_url, school_code, category)")
         .or(`auth_user_id.eq.${user.id},user_id.eq.${user.id}`)
         .eq("status", "active"),
       (supabase as any).from("learner_preferences").select("additional_class_ids, additional_subjects").eq("user_id", user.id).maybeSingle(),
@@ -104,6 +110,7 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
       level: r.level,
       school_id: r.school_id,
       learning_mode: r.learning_mode === "online" ? "online" : "physical",
+      subject_ids: r.subject_ids || [],
       school: r.schools ?? null,
     }));
     setEnrollments(rows);
@@ -123,6 +130,19 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
   }, []);
 
   useEffect(() => { void loadEnrollments(); }, [loadEnrollments]);
+
+  // Class, stream and subject changes by the school appear without a manual refresh.
+  useEffect(() => {
+    if (!userId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => { clearTimeout(timer); timer = setTimeout(() => { void loadEnrollments(); }, 400); };
+    const channel = supabase
+      .channel(`learner-enrollment-${userId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "school_learners", filter: `auth_user_id=eq.${userId}` }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "school_learners", filter: `user_id=eq.${userId}` }, reload)
+      .subscribe();
+    return () => { clearTimeout(timer); supabase.removeChannel(channel); };
+  }, [userId, loadEnrollments]);
 
   // School-scoped metadata
   useEffect(() => {
@@ -147,13 +167,17 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
     [enrollments, activeSchoolId],
   );
 
+  const assignedSubjects = useMemo(() => {
+    const myClass = (enrollment?.class_id ? classes.find((c) => c.id === enrollment.class_id) : undefined)
+      ?? classes.find((c) => sameClass(c.name, enrollment?.class_name));
+    const ids = effectiveSubjectIds(enrollment?.subject_ids, myClass?.subject_ids);
+    return subjects.filter((s) => ids.includes(s.id));
+  }, [subjects, classes, enrollment]);
+
   const mySubjects = useMemo(() => {
-    const byId = new Map(subjects.map((s) => [s.id, s.name]));
-    const myClass = classes.find((c) => c.id === enrollment?.class_id || c.name === enrollment?.class_name);
-    const fromClass = (myClass?.subject_ids || []).map((id) => byId.get(id)).filter(Boolean) as string[];
-    const base = fromClass.length ? fromClass : subjects.map((s) => s.name);
+    const base = assignedSubjects.length ? assignedSubjects.map((s) => s.name) : subjects.map((s) => s.name);
     return Array.from(new Set([...base, ...preferences.additional_subjects]));
-  }, [subjects, classes, enrollment, preferences.additional_subjects]);
+  }, [assignedSubjects, subjects, preferences.additional_subjects]);
 
   const savePreferences = useCallback(async (prefs: LearnerPreferences) => {
     if (!userId) return;
@@ -173,6 +197,7 @@ export const LearnerProvider = ({ children, initialSchoolId }: { children: React
     classes,
     subjects,
     mySubjects,
+    assignedSubjects,
     adminUserIds,
     preferences,
     savePreferences,

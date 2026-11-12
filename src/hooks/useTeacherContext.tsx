@@ -42,6 +42,8 @@ export interface SchoolClassRow {
   class_level?: string | null;
   curriculum_id?: string | null;
   curriculum_class_id?: string | null;
+  /** The teacher responsible for this class, if any. */
+  class_teacher_id?: string | null;
 }
 
 interface TeacherContextValue {
@@ -191,7 +193,7 @@ export const TeacherProvider = ({
     void (async () => {
       const { data } = await supabase
         .from("school_classes")
-        .select("id, name, level, stream, streams, subject_ids, class_level, curriculum_id, curriculum_class_id")
+        .select("id, name, level, stream, streams, subject_ids, class_level, curriculum_id, curriculum_class_id, class_teacher_id")
         .eq("school_id", activeSchoolId)
         .order("name");
       if (active) setClasses((data as any[]) || []);
@@ -208,10 +210,14 @@ export const TeacherProvider = ({
 
   const myClasses = useMemo(() => {
     if (!workspace) return [];
-    if (workspace.class_names.length === 0) return classes;
+    // Classes this teacher teaches, plus classes where they are the class teacher.
     // "Primary 1", "P1" and "Primary One" are the same class.
-    return classes.filter((c) => workspace.class_names.some((n) => sameClass(n, c.name)));
-  }, [classes, workspace]);
+    const mine = classes.filter(
+      (c) => (userId && c.class_teacher_id === userId) || workspace.class_names.some((n) => sameClass(n, c.name)),
+    );
+    if (mine.length === 0 && workspace.class_names.length === 0) return classes;
+    return mine;
+  }, [classes, workspace, userId]);
 
   const fullName = useMemo(() => {
     const n = `${profile?.first_name ?? ""} ${profile?.last_name ?? ""}`.trim();

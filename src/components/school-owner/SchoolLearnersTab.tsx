@@ -23,6 +23,9 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useSchoolClassOptions } from '@/hooks/useSchoolClassOptions';
 import { LearnerRequestsAndInvites } from '@/components/school-owner/LearnerRequestsAndInvites';
+import { Checkbox } from '@/components/ui/checkbox';
+import { sameClass } from '@/lib/class-labels';
+import { classStreams, effectiveSubjectIds, sameIdSet } from '@/lib/school-assignments';
 
 
 interface Learner {
@@ -46,6 +49,7 @@ interface Learner {
   mode_started_at?: string | null;
   verification_note?: string | null;
   ended_at?: string | null;
+  subject_ids?: string[] | null;
 }
 
 interface EnrollmentStats {
@@ -127,12 +131,35 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
   const [editingLearner, setEditingLearner] = useState<Learner | null>(null);
   const [editClassId, setEditClassId] = useState('');
   const [editStream, setEditStream] = useState('none');
+  const [editSubjects, setEditSubjects] = useState<string[]>([]);
+  const [editSaving, setEditSaving] = useState(false);
 
   const { classes: availableClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
-  const editStreams = (availableClasses.find(c => c.id === editClassId)?.streams || []).filter(Boolean);
-
+  const editClass = availableClasses.find(c => c.id === editClassId);
+  const editStreams = classStreams(editClass);
+  const classForLearner = (l: Learner) =>
+    (l.class_id ? availableClasses.find(c => c.id === l.class_id) : undefined)
+    ?? availableClasses.find(c => sameClass(c.name, l.class_name));
+  const learnerSubjectNames = (l: Learner) => {
+    const ids = effectiveSubjectIds(l.subject_ids, classForLearner(l)?.subject_ids);
+    return schoolSubjects.filter(s => ids.includes(s.id)).map(s => s.name);
+  };
 
   useEffect(() => { fetchData(); }, [schoolId]);
+
+  // Class, stream and subject changes made anywhere show up here without a manual refresh.
+  useEffect(() => {
+    if (!schoolId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const channel = supabase
+      .channel(`school-learners-${schoolId}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'school_learners', filter: `school_id=eq.${schoolId}` }, () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { void fetchData(); }, 400);
+      })
+      .subscribe();
+    return () => { clearTimeout(timer); supabase.removeChannel(channel); };
+  }, [schoolId]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -164,29 +191,45 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
   const avatarFor = (l: Learner) => avatars[(l.auth_user_id || l.user_id) as string] || undefined;
 
   const openEditDialog = (learner: Learner) => {
+    if (!['active', 'suspended'].includes(learner.status)) {
+      toast.error('Only current learners can be reassigned. Earlier enrollments stay as history.');
+      return;
+    }
     setEditingLearner(learner);
-    // Prefer the class_id if stored; otherwise match by name from the school's classes.
-    const matchingClass = learner.class_id
-      ? availableClasses.find(c => c.id === learner.class_id)
-      : availableClasses.find(c => c.name === learner.class_name);
+    // Prefer the class_id if stored; otherwise match by name ("P5" = "Primary Five") from the school's classes.
+    const matchingClass = classForLearner(learner);
     setEditClassId(matchingClass?.id || '');
-    setEditStream(learner.stream || 'none');
+    const stream = classStreams(matchingClass).find(s => s.toLowerCase() === (learner.stream || '').toLowerCase());
+    setEditStream(stream || 'none');
+    setEditSubjects(effectiveSubjectIds(learner.subject_ids, matchingClass?.subject_ids));
   };
+
+  const changeEditClass = (classId: string) => {
+    setEditClassId(classId);
+    setEditStream('none');
+    setEditSubjects(availableClasses.find(c => c.id === classId)?.subject_ids ?? []);
+  };
+
+  const toggleEditSubject = (id: string) =>
+    setEditSubjects(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   const saveEditLearner = async () => {
     if (!editingLearner) return;
-    const selectedClass = availableClasses.find(c => c.id === editClassId);
-    const streams = (selectedClass?.streams || []).filter(Boolean);
-    const { error } = await supabase
-      .from('school_learners')
-      .update({
-        class_id: selectedClass?.id || null,
-        class_name: selectedClass?.name || editingLearner.class_name,
-        stream: streams.length > 0 && editStream !== 'none' ? editStream : null,
-      } as any)
-      .eq('id', editingLearner.id);
-    if (error) { toast.error('Failed to update learner'); return; }
-    toast.success('Learner updated');
+    if (!editClass) { toast.error('Choose a class'); return; }
+    const classSubjects = editClass.subject_ids ?? [];
+    if (editSubjects.length === 0 && classSubjects.length > 0) { toast.error('Choose at least one subject'); return; }
+    setEditSaving(true);
+    const { error } = await (supabase as any).rpc('update_learner_assignment', {
+      _enrollment_id: editingLearner.id,
+      _class_id: editClass.id,
+      _stream: editStreams.length > 0 && editStream !== 'none' ? editStream : null,
+      // Same as the class list: keep following the class so later class subject changes apply.
+      _subject_ids: sameIdSet(editSubjects, classSubjects) ? null : editSubjects,
+    });
+    setEditSaving(false);
+    if (error) { toast.error(error.message || 'Failed to update learner'); return; }
+    const moved = (editingLearner.class_id ?? classForLearner(editingLearner)?.id) !== editClass.id;
+    toast.success(moved ? `Moved to ${editClass.name}. The learner and class teachers have been notified.` : 'Learner updated');
     setEditingLearner(null);
     fetchData();
   };
@@ -457,7 +500,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openActivity(learner)} title="View learner activity">
         <Activity className="h-3.5 w-3.5" />
       </Button>
-      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditDialog(learner)} title="Edit class">
+      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditDialog(learner)} title="Edit class, stream and subjects">
         <Pencil className="h-3.5 w-3.5" />
       </Button>
       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyCredentials(learner)} title="Copy credentials">
@@ -509,6 +552,15 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       </p>
       {learner.class_name && <p>Class: {learner.class_name}</p>}
       {learner.stream && <p>Stream: {learner.stream}</p>}
+      {learner.class_name && (() => {
+        const names = learnerSubjectNames(learner);
+        return (
+          <p className="line-clamp-2" title={names.join(', ')}>
+            Subjects: {names.length > 0 ? names.join(', ') : 'None assigned'}
+            {names.length > 0 && !(learner.subject_ids?.length) && <span className="text-muted-foreground/80"> (class subjects)</span>}
+          </p>
+        );
+      })()}
       {learner.gender && <p>Gender: {learner.gender}</p>}
       {learner.parent_contact && <p>Parent: {learner.parent_contact}</p>}
       <p>Started: {format(new Date(learner.mode_started_at || learner.approved_at || learner.created_at), 'dd MMM yyyy')}</p>
@@ -597,10 +649,10 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
       <Dialog open={!!editingLearner} onOpenChange={(open) => { if (!open) setEditingLearner(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Edit {editingLearner?.full_name}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-[70vh] overflow-y-auto">
             <div>
               <Label>Class</Label>
-              <Select value={editClassId} onValueChange={(v) => { setEditClassId(v); setEditStream('none'); }}>
+              <Select value={editClassId} onValueChange={changeEditClass}>
                 <SelectTrigger><SelectValue placeholder="Select class" /></SelectTrigger>
                 <SelectContent>
                   {availableClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
@@ -623,19 +675,47 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
                 )}
               </div>
             )}
-            {editClassId && (
-              <div>
-                <Label className="text-xs text-muted-foreground">Subjects for {availableClasses.find(c => c.id === editClassId)?.name}</Label>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {schoolSubjects
-                    .filter(s => availableClasses.find(c => c.id === editClassId)?.subject_ids?.includes(s.id))
-                    .map(s => (
-                      <Badge key={s.id} variant="outline" className="text-[10px]">{s.name}</Badge>
-                    ))}
+            {editClassId && (() => {
+              const classSubjects = editClass?.subject_ids ?? [];
+              // Class subjects first, then the school's other subjects (electives).
+              const ordered = [
+                ...schoolSubjects.filter(s => classSubjects.includes(s.id)),
+                ...schoolSubjects.filter(s => !classSubjects.includes(s.id)),
+              ];
+              return (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Subjects</Label>
+                    {classSubjects.length > 0 && !sameIdSet(editSubjects, classSubjects) && (
+                      <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setEditSubjects(classSubjects)}>
+                        Use class subjects
+                      </Button>
+                    )}
+                  </div>
+                  {ordered.length === 0 ? (
+                    <p className="text-xs text-muted-foreground mt-1">Add subjects under Classes → Subjects first.</p>
+                  ) : (
+                    <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-border p-2 grid grid-cols-2 gap-2">
+                      {ordered.map(s => (
+                        <label key={s.id} className="flex min-w-0 items-center gap-2 text-sm">
+                          <Checkbox checked={editSubjects.includes(s.id)} onCheckedChange={() => toggleEditSubject(s.id)} />
+                          <span className="truncate">{s.name}</span>
+                          {!classSubjects.includes(s.id) && <Badge variant="secondary" className="px-1 py-0 text-[10px]">Extra</Badge>}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {sameIdSet(editSubjects, classSubjects)
+                      ? `Follows ${editClass?.name ?? 'the class'} subjects, including future changes.`
+                      : `${editSubjects.length} subject${editSubjects.length === 1 ? '' : 's'} chosen for this learner.`}
+                  </p>
                 </div>
-              </div>
-            )}
-            <Button onClick={saveEditLearner} className="w-full">Save Changes</Button>
+              );
+            })()}
+            <Button onClick={saveEditLearner} disabled={editSaving || !editClassId} className="w-full">
+              {editSaving ? 'Saving…' : 'Save Changes'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

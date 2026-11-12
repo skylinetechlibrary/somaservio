@@ -23,7 +23,7 @@ const LearnerActivity = () => {
     (async () => {
       setLoading(true);
       const [notifRes, dlRes, attemptRes] = await Promise.all<any>([
-        (supabase as any).from("notifications").select("id, title, message, created_at")
+        (supabase as any).from("notifications").select("id, type, message, created_at")
           .eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
         (supabase as any).from("downloads")
           .select("id, downloaded_at, resources:resource_id (title)")
@@ -38,7 +38,7 @@ const LearnerActivity = () => {
 
       const merged: ActivityItem[] = [
         ...(((notifRes.data as any[]) || []).map((n) => ({
-          id: `n-${n.id}`, icon: Bell, title: n.title, detail: n.message, at: n.created_at,
+          id: `n-${n.id}`, icon: Bell, title: n.message || "Notification", detail: undefined, at: n.created_at,
         }))),
         ...(((dlRes.data as any[]) || []).map((d) => ({
           id: `d-${d.id}`, icon: Download, title: `Downloaded ${d.resources?.title || "a resource"}`, at: d.downloaded_at,

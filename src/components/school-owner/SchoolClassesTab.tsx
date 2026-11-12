@@ -14,6 +14,8 @@ import { toast } from 'sonner';
 import { getClassLevelsForCategory } from '@/lib/school-taxonomy';
 import { CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
 import { SchoolSubjectsTab } from '@/components/school-owner/SchoolSubjectsTab';
+import { classStreams, isClassTaken } from '@/lib/school-assignments';
+import { sameClass } from '@/lib/class-labels';
 
 interface SchoolClass {
   id: string;
@@ -24,6 +26,7 @@ interface SchoolClass {
   stream: string | null;
   streams: string[] | null;
   subject_ids: string[] | null;
+  class_teacher_id?: string | null;
   description: string | null;
   created_at: string;
 }
@@ -31,6 +34,10 @@ interface SchoolClass {
 interface SchoolSubject { id: string; name: string; source?: string | null; }
 
 interface LibrarySubject { id: string; name: string; }
+
+interface TeacherOption { user_id: string; name: string; }
+
+const NO_TEACHER = '__none__';
 
 interface Props {
   schoolId: string;
@@ -68,13 +75,10 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
   const [loadingSubjects, setLoadingSubjects] = useState(false);
   const [customSubject, setCustomSubject] = useState('');
   const [customSubjects, setCustomSubjects] = useState<string[]>([]);
-  const [form, setForm] = useState({ class_level: '', stream: '', description: '', subjects: [] as string[] });
+  const [teachers, setTeachers] = useState<TeacherOption[]>([]);
+  const [form, setForm] = useState({ class_level: '', stream: '', description: '', subjects: [] as string[], class_teacher_id: '' });
 
   const libraryClasses = useMemo(() => getClassLevelsForCategory(category), [category]);
-  const usedClassLevels = useMemo(
-    () => new Set(classes.map((c) => c.class_level).filter(Boolean) as string[]),
-    [classes],
-  );
   const selectedClass = libraryClasses.find((c) => c.id === form.class_level) || null;
   const isEditing = !!editingId;
 
@@ -88,6 +92,7 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
   useEffect(() => {
     fetchClasses();
     fetchSchoolSubjects();
+    fetchTeachers();
   }, [schoolId]);
 
   // Load the Library/Admin curriculum subjects for the selected class
@@ -118,6 +123,27 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     setSchoolSubjects((data as SchoolSubject[]) || []);
   };
 
+  /** Active teachers of this school, for the class teacher picker. */
+  const fetchTeachers = async () => {
+    const [{ data: emp }, { data: legacy }] = await Promise.all([
+      supabase.from('school_teacher_employments').select('user_id').eq('school_id', schoolId).eq('status', 'active'),
+      supabase.from('school_teachers').select('user_id, full_name').eq('school_id', schoolId).eq('status', 'active'),
+    ]);
+    const ids = Array.from(new Set([
+      ...((emp as any[]) ?? []).map((e) => e.user_id),
+      ...((legacy as any[]) ?? []).map((t) => t.user_id),
+    ].filter(Boolean))) as string[];
+    if (ids.length === 0) { setTeachers([]); return; }
+    const { data: profiles } = await supabase.from('profiles').select('id, first_name, last_name, email').in('id', ids);
+    const byId = new Map(((profiles as any[]) ?? []).map((p) => [p.id, p]));
+    const legacyName = new Map(((legacy as any[]) ?? []).filter((t) => t.user_id).map((t) => [t.user_id, t.full_name]));
+    setTeachers(ids.map((id) => {
+      const p = byId.get(id);
+      const name = [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim() || legacyName.get(id) || p?.email || 'Teacher';
+      return { user_id: id, name };
+    }).sort((a, b) => a.name.localeCompare(b.name)));
+  };
+
   const fetchClasses = async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -131,7 +157,7 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
   };
 
   const resetForm = () => {
-    setForm({ class_level: '', stream: '', description: '', subjects: [] });
+    setForm({ class_level: '', stream: '', description: '', subjects: [], class_teacher_id: '' });
     setCustomSubjects([]);
     setCustomSubject('');
     setEditingId(null);
@@ -147,10 +173,12 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     setCustomSubjects([]);
     setCustomSubject('');
     setForm({
-      class_level: cls.class_level || '',
-      stream: (cls.streams?.length ? cls.streams : cls.stream ? [cls.stream] : []).join(', '),
+      // Older classes have no curriculum id; match them to the curriculum class by name.
+      class_level: cls.class_level || libraryClasses.find((c) => sameClass(c.name, cls.name))?.id || '',
+      stream: classStreams(cls).join(', '),
       description: cls.description || '',
       subjects: names,
+      class_teacher_id: cls.class_teacher_id || '',
     });
     setShowForm(true);
   };
@@ -198,13 +226,20 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
 
   const saveClass = async () => {
     if (!selectedClass) { toast.error('Select a class'); return; }
+    if (isClassTaken(selectedClass, classes, editingId)) {
+      toast.error(`${selectedClass.name} already exists in this school`);
+      return;
+    }
+    const editingClass = editingId ? classes.find((c) => c.id === editingId) : null;
     setSaving(true);
     try {
       const subjectIds = await ensureSchoolSubjects();
       const streams = parseStreams(form.stream);
       const payload = {
-        name: selectedClass.name,
+        // Keep an existing class's name so learners' class labels stay the same.
+        name: editingClass?.name || selectedClass.name,
         class_level: selectedClass.id,
+        class_teacher_id: form.class_teacher_id || null,
         level: autoLevel || levelLabelForClassId(selectedClass.id) || null,
         stream: streams[0] || null,
         streams,
@@ -220,7 +255,10 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
       setShowForm(false);
       await Promise.all([fetchClasses(), fetchSchoolSubjects()]);
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to save class');
+      const msg = String(e?.message || '');
+      toast.error(e?.code === '23505' || /already exists|uq_school_classes_school_class/.test(msg)
+        ? `${selectedClass.name} already exists in this school`
+        : msg || 'Failed to save class');
     } finally {
       setSaving(false);
     }
@@ -237,7 +275,8 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
     ...customSubjects.map((n) => ({ name: n, custom: true })),
   ];
 
-  const remainingClasses = libraryClasses.filter((c) => !usedClassLevels.has(c.id)).length;
+  const remainingClasses = libraryClasses.filter((c) => !isClassTaken(c, classes)).length;
+  const teacherName = (id?: string | null) => teachers.find((t) => t.user_id === id)?.name;
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-4">
@@ -267,10 +306,13 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                     <SelectTrigger><SelectValue placeholder="Select a class" /></SelectTrigger>
                     <SelectContent>
                       {libraryClasses.map((c) => {
-                        const alreadyAdded = usedClassLevels.has(c.id) && c.id !== form.class_level;
+                        const alreadyAdded = isClassTaken(c, classes, editingId);
                         return (
                           <SelectItem key={c.id} value={c.id} disabled={alreadyAdded}>
-                            {c.name}{alreadyAdded ? ' — already added' : ''}
+                            <span className="flex items-center gap-2">
+                              {c.name}
+                              {alreadyAdded && <span className="text-[11px] font-medium text-muted-foreground">Already exists</span>}
+                            </span>
                           </SelectItem>
                         );
                       })}
@@ -329,6 +371,21 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                 </div>
 
                 <div>
+                  <Label>Class teacher (optional)</Label>
+                  <Select
+                    value={form.class_teacher_id || NO_TEACHER}
+                    onValueChange={(v) => setForm((p) => ({ ...p, class_teacher_id: v === NO_TEACHER ? '' : v }))}
+                  >
+                    <SelectTrigger><SelectValue placeholder="No class teacher" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_TEACHER}>No class teacher</SelectItem>
+                      {teachers.map((t) => <SelectItem key={t.user_id} value={t.user_id}>{t.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">The class teacher sees every learner in this class and is told when learners join or leave it.</p>
+                </div>
+
+                <div>
                   <Label>Description</Label>
                   <Input placeholder="Optional description" value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
                 </div>
@@ -368,8 +425,11 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
                   </CardHeader>
                   <CardContent className="pt-0">
                     {cls.level && <p className="text-xs text-muted-foreground">Level: {cls.level}</p>}
-                    {(cls.streams?.length ? cls.streams : cls.stream ? [cls.stream] : []).length > 0 && (
-                      <p className="text-xs text-muted-foreground">Streams: {(cls.streams?.length ? cls.streams : [cls.stream!]).join(', ')}</p>
+                    {classStreams(cls).length > 0 && (
+                      <p className="text-xs text-muted-foreground">Streams: {classStreams(cls).join(', ')}</p>
+                    )}
+                    {cls.class_teacher_id && (
+                      <p className="text-xs text-muted-foreground">Class teacher: {teacherName(cls.class_teacher_id) || 'Teacher'}</p>
                     )}
                     {cls.subject_ids && cls.subject_ids.length > 0 && (
                       <p className="text-xs text-muted-foreground">Subjects: {schoolSubjects.filter((s) => cls.subject_ids!.includes(s.id)).map((s) => s.name).join(', ') || cls.subject_ids.length}</p>

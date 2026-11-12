@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { classStreams } from '@/lib/school-assignments';
 
 export type SchoolClassRow = {
   id: string;
@@ -7,6 +8,7 @@ export type SchoolClassRow = {
   level: string | null;
   streams: string[] | null;
   subject_ids: string[] | null;
+  class_teacher_id?: string | null;
 };
 
 export type SchoolSubjectRow = { id: string; name: string };
@@ -26,7 +28,7 @@ export const useSchoolClassOptions = (schoolId?: string | null) => {
       const [classRes, subjectRes] = await Promise.all([
         supabase
           .from('school_classes')
-          .select('id, name, level, streams, subject_ids')
+          .select('id, name, level, streams, subject_ids, class_teacher_id')
           .eq('school_id', schoolId)
           .order('name'),
         supabase
@@ -49,9 +51,7 @@ export const useSchoolClassOptions = (schoolId?: string | null) => {
   const streamsFor = (classNames: string[]) => Array.from(new Set(
     classes
       .filter((c) => classNames.includes(c.name))
-      .flatMap((c) => c.streams ?? [])
-      .map((s) => s.trim())
-      .filter(Boolean),
+      .flatMap((c) => classStreams(c)),
   ));
 
   const subjectsFor = (classNames: string[]) => {

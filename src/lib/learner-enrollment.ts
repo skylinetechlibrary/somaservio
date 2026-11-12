@@ -71,6 +71,7 @@ const EVENT_LABELS: Record<string, string> = {
   mode_change_declined: "Change declined",
   status_changed: "Status changed",
   class_changed: "Class changed",
+  subjects_changed: "Subjects changed",
   removed: "Removed from records",
 };
 export const eventLabel = (type: string) => EVENT_LABELS[type] ?? type.replace(/_/g, " ");
