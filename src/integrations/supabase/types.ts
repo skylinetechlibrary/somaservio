@@ -3702,6 +3702,27 @@ export type Database = {
         }
         Relationships: []
       }
+      r2_object_owners: {
+        Row: {
+          bucket: string
+          created_at: string
+          object_path: string
+          owner_id: string
+        }
+        Insert: {
+          bucket: string
+          created_at?: string
+          object_path: string
+          owner_id: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          object_path?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       recommendation_impressions: {
         Row: {
           content_id: string
@@ -8276,6 +8297,19 @@ export type Database = {
           score: number
           video_id: string
         }[]
+      }
+      record_video_watch_session: {
+        Args: {
+          _completed: boolean
+          _country: string
+          _device: string
+          _duration_seconds: number
+          _session_id: string
+          _user_id: string
+          _video_id: string
+          _watched_seconds: number
+        }
+        Returns: undefined
       }
       refresh_content_engagement_stats: {
         Args: { _force?: boolean }

@@ -302,13 +302,13 @@ export const useCourseActions = (courseId?: string) => {
     onSuccess: invalidate,
   });
 
-  /** Demo checkout: order -> server-verified simulated payment -> enrollment. */
+  /** Demo checkout: places a pending order. Buyers cannot confirm their own
+   *  payment; the course team (or an admin) confirms it, which enrolls them. */
   const demoPurchase = useMutation({
     mutationFn: async () => {
       const { data: orderId, error } = await db.rpc("create_course_order", { _course_id: courseId });
       if (error) throw error;
-      const { error: payError } = await db.rpc("confirm_demo_course_payment", { _order_id: orderId });
-      if (payError) throw payError;
+      return orderId as string;
     },
     onSuccess: invalidate,
   });

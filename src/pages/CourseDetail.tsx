@@ -40,8 +40,12 @@ const CourseDetail = () => {
 
   const handleEnroll = async () => {
     try {
-      if (course.price > 0) await demoPurchase.mutateAsync();
-      else await enrollFree.mutateAsync();
+      if (course.price > 0) {
+        await demoPurchase.mutateAsync();
+        toast.success("Order placed. You'll get access once the course team confirms your payment.");
+        return;
+      }
+      await enrollFree.mutateAsync();
       toast.success("You are enrolled. Happy learning!");
       navigate(`/courses/${course.id}/learn`);
     } catch (e: any) {
@@ -113,7 +117,7 @@ const CourseDetail = () => {
                   </Button>
                 )}
                 {course.price > 0 && !enrolled && (
-                  <p className="text-[11px] text-muted-foreground">Payments are in demo mode — checkout is simulated and no money is charged.</p>
+                  <p className="text-[11px] text-muted-foreground">Payments are in demo mode — no money is charged. Access opens once the course team confirms your order.</p>
                 )}
                 <ul className="space-y-1 pt-1 text-xs text-muted-foreground">
                   <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-primary" />Lifetime access to all lessons</li>

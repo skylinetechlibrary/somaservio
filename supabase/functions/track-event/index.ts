@@ -85,26 +85,26 @@ Deno.serve(async (req) => {
     const watchEvents = events.filter(
       (e) => e.content_type === "video" && (e.event_type === "watch_heartbeat" || e.event_type === "complete" || e.event_type === "view") && e.session_id,
     );
-    for (const e of watchEvents) {
-      const completed = e.event_type === "complete";
-      const watched = Math.max(0, e.seconds ?? 0);
+    // The database function binds each session row to the viewer who created
+    // it (same account, or the same signed-out session) and takes the video's
+    // owner from the video itself, so callers cannot overwrite other viewers'
+    // rows or misattribute ownership.
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    for (const e of watchEvents.slice(0, 50)) {
+      if (typeof e.content_id !== "string" || !UUID_RE.test(e.content_id)) continue;
+      if (typeof e.session_id !== "string" || e.session_id.length > 64) continue;
       try {
-        await supabase.from("video_watch_sessions").upsert(
-          {
-            video_id: e.content_id,
-            owner_id: e.owner_id ?? null,
-            user_id: userId,
-            session_id: e.session_id!,
-            watched_seconds: watched,
-            duration_seconds: e.duration_seconds ?? null,
-            completed,
-            last_heartbeat_at: new Date().toISOString(),
-            country,
-            device: e.device ?? null,
-          },
-          { onConflict: "video_id,session_id" },
-        );
-      } catch (_err) { /* ignore upsert errors */ }
+        await supabase.rpc("record_video_watch_session", {
+          _video_id: e.content_id,
+          _session_id: e.session_id,
+          _user_id: userId,
+          _watched_seconds: Math.max(0, Math.min(86400, Math.floor(Number(e.seconds) || 0))),
+          _duration_seconds: e.duration_seconds == null ? null : Math.max(0, Math.min(86400, Math.floor(Number(e.duration_seconds) || 0))),
+          _completed: e.event_type === "complete",
+          _country: country,
+          _device: typeof e.device === "string" ? e.device : null,
+        });
+      } catch (_err) { /* ignore aggregate errors */ }
     }
 
     return new Response(JSON.stringify({ ok: true, inserted: rows.length }), {
@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("track-event error", e);
-    return new Response(JSON.stringify({ ok: false, error: String(e?.message ?? e) }), {
+    return new Response(JSON.stringify({ ok: false, error: "Tracking failed" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

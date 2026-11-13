@@ -163,10 +163,12 @@ Deno.serve(async (req) => {
       if (!authHeader.startsWith("Bearer ")) return null;
       const callerJwt = authHeader.replace("Bearer ", "").trim();
       if (!callerJwt) return null;
-      const { data: claimsData, error: claimsError } =
-        await getRequestAuthClient().auth.getClaims(callerJwt);
-      const sub = claimsData?.claims?.sub as string | undefined;
-      return claimsError || !sub ? null : sub;
+      // getUser verifies the token with the auth server (getClaims is not
+      // available in this SDK version).
+      const { data: userData, error: userError } =
+        await getRequestAuthClient().auth.getUser(callerJwt);
+      const sub = userData?.user?.id;
+      return userError || !sub ? null : sub;
     }
 
     // Platform admins, the school's owner and the school's administrators may
