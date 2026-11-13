@@ -173,11 +173,14 @@ export const useAITutor = () => {
     const assistantId = crypto.randomUUID();
 
     try {
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      if (!authSession?.access_token) throw new Error('Please sign in again to use AI Tutor');
       const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A`
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A',
+          'Authorization': `Bearer ${authSession.access_token}`
         },
         body: JSON.stringify({
           messages: [...messages, userMessage].map(m => ({ role: m.role, content: m.content })),

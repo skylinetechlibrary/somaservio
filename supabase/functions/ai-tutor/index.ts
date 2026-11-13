@@ -31,7 +31,57 @@ serve(async (req) => {
       });
     }
 
-    const { messages, mode, level, classLevel, subject, action } = await req.json();
+    const badRequest = (error: string) => new Response(JSON.stringify({ error }), {
+      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return badRequest('Invalid request');
+    }
+    if (!body || typeof body !== 'object') return badRequest('Invalid request');
+
+    // Only learner ("user") and tutor ("assistant") turns are accepted from the
+    // client. The system prompt is built here and can never be supplied or
+    // overridden by the caller.
+    const MAX_MESSAGES = 30;
+    const MAX_MESSAGE_CHARS = 8000;
+    const MAX_TOTAL_CHARS = 60000;
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      return badRequest('Invalid messages');
+    }
+    const recent = body.messages.slice(-MAX_MESSAGES);
+    const messages: { role: 'user' | 'assistant'; content: string }[] = [];
+    let totalChars = 0;
+    for (const m of recent) {
+      if (!m || typeof m !== 'object') return badRequest('Invalid messages');
+      const { role, content } = m as { role?: unknown; content?: unknown };
+      if (role !== 'user' && role !== 'assistant') return badRequest('Invalid message role');
+      if (typeof content !== 'string') return badRequest('Invalid message content');
+      const text = content.slice(0, MAX_MESSAGE_CHARS);
+      totalChars += text.length;
+      messages.push({ role, content: text });
+    }
+    // Keep the newest turns within the overall size budget.
+    while (totalChars > MAX_TOTAL_CHARS && messages.length > 1) {
+      totalChars -= messages.shift()!.content.length;
+    }
+    if (messages[messages.length - 1].role !== 'user' || !messages[messages.length - 1].content.trim()) {
+      return badRequest('Invalid messages');
+    }
+
+    // Context labels are interpolated into the system prompt, so keep them
+    // short single-line text.
+    const label = (v: unknown) =>
+      typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 60) : '';
+    const mode = body.mode === 'teacher' ? 'teacher' : 'learner';
+    const level = label(body.level);
+    const classLevel = label(body.classLevel);
+    const subject = label(body.subject);
+    const ALLOWED_ACTIONS = ['simplify', 'explain_again', 'add_diagram', 'generate_example'];
+    const action = typeof body.action === 'string' && ALLOWED_ACTIONS.includes(body.action) ? body.action : null;
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) {
@@ -142,7 +192,7 @@ Always:
     });
   } catch (error) {
     console.error('AI Tutor error:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
+    return new Response(JSON.stringify({ error: 'AI Tutor is unavailable right now. Please try again.' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

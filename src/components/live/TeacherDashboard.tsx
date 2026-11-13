@@ -13,6 +13,7 @@ import {
   Check, X, Pin, Trash2, Plus, Download
 } from 'lucide-react';
 import { useLiveClassroom } from '@/hooks/useLiveClassroom';
+import { toCsv } from '@/lib/csv';
 
 interface TeacherDashboardProps {
   sessionId: string;
@@ -56,15 +57,15 @@ const TeacherDashboard = ({ sessionId }: TeacherDashboardProps) => {
   };
 
   const exportAttendance = () => {
-    const csv = [
-      ['Name', 'Joined At', 'Left At', 'Minutes'].join(','),
+    const csv = toCsv([
+      ['Name', 'Joined At', 'Left At', 'Minutes'],
       ...attendance.map(a => [
-        `${a.profile?.first_name || ''} ${a.profile?.last_name || ''}`,
+        `${a.profile?.first_name || ''} ${a.profile?.last_name || ''}`.trim(),
         a.joined_at,
         a.left_at || 'Still in session',
         a.total_minutes.toString()
-      ].join(','))
-    ].join('\n');
+      ])
+    ]);
 
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
