@@ -138,6 +138,8 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
   const [savingEdit, setSavingEdit] = useState(false);
   const editFileInputRef = useRef<HTMLInputElement>(null);
   const [editAssignments, setEditAssignments] = useState<TeacherClassAssignment[]>([]);
+  // Classes as shown when the form opened; only re-saved when the owner changes them.
+  const [editAssignmentsBaseline, setEditAssignmentsBaseline] = useState('[]');
   const { classes: schoolClasses, subjects: schoolSubjects } = useSchoolClassOptions(schoolId);
   const allOtherAssignments = useOtherTeacherAssignments(editingTeacher ? schoolId : null, editingTeacher?.id);
   const otherAssignments = allOtherAssignments.filter((o) => {
@@ -432,17 +434,22 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     });
     const stored = parseAssignments(teacher.class_assignments);
     // Older teachers only have flat lists; turn them into per-class entries the owner can adjust.
-    setEditAssignments(stored.length > 0 ? stored : assignmentsFromLegacy(
+    const initial = stored.length > 0 ? stored : assignmentsFromLegacy(
       uniqueStrings([...(teacher.class_names || []), ...getClassNamesByIds(teacher.class_ids || [], availableClasses)]),
       teacher.streams || [],
       teacher.subjects || [],
       schoolClasses,
       schoolSubjects,
-    ));
+    );
+    setEditAssignments(initial);
+    setEditAssignmentsBaseline(JSON.stringify(toAssignmentPayload(initial)));
   };
 
-  const assignmentPayload = () =>
-    editAssignments.map(({ class_id, streams, subject_ids }) => ({ class_id, streams, subject_ids }));
+  const toAssignmentPayload = (list: TeacherClassAssignment[]) =>
+    list.map(({ class_id, streams, subject_ids }) => ({ class_id, streams, subject_ids }));
+  const assignmentPayload = () => toAssignmentPayload(editAssignments);
+  /** Untouched classes are left as stored, so fixing a name or phone never re-checks converted classes. */
+  const assignmentsChanged = () => JSON.stringify(assignmentPayload()) !== editAssignmentsBaseline;
 
   const handleEditPhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -463,6 +470,12 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
     setSavingEdit(true);
 
     if (editingTeacher.from_employment) {
+      if (!assignmentsChanged()) {
+        setSavingEdit(false);
+        toast.success('Teacher updated');
+        setEditingTeacher(null);
+        return;
+      }
       // Class names, streams and subjects are filled in from these per-class entries.
       const { error } = await supabase
         .from('school_teacher_employments')
@@ -504,7 +517,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
       .update({
         full_name: editForm.full_name.trim(),
         phone: editForm.phone.trim() || null,
-        class_assignments: assignmentPayload(),
+        ...(assignmentsChanged() ? { class_assignments: assignmentPayload() } : {}),
         photo_url: photoUrl,
       } as never)
       .eq('id', editingTeacher.id);
