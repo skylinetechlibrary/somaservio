@@ -34,5 +34,6 @@
 - Learner enrollment type (`school_learners.learning_mode`) lives on the enrollment row and changes only via enrollment RPCs (guard trigger blocks direct edits, school moves, account swaps); transitions append to `school_learner_enrollment_events`; one active physical enrollment per learner; one row per school keeps login and history.
 - Online learners reach private school resources/quizzes only for their own class via `learner_can_access_school_item`; physical learners keep whole-school access, so school access never widens just because a learner joins online.
 - Assessment audience (`school_quizzes.target_audience` all/physical/online) is enforced by learner RLS via `learner_can_access_school_assessment` plus a restrictive attempt-insert policy; the teacher form only labels and counts, so clients cannot widen who receives work.
-- Portal resource Grids (teacher+learner) reuse ResourceCard's `portal` layout and `portalResourceMenu`; save totals use the batched counts-only `get_resource_save_counts` RPC so saved rows stay private.
-- Portal mains use `.portal-safe` (clip + shrinkable grid children) and shared PortalVideoCard/pagination; calendars place items on event/due/start dates via `portal-calendar`, never upload dates.
+- Portal resource Grids reuse ResourceCard `portal` layout and `portalResourceMenu`.
+- Portal mains use `.portal-safe` and shared PortalVideoCard/pagination; calendars use event/due/start dates via `portal-calendar`.
+- Like/rating/follow/save rows are private (own or owner); public totals come from counts-only RPCs. `profiles.phone` is not granted to clients: never select('*') on profiles.
