@@ -178,20 +178,15 @@ const Services = () => {
 
       // Batch fetch ratings for all providers at once instead of N+1
       const providerIds = data.map(p => p.id);
-      const { data: allRatings } = await supabase
-        .from('provider_ratings')
-        .select('provider_id, rating')
-        .in('provider_id', providerIds);
+      // Individual ratings are private; averages come from a totals-only function.
+      const { data: summaries } = await supabase
+        .rpc('get_provider_rating_summaries', { _provider_ids: providerIds });
 
-      const ratingMap = new Map<string, number[]>();
-      (allRatings || []).forEach(r => {
-        if (!ratingMap.has(r.provider_id)) ratingMap.set(r.provider_id, []);
-        ratingMap.get(r.provider_id)!.push(r.rating);
-      });
+      const ratingMap = new Map<string, number>();
+      (summaries || []).forEach((r: any) => ratingMap.set(r.provider_id, Number(r.average_rating) || 0));
 
       const providersWithRatings = data.map(provider => {
-        const ratings = ratingMap.get(provider.id) || [];
-        const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
+        const avg = ratingMap.get(provider.id) || 0;
         return { ...provider, avg_rating: Math.round(avg * 10) / 10 };
       });
 

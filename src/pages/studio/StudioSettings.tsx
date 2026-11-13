@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export default function StudioSettings() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserId(user.id);
-      const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).maybeSingle();
       if (data) {
         setFirstName(data.first_name ?? "");
         setLastName(data.last_name ?? "");

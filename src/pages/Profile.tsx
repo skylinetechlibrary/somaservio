@@ -1,4 +1,5 @@
 import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
+import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import ProfileTabOrderSettings from "@/components/profile/ProfileTabOrderSettings";
 import SavedItem from "@/components/profile/SavedItem";
@@ -227,7 +228,7 @@ const Profile = () => {
   const fetchProfile = async (userId: string) => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("*")
+      .select(PROFILE_COLUMNS)
       .eq("id", userId)
       .single();
 

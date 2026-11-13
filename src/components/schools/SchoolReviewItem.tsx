@@ -35,12 +35,15 @@ export const SchoolReviewItem = ({ review, schoolId, currentUserId, onOpenProfil
   const isLong = (review.content || '').length > 60;
 
   const loadLikes = async () => {
-    const { data } = await supabase
-      .from('school_review_likes')
-      .select('user_id')
-      .eq('review_id', review.id);
-    setLikeCount(data?.length || 0);
-    setLiked(!!currentUserId && !!data?.some((l: any) => l.user_id === currentUserId));
+    // Who liked a review is private; the total comes from a counts-only function.
+    const [{ data: counts }, mine] = await Promise.all([
+      supabase.rpc('get_school_review_like_counts', { _review_ids: [review.id] }),
+      currentUserId
+        ? supabase.from('school_review_likes').select('id').eq('review_id', review.id).eq('user_id', currentUserId).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    setLikeCount(Number((counts as any[] | null)?.[0]?.likes_count) || 0);
+    setLiked(!!mine.data);
   };
 
   const loadReplies = async () => {

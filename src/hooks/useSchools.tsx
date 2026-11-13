@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchSchoolEngagement, schoolEngagementOf } from "@/lib/school-engagement";
 import { toast } from 'sonner';
 import { dedupeById } from '@/lib/stability';
 import { useStableAsync } from '@/hooks/useStableAsync';
@@ -45,36 +46,11 @@ export const useSchools = (filters?: SchoolFilters) => {
       // Batch fetch ratings & followers for all schools at once
       const schoolIds = uniqueSchools.map(s => s.id);
 
-      const [{ data: allRatings }, { data: followerCounts }] = await Promise.all([
-        supabase.from('school_ratings').select('school_id, rating').in('school_id', schoolIds).abortSignal(signal),
-        supabase.from('school_followers').select('school_id').in('school_id', schoolIds).abortSignal(signal),
-      ]);
-
-      // Aggregate ratings
-      const ratingMap = new Map<string, number[]>();
-      (allRatings || []).forEach(r => {
-        if (!ratingMap.has(r.school_id)) ratingMap.set(r.school_id, []);
-        ratingMap.get(r.school_id)!.push(r.rating);
-      });
-
-      // Aggregate follower counts
-      const followerMap = new Map<string, number>();
-      (followerCounts || []).forEach(f => {
-        followerMap.set(f.school_id, (followerMap.get(f.school_id) || 0) + 1);
-      });
-
-      const schoolsWithStats = uniqueSchools.map(school => {
-        const ratings = ratingMap.get(school.id) || [];
-        const avgRating = ratings.length
-          ? ratings.reduce((a, b) => a + b, 0) / ratings.length
-          : 0;
-        return {
-          ...school,
-          average_rating: Math.round(avgRating * 10) / 10,
-          ratings_count: ratings.length,
-          followers_count: followerMap.get(school.id) || 0,
-        };
-      });
+      const stats = await fetchSchoolEngagement(schoolIds, signal);
+      const schoolsWithStats = uniqueSchools.map(school => ({
+        ...school,
+        ...schoolEngagementOf(stats, school.id),
+      }));
 
       setSchools(schoolsWithStats as School[]);
     }, { key: `schools:${JSON.stringify(filters || {})}`, cancelPrevious: true }).catch((err: any) => {
@@ -129,28 +105,10 @@ export const useTrendingSchools = (filters?: SchoolFilters) => {
         if (uniqueSchools.length === 0) { setSchools([]); return; }
 
         const schoolIds = uniqueSchools.map(s => s.id);
-        const { data: allRatings } = await supabase
-          .from('school_ratings')
-          .select('school_id, rating')
-          .in('school_id', schoolIds)
-          .abortSignal(signal);
-
-        const ratingMap = new Map<string, number[]>();
-        (allRatings || []).forEach(r => {
-          if (!ratingMap.has(r.school_id)) ratingMap.set(r.school_id, []);
-          ratingMap.get(r.school_id)!.push(r.rating);
-        });
-
+        const stats = await fetchSchoolEngagement(schoolIds, signal);
         const schoolsWithRatings = uniqueSchools.map(school => {
-          const ratings = ratingMap.get(school.id) || [];
-          const avgRating = ratings.length
-            ? ratings.reduce((a, b) => a + b, 0) / ratings.length
-            : 0;
-          return {
-            ...school,
-            average_rating: Math.round(avgRating * 10) / 10,
-            ratings_count: ratings.length,
-          };
+          const { average_rating, ratings_count } = schoolEngagementOf(stats, school.id);
+          return { ...school, average_rating, ratings_count };
         });
 
         setSchools(schoolsWithRatings as School[]);
@@ -206,16 +164,14 @@ export const useSchool = (slugOrId: string) => {
 
       // Batch fetch ratings, followers, and all related data in parallel
       const [
-        { data: ratings },
-        { count: followersCount },
+        stats,
         { data: adminData },
         { data: reviewsData },
         { data: updatesData },
         { data: mediaData },
         { data: academicsData },
       ] = await Promise.all([
-        supabase.from('school_ratings').select('rating').eq('school_id', schoolData.id),
-        supabase.from('school_followers').select('*', { count: 'exact', head: true }).eq('school_id', schoolData.id),
+        fetchSchoolEngagement([schoolData.id]),
         supabase.from('school_administration').select('*').eq('school_id', schoolData.id).order('display_order', { ascending: true }),
         supabase.from('school_reviews').select('*').eq('school_id', schoolData.id).eq('is_approved', true).order('created_at', { ascending: false }),
         supabase.from('school_updates').select('*').eq('school_id', schoolData.id).eq('is_published', true).order('created_at', { ascending: false }),
@@ -223,15 +179,9 @@ export const useSchool = (slugOrId: string) => {
         supabase.from('school_academics').select('*').eq('school_id', schoolData.id).single(),
       ]);
 
-      const avgRating = ratings?.length 
-        ? ratings.reduce((acc, r) => acc + r.rating, 0) / ratings.length 
-        : 0;
-
       setSchool({
         ...schoolData,
-        average_rating: Math.round(avgRating * 10) / 10,
-        ratings_count: ratings?.length || 0,
-        followers_count: followersCount || 0,
+        ...schoolEngagementOf(stats, schoolData.id),
       } as School);
 
       setAdministration(adminData as SchoolAdministration[] || []);

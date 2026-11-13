@@ -48,7 +48,7 @@ const JobSeekerProfile = () => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
-      const { data } = await supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+      const { data } = await supabase.from("profiles").select("first_name, last_name, avatar_url").eq("id", session.user.id).maybeSingle();
       const p: any = data || {};
       setAccount({
         name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "",

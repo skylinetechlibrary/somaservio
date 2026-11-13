@@ -7835,6 +7835,7 @@ export type Database = {
         Args: { target_user_id: string }
         Returns: string
       }
+      get_my_profile_phone: { Args: never; Returns: string }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
@@ -7874,6 +7875,14 @@ export type Database = {
         Args: { provider_uuid: string }
         Returns: number
       }
+      get_provider_rating_summaries: {
+        Args: { _provider_ids: string[] }
+        Returns: {
+          average_rating: number
+          provider_id: string
+          ratings_count: number
+        }[]
+      }
       get_public_profile: { Args: { _user_id: string }; Returns: Json }
       get_resource_save_counts: {
         Args: { _ids: string[] }
@@ -7886,9 +7895,25 @@ export type Database = {
         Args: { school_uuid: string }
         Returns: number
       }
+      get_school_engagement_stats: {
+        Args: { _school_ids: string[] }
+        Returns: {
+          average_rating: number
+          followers_count: number
+          ratings_count: number
+          school_id: string
+        }[]
+      }
       get_school_followers_count: {
         Args: { school_uuid: string }
         Returns: number
+      }
+      get_school_review_like_counts: {
+        Args: { _review_ids: string[] }
+        Returns: {
+          likes_count: number
+          review_id: string
+        }[]
       }
       get_teacher_learners: {
         Args: { _school_id: string }
@@ -8447,6 +8472,16 @@ export type Database = {
       user_is_in_conversation: {
         Args: { conversation_uuid: string }
         Returns: boolean
+      }
+      verify_course_certificate: {
+        Args: { _code: string }
+        Returns: {
+          certificate_code: string
+          course_title: string
+          instructor_name: string
+          issued_at: string
+          learner_name: string
+        }[]
       }
     }
     Enums: {

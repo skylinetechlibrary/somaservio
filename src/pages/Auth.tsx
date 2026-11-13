@@ -310,7 +310,7 @@ const Auth = () => {
       // Check if user has education_level set, and backfill profile from OAuth metadata
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id, phone")
+        .select("education_level, first_name, last_name, avatar_url, email, account_type, country_id, curriculum_id")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -362,7 +362,11 @@ const Auth = () => {
           if (pendingCountry && !(profile as any)?.country_id) updates.country_id = pendingCountry;
           if (pendingCurriculum && !(profile as any)?.curriculum_id) updates.curriculum_id = pendingCurriculum;
           const pendingPhone = localStorage.getItem("soma_pending_phone");
-          if (pendingPhone && !(profile as any)?.phone) updates.phone = pendingPhone;
+          if (pendingPhone) {
+            // Phone numbers are private: read our own through the owner-only RPC.
+            const { data: existingPhone } = await supabase.rpc("get_my_profile_phone");
+            if (!existingPhone) updates.phone = pendingPhone;
+          }
         } catch {}
 
         if (Object.keys(updates).length > 0) {

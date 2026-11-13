@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchSchoolEngagement, schoolEngagementOf } from "@/lib/school-engagement";
 import { toast } from 'sonner';
 import type { School, SchoolAdministration, SchoolUpdate, SchoolMedia, SchoolAcademics } from '@/components/schools/types';
 
@@ -33,31 +34,12 @@ export const useMySchools = () => {
 
       if (error) throw error;
 
-      // Fetch additional data for each school
-      const schoolsWithData = await Promise.all(
-        (data || []).map(async (school) => {
-          const { data: ratings } = await supabase
-            .from('school_ratings')
-            .select('rating')
-            .eq('school_id', school.id);
-
-          const { count: followersCount } = await supabase
-            .from('school_followers')
-            .select('*', { count: 'exact', head: true })
-            .eq('school_id', school.id);
-
-          const avgRating = ratings?.length 
-            ? ratings.reduce((acc, r) => acc + r.rating, 0) / ratings.length 
-            : 0;
-
-          return {
-            ...school,
-            average_rating: Math.round(avgRating * 10) / 10,
-            ratings_count: ratings?.length || 0,
-            followers_count: followersCount || 0,
-          };
-        })
-      );
+      // Public totals (individual ratings and follows are private)
+      const stats = await fetchSchoolEngagement((data || []).map((school) => school.id));
+      const schoolsWithData = (data || []).map((school) => ({
+        ...school,
+        ...schoolEngagementOf(stats, school.id),
+      }));
 
       setSchools(schoolsWithData as School[]);
     } catch (err: any) {

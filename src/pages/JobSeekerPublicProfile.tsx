@@ -43,7 +43,7 @@ const JobSeekerPublicProfile = () => {
 
       const { data: profileData } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, first_name, last_name, avatar_url")
         .eq("id", userId)
         .maybeSingle();
 
