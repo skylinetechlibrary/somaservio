@@ -8089,7 +8089,6 @@ export type Database = {
       }
       is_learner_account: { Args: { _user_id: string }; Returns: boolean }
       is_school_admin_account: { Args: { _user_id: string }; Returns: boolean }
-      is_school_insider: { Args: { _school_id: string }; Returns: boolean }
       is_school_member: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean
@@ -8389,7 +8388,6 @@ export type Database = {
         Args: { _curriculum_id: string; _school_id: string }
         Returns: boolean
       }
-      school_is_listed: { Args: { _school_id: string }; Returns: boolean }
       school_join_requests: {
         Args: { _school_id: string }
         Returns: {
