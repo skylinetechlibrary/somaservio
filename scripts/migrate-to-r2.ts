@@ -2,8 +2,10 @@
  * Local Cloudflare R2 migration runner.
  *
  * Usage:
- *   1. Make sure your project root .env has SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
- *   2. Add R2 vars to a local-only file `.env.r2` (NEVER commit):
+ *   1. Make sure your project root .env has SUPABASE_URL (public value only).
+ *   2. Add the admin key and R2 vars to a local-only, git-ignored file
+ *      `.env.r2` (NEVER commit, NEVER put SUPABASE_SERVICE_ROLE_KEY in .env):
+ *        SUPABASE_SERVICE_ROLE_KEY=...
  *        R2_ACCOUNT_ID=...
  *        R2_BUCKET_NAME=somakonnectfiles
  *        R2_ACCESS_KEY_ID=...
@@ -29,8 +31,15 @@ function loadEnvFile(p: string) {
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
   }
 }
-loadEnvFile(resolve(process.cwd(), ".env"));
+// Load the local-only secrets file first so its values win, then the public
+// project .env. The admin key must never come from the committed .env.
 loadEnvFile(resolve(process.cwd(), ".env.r2"));
+const adminKeyFromSecretsFile = process.env.SUPABASE_SERVICE_ROLE_KEY;
+loadEnvFile(resolve(process.cwd(), ".env"));
+if (process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY !== adminKeyFromSecretsFile) {
+  console.error("Refusing to use SUPABASE_SERVICE_ROLE_KEY from the committed .env. Move it to .env.r2 or the shell environment.");
+  process.exit(1);
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL!;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
