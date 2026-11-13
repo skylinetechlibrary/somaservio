@@ -157,20 +157,57 @@ Deno.serve(async (req) => {
       return { session: session.session, userId, error: null };
     }
 
+    // Verified caller identity from the request's own sign-in token.
+    async function getVerifiedCallerId(): Promise<string | null> {
+      const authHeader = req.headers.get("Authorization") || "";
+      if (!authHeader.startsWith("Bearer ")) return null;
+      const callerJwt = authHeader.replace("Bearer ", "").trim();
+      if (!callerJwt) return null;
+      const { data: claimsData, error: claimsError } =
+        await getRequestAuthClient().auth.getClaims(callerJwt);
+      const sub = claimsData?.claims?.sub as string | undefined;
+      return claimsError || !sub ? null : sub;
+    }
+
+    // Platform admins, the school's owner and the school's administrators may
+    // manage a school's learner accounts. Decided from the database, never the request.
+    async function callerManagesSchool(callerId: string, schoolId: string | null) {
+      const { data: adminRole } = await supabase
+        .from("user_roles").select("role")
+        .eq("user_id", callerId).eq("role", "admin").maybeSingle();
+      if (adminRole) return true;
+      if (!schoolId) return false;
+      const { data: school } = await supabase
+        .from("schools").select("owner_id").eq("id", schoolId).maybeSingle();
+      if (school?.owner_id === callerId) return true;
+      const { data: schoolAdmin } = await supabase
+        .from("school_administrators").select("id")
+        .eq("school_id", schoolId).eq("user_id", callerId).maybeSingle();
+      return !!schoolAdmin;
+    }
+
     // ==================== REGISTER ====================
     if (action === "register") {
       if (!learner_id) {
         return jsonResponse({ error: "learner_id is required" }, 400);
       }
 
+      // Only a signed-in manager of the learner's school may create the
+      // learner's sign-in account.
+      const registerCallerId = await getVerifiedCallerId();
+      if (!registerCallerId) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
+      }
+
       const { data: learner, error: lErr } = await supabase
         .from("school_learners")
         .select("*, schools:school_id(school_code, name)")
         .eq("id", learner_id)
-        .single();
+        .maybeSingle();
 
-      if (lErr || !learner) {
-        return jsonResponse({ error: "Learner not found" }, 404);
+      // Same response for missing and unauthorized records (no enumeration).
+      if (lErr || !learner || !(await callerManagesSchool(registerCallerId, learner.school_id))) {
+        return jsonResponse({ error: "Unauthorized" }, 401);
       }
 
       if (learner.auth_user_id) {

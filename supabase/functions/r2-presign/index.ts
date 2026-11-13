@@ -3,6 +3,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { presignR2Url, r2Config, r2Head, r2EnsureCors } from "../_shared/r2.ts";
 import { authorizeMessageObject } from "../_shared/message-media.ts";
+import {
+  isSafeObjectPath, authorizeObjectWrite, authorizeObjectRead, authorizeObjectDelete,
+} from "../_shared/r2-object-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -56,14 +59,27 @@ Deno.serve(async (req) => {
       if (!allowed) return json({ error: 'Private attachment access denied' }, 403);
     }
 
+    if (!isSafeObjectPath(body.path)) return json({ error: "Invalid path" }, 400);
+
     const cfg = r2Config();
-    const key = `${body.bucket}/${body.path}`.replace(/\/+/g, "/");
+    const key = `${body.bucket}/${body.path}`;
     const expiresIn = Math.min(Math.max(body.expiresIn || 3600, 60), privateMessage ? 300 : 60 * 60 * 24);
 
-    if (body.op === "upload") {
-      const allowedToUpload = privateMessage || await canUploadForSchoolApproval(userId);
-      if (!allowedToUpload) return json({ error: "School approval required before uploading content" }, 403);
+    // Generic (non-message) buckets: bind every operation to the caller's
+    // ownership of, or authorized access to, this exact object key.
+    if (!privateMessage) {
+      const access = { admin: adminClient(), user: supabase, userId, bucket: body.bucket, path: body.path, cfg };
+      if (body.op === "upload" && !(await canUploadForSchoolApproval(userId))) {
+        return json({ error: "School approval required before uploading content" }, 403);
+      }
+      const allowed = body.op === "upload" ? await authorizeObjectWrite(access)
+        : body.op === "download" ? await authorizeObjectRead(access)
+        : body.op === "delete" ? await authorizeObjectDelete(access)
+        : false;
+      if (!allowed) return json({ error: "You do not have access to this file" }, 403);
+    }
 
+    if (body.op === "upload") {
       // Ensure the bucket has CORS rules so the browser preflight succeeds.
       await r2EnsureCors(cfg);
       if (privateMessage && (await r2Head(cfg,key)).exists) return json({error:'Attachment already exists'},409);
@@ -88,7 +104,7 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid op" }, 400);
   } catch (e) {
     console.error("r2-presign error:", e);
-    return json({ error: String(e?.message ?? e) }, 500);
+    return json({ error: "File request failed" }, 500);
   }
 });
 
@@ -99,11 +115,16 @@ function json(obj: unknown, status = 200) {
   });
 }
 
-async function canUploadForSchoolApproval(userId: string): Promise<boolean> {
-  const admin = createClient(
+function adminClient() {
+  return createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } },
   );
+}
+
+async function canUploadForSchoolApproval(userId: string): Promise<boolean> {
+  const admin = adminClient();
 
   const { data: roleRows } = await admin
     .from("user_roles")

@@ -15,19 +15,33 @@ serve(async (req) => {
   }
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-      { global: { headers: { Authorization: req.headers.get('Authorization')! } } }
-    );
-
     // Extract JWT from Authorization header
     const authHeader = req.headers.get('Authorization') || '';
     const jwt = authHeader.startsWith('Bearer ')
       ? authHeader.substring('Bearer '.length)
       : '';
+    if (!jwt) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-    // Get user using the provided JWT explicitly
+    // Caller-scoped client: every database read/write below runs as the
+    // signed-in user, so row-level security decides which resources they may
+    // reach. The privileged client is only used to fetch the file bytes AFTER
+    // the caller has been authorized for this exact resource.
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '',
+      { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false } }
+    );
+    const storageAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      { auth: { persistSession: false } }
+    );
+
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser(jwt);
     if (userError || !user) {
       return new Response(
@@ -38,10 +52,25 @@ serve(async (req) => {
 
     const { resourceId } = await req.json();
 
-    if (!resourceId) {
+    if (!resourceId || typeof resourceId !== 'string' || !/^[0-9a-f-]{36}$/i.test(resourceId)) {
       return new Response(
         JSON.stringify({ error: 'Resource ID is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Resource lookup under the caller's own access rules: unapproved,
+    // private, other-level or otherwise hidden resources are not returned.
+    const { data: resource, error: resourceError } = await supabaseClient
+      .from('resources')
+      .select('id, title, file_path, file_type, is_free, uploader_id, uploaded_by_user_id, download_count')
+      .eq('id', resourceId)
+      .maybeSingle();
+
+    if (resourceError || !resource || !resource.file_path) {
+      return new Response(
+        JSON.stringify({ error: 'Resource not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -61,20 +90,6 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ error: 'Download limit reached for this resource' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Get resource details
-    const { data: resource, error: resourceError } = await supabaseClient
-      .from('resources')
-      .select('*')
-      .eq('id', resourceId)
-      .single();
-
-    if (resourceError || !resource) {
-      return new Response(
-        JSON.stringify({ error: 'Resource not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -114,7 +129,7 @@ serve(async (req) => {
       console.warn('R2 not available, falling back to Supabase:', e);
     }
     if (!fileData) {
-      const { data, error: downloadError } = await supabaseClient.storage
+      const { data, error: downloadError } = await storageAdmin.storage
         .from('library-resources')
         .download(resource.file_path);
       if (downloadError || !data) {
@@ -245,7 +260,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in download-resource function:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'Download failed' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

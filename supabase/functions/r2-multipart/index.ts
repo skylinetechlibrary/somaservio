@@ -6,6 +6,7 @@ import {
   r2Config, r2EnsureCors,
   r2CreateMultipart, presignR2Part, r2CompleteMultipart, r2AbortMultipart, r2ListParts,
 } from "../_shared/r2.ts";
+import { isSafeObjectPath, authorizeObjectWrite, authorizeUploadSession } from "../_shared/r2-object-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,17 +44,26 @@ Deno.serve(async (req) => {
     // Private chat files use bounded, owner/conversation-authorized single PUTs.
     // Never allow the generic multipart broker to bypass chat authorization.
     if (String(bucket).startsWith('message-')) return json({ error: 'Use private message upload authorization' }, 403);
+    if (!isSafeObjectPath(path)) return json({ error: "Invalid path" }, 400);
     const cfg = r2Config();
-    const key = `${bucket}/${path}`.replace(/\/+/g, "/");
+    const key = `${bucket}/${path}`;
+    const access = { admin: adminClient(), user: supabase, userId, bucket, path, cfg };
 
     if (op === "create") {
       const allowedToUpload = await canUploadForSchoolApproval(userId);
       if (!allowedToUpload) return json({ error: "School approval required before uploading content" }, 403);
+      // Binds the key to this caller; refuses keys owned by someone else.
+      if (!(await authorizeObjectWrite(access))) return json({ error: "You do not have access to this file" }, 403);
 
       await r2EnsureCors(cfg);
       const uploadId = await r2CreateMultipart(cfg, key, body.contentType || "application/octet-stream");
       return json({ uploadId, key });
     }
+    if (!["sign-parts", "list-parts", "complete", "abort"].includes(op)) return json({ error: "Invalid op" }, 400);
+    if (typeof body.uploadId !== "string" || !body.uploadId) return json({ error: "Missing uploadId" }, 400);
+    // Every continuation step requires the caller to own the upload's key.
+    if (!(await authorizeUploadSession(access))) return json({ error: "You do not have access to this upload" }, 403);
+
     if (op === "sign-parts") {
       const partNumbers: number[] = Array.isArray(body.partNumbers) ? body.partNumbers : [];
       const uploadId: string = body.uploadId;
@@ -77,7 +87,7 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid op" }, 400);
   } catch (e) {
     console.error("r2-multipart error:", e);
-    return json({ error: String(e?.message ?? e) }, 500);
+    return json({ error: "Upload request failed" }, 500);
   }
 });
 
@@ -85,11 +95,16 @@ function json(o: unknown, s = 200) {
   return new Response(JSON.stringify(o), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
-async function canUploadForSchoolApproval(userId: string): Promise<boolean> {
-  const admin = createClient(
+function adminClient() {
+  return createClient(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } },
   );
+}
+
+async function canUploadForSchoolApproval(userId: string): Promise<boolean> {
+  const admin = adminClient();
 
   const { data: roleRows } = await admin
     .from("user_roles")
