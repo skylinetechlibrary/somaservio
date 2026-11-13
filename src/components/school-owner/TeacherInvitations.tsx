@@ -25,6 +25,7 @@ import type { TeacherClassAssignment } from '@/lib/teacher-class-assignments';
 import { useLivePeopleSearch } from '@/hooks/useLivePeopleSearch';
 import { LIVE_SEARCH_MIN_CHARS } from '@/lib/live-people-search';
 import { toast } from 'sonner';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface Props {
   schoolId: string;
@@ -131,10 +132,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
 
     const ids = Array.from(new Set(emps.map((e) => e.user_id).filter(Boolean)));
     if (ids.length) {
-      const { data } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name, email, avatar_url')
-        .in('id', ids);
+      const { data } = await fetchPublicProfiles(ids);
       const map: Record<string, FoundUser> = {};
       (data || []).forEach((p: any) => {
         map[p.id] = {

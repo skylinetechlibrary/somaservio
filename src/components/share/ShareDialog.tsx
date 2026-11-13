@@ -15,6 +15,7 @@ import {
   shareToSomaUser,
 } from "@/lib/share/shareContent";
 import type { ShareMetadata } from "@/lib/share/types";
+import { searchPublicProfiles } from "@/lib/public-profiles";
 
 interface ShareDialogProps {
   open: boolean;
@@ -57,12 +58,8 @@ const ShareDialog = ({ open, onOpenChange, meta, row, onShared }: ShareDialogPro
     }
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url")
-        .or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%`)
-        .limit(8);
-      if (!cancelled) setPeople((data as PersonRow[]) ?? []);
+      const data = await searchPublicProfiles(term, 8);
+      if (!cancelled) setPeople(data as PersonRow[]);
     }, 300);
     return () => {
       cancelled = true;

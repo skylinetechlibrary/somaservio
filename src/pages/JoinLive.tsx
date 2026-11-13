@@ -13,6 +13,7 @@ import YouTubePlayer from "@/components/live/YouTubePlayer";
 import StudentControls from "@/components/live/StudentControls";
 import StudentClassroomTabs from "@/components/live/StudentClassroomTabs";
 import ReactionOverlay from "@/components/live/ReactionOverlay";
+import { fetchPublicProfile } from "@/lib/public-profiles";
 
 const JoinLive = () => {
   const { sessionId } = useParams();
@@ -76,11 +77,7 @@ const JoinLive = () => {
       setSessionEnded(false);
 
       // Fetch teacher info
-      const { data: teacherData } = await supabase
-        .from("profiles")
-        .select("first_name, last_name, avatar_url")
-        .eq("id", sessionData.teacher_id)
-        .single();
+      const { data: teacherData } = await fetchPublicProfile(sessionData.teacher_id);
 
       setTeacher(teacherData);
       setLoading(false);

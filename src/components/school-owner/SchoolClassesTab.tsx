@@ -16,6 +16,7 @@ import { CLASS_LEVELS_BY_EDUCATION } from '@/lib/constants';
 import { SchoolSubjectsTab } from '@/components/school-owner/SchoolSubjectsTab';
 import { classStreams, isClassTaken } from '@/lib/school-assignments';
 import { sameClass } from '@/lib/class-labels';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface SchoolClass {
   id: string;
@@ -156,7 +157,7 @@ export const SchoolClassesTab = ({ schoolId, schoolCategory }: Props) => {
       ...((legacy as any[]) ?? []).map((t) => t.user_id),
     ].filter(Boolean))) as string[];
     if (ids.length === 0) { setTeachers([]); return; }
-    const { data: profiles } = await supabase.from('profiles').select('id, first_name, last_name, email').in('id', ids);
+    const { data: profiles } = await fetchPublicProfiles(ids);
     const byId = new Map(((profiles as any[]) ?? []).map((p) => [p.id, p]));
     const legacyName = new Map(((legacy as any[]) ?? []).filter((t) => t.user_id).map((t) => [t.user_id, t.full_name]));
     setTeachers(ids.map((id) => {

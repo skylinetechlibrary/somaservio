@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfileMap } from "@/lib/public-profiles";
 
 const db = supabase as any;
 
@@ -65,12 +66,24 @@ export interface Course {
 const COURSE_SELECT = `
   *,
   school:school_id ( id, name, slug, logo_url ),
-  owner:owner_id ( id, first_name, last_name, avatar_url, country:country_id ( name, flag_emoji ) ),
   curriculum:curriculum_id ( name ),
   klass:curriculum_class_id ( name ),
   subject:curriculum_subject_id ( name ),
   country:country_id ( name, flag_emoji )
 `;
+
+/**
+ * Owner names/photos come from the public profile lookup (direct profile rows
+ * are private to their owner), so attach them after loading courses.
+ */
+async function withOwners<T extends { owner_id?: string | null }>(rows: T[]): Promise<T[]> {
+  if (!rows.length) return rows;
+  const owners = await fetchPublicProfileMap(rows.map((r) => r.owner_id));
+  return rows.map((r) => {
+    const o = r.owner_id ? owners.get(r.owner_id) : undefined;
+    return { ...r, owner: o ? { id: o.id, first_name: o.first_name, last_name: o.last_name, avatar_url: o.avatar_url } : null };
+  });
+}
 
 export interface CourseFilters {
   search?: string;
@@ -111,7 +124,7 @@ export const useCourseDiscovery = (filters: CourseFilters) =>
 
       const { data, error } = await q.limit(60);
       if (error) throw error;
-      return (data || []) as Course[];
+      return withOwners((data || []) as Course[]);
     },
   });
 
@@ -140,13 +153,13 @@ export const useRecommendedCourses = (limit = 8, enabled = true) =>
       if (profile?.education_level) q = q.eq("education_level", profile.education_level);
 
       const { data } = await q.order("enrollment_count", { ascending: false }).limit(limit);
-      if (data?.length) return data as Course[];
+      if (data?.length) return withOwners(data as Course[]);
 
       // fall back to the learner's country only — never cross into other countries
       let fb = db.from("courses").select(COURSE_SELECT).eq("status", "published");
       if (profile?.country_id) fb = fb.eq("country_id", profile.country_id);
       const { data: fallback } = await fb.order("enrollment_count", { ascending: false }).limit(limit);
-      return (fallback || []) as Course[];
+      return withOwners((fallback || []) as Course[]);
     },
   });
 
@@ -166,7 +179,7 @@ export const useMyCourses = (scope: "personal" | "school" | "all" = "all", schoo
 
       const { data, error } = await q.order("updated_at", { ascending: false });
       if (error) throw error;
-      return (data || []) as Course[];
+      return withOwners((data || []) as Course[]);
     },
   });
 
@@ -220,8 +233,9 @@ export const useCourse = (courseId?: string) =>
           .order("created_at", { ascending: false }),
       ]);
 
+      const loadedCourse = (courseRes as any)?.data as Course | null;
       return {
-        course: (courseRes as any)?.data as Course | null,
+        course: loadedCourse ? (await withOwners([loadedCourse]))[0] : null,
         modules: ((modulesRes as any)?.data || []) as CourseModule[],
         lessons: ((lessonsRes as any)?.data || []) as CourseLesson[],
         enrollment: (enrollRes as any)?.data as any,
@@ -246,7 +260,10 @@ export const useMyEnrollments = () =>
         .eq("learner_id", uid)
         .neq("status", "revoked")
         .order("updated_at", { ascending: false });
-      return (data || []) as any[];
+      const rows = (data || []) as any[];
+      const courses = await withOwners(rows.map((r) => r.course).filter(Boolean));
+      const byId = new Map(courses.map((c: any) => [c.id, c]));
+      return rows.map((r) => (r.course ? { ...r, course: byId.get(r.course.id) ?? r.course } : r));
     },
   });
 

@@ -17,6 +17,7 @@ import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { includeDeepLinkedVideo } from "@/lib/video-deep-link";
+import { fetchPublicProfile, fetchPublicProfiles, fetchPublicProfileMap } from "@/lib/public-profiles";
 
 const VideosPage = () => {
   const navigate = useNavigate();
@@ -92,11 +93,7 @@ const VideosPage = () => {
       const userIds = [
         ...new Set(uniqueVideos.map((v) => v.user_id).filter(Boolean)),
       ];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url, is_verified")
-        .in("id", userIds.length > 0 ? userIds : ['__none__'])
-        .abortSignal(signal);
+      const { data: profiles } = await fetchPublicProfiles(userIds as string[], signal);
 
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
@@ -135,7 +132,7 @@ const VideosPage = () => {
         if (selectedError || !selected) return null;
         const [uploaderRes, schoolRes] = await Promise.all([
           selected.user_id
-            ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").eq("id", selected.user_id).abortSignal(signal).maybeSingle()
+            ? fetchPublicProfile(selected.user_id, signal)
             : Promise.resolve({ data: null }),
           selected.school_id
             ? supabase.from("schools").select("id, name, logo_url, category").eq("id", selected.school_id).abortSignal(signal).maybeSingle()
@@ -159,13 +156,13 @@ const VideosPage = () => {
     await run(async (signal) => {
       const { data, error } = await supabase
         .from("live_sessions")
-        .select(
-          "*, teacher:profiles!live_sessions_teacher_id_fkey(id, first_name, last_name, avatar_url, is_verified)"
-        )
+        .select("*")
         .eq("is_active", true)
         .abortSignal(signal);
       if (error) throw error;
-      setLiveSessions(dedupeById(data || []));
+      const sessions = dedupeById(data || []);
+      const teachers = await fetchPublicProfileMap(sessions.map((s: any) => s.teacher_id), signal);
+      setLiveSessions(sessions.map((s: any) => ({ ...s, teacher: teachers.get(s.teacher_id) ?? null })));
     }, { key: "videos:live", cancelPrevious: true }).catch((error) => {
       console.error("Error fetching live sessions:", error);
     });

@@ -36,4 +36,4 @@
 - Assessment audience (`school_quizzes.target_audience` all/physical/online) is enforced by learner RLS via `learner_can_access_school_assessment` plus a restrictive attempt-insert policy; the teacher form only labels and counts, so clients cannot widen who receives work.
 - Portal resource Grids reuse ResourceCard `portal` layout and `portalResourceMenu`.
 - Portal mains use `.portal-safe` and shared PortalVideoCard/pagination; calendars use event/due/start dates via `portal-calendar`.
-- Like/rating/follow/save rows are private (own or owner); public totals come from counts-only RPCs. `profiles.phone` is not granted to clients: never select('*') on profiles.
+- Like/rating/follow/save rows are private (own/owner); totals via counts-only RPCs. Profile rows are own/admin only: read others via `src/lib/public-profiles`, never embed profiles.

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { commentThreads, removeCommentThread } from "@/lib/video-comment-threads";
 import { publishVideoCommentCount } from "@/hooks/useVideoCommentCounts";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 type CommentRow = {
   id: string; video_id: string; user_id: string; parent_id: string | null;
@@ -49,7 +50,7 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
       }
       const ids = [...new Set(all.map(row => row.user_id))];
       const [identities, likes] = await Promise.all([
-        ids.length ? supabase.from("profiles").select("id, first_name, last_name, avatar_url").in("id", ids) : Promise.resolve({ data: [] }),
+        ids.length ? fetchPublicProfiles(ids) : Promise.resolve({ data: [] }),
         currentUser ? supabase.from("video_comment_likes").select("comment_id, video_comments!inner(video_id)").eq("user_id", currentUser.id).eq("video_comments.video_id", videoId) : Promise.resolve({ data: [], error: null }),
       ]);
       if (likes.error) throw likes.error;

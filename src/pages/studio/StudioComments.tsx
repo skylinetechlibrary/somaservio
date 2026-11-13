@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Trash2, EyeOff, Eye } from "lucide-react";
 import { useCreatorUpload } from "@/components/creator/CreatorUploadProvider";
 import { useCurrentUserId } from "@/hooks/useCreatorDashboard";
+import { fetchPublicProfileMap } from "@/lib/public-profiles";
 
 const HIDE_LIMIT = 6;
 
@@ -48,26 +49,30 @@ export default function StudioComments() {
       const [vc, ac] = await Promise.all([
         vIds.length
           ? supabase.from("video_comments")
-              .select("id,content,created_at,user_id,video_id,is_hidden,profiles:user_id(first_name,last_name,avatar_url)")
+              .select("id,content,created_at,user_id,video_id,is_hidden")
               .in("video_id", vIds).order("created_at", { ascending: false }).limit(100)
           : Promise.resolve({ data: [] as any[] }),
         aIds.length
           ? supabase.from("anthem_comments")
-              .select("id,content,created_at,user_id,anthem_id,is_hidden,profiles:user_id(first_name,last_name,avatar_url)")
+              .select("id,content,created_at,user_id,anthem_id,is_hidden")
               .in("anthem_id", aIds).order("created_at", { ascending: false }).limit(100)
           : Promise.resolve({ data: [] as any[] }),
       ]);
 
+      const authors = await fetchPublicProfileMap([
+        ...((vc.data ?? []) as any[]).map((c: any) => c.user_id),
+        ...((ac.data ?? []) as any[]).map((c: any) => c.user_id),
+      ]);
       const out: CommentRow[] = [
         ...((vc.data ?? []) as any[]).map((c: any) => ({
           id: c.id, source: "video" as const, content: c.content, created_at: c.created_at,
           user_id: c.user_id, parent_id: c.video_id, parent_title: vMap.get(c.video_id) as string,
-          is_hidden: !!c.is_hidden, profile: c.profiles,
+          is_hidden: !!c.is_hidden, profile: authors.get(c.user_id) ?? null,
         })),
         ...((ac.data ?? []) as any[]).map((c: any) => ({
           id: c.id, source: "anthem" as const, content: c.content, created_at: c.created_at,
           user_id: c.user_id, parent_id: c.anthem_id, parent_title: aMap.get(c.anthem_id) as string,
-          is_hidden: !!c.is_hidden, profile: c.profiles,
+          is_hidden: !!c.is_hidden, profile: authors.get(c.user_id) ?? null,
         })),
       ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
 

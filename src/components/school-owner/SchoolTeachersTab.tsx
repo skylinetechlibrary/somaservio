@@ -29,6 +29,7 @@ import {
   parseAssignments,
   type TeacherClassAssignment,
 } from '@/lib/teacher-class-assignments';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface Teacher {
   id: string;
@@ -184,10 +185,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
 
     let extra: Teacher[] = [];
     if (missing.length > 0) {
-      const { data: profileRows } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name, avatar_url, email')
-        .in('id', missing.map((e) => e.user_id));
+      const { data: profileRows } = await fetchPublicProfiles(missing.map((e) => e.user_id));
       const profileMap = new Map((profileRows as any[] | null)?.map((p) => [p.id, p]) ?? []);
 
       extra = missing.map((e) => {
@@ -234,10 +232,7 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
 
     const ids = Array.from(new Set(rows.map((a) => a.user_id)));
     if (ids.length > 0) {
-      const { data: profs } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name')
-        .in('id', ids);
+      const { data: profs } = await fetchPublicProfiles(ids);
       const map: Record<string, string> = {};
       (profs as any[] | null)?.forEach((p) => {
         map[p.id] = [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || 'Teacher';

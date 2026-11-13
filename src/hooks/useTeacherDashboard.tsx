@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTeacherContext } from "@/hooks/useTeacherContext";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export interface TeacherLearner {
   id: string;
@@ -369,10 +370,7 @@ export function useTeacherDashboard() {
         const userIds = Array.from(new Set(((comments as any[]) || []).map((c) => c.user_id)));
         let names: Record<string, string> = {};
         if (userIds.length > 0) {
-          const { data: profs } = await supabase
-            .from("profiles")
-            .select("id, first_name, last_name")
-            .in("id", userIds);
+          const { data: profs } = await fetchPublicProfiles(userIds);
           ((profs as any[]) || []).forEach((p) => { names[p.id] = nameFromProfile(p); });
         }
         for (const c of ((comments as any[]) || [])) {

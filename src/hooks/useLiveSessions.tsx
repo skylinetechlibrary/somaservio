@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export interface LiveSession {
   id: string;
@@ -61,10 +62,7 @@ export const useLiveSessions = () => {
         return;
       }
 
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url")
-        .in("id", teacherIds);
+      const { data: profilesData } = await fetchPublicProfiles(teacherIds);
 
       const profilesMap = new Map(profilesData?.map(p => [p.id, p]));
       
@@ -101,10 +99,7 @@ export const useLiveSessions = () => {
       if (sessionsError) throw sessionsError;
 
       const teacherIds = [...new Set(sessionsData?.map(s => s.teacher_id) || [])];
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url")
-        .in("id", teacherIds);
+      const { data: profilesData } = await fetchPublicProfiles(teacherIds);
 
       const profilesMap = new Map(profilesData?.map(p => [p.id, p]));
       

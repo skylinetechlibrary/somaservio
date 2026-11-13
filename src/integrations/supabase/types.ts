@@ -7809,6 +7809,14 @@ export type Database = {
           following: number
         }[]
       }
+      get_follower_audience_breakdown: {
+        Args: { _user_id: string }
+        Returns: {
+          dimension: string
+          label: string
+          value: number
+        }[]
+      }
       get_invitation_by_token: {
         Args: { _token: string }
         Returns: {
@@ -7867,6 +7875,26 @@ export type Database = {
         }[]
       }
       get_profile_tab_order: { Args: { p_user_id: string }; Returns: Json }
+      get_profiles_by_ids: {
+        Args: { _ids: string[] }
+        Returns: {
+          avatar_url: string
+          banner_url: string
+          bio: string
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          is_verified: boolean
+          last_name: string
+          qualification: string
+          school_or_workplace: string
+          subject: string
+          teaching_experience: string
+          title_at_workplace: string
+          username: string
+        }[]
+      }
       get_provider_average_rating: {
         Args: { provider_uuid: string }
         Returns: number
@@ -8352,6 +8380,16 @@ export type Database = {
       school_stream_matches: {
         Args: { _stream: string; _streams: string[] }
         Returns: boolean
+      }
+      search_public_profiles: {
+        Args: { _limit?: number; _q: string }
+        Returns: {
+          avatar_url: string
+          first_name: string
+          id: string
+          is_verified: boolean
+          last_name: string
+        }[]
       }
       search_soma_learners: {
         Args: { _q: string; _school_id: string }

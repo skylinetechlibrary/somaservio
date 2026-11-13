@@ -23,6 +23,7 @@ import JobDetailDialog from "@/components/jobs/JobDetailDialog";
 import ContactModal from "@/components/jobs/ContactModal";
 import { cn } from "@/lib/utils";
 import { useJobApplications } from "@/hooks/useJobApplications";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 const MyApplications = () => {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ const MyApplications = () => {
       const employerIds = [...new Set(appsData?.map(a => a.jobs?.user_id).filter(Boolean) || [])];
       let employerProfiles: Record<string, any> = {};
       if (employerIds.length > 0) {
-        const { data: profiles } = await supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", employerIds);
+        const { data: profiles } = await fetchPublicProfiles(employerIds);
         employerProfiles = (profiles || []).reduce((acc, p) => { acc[p.id] = p; return acc; }, {} as Record<string, any>);
       }
       setApplications((appsData || []).map(app => ({ ...app, jobs: { ...app.jobs, profiles: app.jobs?.user_id ? employerProfiles[app.jobs.user_id] : null } })));
@@ -68,7 +69,7 @@ const MyApplications = () => {
       const savedJobIds = (savedData || []).map(s => s.jobs?.id).filter(Boolean);
       const [profilesRes, appsCountRes] = await Promise.all([
         jobUserIds.length > 0
-          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace").in("id", jobUserIds)
+          ? fetchPublicProfiles(jobUserIds)
           : Promise.resolve({ data: [] as any[] }),
         savedJobIds.length > 0
           ? supabase.from("job_applications").select("job_id").in("job_id", savedJobIds)

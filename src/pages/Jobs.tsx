@@ -24,6 +24,7 @@ import { useStableAsync } from "@/hooks/useStableAsync";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import { useJobApplications } from "@/hooks/useJobApplications";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 const Jobs = () => {
   const navigate = useNavigate();
   const { userId, appliedJobIds, checking, refresh: refreshApplications } = useJobApplications();
@@ -78,7 +79,7 @@ const Jobs = () => {
 
       const [profilesRes, appsRes] = await Promise.all([
         userIds.length > 0
-          ? supabase.from("profiles").select("id, first_name, last_name, school_or_workplace, avatar_url, is_verified").in("id", userIds).abortSignal(signal)
+          ? fetchPublicProfiles(userIds, signal)
           : Promise.resolve({ data: [] as any[] }),
         jobIds.length > 0
           ? supabase.from("job_applications").select("job_id").in("job_id", jobIds).abortSignal(signal)

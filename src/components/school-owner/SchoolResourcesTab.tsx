@@ -21,6 +21,7 @@ import SchoolResourceCard from '@/components/schools/SchoolResourceCard';
 import ResourcePreview from '@/components/library/ResourcePreview';
 import ResourceAttachmentsEditor, { persistAttachments, type PendingAttachment } from '@/components/library/ResourceAttachmentsEditor';
 import RelatedResourcesPicker, { persistRelations, type RelatedRef } from '@/components/library/RelatedResourcesPicker';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface SchoolClass { id: string; name: string; streams?: string[] | null; subject_ids?: string[] | null; }
 interface SchoolSubject { id: string; name: string; }
@@ -139,8 +140,7 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
     // Uploader attribution ("By: Name") from the real uploader profile.
     const ids = Array.from(new Set(merged.map(r => r.uploader_id).filter(Boolean))) as string[];
     if (ids.length) {
-      const { data: profs } = await supabase
-        .from('profiles').select('id, first_name, last_name, title_at_workplace').in('id', ids);
+      const { data: profs } = await fetchPublicProfiles(ids);
       const map: Record<string, string> = {};
       (profs || []).forEach((p: any) => {
         const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim();

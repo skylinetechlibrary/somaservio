@@ -17,6 +17,7 @@ import { useAIRouter } from "@/hooks/useAIRouter";
 import { toast } from "sonner";
 import ResourceCard from "@/components/library/ResourceCard";
 import type { ComponentProps } from "react";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export type PanelTab = "ai" | "related" | "attached" | "edit";
 
@@ -264,7 +265,7 @@ const RelatedPanel = ({ resource, onSelectRelated, onDownloadRelated, cardView, 
 
       const uploaderIds = [...new Set(results.map((item) => item.uploader_id || item.uploaded_by_user_id).filter((id): id is string => Boolean(id)))];
       const [profileResult, authResult] = await Promise.all([
-        uploaderIds.length ? supabase.from("profiles").select("id, first_name, last_name, avatar_url, is_verified").in("id", uploaderIds) : Promise.resolve({ data: [] }),
+        uploaderIds.length ? fetchPublicProfiles(uploaderIds) : Promise.resolve({ data: [] }),
         supabase.auth.getUser(),
       ]);
       if (!cancelled) {

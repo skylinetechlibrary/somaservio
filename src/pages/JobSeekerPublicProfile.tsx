@@ -11,6 +11,7 @@ import Navigation from "@/components/Navigation";
 import JobsSubNav from "@/components/jobs/JobsSubNav";
 import NotificationBell from "@/components/NotificationBell";
 import JobSeekerContactModal from "@/components/jobs/JobSeekerContactModal";
+import { fetchPublicProfile } from "@/lib/public-profiles";
 
 const JobSeekerPublicProfile = () => {
   const { userId } = useParams();
@@ -41,11 +42,7 @@ const JobSeekerPublicProfile = () => {
 
       setJobSeeker(seekerData);
 
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url")
-        .eq("id", userId)
-        .maybeSingle();
+      const { data: profileData } = await fetchPublicProfile(userId);
 
       setProfile(profileData);
     } catch (error) {

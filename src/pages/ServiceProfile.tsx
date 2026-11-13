@@ -40,6 +40,7 @@ import {
   Package,
   Plus
 } from "lucide-react";
+import { fetchPublicProfile } from "@/lib/public-profiles";
 
 interface Provider {
   id: string;
@@ -264,11 +265,7 @@ const ServiceProfile = () => {
       if (reviewsData) {
         const reviewsWithProfiles = await Promise.all(
           reviewsData.map(async (review) => {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('first_name, last_name, avatar_url')
-              .eq('id', review.user_id)
-              .maybeSingle();
+            const { data: profile } = await fetchPublicProfile(review.user_id);
             return { ...review, profile };
           })
         );

@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import PaginationControls from '@/components/ui/pagination-controls';
 import { usePagination, MANAGEMENT_PAGE_SIZE } from '@/hooks/usePagination';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface Props { schoolId: string }
 
@@ -59,8 +60,7 @@ export const SchoolVideosTab = ({ schoolId }: Props) => {
 
       const ids = Array.from(new Set(rows.map(v => v.user_id).filter(Boolean))) as string[];
       if (ids.length) {
-        const { data: profs } = await supabase
-          .from('profiles').select('id, first_name, last_name, title_at_workplace').in('id', ids);
+        const { data: profs } = await fetchPublicProfiles(ids);
         const map: Record<string, string> = {};
         (profs || []).forEach((p: any) => {
           const n = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim();

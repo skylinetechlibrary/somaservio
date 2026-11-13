@@ -26,6 +26,7 @@ import { LearnerRequestsAndInvites } from '@/components/school-owner/LearnerRequ
 import { Checkbox } from '@/components/ui/checkbox';
 import { sameClass } from '@/lib/class-labels';
 import { classStreams, effectiveSubjectIds, sameIdSet } from '@/lib/school-assignments';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 
 interface Learner {
@@ -178,10 +179,7 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
 
     const ids = Array.from(new Set(rows.map(l => l.auth_user_id || l.user_id).filter(Boolean))) as string[];
     if (ids.length > 0) {
-      const { data: profs } = await supabase
-        .from('profiles')
-        .select('id, avatar_url')
-        .in('id', ids);
+      const { data: profs } = await fetchPublicProfiles(ids);
       const map: Record<string, string> = {};
       ((profs as any[]) || []).forEach(p => { if (p.avatar_url) map[p.id] = p.avatar_url; });
       setAvatars(map);

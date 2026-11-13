@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLearnerContext } from "@/hooks/useLearnerContext";
 import { matchClassLevelId } from "@/lib/school-taxonomy";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export type LearnerResourceSource = "school" | "teacher" | "library";
 
@@ -263,10 +264,7 @@ export const useLearnerContent = () => {
     ].filter(Boolean))) as string[];
 
     if (ids.length) {
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, username, avatar_url")
-        .in("id", ids);
+      const { data: profiles } = await fetchPublicProfiles(ids);
       const map = new Map((profiles || []).map((p: any) => [p.id, nameOf(p)]));
       const avatars = new Map((profiles || []).map((p: any) => [p.id, p.avatar_url as string | null]));
       allResources.forEach((r) => { r.uploader_name = (r.uploader_id && map.get(r.uploader_id)) || "School"; });

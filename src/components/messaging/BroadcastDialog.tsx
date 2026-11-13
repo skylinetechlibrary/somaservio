@@ -9,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { Search, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface BroadcastDialogProps {
   open: boolean;
@@ -51,10 +52,7 @@ export const BroadcastDialog = ({ open, onOpenChange, onSend }: BroadcastDialogP
       const followingIds = followingData?.map(f => f.following_id) || [];
 
       // Get profiles of followed users
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name, avatar_url, email')
-        .in('id', followingIds);
+      const { data: profiles } = await fetchPublicProfiles(followingIds);
 
       setUsers(profiles || []);
     } catch (error) {

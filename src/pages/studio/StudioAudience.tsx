@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { fetchPublicProfileMap } from "@/lib/public-profiles";
 
 export default function StudioAudience() {
   const { channel } = useStudioChannel();
@@ -11,16 +12,19 @@ export default function StudioAudience() {
     queryKey: ["studio-followers", channel?.id],
     enabled: !!ownerId,
     queryFn: async () => {
+      let ids: string[] = [];
       if (channel?.type === "school") {
-        const { data } = await supabase.from("school_followers").select("user_id, profiles:user_id(first_name,last_name,avatar_url)").eq("school_id", channel.refId!).limit(100);
-        return data ?? [];
+        const { data } = await supabase.from("school_followers").select("user_id").eq("school_id", channel.refId!).limit(100);
+        ids = (data ?? []).map((r: any) => r.user_id);
+      } else if (channel?.type === "provider") {
+        const { data } = await supabase.from("provider_followers").select("user_id").eq("provider_id", channel.refId!).limit(100);
+        ids = (data ?? []).map((r: any) => r.user_id);
+      } else {
+        const { data } = await supabase.from("followers").select("follower_id").eq("following_id", ownerId!).limit(100);
+        ids = (data ?? []).map((r: any) => r.follower_id);
       }
-      if (channel?.type === "provider") {
-        const { data } = await supabase.from("provider_followers").select("user_id, profiles:user_id(first_name,last_name,avatar_url)").eq("provider_id", channel.refId!).limit(100);
-        return data ?? [];
-      }
-      const { data } = await supabase.from("followers").select("follower_id, profiles:follower_id(first_name,last_name,avatar_url)").eq("following_id", ownerId!).limit(100);
-      return data ?? [];
+      const people = await fetchPublicProfileMap(ids);
+      return ids.map((id) => ({ user_id: id, profiles: people.get(id) ?? null }));
     },
   });
 

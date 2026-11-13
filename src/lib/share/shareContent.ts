@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SHARE_REGISTRY } from "./registry";
 import { canonicalUrl, sharePreviewUrl } from "./urls";
 import type { ShareContentType, ShareMetadata } from "./types";
+import { fetchPublicProfile } from "@/lib/public-profiles";
 
 const DEFAULT_IMAGE = canonicalUrl("og-image.png");
 
@@ -43,6 +44,11 @@ export async function resolveShareMetadata(
   id: string,
 ): Promise<ShareMetadata | null> {
   const cfg = SHARE_REGISTRY[type];
+  if (type === "profile") {
+    const { data, error } = await fetchPublicProfile(id);
+    if (error || !data) return null;
+    return buildShareMetadata(type, data);
+  }
   const { data, error } = await supabase
     .from(cfg.table as any)
     .select(cfg.select)

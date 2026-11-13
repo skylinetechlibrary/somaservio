@@ -20,6 +20,7 @@ import {
   BarChart3, PauseCircle, PlayCircle, AlertCircle, Settings, MessageSquare,
   ShoppingCart, Loader2
 } from "lucide-react";
+import { fetchPublicProfile } from "@/lib/public-profiles";
 
 const ProviderDashboard = () => {
   const navigate = useNavigate();
@@ -83,7 +84,7 @@ const ProviderDashboard = () => {
       
       if (quotes) {
         const withProfiles = await Promise.all(quotes.map(async (q) => {
-          const { data: profile } = await supabase.from('profiles').select('first_name, last_name, avatar_url').eq('id', q.user_id).maybeSingle();
+          const { data: profile } = await fetchPublicProfile(q.user_id);
           return { ...q, profile };
         }));
         setQuoteRequests(withProfiles);
@@ -98,7 +99,7 @@ const ProviderDashboard = () => {
       
       if (revs) {
         const withProfiles = await Promise.all(revs.map(async (r) => {
-          const { data: profile } = await supabase.from('profiles').select('first_name, last_name, avatar_url').eq('id', r.user_id).maybeSingle();
+          const { data: profile } = await fetchPublicProfile(r.user_id);
           return { ...r, profile };
         }));
         setReviews(withProfiles);

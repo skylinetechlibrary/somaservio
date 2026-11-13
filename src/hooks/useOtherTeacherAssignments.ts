@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { parseAssignments, type OtherTeacherAssignments } from '@/lib/teacher-class-assignments';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 const LIVE_EMPLOYMENT = ['active', 'suspended', 'pending', 'pending_invite'];
 
@@ -43,7 +44,7 @@ export const useOtherTeacherAssignments = (schoolId?: string | null, refreshKey:
         ...invitations.map((i) => i.metadata?.target_user_id),
       ].filter(Boolean))) as string[];
       const { data: profiles } = ids.length
-        ? await supabase.from('profiles').select('id, first_name, last_name, email').in('id', ids)
+        ? await fetchPublicProfiles(ids)
         : { data: [] as any[] };
       if (cancelled) return;
       const byId = new Map(((profiles as any[]) ?? []).map((p) => [p.id, p]));

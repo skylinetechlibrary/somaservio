@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { SchoolReview } from './types';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface Reply {
   id: string;
@@ -56,10 +57,7 @@ export const SchoolReviewItem = ({ review, schoolId, currentUserId, onOpenProfil
     const rows = (data || []) as Reply[];
     const ids = Array.from(new Set(rows.map((r) => r.user_id)));
     if (ids.length) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, first_name, last_name, avatar_url')
-        .in('id', ids);
+      const { data: profiles } = await fetchPublicProfiles(ids);
       const map = new Map((profiles || []).map((p: any) => [p.id, p]));
       rows.forEach((r) => { r.user = map.get(r.user_id) || null; });
     }

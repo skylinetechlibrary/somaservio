@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 /**
  * SOMA KONNECT recommendation layer.
@@ -104,10 +105,7 @@ export const useRecommendedVideos = (
 
       let profiles = new Map<string, any>();
       if (ownerIds.length) {
-        const { data: p } = await supabase
-          .from("profiles")
-          .select("id, first_name, last_name, avatar_url")
-          .in("id", ownerIds);
+        const { data: p } = await fetchPublicProfiles(ownerIds);
         profiles = new Map((p || []).map((x: any) => [x.id, x]));
       }
 
@@ -156,10 +154,7 @@ export const useRecommendedLive = (
       const rows = ((data as any[]) || []).map((r) => ({ ...r, score: Number(r.score) }));
       const teacherIds = Array.from(new Set(rows.map((r) => r.teacher_id).filter(Boolean))) as string[];
       if (teacherIds.length) {
-        const { data: p } = await supabase
-          .from("profiles")
-          .select("id, first_name, last_name")
-          .in("id", teacherIds);
+        const { data: p } = await fetchPublicProfiles(teacherIds);
         const map = new Map((p || []).map((x: any) => [x.id, nameOf(x)]));
         rows.forEach((r) => { r.teacher_name = (r.teacher_id && map.get(r.teacher_id)) || "Teacher"; });
       }

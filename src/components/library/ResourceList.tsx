@@ -15,6 +15,7 @@ import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
 import type { ClassLevel, ResourceType } from "@/lib/constants";
 import { canDownloadResource } from "@/lib/resource-pricing";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface Resource {
   is_free?: boolean | null;
@@ -230,11 +231,7 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
         )] as string[];
 
         if (uploaderIds.length > 0) {
-          const { data: profiles } = await supabase.
-          from('profiles').
-          select('id, first_name, last_name, avatar_url, is_verified').
-          in('id', uploaderIds).
-          abortSignal(signal);
+          const { data: profiles } = await fetchPublicProfiles(uploaderIds, signal);
 
           if (profiles) {
             const profilesMap: Record<string, UploaderProfile> = {};

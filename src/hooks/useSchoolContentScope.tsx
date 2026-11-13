@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePublishTargets } from "./usePublishTargets";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export type ContentScope = "mine" | "schools";
 
@@ -60,10 +61,7 @@ export function useUploaderNames(userIds: Array<string | null | undefined>) {
     enabled: ids.length > 0,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, title_at_workplace")
-        .in("id", ids);
+      const { data } = await fetchPublicProfiles(ids);
       const map: Record<string, string> = {};
       (data || []).forEach((p: any) => {
         const name = `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim();

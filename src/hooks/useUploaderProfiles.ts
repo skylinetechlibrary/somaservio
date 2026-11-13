@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export interface UploaderProfile {
   id: string;
@@ -18,10 +19,7 @@ export function useUploaderProfiles(ids: Array<string | null | undefined>, enabl
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     queryFn: async (): Promise<Record<string, UploaderProfile>> => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("id, first_name, last_name, avatar_url, is_verified")
-        .in("id", unique.slice(0, 200));
+      const { data } = await fetchPublicProfiles(unique.slice(0, 200));
       const map: Record<string, UploaderProfile> = {};
       for (const p of (data as any[]) || []) {
         map[p.id] = { id: p.id, first_name: p.first_name || "", last_name: p.last_name || "", avatar_url: p.avatar_url || undefined, is_verified: !!p.is_verified };

@@ -46,6 +46,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { sortProfileContent, type ProfileContentSort } from "@/lib/profile-content-sort";
 import { useProfileVideoBookmarks } from "@/hooks/useProfileVideoBookmarks";
 import { EditVideoDialog } from "@/components/studio/EditVideoDialog";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 // TikTok icon component
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -213,7 +214,7 @@ const Profile = () => {
     else {
       const rows = (videosRes.data || []).filter((s: any) => s.video);
       const creatorIds = [...new Set(rows.map((s: any) => s.video.user_id).filter(Boolean))] as string[];
-      const { data: creators } = creatorIds.length ? await supabase.from("profiles").select("id,first_name,last_name,avatar_url,is_verified").in("id", creatorIds) : { data: [] };
+      const { data: creators } = creatorIds.length ? await fetchPublicProfiles(creatorIds) : { data: [] };
       const byId = new Map((creators || []).map((creator) => [creator.id, creator]));
       setSavedVideos(rows.map((s: any) => ({ ...s, creator: byId.get(s.video.user_id) || null })));
     }

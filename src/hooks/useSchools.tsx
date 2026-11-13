@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { dedupeById } from '@/lib/stability';
 import { useStableAsync } from '@/hooks/useStableAsync';
 import type { School, SchoolFilters, SchoolAdministration, SchoolReview, SchoolUpdate, SchoolMedia, SchoolAcademics } from '@/components/schools/types';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export const useSchools = (filters?: SchoolFilters) => {
   const [schools, setSchools] = useState<School[]>([]);
@@ -189,10 +190,7 @@ export const useSchool = (slugOrId: string) => {
       // Batch fetch user profiles for reviews
       if (reviewsData && reviewsData.length > 0) {
         const userIds = [...new Set(reviewsData.map(r => r.user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, first_name, last_name, avatar_url')
-          .in('id', userIds);
+        const { data: profiles } = await fetchPublicProfiles(userIds);
         
         const profileMap = new Map((profiles || []).map(p => [p.id, p]));
         const reviewsWithUsers = reviewsData.map(review => ({

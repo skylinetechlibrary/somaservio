@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 export interface AttendanceRecord {
   id: string;
@@ -89,10 +90,7 @@ export const useLiveClassroom = (sessionId: string, isTeacher: boolean = false) 
 
       if (attendanceData) {
         const userIds = [...new Set(attendanceData.map(a => a.user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, first_name, last_name, avatar_url')
-          .in('id', userIds);
+        const { data: profiles } = await fetchPublicProfiles(userIds);
 
         const profileMap = new Map(profiles?.map(p => [p.id, p]));
         setAttendance(attendanceData.map(a => ({
@@ -111,10 +109,7 @@ export const useLiveClassroom = (sessionId: string, isTeacher: boolean = false) 
 
       if (handsData) {
         const userIds = [...new Set(handsData.map(h => h.user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, first_name, last_name, avatar_url')
-          .in('id', userIds);
+        const { data: profiles } = await fetchPublicProfiles(userIds);
 
         const profileMap = new Map(profiles?.map(p => [p.id, p]));
         setRaisedHands(handsData.map(h => ({
@@ -141,10 +136,7 @@ export const useLiveClassroom = (sessionId: string, isTeacher: boolean = false) 
 
       if (questionsData) {
         const userIds = [...new Set(questionsData.map(q => q.user_id))];
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, first_name, last_name, avatar_url')
-          .in('id', userIds);
+        const { data: profiles } = await fetchPublicProfiles(userIds);
 
         const profileMap = new Map(profiles?.map(p => [p.id, p]));
         setQuestions(questionsData.map(q => ({

@@ -20,6 +20,7 @@ import { dedupeById } from "@/lib/stability";
 import { useStableAsync } from "@/hooks/useStableAsync";
 import PaginationControls from "@/components/ui/pagination-controls";
 import { usePagination, PUBLIC_PAGE_SIZE } from "@/hooks/usePagination";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 const LOCATIONS = ["Kampala", "Wakiso", "Mukono", "Jinja", "Entebbe", "Mbarara", "Gulu", "Lira", "Mbale", "Other"];
 const EXPERIENCE_LEVELS = [
@@ -57,11 +58,7 @@ const JobSeekers = () => {
       let profilesById: Record<string, any> = {};
       
       if (userIds.length > 0) {
-        const { data: profilesData } = await supabase
-          .from("profiles")
-          .select("id, first_name, last_name, avatar_url, email, bio")
-          .in("id", userIds)
-          .abortSignal(signal);
+        const { data: profilesData } = await fetchPublicProfiles(userIds, signal);
         profilesById = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
           acc[p.id] = p;
           return acc;

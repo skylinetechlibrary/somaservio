@@ -187,28 +187,19 @@ export function useCreatorDashboard() {
         },
       };
 
-      // Audience composition from follower profiles
-      const followerIds = followers.map((f) => f.follower_id).filter(Boolean).slice(0, 500);
+      // Audience composition: counts-only summary (follower profiles stay private)
       let audienceType: { label: string; value: number }[] = [];
       let audienceLevels: { label: string; value: number }[] = [];
-      if (followerIds.length) {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select("account_type, education_level")
-          .in("id", followerIds);
-        const rows = (profs as any[]) || [];
-        const tally = (key: string, fallback: string) => {
-          const map: Record<string, number> = {};
-          rows.forEach((r) => {
-            const k = (r[key] || fallback) as string;
-            map[k] = (map[k] || 0) + 1;
-          });
-          return Object.entries(map)
-            .map(([label, value]) => ({ label, value }))
+      if (followers.length) {
+        const { data: breakdown } = await (supabase as any).rpc("get_follower_audience_breakdown", { _user_id: userId });
+        const rows = (breakdown as { dimension: string; label: string; value: number }[]) || [];
+        const tally = (dimension: string) =>
+          rows
+            .filter((r) => r.dimension === dimension)
+            .map((r) => ({ label: r.label, value: Number(r.value) || 0 }))
             .sort((a, b) => b.value - a.value);
-        };
-        audienceType = tally("account_type", "other");
-        audienceLevels = tally("education_level", "Unspecified").slice(0, 6);
+        audienceType = tally("account_type");
+        audienceLevels = tally("education_level").slice(0, 6);
       }
 
       const topVideo = videos[0] ?? null;

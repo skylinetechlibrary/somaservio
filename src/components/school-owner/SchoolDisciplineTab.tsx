@@ -12,6 +12,7 @@ import { Shield, Ban, AlertTriangle, Flag, Trash2, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface Restriction {
   id: string;
@@ -101,7 +102,7 @@ export const SchoolDisciplineTab = ({ schoolId }: SchoolDisciplineTabProps) => {
 
       const ids = [...allUserIds].filter(Boolean);
       if (ids.length > 0) {
-        const { data: profileData } = await supabase.from('profiles').select('id, first_name, last_name').in('id', ids);
+        const { data: profileData } = await fetchPublicProfiles(ids);
         const map: Record<string, string> = {};
         (profileData || []).forEach(p => { map[p.id] = `${p.first_name} ${p.last_name}`; });
         // Also map from school_teachers/learners

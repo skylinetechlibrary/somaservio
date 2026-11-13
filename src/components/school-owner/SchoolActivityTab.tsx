@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Activity, Upload, Download, Video, MessageSquare, Radio, Eye, FileQuestion, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
+import { fetchPublicProfiles } from "@/lib/public-profiles";
 
 interface ActivityLog {
   id: string;
@@ -87,10 +88,7 @@ export const SchoolActivityTab = ({ schoolId, focusUserId, focusName, onClearFoc
       // Fetch profile names
       const userIds = [...new Set(logData.map((l: ActivityLog) => l.user_id))];
       if (userIds.length > 0) {
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('id, first_name, last_name')
-          .in('id', userIds);
+        const { data: profileData } = await fetchPublicProfiles(userIds);
         if (profileData) {
           const map: Record<string, { first_name: string; last_name: string }> = {};
           profileData.forEach(p => { map[p.id] = p; });
