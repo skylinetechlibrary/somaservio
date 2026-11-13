@@ -24,7 +24,7 @@
 - All video comment surfaces reuse one thread panel; database triggers own persisted counts and unique comment likes, while shared count notifications synchronize visible feed controls without touching playback.
 - Private messaging reuses existing records with UUID-idempotent sends, timestamp/ID cursor RPCs and virtualized history; recipient/active-conversation subscriptions avoid global message channels.
 - Message attachments use owner/conversation-scoped R2 keys with membership-checked signing; generic brokers never authorize message buckets. Chats use in-memory copies, not raw links.
-- Generic R2 brokers authorize per key via `_shared/r2-object-access.ts` (server-only `r2_object_owners` binding, namespace control, RLS-visible references), so no one can sign another user's file.
+- All generic R2 brokers, incl. the r2-public proxy, authorize private keys via `_shared/r2-object-access.ts` (server-only `r2_object_owners`, namespace control, RLS-visible references).
 - Chat themes are scoped to the messaging shell, leaving global app theming unchanged; legacy encoded messages are decoded without claiming end-to-end encryption.
 - New schools are created only in the Register School flow by a school-owner account made there; other signed-in sessions are signed out first, so existing accounts never gain school-admin rights by visiting it.
 - Library resource pricing rules live in one shared helper used by cards, previews, the upload form and the download edge function; paid resources are view-only for non-uploaders, with server-side download refusal and best-effort client screen-capture deterrents (browsers cannot block OS screenshots).

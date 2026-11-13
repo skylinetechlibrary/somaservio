@@ -4,7 +4,14 @@
 // credentials or requiring an authenticated round-trip per render.
 //
 // URL shape: /functions/v1/r2-public/<bucket>/<object-path...>
+import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { presignR2Url, r2Config } from "../_shared/r2.ts";
+import {
+  authorizeAnonymousRead,
+  authorizeObjectRead,
+  isPrivateReadBucket,
+  isSafeObjectPath,
+} from "../_shared/r2-object-access.ts";
 
 const ALLOWED_BUCKETS = new Set([
   "library-resources", "thumbnails", "video-thumbnails", "exam-board-logos",
@@ -20,6 +27,36 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
 };
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+
+/**
+ * Private buckets (Library documents, school resources, exam papers, job
+ * application documents) are only served when the reader is allowed to see
+ * a record that points at the file. Signed-in callers that send their token
+ * get the same checks as r2-presign; everyone else is checked as a signed-out
+ * visitor, so only files behind publicly readable records are returned.
+ */
+async function canReadPrivateObject(req: Request, bucket: string, path: string, cfg: unknown): Promise<boolean> {
+  if (!isSafeObjectPath(path)) return false;
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (jwt && jwt !== ANON_KEY) {
+    const user = createClient(SUPABASE_URL, ANON_KEY, {
+      ...noSession,
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+    });
+    const { data } = await user.auth.getUser(jwt);
+    if (data?.user?.id) {
+      const admin = createClient(SUPABASE_URL, SERVICE_KEY, noSession);
+      return await authorizeObjectRead({ admin, user, userId: data.user.id, bucket, path, cfg } as any);
+    }
+  }
+  const anon = createClient(SUPABASE_URL, ANON_KEY, noSession);
+  return await authorizeAnonymousRead(anon, bucket, path);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -41,6 +78,16 @@ Deno.serve(async (req) => {
     }
 
     const cfg = r2Config();
+    if (isPrivateReadBucket(bucket) && !(await canReadPrivateObject(req, bucket, objectPath, cfg))) {
+      // Same answer as a missing file, so private paths cannot be probed.
+      if (checkOnly) {
+        return new Response(JSON.stringify({ exists: false }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response("Not Found", { status: 404, headers: corsHeaders });
+    }
     const key = `${bucket}/${objectPath}`;
     const signed = await presignR2Url(cfg, "GET", key, 3600);
 
@@ -135,6 +182,6 @@ Deno.serve(async (req) => {
 
   } catch (e) {
     console.error("r2-public error:", e);
-    return new Response(`Error: ${String(e?.message ?? e)}`, { status: 500, headers: corsHeaders });
+    return new Response("Error", { status: 500, headers: corsHeaders });
   }
 });

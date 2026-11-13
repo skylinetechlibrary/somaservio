@@ -13,8 +13,37 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { email } = await req.json();
-    const normalized = String(email ?? "").trim().toLowerCase();
+    const body = await req.json().catch(() => ({}));
+    const normalized = String(body?.email ?? "").trim().toLowerCase();
+    const schoolId = String(body?.school_id ?? "");
+
+    // Whether an address is registered is only disclosed to a signed-in
+    // manager of the school sending an invitation (or a platform admin).
+    // Everyone else gets 403, so addresses cannot be enumerated.
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+    const forbidden = () => new Response(JSON.stringify({ error: "Not allowed" }), {
+      status: 403,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+    if (!jwt) return forbidden();
+    const caller = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jwt}` } } },
+    );
+    const { data: callerData } = await caller.auth.getUser(jwt);
+    const callerId = callerData?.user?.id;
+    if (!callerId) return forbidden();
+    let allowed = false;
+    if (/^[0-9a-f-]{36}$/i.test(schoolId)) {
+      const { data: manages } = await caller.rpc("can_manage_school", { _school_id: schoolId });
+      allowed = manages === true;
+    }
+    if (!allowed) {
+      const { data: isAdmin } = await caller.rpc("has_role", { _user_id: callerId, _role: "admin" });
+      allowed = isAdmin === true;
+    }
+    if (!allowed) return forbidden();
 
     if (!normalized || !EMAIL_RE.test(normalized)) {
       return new Response(
@@ -30,7 +59,6 @@ Deno.serve(async (req) => {
     );
 
     let exists = false;
-    let provider: string | null = null;
 
     // Auth users lookup (paged scan on the normalized address)
     for (let page = 1; page <= 20 && !exists; page++) {
@@ -38,17 +66,7 @@ Deno.serve(async (req) => {
       if (error) break;
       const users = data?.users ?? [];
       const match = users.find((u) => (u.email ?? "").trim().toLowerCase() === normalized);
-      if (match) {
-        exists = true;
-        const identityProviders = (match.identities ?? [])
-          .map((identity) => identity.provider)
-          .filter(Boolean);
-        const metadataProviders = Array.isArray(match.app_metadata?.providers)
-          ? match.app_metadata.providers
-          : [];
-        const providers = [...new Set([...identityProviders, ...metadataProviders])];
-        provider = providers.find((value) => value !== "email") ?? providers[0] ?? "email";
-      }
+      if (match) exists = true;
       if (users.length < 200) break;
     }
 
@@ -59,14 +77,11 @@ Deno.serve(async (req) => {
         .select("id")
         .ilike("email", normalized)
         .maybeSingle();
-      if (data) {
-        exists = true;
-        provider = "email";
-      }
+      if (data) exists = true;
     }
 
     return new Response(
-      JSON.stringify({ valid: true, exists, email: normalized, provider }),
+      JSON.stringify({ valid: true, exists, email: normalized }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {

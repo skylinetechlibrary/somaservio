@@ -101,10 +101,16 @@ const VerifyEmail = () => {
     setCode("");
     switch (res.reason) {
       case "expired":
-      case "no_active_code":
         setError({
           title: "Verification Code Expired",
           message: "This verification code has expired. Please request a new code to continue.",
+          expired: true,
+        });
+        break;
+      case "no_active_code":
+        setError({
+          title: "Code No Longer Valid",
+          message: "This code is no longer valid. Request a new code, or log in if your email is already verified.",
           expired: true,
         });
         break;

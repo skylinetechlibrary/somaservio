@@ -80,15 +80,55 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const token = String(body?.token ?? "").trim();
-    const email = String(body?.email ?? "").trim().toLowerCase();
+    if (!token || token.length > 200) return json({ ok: false, reason: "invalid_token" }, 400);
 
-    if (!token) return json({ ok: false, reason: "invalid_token" }, 400);
-    if (!email || !EMAIL_RE.test(email) || email.length > 255) {
-      return json({ ok: false, reason: "invalid_email" }, 400);
+    const { data: row } = await client
+      .from("organization_invitations")
+      .select("id, org_type, org_id, role, invited_by, email, status, expires_at, metadata")
+      .eq("token", token)
+      .maybeSingle();
+    if (!row || row.org_type !== "school") return json({ ok: false, reason: "invitation_not_found" }, 404);
+
+    // Only the inviter, someone who manages the inviting school, or a platform
+    // admin may email an invitation.
+    const callerId = userData.user.id;
+    let allowed = row.invited_by === callerId;
+    if (!allowed) {
+      const caller = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jwt}` } } },
+      );
+      const { data: manages } = await caller.rpc("can_manage_school", { _school_id: row.org_id });
+      allowed = manages === true;
+    }
+    if (!allowed) {
+      const { data: roles } = await client.from("user_roles").select("role")
+        .eq("user_id", callerId).eq("role", "admin").limit(1);
+      allowed = (roles ?? []).length > 0;
+    }
+    if (!allowed) return json({ ok: false, reason: "invitation_not_found" }, 404);
+
+    if (row.status !== "pending" || (row.expires_at && new Date(row.expires_at).getTime() < Date.now())) {
+      return json({ ok: false, reason: "invitation_not_pending" }, 400);
     }
 
+    // The recipient is always the address stored on the invitation (or the
+    // invited account's own address) — never one supplied by the request.
+    let email = String(row.email ?? "").trim().toLowerCase();
+    const targetUserId = (row.metadata as any)?.target_user_id;
+    if (!email && typeof targetUserId === "string") {
+      const { data: target } = await client.auth.admin.getUserById(targetUserId);
+      email = String(target?.user?.email ?? "").trim().toLowerCase();
+    }
+    if (!email || !EMAIL_RE.test(email) || email.length > 255) {
+      return json({ ok: false, reason: "invitation_has_no_email" }, 400);
+    }
+    const requested = String(body?.email ?? "").trim().toLowerCase();
+    if (requested && requested !== email) return json({ ok: false, reason: "email_mismatch" }, 400);
+
     const { data, error } = await client.rpc("get_invitation_by_token", { _token: token });
-    if (error) return json({ ok: false, reason: error.message }, 400);
+    if (error) return json({ ok: false, reason: "invitation_not_found" }, 404);
     const inv = (data as any[])?.[0];
     if (!inv) return json({ ok: false, reason: "invitation_not_found" }, 404);
 

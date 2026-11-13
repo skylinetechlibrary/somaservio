@@ -98,8 +98,6 @@ const Auth = () => {
   const [loginEmail, setLoginEmail] = useState(searchParams.get("email")?.trim().toLowerCase() ?? "");
   const [loginPassword, setLoginPassword] = useState("");
   const [rememberEmail, setRememberEmail] = useState(false);
-  const [loginProvider, setLoginProvider] = useState<"email" | "google" | null>(null);
-  const [checkingProvider, setCheckingProvider] = useState(false);
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -167,27 +165,6 @@ const Auth = () => {
     } catch {}
   }, []);
 
-  const checkAccountProvider = async (rawEmail: string) => {
-    const normalized = rawEmail.trim().toLowerCase();
-    if (!EMAIL_RE.test(normalized)) {
-      setLoginProvider(null);
-      return null;
-    }
-    setCheckingProvider(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("check-email", { body: { email: normalized } });
-      if (error) throw error;
-      const provider = data?.exists && data?.provider === "google" ? "google" : data?.exists ? "email" : null;
-      setLoginProvider(provider);
-      return provider;
-    } catch {
-      setLoginProvider(null);
-      return null;
-    } finally {
-      setCheckingProvider(false);
-    }
-  };
-
   /**
    * Sends a Supabase Auth recovery email. The response is intentionally
    * identical whether or not the address belongs to an account.
@@ -224,26 +201,9 @@ const Auth = () => {
       showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
       return null;
     }
-    try {
-      const { data, error } = await supabase.functions.invoke("check-email", {
-        body: { email: normalized },
-      });
-      if (error) throw error;
-      if (data?.valid === false) {
-        showAlert("Invalid Email Address", "Please enter a valid email address to continue or login.");
-        return null;
-      }
-      if (opts.checkDuplicate && data?.exists) {
-        showAlert(
-          "Email Already Exists",
-          "This email address is already registered. Please use another email address.",
-        );
-        return null;
-      }
-    } catch (e) {
-      // Server check unavailable — frontend validation already passed.
-      console.warn("Email precheck skipped:", e);
-    }
+    // Duplicate addresses are detected by the sign-up call itself; there is
+    // no public lookup of registered addresses.
+    void opts;
     return normalized;
   };
 
@@ -557,11 +517,13 @@ const Auth = () => {
         password: loginPassword,
       });
       if (error && /invalid login credentials/i.test(error.message)) {
-        const provider = await checkAccountProvider(normalizedLogin);
-        if (provider === "google") {
-          showAlert("Continue with Google", "This account was registered with Google. Please continue with Google.");
-          return;
-        }
+        // Whether an address is registered (or with which provider) is never
+        // looked up, so give the same guidance for every failed sign-in.
+        showAlert(
+          "Incorrect email or password",
+          "Check your email and password and try again. If you registered with Google, use Continue with Google.",
+        );
+        return;
       }
       if (error) {
         // Unverified accounts are never allowed in — the server is the source of truth.
@@ -648,6 +610,15 @@ const Auth = () => {
           return;
         }
         throw error;
+      }
+
+      // An existing address returns a placeholder user with no identities.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        showAlert(
+          "Email Already Exists",
+          "This email address is already registered. Please use another email address.",
+        );
+        return;
       }
 
       if (data.user) {
@@ -743,7 +714,7 @@ const Auth = () => {
                   <div className="flex justify-center">
                     <GoogleAuthButton
                       onClick={() => handleGoogleSignIn("login")}
-                      loading={loading || checkingProvider}
+                      loading={loading}
                       label="Google"
                       showDivider={false}
                       className="h-10 w-full max-w-xs gap-3 rounded-lg border-auth-line"
@@ -760,8 +731,7 @@ const Auth = () => {
                         className="h-11 rounded-xl border-auth-line bg-auth-field pl-10"
                         placeholder="Enter your email address"
                         value={loginEmail}
-                        onChange={(e) => { setLoginEmail(e.target.value); setLoginProvider(null); }}
-                        onBlur={() => void checkAccountProvider(loginEmail)}
+                        onChange={(e) => setLoginEmail(e.target.value)}
                         required
                       />
                     </div>
@@ -778,12 +748,11 @@ const Auth = () => {
                       required
                     />
                   </div>
-                  {loginProvider === "google" && <p className="rounded-lg bg-auth-soft p-3 text-sm text-primary">This account was registered with Google. Please continue with Google.</p>}
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={rememberEmail} onCheckedChange={(value) => setRememberEmail(Boolean(value))} />Remember me</label>
                     <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setForgotEmail(loginEmail); setForgotSent(false); setForgotOpen(true); }}>Forgot password?</Button>
                   </div>
-                  <Button type="submit" className="mx-auto flex h-11 w-full max-w-xs items-center justify-center gap-2 rounded-xl text-sm font-semibold" disabled={loading || checkingProvider}>
+                  <Button type="submit" className="mx-auto flex h-11 w-full max-w-xs items-center justify-center gap-2 rounded-xl text-sm font-semibold" disabled={loading}>
                     {loading ? "Signing in…" : "Sign In"}<ArrowRight className="h-4 w-4" />
                   </Button>
                   <p className="text-center text-sm text-muted-foreground">

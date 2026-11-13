@@ -153,6 +153,23 @@ async function referencedByReadableRecord(ctx: AccessContext): Promise<boolean> 
   return false;
 }
 
+/** Is this bucket's content restricted to particular readers? */
+export function isPrivateReadBucket(bucket: string): boolean {
+  return PRIVATE_READ_BUCKETS.has(bucket);
+}
+
+/** Read without a signed-in caller: only files referenced by a record that
+ * signed-out visitors may read under row-level security (e.g. approved
+ * public Library resources or free preview lessons). */
+export async function authorizeAnonymousRead(
+  anon: SupabaseClient,
+  bucket: string,
+  path: string,
+): Promise<boolean> {
+  if (!PRIVATE_READ_BUCKETS.has(bucket)) return true;
+  return await referencedByReadableRecord({ user: anon, bucket, path } as AccessContext);
+}
+
 /** Read an object. */
 export async function authorizeObjectRead(ctx: AccessContext): Promise<boolean> {
   if (!PRIVATE_READ_BUCKETS.has(ctx.bucket)) return true;

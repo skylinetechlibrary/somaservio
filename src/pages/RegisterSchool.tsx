@@ -181,28 +181,8 @@ const RegisterSchool = () => {
     }
     setLoading(true);
     try {
-      try {
-        const { data: check } = await supabase.functions.invoke("check-email", {
-          body: { email: normalizedEmail },
-        });
-        if (check?.valid === false) {
-          setAlertInfo({
-            title: "Invalid Email Address",
-            message: "Please enter a valid email address to continue or login.",
-          });
-          return;
-        }
-        if (check?.exists) {
-          setAlertInfo({
-            title: "Email Already Exists",
-            message: "This email address is already registered. Please use another email address.",
-          });
-          return;
-        }
-      } catch (err) {
-        console.warn("Email precheck skipped:", err);
-      }
-
+      // Duplicate addresses are detected by the sign-up call itself; there is
+      // no public lookup of registered addresses.
       const { data, error } = await supabase.auth.signUp({
         email: normalizedEmail,
         password,
@@ -220,6 +200,15 @@ const RegisterSchool = () => {
           return;
         }
         throw error;
+      }
+
+      // An existing address returns a placeholder user with no identities.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setAlertInfo({
+          title: "Email Already Exists",
+          message: "This email address is already registered. Please use another email address.",
+        });
+        return;
       }
 
       if (data.session) {

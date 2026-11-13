@@ -56,5 +56,3 @@ export const sendVerificationCode = (email: string) =>
 export const verifyEmailCode = (email: string, code: string) =>
   call({ action: "verify", email: email.trim().toLowerCase(), code });
 
-export const getVerificationStatus = (email: string) =>
-  call({ action: "status", email: email.trim().toLowerCase() });

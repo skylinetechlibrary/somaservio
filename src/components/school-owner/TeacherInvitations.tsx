@@ -186,7 +186,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     setSending(true);
     if (!useExisting && email) {
       // Never create a "new user" invitation for an address that already has a SOMA account.
-      const { data: check } = await supabase.functions.invoke('check-email', { body: { email } });
+      const { data: check } = await supabase.functions.invoke('check-email', { body: { email, school_id: schoolId } });
       if ((check as any)?.exists) {
         setSending(false);
         toast.error('This email already has a SOMA account — search for it and invite the existing user.');

@@ -124,6 +124,16 @@ Deno.serve(async (req) => {
       return json({ ok: false, reason: "invalid_email" }, 400);
     }
 
+    // Only "send" and "verify" exist. Responses never reveal whether an
+    // address is registered or already verified.
+    if (action !== "send" && action !== "verify") {
+      return json({ ok: false, reason: "unknown_action" }, 400);
+    }
+    if (action === "verify" && !/^\d{6}$/.test(String(body?.code ?? "").trim())) {
+      return json({ ok: false, reason: "invalid_code" }, 400);
+    }
+    const genericSent = () => json({ ok: true, sent: true, expires_in: CODE_TTL_MS / 1000 });
+
     const client = admin();
     // A freshly created (invited) account can lag a moment behind in the admin
     // listing — retry briefly so the very first send after signup still works.
@@ -132,17 +142,15 @@ Deno.serve(async (req) => {
       await new Promise((r) => setTimeout(r, 600));
       user = await findUserByEmail(client, email);
     }
-    if (!user) return json({ ok: false, reason: "user_not_found" }, 404);
-
+    if (!user) {
+      return action === "send" ? genericSent() : json({ ok: false, reason: "no_active_code" }, 400);
+    }
 
     const alreadyVerified = !!(user.email_confirmed_at ?? (user as any).confirmed_at);
 
-    if (action === "status") {
-      return json({ ok: true, verified: alreadyVerified });
-    }
-
     if (action === "send") {
-      if (alreadyVerified) return json({ ok: true, verified: true, reason: "already_verified" });
+      // Same answer as a real send; nothing is emailed to verified accounts.
+      if (alreadyVerified) return genericSent();
 
       const { data: recent } = await client
         .from("email_verifications")
@@ -201,17 +209,18 @@ Deno.serve(async (req) => {
         if (inserted?.id) {
           await client.from("email_verifications").delete().eq("id", inserted.id);
         }
-        return json({ ok: false, reason: "email_failed", detail: sent.detail }, 502);
+        return json({ ok: false, reason: "email_failed" }, 502);
       }
 
-      return json({ ok: true, sent: true, expires_in: CODE_TTL_MS / 1000 });
+      return genericSent();
     }
 
 
     if (action === "verify") {
       const code = String(body?.code ?? "").trim();
       if (!/^\d{6}$/.test(code)) return json({ ok: false, reason: "invalid_code" }, 400);
-      if (alreadyVerified) return json({ ok: true, verified: true });
+      // Verified accounts have no active code; answer like any other inactive code.
+      if (alreadyVerified) return json({ ok: false, reason: "no_active_code" }, 400);
 
       const { data: record } = await client
         .from("email_verifications")
