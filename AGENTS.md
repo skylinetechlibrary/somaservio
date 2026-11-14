@@ -17,7 +17,7 @@
 - Employment dashboard styling is page-scoped with global semantic color tokens; reuse the shared sidebar and header slots to avoid changing unrelated pages.
 - Employer reply notifications are created by a database trigger alongside the saved reply, preserving applicant targeting and existing job-owner access controls.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
-- PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
+- PDF previews fit measured page ratios to the live viewport via react-zoom-pan-pinch (wheel zoom off); fullscreen portals outside app ancestors with an edge-to-edge fallback, never changing orientation.
 - PDF pages render through the shared `pdfRenderPlan` at live device pixel ratio × settled zoom (capped to browser canvas limits) and swap in off-screen renders; CSS upscaling a smaller bitmap is what makes previews blurry.
 - Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
 - Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
@@ -38,3 +38,4 @@
 - Portals: Grids reuse ResourceCard `portal` + `portalResourceMenu`; mains use `.portal-safe`, shared PortalVideoCard/pagination; calendars via `portal-calendar`.
 - Likes/follows/saves private, totals via counts-only RPCs; profiles own/admin, others via `src/lib/public-profiles`. School page tables: `private.school_is_listed` or `is_school_insider`.
 - Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can retire.
+- Auth storage (`clockSkewSafeStorage`) re-bases new sessions' expiry on the device clock; a wrong clock otherwise causes refresh loops and sign-outs.
