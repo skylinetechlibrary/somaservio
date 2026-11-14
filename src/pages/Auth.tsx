@@ -2,7 +2,7 @@ import Seo from "@/components/seo/Seo";
 import "flag-icons/css/flag-icons.min.css";
 import { useFieldsDraft } from "@/hooks/useFormDraft";
 import DraftRecoveryBar from "@/components/forms/DraftRecoveryBar";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,9 +118,6 @@ const Auth = () => {
     searchParams.get("tab") === "signup" ? "signup" : "login",
   );
   const [redirecting, setRedirecting] = useState(false);
-  // Set by a fresh sign-in; the success message waits until the session,
-  // account and profile have actually loaded.
-  const pendingLoginNoticeRef = useRef(false);
   const switchAuthTab = (tab: "login" | "signup") => {
     setAuthTab(tab);
     const next = new URLSearchParams(searchParams);
@@ -216,15 +213,8 @@ const Auth = () => {
       setRedirecting(true);
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user || user.id !== userId) {
-        console.warn("[auth] Signed-in session could not be confirmed:", userError?.status ?? "no user");
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        if (pendingLoginNoticeRef.current) {
-          pendingLoginNoticeRef.current = false;
-          toast.error(
-            "Your password was accepted, but your session could not be started. Check that your device's date and time are correct, then try again.",
-          );
-        }
         return;
 
       }
@@ -234,7 +224,6 @@ const Auth = () => {
       let googleIntent: string | null = null;
       try { googleIntent = localStorage.getItem("soma_google_intent"); } catch {}
       if (googleIntent) {
-        pendingLoginNoticeRef.current = true;
         try { localStorage.removeItem("soma_google_intent"); } catch {}
         try {
           const { data: guard } = await supabase.functions.invoke("google-auth-guard", {
@@ -363,22 +352,8 @@ const Auth = () => {
       }
 
       if (error?.code === "PGRST303" || /JWT|expired/i.test(error?.message || "")) {
-        console.warn("[auth] Profile load rejected the session:", error?.code);
         await supabase.auth.signOut({ scope: "local" });
         setRedirecting(false);
-        if (pendingLoginNoticeRef.current) {
-          pendingLoginNoticeRef.current = false;
-          toast.error("You were signed in, but your session expired while loading your account. Please try again.");
-        }
-        return;
-      }
-      if (error || !profile) {
-        // Never pretend the login finished when the account could not be loaded.
-        console.warn("[auth] Profile could not be loaded after sign-in:", error?.code ?? "no profile row");
-        await supabase.auth.signOut({ scope: "local" });
-        setRedirecting(false);
-        pendingLoginNoticeRef.current = false;
-        toast.error("You were signed in, but your account details could not be loaded. Please try again in a moment.");
         return;
       }
 
@@ -409,14 +384,8 @@ const Auth = () => {
   }, [navigate]);
 
   const doRedirect = async (userId: string, accountType?: string | null) => {
-    const announceLogin = () => {
-      if (!pendingLoginNoticeRef.current) return;
-      pendingLoginNoticeRef.current = false;
-      toast.success("Logged in successfully!");
-    };
     const redirectPath = getRedirectAfterLogin();
     if (redirectPath) {
-      announceLogin();
       navigate(redirectPath, { replace: true });
       return;
     }
@@ -445,7 +414,6 @@ const Auth = () => {
       type = (p as any)?.account_type ?? null;
     }
 
-    announceLogin();
     if (isAdmin) {
       navigate("/admin-dashboard", { replace: true });
     } else if (isExamBoard) {
@@ -544,12 +512,10 @@ const Auth = () => {
     try {
       // Always attempt password sign-in; the provider lookup is only used
       // afterwards to give helpful guidance, never to block real accounts.
-      pendingLoginNoticeRef.current = true;
       const { error } = await supabase.auth.signInWithPassword({
         email: normalizedLogin,
         password: loginPassword,
       });
-      if (error) pendingLoginNoticeRef.current = false;
       if (error && /invalid login credentials/i.test(error.message)) {
         // Whether an address is registered (or with which provider) is never
         // looked up, so give the same guidance for every failed sign-in.
@@ -574,6 +540,7 @@ const Auth = () => {
         if (rememberEmail) localStorage.setItem("soma_remembered_email", normalizedLogin);
         else localStorage.removeItem("soma_remembered_email");
       } catch {}
+      toast.success("Logged in successfully!");
     } catch (error: any) {
       toast.error(error.message || "Failed to log in");
     } finally {
