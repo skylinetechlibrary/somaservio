@@ -27,7 +27,7 @@
 - All generic R2 brokers, incl. the r2-public proxy, authorize private keys via `_shared/r2-object-access.ts` (server-only `r2_object_owners`, namespace control, RLS-visible references).
 - Chat themes are messaging-shell scoped; legacy encoded messages decode without claiming E2E encryption.
 - New schools are created only in the Register School flow by a school-owner account made there; other signed-in sessions are signed out first, so existing accounts never gain school-admin rights by visiting it.
-- Library resource pricing rules live in one shared helper used by cards, previews, the upload form and the download edge function; paid resources are view-only for non-uploaders, with server-side download refusal and best-effort client screen-capture deterrents (browsers cannot block OS screenshots).
+- Library pricing rules live in one helper shared by cards, previews, upload form and download function; paid resources are view-only for non-uploaders (server refuses downloads; client screen-capture deterrents are best-effort).
 - Creator portal uploads open the existing video, resource and course forms in-page via CreatorUploadProvider; video comment hiding and restricted-word blocking are enforced in the database (owner-only RPC, BEFORE-insert trigger), so clients cannot bypass moderation.
 - Teacher portal actions open as dialogs or nested `/teacher-dashboard/*` routes; learners come only from `get_teacher_learners` (no school-wide fallback).
 - Classes: unique normalized name per school, one per class teacher; learner class/stream/subjects (class subset, empty = follow class) via `update_learner_assignment`; teacher `class_assignments` jsonb is the source, triggers derive flat arrays and refuse clashes.
