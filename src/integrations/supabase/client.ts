@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { withClockSkewProtection } from './clockSkewSafeStorage';
 
 export const SUPABASE_URL = "https://ektkqvtsneldsgwuoapm.supabase.co";
 // New publishable key (public by design; Row Level Security protects data).
@@ -73,9 +74,12 @@ const retryWithToken = (input: RequestInfo | URL, init: RequestInit | undefined,
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
+const baseAuthStorage = brokeredPreviewStorage();
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: brokeredPreviewStorage(),
+    // A wrong device clock must not make every new session look expired.
+    storage: baseAuthStorage ? withClockSkewProtection(baseAuthStorage) : undefined,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,

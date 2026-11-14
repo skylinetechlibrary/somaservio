@@ -17,7 +17,7 @@
 - Employment dashboard styling is page-scoped with global semantic color tokens; reuse the shared sidebar and header slots to avoid changing unrelated pages.
 - Employer reply notifications are created by a database trigger alongside the saved reply, preserving applicant targeting and existing job-owner access controls.
 - Resolve deep-linked videos within each authorized feed refresh and apply the combined results atomically; mutable feed state must not cancel or erase a selected video lookup.
-- PDF previews fit measured page aspect ratios to both live viewport dimensions and use react-zoom-pan-pinch with wheel zoom disabled; fullscreen portals outside app ancestors with an edge-to-edge fallback for unsupported browsers, without changing app orientation.
+- PDF previews fit measured page ratios to the live viewport via react-zoom-pan-pinch (wheel zoom off); fullscreen portals outside app ancestors with an edge-to-edge fallback, never changing orientation.
 - PDF pages render through the shared `pdfRenderPlan` at live device pixel ratio × settled zoom (capped to browser canvas limits) and swap in off-screen renders; CSS upscaling a smaller bitmap is what makes previews blurry.
 - Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
 - Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
@@ -27,7 +27,7 @@
 - All generic R2 brokers, incl. the r2-public proxy, authorize private keys via `_shared/r2-object-access.ts` (server-only `r2_object_owners`, namespace control, RLS-visible references).
 - Chat themes are messaging-shell scoped; legacy encoded messages decode without claiming E2E encryption.
 - New schools are created only in the Register School flow by a school-owner account made there; other signed-in sessions are signed out first, so existing accounts never gain school-admin rights by visiting it.
-- Library resource pricing rules live in one shared helper used by cards, previews, the upload form and the download edge function; paid resources are view-only for non-uploaders, with server-side download refusal and best-effort client screen-capture deterrents (browsers cannot block OS screenshots).
+- Library pricing rules live in one helper shared by cards, previews, upload form and download function; paid resources are view-only for non-uploaders (server refuses downloads; client screen-capture deterrents are best-effort).
 - Creator portal uploads open the existing video, resource and course forms in-page via CreatorUploadProvider; video comment hiding and restricted-word blocking are enforced in the database (owner-only RPC, BEFORE-insert trigger), so clients cannot bypass moderation.
 - Teacher portal actions open as dialogs or nested `/teacher-dashboard/*` routes; learners come only from `get_teacher_learners` (no school-wide fallback).
 - Classes: unique normalized name per school, one per class teacher; learner class/stream/subjects (class subset, empty = follow class) via `update_learner_assignment`; teacher `class_assignments` jsonb is the source, triggers derive flat arrays and refuse clashes.
@@ -38,3 +38,4 @@
 - Portals: Grids reuse ResourceCard `portal` + `portalResourceMenu`; mains use `.portal-safe`, shared PortalVideoCard/pagination; calendars via `portal-calendar`.
 - Likes/follows/saves private, totals via counts-only RPCs; profiles own/admin, others via `src/lib/public-profiles`. School page tables: `private.school_is_listed` or `is_school_insider`.
 - Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can retire.
+- Auth storage (`clockSkewSafeStorage`) re-bases new session expiry on device time; wrong clocks otherwise loop refreshes.
