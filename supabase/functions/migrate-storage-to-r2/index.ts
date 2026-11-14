@@ -3,6 +3,7 @@
 // preserving folder structure as `<bucket>/<path>`. Admin-only, resumable, idempotent.
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { r2Config, r2Head, r2Put } from "../_shared/r2.ts";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
     // Caller must be an admin (verified via service role + has_role).
     const userClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      getPublishableKey(),
       { global: { headers: { Authorization: authHeader } } },
     );
     const { data: userData, error: userErr } = await userClient.auth.getUser(authHeader.replace("Bearer ", ""));
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      getSecretKey(),
     );
     const { data: isAdmin } = await admin.rpc("has_role", { _user_id: userData.user.id, _role: "admin" });
     if (!isAdmin) return json({ error: "Forbidden — admin role required" }, 403);

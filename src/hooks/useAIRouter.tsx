@@ -1,9 +1,9 @@
 import { useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 
-const AI_ROUTER_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-router`;
-const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const AI_ROUTER_URL = `${SUPABASE_URL}/functions/v1/ai-router`;
+const ANON_KEY = SUPABASE_PUBLISHABLE_KEY;
 
 export type AITask =
   | 'library_qa'

@@ -11,9 +11,10 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { SHARE_REGISTRY, SITE_NAME, SITE_URL } from "../_shared/share-registry.ts";
 import { generateOgSvg, renderOgPng } from "../_shared/og-image.ts";
+import { getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const ANON_KEY = getPublishableKey();
 
 const publicMedia = (bucket: string, path: string) =>
   `${SUPABASE_URL}/functions/v1/r2-public/${bucket}/${String(path)

@@ -12,6 +12,7 @@ import {
   isPrivateReadBucket,
   isSafeObjectPath,
 } from "../_shared/r2-object-access.ts";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const ALLOWED_BUCKETS = new Set([
   "library-resources", "thumbnails", "video-thumbnails", "exam-board-logos",
@@ -29,8 +30,8 @@ const corsHeaders = {
 };
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const ANON_KEY = getPublishableKey();
+const SERVICE_KEY = getSecretKey();
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
 /**

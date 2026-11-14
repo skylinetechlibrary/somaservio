@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 const admin = () =>
   createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    getSecretKey(),
     { auth: { persistSession: false } },
   );
 
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
     if (!allowed) {
       const caller = createClient(
         Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+        getPublishableKey(),
         { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jwt}` } } },
       );
       const { data: manages } = await caller.rpc("can_manage_school", { _school_id: row.org_id });

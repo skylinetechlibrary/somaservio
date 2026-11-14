@@ -47,7 +47,7 @@ Supabase media_processing_jobs ──(HMAC-signed POST /jobs)──▶ soma-medi
    npx wrangler secret put SOMA_WORKER_SECRET
    npx wrangler secret put CONTAINER_SHARED_SECRET
    npx wrangler secret put SUPABASE_URL              # https://ektkqvtsneldsgwuoapm.supabase.co
-   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   npx wrangler secret put SUPABASE_SECRET_KEY       # new secret key, starts with sb_secret_
    npx wrangler secret put R2_ACCOUNT_ID             # = CLOUDFLARE_ACCOUNT_ID
    npx wrangler secret put R2_ENDPOINT               # https://<account>.r2.cloudflarestorage.com
    npx wrangler secret put R2_ACCESS_KEY_ID          # read-only token is enough for Phase 3

@@ -2,7 +2,7 @@
 - Media processing state lives in `media_processing_jobs` (one active/completed job per media) plus server-only columns on `videos`; only service_role may write them — keeps processing server-controlled.
 - Cloudflare media infra lives in `infra/cloudflare/soma-media/` (Worker + Container), deployed manually with Wrangler and excluded from the app build; all calls are HMAC-signed and gated by PROCESSING_ENABLED.
 - Resource previews inherit their desktop left offset from AppShell's live sidebar state, falling back to zero outside the shell; this avoids reserving space for a hidden sidebar.
-- Related-resource grids reuse ResourceCard itself and forward downloads to the Library download handler; this keeps card appearance, interactions and access flows consistent.
+- Related-resource grids reuse ResourceCard and the Library download handler, keeping cards and access flows consistent.
 - Profile content tabs share a non-mutating sort helper and selector, sorting authorized rows before pagination; private downloads and saved activity remain on the personal profile only.
 - BookshelfSelector renders one ordered book collection; container width determines row capacity and shared CSS sizing scales books and wooden decorations together, avoiding duplicated layouts and viewport-only sizing.
 - Personal and public profiles reuse ProfileVideoCard and user-scoped saved_videos actions, keeping video presentation and bookmarking consistent without changing content access or ownership.
@@ -25,7 +25,7 @@
 - Private messaging reuses existing records with UUID-idempotent sends, timestamp/ID cursor RPCs and virtualized history; recipient/active-conversation subscriptions avoid global message channels.
 - Message attachments use owner/conversation-scoped R2 keys with membership-checked signing; generic brokers never authorize message buckets. Chats use in-memory copies, not raw links.
 - All generic R2 brokers, incl. the r2-public proxy, authorize private keys via `_shared/r2-object-access.ts` (server-only `r2_object_owners`, namespace control, RLS-visible references).
-- Chat themes are scoped to the messaging shell, leaving global app theming unchanged; legacy encoded messages are decoded without claiming end-to-end encryption.
+- Chat themes are messaging-shell scoped; legacy encoded messages decode without claiming E2E encryption.
 - New schools are created only in the Register School flow by a school-owner account made there; other signed-in sessions are signed out first, so existing accounts never gain school-admin rights by visiting it.
 - Library resource pricing rules live in one shared helper used by cards, previews, the upload form and the download edge function; paid resources are view-only for non-uploaders, with server-side download refusal and best-effort client screen-capture deterrents (browsers cannot block OS screenshots).
 - Creator portal uploads open the existing video, resource and course forms in-page via CreatorUploadProvider; video comment hiding and restricted-word blocking are enforced in the database (owner-only RPC, BEFORE-insert trigger), so clients cannot bypass moderation.
@@ -35,6 +35,6 @@
 - Learner enrollment type (`school_learners.learning_mode`) lives on the enrollment row and changes only via enrollment RPCs (guard trigger blocks direct edits, school moves, account swaps); transitions append to `school_learner_enrollment_events`; one active physical enrollment per learner; one row per school keeps login and history.
 - Online learners reach private school resources/quizzes only for their own class via `learner_can_access_school_item`; physical learners keep whole-school access, so school access never widens just because a learner joins online.
 - Assessment audience (`school_quizzes.target_audience` all/physical/online) is enforced by learner RLS via `learner_can_access_school_assessment` plus a restrictive attempt-insert policy; the teacher form only labels and counts, so clients cannot widen who receives work.
-- Portal resource Grids reuse ResourceCard `portal` layout and `portalResourceMenu`.
-- Portal mains use `.portal-safe` and shared PortalVideoCard/pagination; calendars use event/due/start dates via `portal-calendar`.
+- Portals: Grids reuse ResourceCard `portal` + `portalResourceMenu`; mains use `.portal-safe`, shared PortalVideoCard/pagination; calendars via `portal-calendar`.
 - Likes/follows/saves private, totals via counts-only RPCs; profiles own/admin, others via `src/lib/public-profiles`. School page tables: `private.school_is_listed` or `is_school_insider`.
+- Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can be retired.

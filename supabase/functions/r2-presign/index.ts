@@ -6,6 +6,7 @@ import { authorizeMessageObject } from "../_shared/message-media.ts";
 import {
   isSafeObjectPath, authorizeObjectWrite, authorizeObjectRead, authorizeObjectDelete,
 } from "../_shared/r2-object-access.ts";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      getPublishableKey(),
       { global: { headers: { Authorization: authHeader } } },
     );
 
@@ -118,7 +119,7 @@ function json(obj: unknown, status = 200) {
 function adminClient() {
   return createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    getSecretKey(),
     { auth: { persistSession: false } },
   );
 }

@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,16 +51,16 @@ Deno.serve(async (req) => {
     } = body as Record<string, string | undefined>;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const serviceRoleKey = getSecretKey();
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const getAnonClient = () => {
-      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const anonKey = getPublishableKey();
       return createClient(supabaseUrl, anonKey);
     };
 
     const getRequestAuthClient = () => {
-      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const anonKey = getPublishableKey();
       const authorization = req.headers.get("Authorization") || "";
 
       return createClient(supabaseUrl, anonKey, {

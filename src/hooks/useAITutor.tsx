@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface Message {
@@ -175,11 +175,11 @@ export const useAITutor = () => {
     try {
       const { data: { session: authSession } } = await supabase.auth.getSession();
       if (!authSession?.access_token) throw new Error('Please sign in again to use AI Tutor');
-      const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor`, {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/ai-tutor`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A',
+          'apikey': SUPABASE_PUBLISHABLE_KEY,
           'Authorization': `Bearer ${authSession.access_token}`
         },
         body: JSON.stringify({
@@ -264,11 +264,14 @@ export const useAITutor = () => {
   const generateImage = useCallback(async (prompt: string, subject?: string, classLevel?: string) => {
     setIsGeneratingImage(true);
     try {
-      const response = await fetch(`https://ektkqvtsneldsgwuoapm.supabase.co/functions/v1/ai-tutor-image`, {
+      const { data: { session: imageSession } } = await supabase.auth.getSession();
+      if (!imageSession?.access_token) throw new Error('Please sign in again to use AI Tutor');
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/ai-tutor-image`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A`
+          'apikey': SUPABASE_PUBLISHABLE_KEY,
+          'Authorization': `Bearer ${imageSession.access_token}`
         },
         body: JSON.stringify({ prompt, subject, classLevel })
       });

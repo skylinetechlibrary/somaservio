@@ -3,9 +3,11 @@
  *
  * Usage:
  *   1. Make sure your project root .env has SUPABASE_URL (public value only).
- *   2. Add the admin key and R2 vars to a local-only, git-ignored file
- *      `.env.r2` (NEVER commit, NEVER put SUPABASE_SERVICE_ROLE_KEY in .env):
- *        SUPABASE_SERVICE_ROLE_KEY=...
+ *   2. Add the Supabase secret key and R2 vars to a local-only, git-ignored
+ *      file `.env.r2` on your own computer (NEVER commit, NEVER put the
+ *      secret key in .env). Use the new secret key (Supabase Dashboard →
+ *      Settings → API Keys → Secret keys, starts with "sb_secret_"):
+ *        SUPABASE_SECRET_KEY=sb_secret_...
  *        R2_ACCOUNT_ID=...
  *        R2_BUCKET_NAME=somakonnectfiles
  *        R2_ACCESS_KEY_ID=...
@@ -32,23 +34,31 @@ function loadEnvFile(p: string) {
   }
 }
 // Load the local-only secrets file first so its values win, then the public
-// project .env. The admin key must never come from the committed .env.
+// project .env. The secret key must never come from the committed .env.
 loadEnvFile(resolve(process.cwd(), ".env.r2"));
-const adminKeyFromSecretsFile = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const secretKeyFromSecretsFile = process.env.SUPABASE_SECRET_KEY;
 loadEnvFile(resolve(process.cwd(), ".env"));
-if (process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY !== adminKeyFromSecretsFile) {
-  console.error("Refusing to use SUPABASE_SERVICE_ROLE_KEY from the committed .env. Move it to .env.r2 or the shell environment.");
+if (process.env.SUPABASE_SECRET_KEY && process.env.SUPABASE_SECRET_KEY !== secretKeyFromSecretsFile) {
+  console.error("Refusing to use SUPABASE_SECRET_KEY from the committed .env. Move it to .env.r2 or the shell environment.");
+  process.exit(1);
+}
+if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  console.error("SUPABASE_SERVICE_ROLE_KEY is the retired legacy key. Remove it and set SUPABASE_SECRET_KEY (sb_secret_...) in .env.r2 instead.");
   process.exit(1);
 }
 
 const SUPABASE_URL = process.env.SUPABASE_URL!;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY!;
+if (SUPABASE_SECRET_KEY && !SUPABASE_SECRET_KEY.startsWith("sb_secret_")) {
+  console.error("SUPABASE_SECRET_KEY must be a new Supabase secret key (starts with sb_secret_).");
+  process.exit(1);
+}
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID!;
 const R2_BUCKET = process.env.R2_BUCKET_NAME!;
 const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID!;
 const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY!;
 
-for (const [k, v] of Object.entries({ SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY })) {
+for (const [k, v] of Object.entries({ SUPABASE_URL, SUPABASE_SECRET_KEY, R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY })) {
   if (!v) {
     console.error(`Missing env var: ${k}`);
     process.exit(1);
@@ -61,7 +71,7 @@ const onlyBuckets = bucketsArg ? bucketsArg.split(",").map((s) => s.trim()).filt
 const dryRun = args.includes("--dry-run");
 const concurrency = Math.max(1, Number(args.find((a) => a.startsWith("--concurrency="))?.split("=")[1] ?? 4));
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const s3 = new S3Client({
   region: "auto",
   endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,

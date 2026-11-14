@@ -13,7 +13,8 @@ export interface Env {
   SOMA_WORKER_SECRET: string;
   CONTAINER_SHARED_SECRET: string;
   SUPABASE_URL: string;
-  SUPABASE_SERVICE_ROLE_KEY: string;
+  /** New Supabase secret key (sb_secret_...). Sent on the apikey header only. */
+  SUPABASE_SECRET_KEY: string;
   R2_ENDPOINT?: string;
   R2_ACCOUNT_ID?: string;
   CLOUDFLARE_ACCOUNT_ID?: string;
@@ -77,7 +78,7 @@ async function verifySigned(req: Request, raw: string, secret: string): Promise<
   return safeEqual(await hmacHex(secret, `${ts}.${raw}`), sig) ? null : "bad_signature";
 }
 
-// ---------- Supabase (service role, server-side only) ----------
+// ---------- Supabase (secret key, server-side only) ----------
 type Job = {
   id: string; status: string; stage: string; resource_type: string; media_id: string;
   source_bucket: string; source_object_key: string; retry_count: number; max_retries: number;
@@ -87,8 +88,7 @@ async function sb(env: Env, path: string, init: RequestInit = {}) {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
     headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      apikey: env.SUPABASE_SECRET_KEY,
       "content-type": "application/json",
       Prefer: "return=representation",
       ...(init.headers || {}),

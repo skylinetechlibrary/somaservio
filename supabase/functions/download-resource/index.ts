@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
 // @deno-types="https://esm.sh/pdf-lib@1.17.1/cjs/index.d.ts"
 import { PDFDocument, rgb, StandardFonts, degrees } from "https://esm.sh/pdf-lib@1.17.1?no-check";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,12 +34,12 @@ serve(async (req) => {
     // the caller has been authorized for this exact resource.
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '',
+      getPublishableKey(),
       { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false } }
     );
     const storageAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      getSecretKey(),
       { auth: { persistSession: false } }
     );
 

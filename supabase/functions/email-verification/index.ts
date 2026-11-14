@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { getSecretKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,7 +22,7 @@ const json = (body: unknown, status = 200) =>
 const admin = () =>
   createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    getSecretKey(),
     { auth: { persistSession: false } },
   );
 
@@ -33,7 +34,8 @@ const generateCode = (): string => {
 };
 
 const hashCode = async (code: string, userId: string): Promise<string> => {
-  const pepper = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "soma";
+  const pepper = Deno.env.get("EMAIL_CODE_PEPPER");
+  if (!pepper) throw new Error("EMAIL_CODE_PEPPER is not configured");
   const data = new TextEncoder().encode(`${userId}:${code}:${pepper}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest))

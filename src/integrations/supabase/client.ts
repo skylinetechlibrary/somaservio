@@ -3,8 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
-const SUPABASE_URL = "https://ektkqvtsneldsgwuoapm.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrdGtxdnRzbmVsZHNnd3VvYXBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg4MzM5OTgsImV4cCI6MjA3NDQwOTk5OH0.01uTygK-G8pQ-oVTXBWIWbCDziKJaYb_81mHR19Rm-A";
+export const SUPABASE_URL = "https://ektkqvtsneldsgwuoapm.supabase.co";
+// New publishable key (public by design; Row Level Security protects data).
+export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5Ahi85ELr8mrTboGkG9SPg_sPjBsO_C";
 
 const PROJECT_REF = new URL(SUPABASE_URL).hostname.split('.')[0];
 const AUTH_STORAGE_KEY = `sb-${PROJECT_REF}-auth-token`;

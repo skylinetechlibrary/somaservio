@@ -7,6 +7,7 @@ import {
   r2CreateMultipart, presignR2Part, r2CompleteMultipart, r2AbortMultipart, r2ListParts,
 } from "../_shared/r2.ts";
 import { isSafeObjectPath, authorizeObjectWrite, authorizeUploadSession } from "../_shared/r2-object-access.ts";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      getPublishableKey(),
       { global: { headers: { Authorization: authHeader } } },
     );
     const token = authHeader.replace("Bearer ", "");
@@ -98,7 +99,7 @@ function json(o: unknown, s = 200) {
 function adminClient() {
   return createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    getSecretKey(),
     { auth: { persistSession: false } },
   );
 }

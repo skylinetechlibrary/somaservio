@@ -3,6 +3,7 @@
 // Accepts batched events and stores them in public.content_events. Enriches
 // country/region/city from Cloudflare headers when available.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { getSecretKey, getPublishableKey } from "../_shared/supabase-keys.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      getSecretKey(),
     );
 
     const auth = req.headers.get("Authorization");
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
       try {
         const anonClient = createClient(
           Deno.env.get("SUPABASE_URL")!,
-          Deno.env.get("SUPABASE_ANON_KEY")!,
+          getPublishableKey(),
           { global: { headers: { Authorization: auth } } },
         );
         const { data } = await anonClient.auth.getClaims(auth.replace("Bearer ", ""));
