@@ -38,4 +38,4 @@
 - Portals: Grids reuse ResourceCard `portal` + `portalResourceMenu`; mains use `.portal-safe`, shared PortalVideoCard/pagination; calendars via `portal-calendar`.
 - Likes/follows/saves private, totals via counts-only RPCs; profiles own/admin, others via `src/lib/public-profiles`. School page tables: `private.school_is_listed` or `is_school_insider`.
 - Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can retire.
-- Auth storage (`clockSkewSafeStorage`) re-bases new sessions' expiry on the device clock; a wrong clock otherwise causes refresh loops and sign-outs.
+- Auth storage (`clockSkewSafeStorage`) re-bases new session expiry on device time; wrong clocks otherwise loop refreshes.
