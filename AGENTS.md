@@ -37,4 +37,4 @@
 - Assessment audience (`school_quizzes.target_audience` all/physical/online) is enforced by learner RLS via `learner_can_access_school_assessment` plus a restrictive attempt-insert policy; the teacher form only labels and counts, so clients cannot widen who receives work.
 - Portals: Grids reuse ResourceCard `portal` + `portalResourceMenu`; mains use `.portal-safe`, shared PortalVideoCard/pagination; calendars via `portal-calendar`.
 - Likes/follows/saves private, totals via counts-only RPCs; profiles own/admin, others via `src/lib/public-profiles`. School page tables: `private.school_is_listed` or `is_school_insider`.
-- Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can be retired.
+- Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can retire.
