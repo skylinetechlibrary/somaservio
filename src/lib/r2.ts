@@ -105,10 +105,16 @@ export function r2PublicUrl(bucket: R2Bucket, path: string): string {
 export async function r2PublicExists(bucket: R2Bucket, path: string): Promise<boolean> {
   if (!path) return false;
   try {
-    const res = await fetch(`${r2PublicUrl(bucket, path)}?check=1`);
+    // Send the viewer's session so private files (Library, school resources)
+    // are checked with their access, not as a signed-out visitor.
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    const res = await fetch(`${r2PublicUrl(bucket, path)}?check=1`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!res.ok) return false;
-    const data = await res.json().catch(() => null);
-    return data?.exists === true;
+    const body = await res.json().catch(() => null);
+    return body?.exists === true;
   } catch (_) {
     return false;
   }

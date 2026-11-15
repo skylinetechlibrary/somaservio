@@ -439,7 +439,7 @@ const EducDesktopLayout = ({
 
   if (!current) {
     return (
-      <div className="flex flex-col h-[calc(100vh-56px)] bg-black">
+      <div className="flex flex-col h-screen bg-black">
         {TopBar}
         <div className="flex-1 flex items-center justify-center text-white">
           <div className="text-center">
@@ -456,7 +456,7 @@ const EducDesktopLayout = ({
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-56px)] bg-black overflow-hidden">
+    <div className="flex flex-col h-screen bg-black overflow-hidden">
       {TopBar}
       <div className="flex-1 flex min-h-0">
         {MoreVideosRail}

@@ -32,8 +32,12 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import NotificationBell from "@/components/NotificationBell";
+import { UserMenu } from "@/components/UserMenu";
+import { usesPageHeader } from "@/components/layout/ShellNavSlots";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -168,10 +172,10 @@ export const AppSidebar = () => {
     <>
     {approvalDialog}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="px-3 py-1.5">
+      <SidebarHeader className={cn("py-1.5", collapsed ? "items-center gap-1 px-1" : "flex-row items-center justify-between gap-1 px-3")}>
         <button
           onClick={() => navigate("/")}
-          className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-sidebar-accent transition-colors"
+          className={cn("flex min-w-0 items-center gap-2 rounded-lg py-1 hover:bg-sidebar-accent transition-colors", collapsed ? "px-1" : "px-2")}
         >
           <img src={somaLogo} alt="SOMA" className="h-7 w-7 rounded-md object-contain" />
           {!collapsed && (
@@ -181,6 +185,8 @@ export const AppSidebar = () => {
             </div>
           )}
         </button>
+        {/* Hide/show sidebar — lives here now that the shell has no top bar. */}
+        <SidebarTrigger className="h-8 w-8 shrink-0" />
       </SidebarHeader>
 
       <SidebarContent className="gap-0">
@@ -237,6 +243,13 @@ export const AppSidebar = () => {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border p-1.5">
+        {/* Pages with their own header already show the bell and profile. */}
+        {isAuthenticated && !usesPageHeader(location.pathname) && (
+          <div className={cn("flex items-center gap-1", collapsed ? "flex-col" : "justify-between px-1")}>
+            <UserMenu />
+            <NotificationBell />
+          </div>
+        )}
         {isAuthenticated && allowsPath("/studio") && (
           <SidebarMenu>
             {renderItem({ to: "/studio", label: "SOMA KONNECT Studio", icon: Clapperboard })}

@@ -933,7 +933,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
+      <div className="flex h-dvh bg-black overflow-hidden">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
@@ -1001,7 +1001,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   };
 
   return (
-    <div ref={stageRef} className="flex h-[calc(100dvh-56px)] bg-black overflow-hidden">
+    <div ref={stageRef} className="flex h-dvh bg-black overflow-hidden">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}

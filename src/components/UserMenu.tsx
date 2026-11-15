@@ -104,19 +104,21 @@ export const UserMenu = () => {
           variant="ghost"
           aria-label={displayName}
           title={displayName}
-          className="flex h-9 shrink-0 items-center justify-center gap-1 px-1.5"
+          className="flex h-9 shrink-0 items-center justify-center px-1.5"
         >
           <Avatar className="h-8 w-8">
             <AvatarImage src={profile.avatar_url || ""} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
-          {profile.is_verified && <VerifiedBadge isVerified={true} className="h-4 w-4 shrink-0" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 bg-background border border-border z-50">
         <DropdownMenuLabel>
           <div className="flex flex-col">
-            <span className="font-medium">{displayName}</span>
+            <span className="flex min-w-0 items-center gap-1 font-medium">
+              <span className="truncate">{displayName}</span>
+              {profile.is_verified && <VerifiedBadge isVerified={true} className="h-4 w-4 shrink-0" />}
+            </span>
             <span className="text-xs text-muted-foreground">{profile.email}</span>
           </div>
         </DropdownMenuLabel>

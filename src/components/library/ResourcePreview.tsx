@@ -465,7 +465,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   );
 
   const preview = (
-    <div ref={previewRef} className={`fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden ${expanded ? "h-dvh overscroll-none" : "lg:top-14 lg:left-[var(--resource-preview-left,0px)]"}`}>
+    <div ref={previewRef} className={`fixed inset-0 z-[60] bg-background flex flex-col overflow-hidden ${expanded ? "h-dvh overscroll-none" : "lg:left-[var(--resource-preview-left,0px)]"}`}>
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/50 bg-card/80 backdrop-blur shrink-0">
         <div className="flex-1 min-w-0">
