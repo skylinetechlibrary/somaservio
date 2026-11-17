@@ -29,6 +29,8 @@ export interface AccessContext {
   bucket: string;
   path: string;
   cfg: R2Config;
+  /** Project URL used to rebuild stored proxy URLs; defaults to SUPABASE_URL. */
+  supabaseUrl?: string;
 }
 
 /** Reject traversal, empty segments, encoded or control characters. */
@@ -150,7 +152,26 @@ async function referencedByReadableRecord(ctx: AccessContext): Promise<boolean> 
     const { data, error } = await ctx.user.from(table).select("id").eq(column, ctx.path).limit(1);
     if (!error && (data ?? []).length > 0) return true;
   }
+  // Uploaded videos live in library-resources but their rows store the full
+  // r2-public proxy URL, not the bare path. Match that exact URL so a video
+  // file is served only when its video row is visible to the caller.
+  if (ctx.bucket === "library-resources") {
+    const urls = videoProxyUrls(ctx.path, ctx.supabaseUrl);
+    if (urls.length) {
+      const { data, error } = await ctx.user.from("videos").select("id").in("video_url", urls).limit(1);
+      if (!error && (data ?? []).length > 0) return true;
+    }
+  }
   return false;
+}
+
+/** Exact proxy URLs a video row may store for this library-resources path. */
+export function videoProxyUrls(path: string, base = (globalThis as any).Deno?.env.get("SUPABASE_URL") ?? ""): string[] {
+  const root = base.replace(/\/+$/, "");
+  if (!root || !isSafeObjectPath(path)) return [];
+  const prefix = `${root}/functions/v1/r2-public/library-resources/`;
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  return Array.from(new Set([prefix + encoded, prefix + path]));
 }
 
 /** Is this bucket's content restricted to particular readers? */

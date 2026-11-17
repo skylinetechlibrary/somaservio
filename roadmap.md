@@ -99,3 +99,5 @@
 - [x] Show class, stream and subjects on learner dashboard and admin learner cards; live refresh
 - [x] Database tests for duplicates, assignments, teacher visibility, cross-school isolation and online enrollment
 - [x] School dashboard forms: one-at-a-time streams, unique class teacher, subject dropdown, no class description, learner subjects from class, per-class teacher assignments (invite + edit), remove teacher Title/Role
+- [x] Show the app bottom tabs in the learner portal, teacher portal and Independent Creator dashboard on phones and tablets (hidden during full-screen teacher chat and live hosting); build OK. Signed-in portal check unavailable (external unmanaged Supabase).
+- [x] Restore production video playback: private-file check now recognises visible video records; all 15 published uploaded videos load on somakonnect.com (desktop + phone playback verified), hidden/deleted videos and private documents stay blocked; 4 tests pass.

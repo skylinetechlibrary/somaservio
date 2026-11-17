@@ -9,6 +9,7 @@ import { UserMenu } from "@/components/UserMenu";
 import LearnerSidebar from "@/components/learner/LearnerSidebar";
 import { LearnerProvider, useLearnerContext } from "@/hooks/useLearnerContext";
 import { toast } from "sonner";
+import Navigation from "@/components/Navigation";
 
 const LearnerShell = () => {
   const { loading, enrollments } = useLearnerContext();
@@ -52,10 +53,12 @@ const LearnerShell = () => {
           <UserMenu />
         </header>
 
-        <main className="portal-safe mx-auto w-full min-w-0 max-w-7xl flex-1 p-3 pb-24 sm:p-5 md:pb-8">
+        <main className="portal-safe mx-auto w-full min-w-0 max-w-7xl flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:pb-8">
           <Outlet />
         </main>
       </div>
+      {/* Phones and tablets keep the app-wide bottom tabs inside the portal. */}
+      <Navigation showBanner={false} />
     </div>
   );
 };

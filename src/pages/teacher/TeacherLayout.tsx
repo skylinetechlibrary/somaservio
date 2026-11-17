@@ -14,6 +14,7 @@ import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { CreatorUploadProvider } from "@/components/creator/CreatorUploadProvider";
+import Navigation from "@/components/Navigation";
 
 const liveHostPath = (id: string) => `/teacher-dashboard/live/${id}`;
 const TEACHER_REFRESH_KEYS = ["teacher-videos", "teacher-resources", "teacher-live", "teacher-dashboard-stats", "teacher-courses"];
@@ -76,6 +77,8 @@ const TeacherShell = () => {
   const { loading, workspaces, fullName, workspace, activeSchoolId } = useTeacherContext();
   const { pathname } = useLocation();
   const fullBleed = pathname.startsWith("/teacher-dashboard/messages");
+  // Full-screen chat and live hosting own the bottom edge (composer, live controls).
+  const showBottomNav = !fullBleed && !pathname.startsWith("/teacher-dashboard/live/");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -148,10 +151,12 @@ const TeacherShell = () => {
           </div>
         </header>
 
-        <main className={fullBleed ? "portal-safe w-full min-w-0 flex-1" : "portal-safe mx-auto w-full min-w-0 max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 lg:pb-8"}>
+        <main className={fullBleed ? "portal-safe w-full min-w-0 flex-1" : "portal-safe mx-auto w-full min-w-0 max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:pb-8"}>
           <Outlet />
         </main>
       </div>
+      {/* Phones and tablets keep the app-wide bottom tabs inside the portal. */}
+      {showBottomNav && <Navigation showBanner={false} />}
     </div>
     </CreatorUploadProvider>
   );

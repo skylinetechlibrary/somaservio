@@ -11,7 +11,13 @@ import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeat
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
-const Navigation = () => {
+interface NavigationProps {
+  /** Portals with their own sticky header pass false so the floating
+   *  announcement strip never covers their header controls. */
+  showBanner?: boolean;
+}
+
+const Navigation = ({ showBanner = true }: NavigationProps = {}) => {
   const location = useLocation();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,11 +83,13 @@ const Navigation = () => {
 
   return (
     <>
-      <div className="fixed top-2 left-0 right-0 z-50 px-3 lg:hidden pointer-events-none">
-        <div className="pointer-events-auto mx-auto max-w-md">
-          <CommunicationBanner variant="mobile" dismissible />
+      {showBanner && (
+        <div className="fixed top-2 left-0 right-0 z-50 px-3 lg:hidden pointer-events-none">
+          <div className="pointer-events-auto mx-auto max-w-md">
+            <CommunicationBanner variant="mobile" dismissible />
+          </div>
         </div>
-      </div>
+      )}
       <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
         <div className="absolute inset-0 backdrop-blur-xl bg-card/80 border-t border-border/50 shadow-[0_-4px_20px_-4px_hsl(var(--foreground)/0.06)]" />
         <div className="relative w-full px-2 py-1.5 flex items-center justify-around">

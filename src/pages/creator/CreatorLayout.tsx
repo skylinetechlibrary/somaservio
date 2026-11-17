@@ -10,6 +10,7 @@ import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
 import { useStudioAccess } from "@/hooks/useStudioAccess";
 import { StudioChannelProvider } from "@/hooks/useStudioChannel";
 import { CreatorUploadProvider } from "@/components/creator/CreatorUploadProvider";
+import Navigation from "@/components/Navigation";
 
 const CreatorLayout = () => {
   const [open, setOpen] = useState(false);
@@ -58,10 +59,12 @@ const CreatorLayout = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 lg:pb-8">
+        <main className="mx-auto w-full max-w-[1500px] flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:pb-8">
           <Outlet />
         </main>
       </div>
+      {/* Phones and tablets keep the app-wide bottom tabs inside the portal. */}
+      <Navigation showBanner={false} />
     </div>
     </CreatorUploadProvider>
     </StudioChannelProvider>
