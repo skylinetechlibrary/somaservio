@@ -58,6 +58,8 @@ export default function AcceptInvitation() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  /** Why the signed-in account may not accept (rules are re-checked server-side on accept). */
+  const [blockedReason, setBlockedReason] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -77,6 +79,22 @@ export default function AcceptInvitation() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSignedIn(!!s?.user));
     return () => subscription.unsubscribe();
   }, [token]);
+
+  useEffect(() => {
+    if (!signedIn || !token) {
+      setBlockedReason(null);
+      return;
+    }
+    let cancelled = false;
+    void (supabase as any)
+      .rpc('my_invitation_eligibility', { _token: token })
+      .then(({ data }: { data: string | null }) => {
+        if (!cancelled) setBlockedReason(data || null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, token]);
 
   const acceptNow = async () => {
     const { data, error } = await (supabase as any).rpc('respond_to_invitation', {
@@ -110,6 +128,7 @@ export default function AcceptInvitation() {
       toast.success('Invitation accepted — you are now part of this school');
       navigate('/my-schools');
     } catch (e: any) {
+      setBlockedReason(e.message);
       toast.error(e.message);
     } finally {
       setWorking(false);
@@ -315,6 +334,17 @@ export default function AcceptInvitation() {
                 <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
                   Registration complete! A confirmation link has been sent to your email. Please confirm
                   your email, then log in.
+                </div>
+              ) : signedIn && blockedReason ? (
+                <div className="space-y-3">
+                  <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                    <p className="font-semibold text-destructive">This account can't accept this invitation</p>
+                    <p className="mt-1 text-foreground">{blockedReason}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Your account and its role stay the same. You can reject the invitation, or ask the school to invite a different account.
+                    </p>
+                  </div>
+                  <Button className="w-full" variant="outline" onClick={reject} disabled={working}>Reject invitation</Button>
                 </div>
               ) : signedIn ? (
                 <div className="flex gap-2">

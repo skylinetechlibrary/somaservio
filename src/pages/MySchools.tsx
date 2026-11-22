@@ -72,6 +72,8 @@ export default function MySchools() {
   const [changing, setChanging] = useState<{ e: Enrollment; to: 'online' | 'physical' } | null>(null);
   const [leaveChoice, setLeaveChoice] = useState<'online' | 'leave'>('online');
   const [changeNote, setChangeNote] = useState('');
+  /** token → why this account can't accept that invitation. */
+  const [blocked, setBlocked] = useState<Record<string, string>>({});
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
@@ -80,7 +82,16 @@ export default function MySchools() {
       (supabase as any).rpc('my_school_employments'),
       (supabase as any).rpc('my_school_enrollments'),
     ]);
-    setInvitations((inv.data || []) as Invitation[]);
+    const pending = (inv.data || []) as Invitation[];
+    setInvitations(pending);
+    const reasons = await Promise.all(
+      pending.map((i) => (supabase as any).rpc('my_invitation_eligibility', { _token: i.token })),
+    );
+    const map: Record<string, string> = {};
+    reasons.forEach((r: any, idx: number) => {
+      if (r?.data) map[pending[idx].token] = r.data as string;
+    });
+    setBlocked(map);
     setEmployments((emp.data || []) as Employment[]);
     setEnrollments((enr.data || []) as Enrollment[]);
     setLoading(false);
@@ -192,9 +203,12 @@ export default function MySchools() {
                       <p className="truncate text-xs text-muted-foreground">
                         {[inv.role_title || 'Teacher', inv.department, inv.school_district].filter(Boolean).join(' · ')}
                       </p>
+                      {blocked[inv.token] && (
+                        <p role="alert" className="mt-1 text-xs text-destructive">{blocked[inv.token]}</p>
+                      )}
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" disabled={working === inv.token} onClick={() => respond(inv.token, true)}>Accept</Button>
+                      <Button size="sm" disabled={working === inv.token || !!blocked[inv.token]} onClick={() => respond(inv.token, true)}>Accept</Button>
                       <Button size="sm" variant="outline" disabled={working === inv.token} onClick={() => respond(inv.token, false)}>Reject</Button>
                     </div>
                   </div>

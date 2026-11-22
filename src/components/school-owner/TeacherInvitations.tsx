@@ -23,6 +23,7 @@ import { useOtherTeacherAssignments } from '@/hooks/useOtherTeacherAssignments';
 import { TeacherClassAssignmentsEditor } from '@/components/school-owner/TeacherClassAssignmentsEditor';
 import type { TeacherClassAssignment } from '@/lib/teacher-class-assignments';
 import { useLivePeopleSearch } from '@/hooks/useLivePeopleSearch';
+import { useInvitationEligibility } from '@/hooks/useInvitationEligibility';
 import { LIVE_SEARCH_MIN_CHARS } from '@/lib/live-people-search';
 import { toast } from 'sonner';
 import { fetchPublicProfiles } from "@/lib/public-profiles";
@@ -167,6 +168,8 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     query,
     enabled: open && mode === 'existing',
   });
+  const ineligible = useInvitationEligibility(schoolId, 'teacher', results.map((u) => u.user_id));
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   const sendInvite = async () => {
     const useExisting = mode === 'existing';
@@ -174,8 +177,16 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
       toast.error('Search and select an existing SOMA user first');
       return;
     }
-    if (useExisting && selected?.account_type === 'learner') {
-      toast.error('This account is registered as a learner and cannot be invited as a teacher');
+    setInviteError(null);
+    const blockedReason = useExisting && selected
+      ? ineligible[selected.user_id]
+        ?? (selected.account_type === 'learner'
+          ? 'This account is registered as a learner and cannot be invited as a teacher. Learner accounts can only join schools as learners.'
+          : null)
+      : null;
+    if (blockedReason) {
+      setInviteError(blockedReason);
+      toast.error(blockedReason);
       return;
     }
     const email = useExisting ? selected?.email ?? null : inviteEmail.trim() || null;
@@ -209,6 +220,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
     });
     setSending(false);
     if (error) {
+      setInviteError(error.message);
       toast.error(error.message);
       return;
     }
@@ -288,7 +300,7 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
               <DialogTitle className="text-base sm:text-lg">Invite a teacher</DialogTitle>
             </DialogHeader>
 
-            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'existing' | 'new'); setSelected(null); setLastLink(null); }} className="min-w-0">
+            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'existing' | 'new'); setSelected(null); setLastLink(null); setInviteError(null); }} className="min-w-0">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="existing" className="truncate px-2 text-xs sm:text-sm">Existing SOMA user</TabsTrigger>
                 <TabsTrigger value="new" className="truncate px-2 text-xs sm:text-sm">New user</TabsTrigger>
@@ -330,12 +342,14 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                   <div className="max-h-56 space-y-2 overflow-y-auto">
                     {results.map((u) => {
                       const isLearnerAccount = u.account_type === 'learner';
-                      const blocked = u.already_employed || isLearnerAccount;
+                      const reason = ineligible[u.user_id];
+                      const blocked = u.already_employed || isLearnerAccount || !!reason;
                       return (
                         <button
                           key={u.user_id}
                           type="button"
-                          onClick={() => !blocked && setSelected(u)}
+                          disabled={blocked}
+                          onClick={() => { if (!blocked) { setSelected(u); setInviteError(null); } }}
                           className={`flex w-full items-center gap-3 rounded-md border p-2 text-left ${
                             selected?.user_id === u.user_id ? 'border-primary bg-accent' : 'border-border'
                           } ${blocked ? 'opacity-60' : ''}`}
@@ -347,11 +361,16 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{nameOf(u)}</p>
                             <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                            {!u.already_employed && reason && (
+                              <p className="whitespace-normal text-[11px] leading-snug text-destructive">{reason}</p>
+                            )}
                           </div>
                           {u.already_employed ? (
                             <Badge variant="secondary" className="text-[10px]">Already at school</Badge>
                           ) : isLearnerAccount ? (
-                            <Badge variant="outline" className="text-[10px]">Learner account</Badge>
+                            <Badge variant="outline" className="shrink-0 text-[10px]">Learner account</Badge>
+                          ) : reason ? (
+                            <Badge variant="outline" className="shrink-0 text-[10px]">Can't invite</Badge>
                           ) : (
                             <UserCheck className="h-4 w-4 text-primary" />
                           )}
@@ -423,6 +442,12 @@ export const TeacherInvitations = ({ schoolId }: Props) => {
                 value={assignments}
                 onChange={setAssignments}
               />
+
+              {inviteError && (
+                <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+                  {inviteError}
+                </p>
+              )}
 
               <Button className="w-full" onClick={sendInvite} disabled={sending}>
                 {sending ? 'Creating…' : 'Create invitation'}

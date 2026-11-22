@@ -20,6 +20,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSchoolClassOptions } from "@/hooks/useSchoolClassOptions";
 import { useLivePeopleSearch } from "@/hooks/useLivePeopleSearch";
+import { useInvitationEligibility } from "@/hooks/useInvitationEligibility";
 import { LIVE_SEARCH_MIN_CHARS } from "@/lib/live-people-search";
 import { Copy, Loader2, Mail, MessageCircle, Search, UserPlus, Check, X } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
@@ -206,8 +207,15 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     query,
     enabled: inviteOpen && !inviteLink,
   });
+  const ineligible = useInvitationEligibility(schoolId, "learner", results.map((u) => u.user_id));
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   const sendInvite = async () => {
+    setInviteError(null);
+    if (selected && ineligible[selected.user_id]) {
+      setInviteError(ineligible[selected.user_id]);
+      return;
+    }
     setSending(true);
     if (!selected) {
       // A brand-new invite must not reuse an email that already has a SOMA account.
@@ -234,6 +242,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
     });
     setSending(false);
     if (error) {
+      setInviteError(error.message);
       toast.error(error.message);
       return;
     }
@@ -247,6 +256,7 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
   const resetInvite = () => {
     setSelected(null);
+    setInviteError(null);
     resetSearch();
     setQuery("");
     setEmail("");
@@ -500,15 +510,18 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
 
               {results.length > 0 && (
                 <div className="max-h-56 space-y-2 overflow-y-auto">
-                  {results.map((u) => (
+                  {results.map((u) => {
+                    const reason = ineligible[u.user_id];
+                    const blocked = u.already_enrolled || !!reason;
+                    return (
                     <button
                       key={u.user_id}
                       type="button"
-                      disabled={u.already_enrolled}
-                      onClick={() => setSelected(u)}
+                      disabled={blocked}
+                      onClick={() => { setSelected(u); setInviteError(null); }}
                       className={`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition-colors ${
                         selected?.user_id === u.user_id ? "border-primary bg-accent" : "border-border hover:bg-accent"
-                      } ${u.already_enrolled ? "opacity-50" : ""}`}
+                      } ${blocked ? "opacity-60" : ""}`}
                     >
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={u.avatar_url || undefined} alt={`${u.first_name ?? ""} ${u.last_name ?? ""}`} />
@@ -521,10 +534,18 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                         <p className="truncate text-xs text-muted-foreground">
                           {[u.email, u.learner_uid, u.account_type].filter(Boolean).join(" · ")}
                         </p>
+                        {reason && !u.already_enrolled && (
+                          <p className="whitespace-normal text-[11px] leading-snug text-destructive">{reason}</p>
+                        )}
                       </div>
-                      {u.already_enrolled && <Badge variant="outline" className="text-[10px]">Enrolled</Badge>}
+                      {u.already_enrolled ? (
+                        <Badge variant="outline" className="text-[10px]">Enrolled</Badge>
+                      ) : reason ? (
+                        <Badge variant="outline" className="shrink-0 text-[10px]">Can't invite</Badge>
+                      ) : null}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -585,6 +606,12 @@ export const LearnerRequestsAndInvites = ({ schoolId, schoolName = "this school"
                 </div>
 
               </div>
+
+              {inviteError && (
+                <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+                  {inviteError}
+                </p>
+              )}
 
               <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
