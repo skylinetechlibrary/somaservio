@@ -8198,6 +8198,7 @@ export type Database = {
         Returns: Json
       }
       my_country_blocked: { Args: never; Returns: boolean }
+      my_invitation_eligibility: { Args: { _token: string }; Returns: string }
       my_school_employments: {
         Args: never
         Returns: {
@@ -8387,6 +8388,13 @@ export type Database = {
       school_has_curriculum: {
         Args: { _curriculum_id: string; _school_id: string }
         Returns: boolean
+      }
+      school_invitation_eligibility: {
+        Args: { _role: string; _school_id: string; _user_ids: string[] }
+        Returns: {
+          reason: string
+          user_id: string
+        }[]
       }
       school_join_requests: {
         Args: { _school_id: string }
