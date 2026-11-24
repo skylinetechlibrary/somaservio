@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import FeatureGate from "@/components/features/FeatureGate";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
+import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
 import ProfileSetupGate from "@/components/auth/ProfileSetupGate";
 import CountryAccessGate from "@/components/auth/CountryAccessGate";
 import RoutePreloader from "@/components/RoutePreloader";
@@ -186,6 +187,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <RouteTracker />
+          <SessionExpiryWatcher />
           <ProfileSetupGate />
           <CountryAccessGate />
           <RoutePreloader />

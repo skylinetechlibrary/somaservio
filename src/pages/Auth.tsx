@@ -158,6 +158,15 @@ const Auth = () => {
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
 
+  // Show why the user was signed out (set by SessionExpiryWatcher).
+  useEffect(() => {
+    try {
+      const msg = sessionStorage.getItem("soma_session_expired");
+      if (msg) { sessionStorage.removeItem("soma_session_expired"); showAlert("Session expired", msg); }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     try {
       const remembered = localStorage.getItem("soma_remembered_email");
@@ -555,7 +564,7 @@ const Auth = () => {
         // looked up, so give the same guidance for every failed sign-in.
         showAlert(
           "Incorrect email or password",
-          "Check your email and password and try again. If you registered with Google, use Continue with Google.",
+          "Check your email and password and try again. If you registered with Google and have never set a password, use Forgot password to set one by email, or use Continue with Google.",
         );
         return;
       }
