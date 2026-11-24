@@ -56,6 +56,18 @@ const getFlagCode = (flag: string | null) => {
   return code.length === 2 ? code : null;
 };
 
+const PENDING_GOOGLE_KEYS = [
+  "soma_pending_account_type",
+  "soma_pending_education_level",
+  "soma_pending_country_id",
+  "soma_pending_curriculum_id",
+  "soma_pending_phone",
+  "soma_google_intent",
+];
+const clearPendingGoogleSignup = () => {
+  try { PENDING_GOOGLE_KEYS.forEach((k) => localStorage.removeItem(k)); } catch {}
+};
+
 const getCountryFlagCode = (country: { name: string; flag_emoji: string | null }) =>
   getFlagCode(country.flag_emoji)
   ?? AFRICA_COUNTRIES.find((item) => item.name.toLowerCase() === country.name.toLowerCase())?.code.toLowerCase()
@@ -158,6 +170,27 @@ const Auth = () => {
 
   const showAlert = (title: string, message: string) => setAlertInfo({ title, message });
 
+  const [googleSetupOpen, setGoogleSetupOpen] = useState(false);
+
+  // Google cancelled / failed: the provider redirects back with an error and
+  // no session. Drop the stored selections so nothing stale is applied later.
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    const hs = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const err = qs.get("error") || hs.get("error");
+    if (!err) return;
+    const desc = qs.get("error_description") || hs.get("error_description") || "";
+    clearPendingGoogleSignup();
+    showAlert(
+      err === "access_denied" ? "Google sign-in cancelled" : "Google sign-in failed",
+      err === "access_denied"
+        ? "No account was created. You can try again whenever you're ready."
+        : `Google sign-in could not be completed${desc ? `: ${desc.replace(/\+/g, " ")}` : ""}. No account was created. Please try again.`,
+    );
+    window.history.replaceState(null, "", window.location.pathname + "?tab=signup");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Show why the user was signed out (set by SessionExpiryWatcher).
   useEffect(() => {
     try {
@@ -250,6 +283,7 @@ const Auth = () => {
             body: { intent: googleIntent },
           });
           if (guard && guard.allowed === false) {
+            clearPendingGoogleSignup();
             await supabase.auth.signOut({ scope: "local" }).catch(() => {});
             setRedirecting(false);
             setLoading(false);
@@ -537,6 +571,7 @@ const Auth = () => {
       });
       if (error) throw error;
     } catch (error: any) {
+      clearPendingGoogleSignup();
       toast.error(error.message || "Failed to sign in with Google");
       setLoading(false);
     }
@@ -811,7 +846,7 @@ const Auth = () => {
                   <p className="text-center text-sm font-semibold text-muted-foreground">Sign up with</p>
                   <div className="mx-auto grid w-full max-w-xs grid-cols-4 gap-2" aria-label="Sign up providers">
                     <GoogleAuthButton
-                      onClick={() => handleGoogleSignIn("signup")}
+                      onClick={() => setGoogleSetupOpen(true)}
                       loading={loading}
                       label=""
                       showDivider={false}
@@ -1082,6 +1117,74 @@ const Auth = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={googleSetupOpen} onOpenChange={(o) => !loading && setGoogleSetupOpen(o)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sign up with Google</DialogTitle>
+            <DialogDescription>Choose these details first. They'll be saved to your new account.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="g-country">Country <span className="text-destructive">*</span></Label>
+              <Select value={signupCountryId ?? ""} onValueChange={(v) => { setSignupCountryId(v); setSignupLevel(""); setSignupCurriculumId(null); }}>
+                <SelectTrigger id="g-country" className="h-11 rounded-xl"><SelectValue placeholder="Select your country" /></SelectTrigger>
+                <SelectContent className="z-[60] bg-popover">
+                  {countries.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {getCountryFlagCode(c) && <span className={`fi fi-${getCountryFlagCode(c)} mr-1`} aria-hidden="true" />}{c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="g-role">Role <span className="text-destructive">*</span></Label>
+              <Select value={signupRole} onValueChange={(v) => v === "register_school" ? navigate("/register-school") : setSignupRole(v as typeof signupRole)}>
+                <SelectTrigger id="g-role" className="h-11 rounded-xl"><SelectValue placeholder="Select your role" /></SelectTrigger>
+                <SelectContent className="z-[60] bg-popover">
+                  <SelectItem value="teacher">Teacher</SelectItem>
+                  <SelectItem value="learner">Learner / Student</SelectItem>
+                  <SelectItem value="creator">Independent Creator</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                  <SelectItem value="register_school">Register School</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 [&_button]:h-11 [&_button]:rounded-xl">
+              <CurriculumSelector
+                value={{ countryId: signupCountryId, educationLevel: signupLevel || null, curriculumId: signupCurriculumId }}
+                onChange={(v) => { setSignupCurriculumId(v.curriculumId); if (v.curriculumId !== signupCurriculumId) setSignupLevel(""); }}
+                showCountry={false}
+                showEducationLevel={false}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="g-level">Education Level <span className="text-destructive">*</span></Label>
+              <Select value={signupLevel} onValueChange={(v) => setSignupLevel(v as EducationLevel)} disabled={!signupCurriculumId}>
+                <SelectTrigger id="g-level" className="h-11 rounded-xl"><SelectValue placeholder={signupCurriculumId ? "Select education level" : "Select a curriculum first"} /></SelectTrigger>
+                <SelectContent className="z-[60] bg-popover">
+                  {countryLevels.map((level) => (<SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-auth-soft p-2.5 text-xs leading-relaxed text-muted-foreground">
+              <Checkbox checked={acceptedTerms} onCheckedChange={(v) => setAcceptedTerms(!!v)} className="mt-0.5" />
+              <span>I accept the SOMA KONNECT <Link to="/terms" target="_blank" className="font-semibold text-primary hover:underline">Terms and Conditions</Link> and <Link to="/privacy" target="_blank" className="font-semibold text-primary hover:underline">Privacy Policy</Link>.</span>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button
+              className="h-11 w-full rounded-xl"
+              disabled={loading || !signupCountryId || !signupRole || !signupCurriculumId || !signupLevel || !acceptedTerms}
+              onClick={() => handleGoogleSignIn("signup")}
+            >
+              {loading ? "Opening Google…" : "Continue with Google"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
         <DialogContent className="sm:max-w-md">
