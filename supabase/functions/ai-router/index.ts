@@ -240,14 +240,37 @@ serve(async (req) => {
       });
     }
 
-    const { task, messages, context = {}, stream = false } = await req.json();
+    const body = await req.json();
+    const task = body?.task;
+    const stream = body?.stream === true;
+    // Only plain user/assistant text turns are forwarded; system or tool roles are dropped.
+    const messages = (Array.isArray(body?.messages) ? body.messages : [])
+      .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .slice(-30)
+      .map((m: any) => ({ role: m.role, content: m.content.slice(0, 20000) }));
+    // Context values are short, single-line labels only.
+    const clean = (v: unknown, max = 200) =>
+      typeof v === 'string' ? v.replace(/[\r\n`"]+/g, ' ').slice(0, max) : undefined;
+    const num = (v: unknown) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 && n <= 100 ? Math.floor(n) : undefined;
+    };
+    const raw = body?.context && typeof body.context === 'object' ? body.context : {};
+    const context: Record<string, any> = {
+      title: clean(raw.title), subject: clean(raw.subject), classLevel: clean(raw.classLevel),
+      query: clean(raw.query, 300), term: clean(raw.term), topic: clean(raw.topic),
+      duration: clean(raw.duration, 50),
+      topics: Array.isArray(raw.topics) ? raw.topics.slice(0, 20).map((t: unknown) => clean(t)).filter(Boolean) : undefined,
+      questionCount: num(raw.questionCount), mcqCount: num(raw.mcqCount),
+      structuredCount: num(raw.structuredCount), essayCount: num(raw.essayCount),
+    };
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
     if (!task) throw new Error('Task type is required');
 
     const systemPrompt = getSystemPrompt(task as TaskType, context);
-    const response = await callWithFallback(task as TaskType, systemPrompt, messages || [], LOVABLE_API_KEY, stream);
+    const response = await callWithFallback(task as TaskType, systemPrompt, messages, LOVABLE_API_KEY, stream);
 
     if (!response.ok) {
       if (response.status === 429) {

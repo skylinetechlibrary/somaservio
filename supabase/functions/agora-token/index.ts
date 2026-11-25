@@ -180,8 +180,8 @@ serve(async (req) => {
     const authClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
-    const token = authHeader.replace('Bearer ', '').trim();
-    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    const jwt = authHeader.replace('Bearer ', '').trim();
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(jwt);
     if (claimsError || !claimsData?.claims?.sub) {
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
@@ -189,7 +189,28 @@ serve(async (req) => {
       );
     }
 
-    const { channelName, uid, role = 1 } = await req.json();
+    const body = await req.json();
+    const channelName = typeof body?.channelName === 'string' ? body.channelName : '';
+    const role = body?.role === 1 ? 1 : 2; // default to audience (subscribe only)
+
+    // Publishing is only for the host of an active live session using this channel.
+    if (role === 1) {
+      const callerId = claimsData.claims.sub as string;
+      const { data: sessions } = await authClient
+        .from('live_sessions')
+        .select('id, room_name')
+        .eq('teacher_id', callerId)
+        .eq('is_active', true);
+      const isHost = (sessions ?? []).some((s: any) =>
+        s.room_name === channelName || `s${String(s.id).substring(0, 12)}` === channelName
+      );
+      if (!isHost) {
+        return new Response(
+          JSON.stringify({ error: 'Only the host can broadcast in this room' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
     
     const AGORA_APP_ID = Deno.env.get('AGORA_APP_ID');
     const AGORA_APP_CERTIFICATE = Deno.env.get('AGORA_APP_CERTIFICATE');

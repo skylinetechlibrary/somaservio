@@ -109,7 +109,7 @@ const sendEmail = async (
     console.error("Resend send failed", res.status, text);
     return { ok: false, status: res.status, detail: text.slice(0, 500) };
   }
-  console.log("Verification email accepted by Resend for", to, text.slice(0, 200));
+  console.log("Verification email accepted by Resend");
   return { ok: true };
 };
 
@@ -178,13 +178,8 @@ Deno.serve(async (req) => {
         return json({ ok: false, reason: "rate_limited" }, 429);
       }
 
-      // Invalidate every previous outstanding code for this account.
-      await client
-        .from("email_verifications")
-        .update({ used_at: new Date().toISOString() })
-        .eq("user_id", user.id)
-        .is("verified_at", null)
-        .is("used_at", null);
+      // Earlier codes stay valid until they expire, so a request made by
+      // someone else cannot cancel a code the account owner already holds.
 
       const code = generateCode();
       const code_hash = await hashCode(code, user.id);
@@ -224,29 +219,27 @@ Deno.serve(async (req) => {
       // Verified accounts have no active code; answer like any other inactive code.
       if (alreadyVerified) return json({ ok: false, reason: "no_active_code" }, 400);
 
-      const { data: record } = await client
+      const { data: active } = await client
         .from("email_verifications")
         .select("*")
         .eq("user_id", user.id)
         .is("verified_at", null)
         .is("used_at", null)
+        .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(MAX_SENDS_PER_HOUR);
 
-      if (!record) return json({ ok: false, reason: "no_active_code" }, 400);
-      if (record.email.trim().toLowerCase() !== email) {
-        return json({ ok: false, reason: "email_mismatch" }, 400);
+      const candidates = (active ?? []).filter(
+        (r: any) => r.email.trim().toLowerCase() === email && r.attempt_count < MAX_ATTEMPTS,
+      );
+      if (!candidates.length) {
+        return json({ ok: false, reason: (active?.length ? "too_many_attempts" : "no_active_code") }, 400);
       }
-      if (new Date(record.expires_at).getTime() < Date.now()) {
-        return json({ ok: false, reason: "expired" }, 400);
-      }
-      if (record.attempt_count >= MAX_ATTEMPTS) {
-        return json({ ok: false, reason: "too_many_attempts" }, 429);
-      }
+      const submittedHash = await hashCode(code, user.id);
+      const matched = candidates.find((r: any) => safeEqual(submittedHash, r.code_hash));
+      const record = matched ?? candidates[0];
 
-      const submitted = await hashCode(code, user.id);
-      if (!safeEqual(submitted, record.code_hash)) {
+      if (!matched) {
         const attempts = record.attempt_count + 1;
         await client
           .from("email_verifications")

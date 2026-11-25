@@ -676,6 +676,7 @@ Deno.serve(async (req) => {
           .select("*")
           .eq("id", metadataTeacherId)
           .eq("school_id", schoolId)
+          .eq("user_id", authUser.id)
           .maybeSingle();
 
         teacher = fallbackResult.data;
