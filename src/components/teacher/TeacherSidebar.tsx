@@ -26,7 +26,7 @@ const MAIN = [
 
 const WORKSPACES = [
   { to: "/my-schools", label: "My Schools", icon: School },
-  { to: "/studio", label: "SOMA KONNECT Studio", icon: ExternalLink },
+  { to: "/studio", label: "SomaKonnect Studio", icon: ExternalLink },
 ];
 
 const itemClass = ({ isActive }: { isActive: boolean }) =>

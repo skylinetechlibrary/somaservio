@@ -1,4 +1,4 @@
-// Lightweight client-side analytics tracker for SOMA KONNECT Studio.
+// Lightweight client-side analytics tracker for SomaKonnect Studio.
 // Batches events and flushes every 10s or on page visibility change.
 import { supabase } from "@/integrations/supabase/client";
 

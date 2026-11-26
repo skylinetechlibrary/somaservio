@@ -1,7 +1,9 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/AppSidebar";
+import { ShellHeaderActions, usesPageHeader } from "@/components/layout/ShellNavSlots";
+import { supabase } from "@/integrations/supabase/client";
 
 interface AppShellProps {
   children: ReactNode;
@@ -20,6 +22,12 @@ interface AppShellProps {
  */
 const AppShell = ({ children }: AppShellProps) => {
   const location = useLocation();
+  const [user, setUser] = useState(false);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setUser(!!data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => setUser(!!session));
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   // A few routes own their full viewport (live, auth flows). Render
   // them outside the shell to avoid double chrome.
@@ -45,6 +53,10 @@ const AppShell = ({ children }: AppShellProps) => {
         </div>
 
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
+          {/* Pages with their own header already show bell + profile; others get them top-right. */}
+          {user && !usesPageHeader(location.pathname) && (
+            <ShellHeaderActions className="hidden lg:flex fixed top-3 right-4 z-40 rounded-full border border-border bg-background/90 px-2 py-1 shadow-sm backdrop-blur" />
+          )}
           <main className="flex-1 min-w-0">{children}</main>
         </SidebarInset>
         

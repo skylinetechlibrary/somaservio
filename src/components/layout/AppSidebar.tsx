@@ -35,9 +35,6 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import NotificationBell from "@/components/NotificationBell";
-import { UserMenu } from "@/components/UserMenu";
-import { usesPageHeader } from "@/components/layout/ShellNavSlots";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -177,10 +174,10 @@ export const AppSidebar = () => {
           onClick={() => navigate("/")}
           className={cn("flex min-w-0 items-center gap-2 rounded-lg py-1 hover:bg-sidebar-accent transition-colors", collapsed ? "px-1" : "px-2")}
         >
-          <img src={somaLogo} alt="SOMA" className="h-7 w-7 rounded-md object-contain" />
+          <img src={somaLogo} alt="SOMA KONNECT" className="h-7 w-7 rounded-md object-contain" />
           {!collapsed && (
             <div className="flex flex-col items-start leading-tight">
-              <span className="text-sm font-bold text-sidebar-foreground">SOMA</span>
+              <span className="text-sm font-bold text-sidebar-foreground">SOMA KONNECT</span>
               <span className="text-[10px] text-muted-foreground">Education Platform</span>
             </div>
           )}
@@ -243,16 +240,9 @@ export const AppSidebar = () => {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border p-1.5">
-        {/* Pages with their own header already show the bell and profile. */}
-        {isAuthenticated && !usesPageHeader(location.pathname) && (
-          <div className={cn("flex items-center gap-1", collapsed ? "flex-col" : "justify-between px-1")}>
-            <UserMenu />
-            <NotificationBell />
-          </div>
-        )}
         {isAuthenticated && allowsPath("/studio") && (
           <SidebarMenu>
-            {renderItem({ to: "/studio", label: "SOMA KONNECT Studio", icon: Clapperboard })}
+            {renderItem({ to: "/studio", label: "SomaKonnect Studio", icon: Clapperboard })}
           </SidebarMenu>
         )}
         {!isAuthenticated && (

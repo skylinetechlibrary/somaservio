@@ -132,7 +132,7 @@ export const UserMenu = () => {
         <DropdownMenuItem asChild>
           <Link to="/studio" className="flex items-center cursor-pointer">
             <Clapperboard className="mr-2 h-4 w-4" />
-            SOMA KONNECT Studio
+            SomaKonnect Studio
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
