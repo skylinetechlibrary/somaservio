@@ -16,6 +16,7 @@ import ProfileSetupGate from "@/components/auth/ProfileSetupGate";
 import CountryAccessGate from "@/components/auth/CountryAccessGate";
 import RoutePreloader from "@/components/RoutePreloader";
 import AppShell from "@/components/layout/AppShell";
+import NotificationBell from "@/components/NotificationBell";
 import LoadingScreen from "@/components/LoadingScreen";
 
 // Eager-loaded lightweight routes (instant nav, small bundles)
@@ -299,6 +300,7 @@ const App = () => (
               <Route path="/anthems" element={<FeatureGate feature="anthems" name="Anthems"><Anthems /></FeatureGate>} />
               <Route path="/studio" element={<ProtectedRoute><StudioLayout /></ProtectedRoute>}>
                 <Route index element={<StudioDashboard />} />
+                <Route path="notifications" element={<NotificationBell display="page" />} />
                 <Route path="content" element={<Navigate to="/studio/videos" replace />} />
                 <Route path="videos" element={<StudioVideos />} />
                 <Route path="videos/upload" element={<StudioVideoUpload />} />

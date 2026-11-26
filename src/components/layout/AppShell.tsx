@@ -13,8 +13,8 @@ interface AppShellProps {
  * AppShell
  * --------------------------------------------------------------
  * Premium desktop/tablet layout with a fixed left sidebar. There is no
- * shell top bar: the sidebar holds its own hide/show toggle and, on pages
- * without their own header, the notification bell and profile menu.
+ * shell top bar: the sidebar holds its own hide/show toggle. Page-owned
+ * controls take priority; floating actions are omitted on crowded pages.
  *
  * Mobile (< lg): the shell collapses — bottom nav and per-page
  * headers stay untouched. The sidebar trigger is hidden so the
@@ -43,6 +43,10 @@ const AppShell = ({ children }: AppShellProps) => {
 
   if (isBare) return <>{children}</>;
 
+  const hidesFloatingActions = ["/videos", "/schools", "/studio"].some(
+    (path) => location.pathname === path || location.pathname.startsWith(`${path}/`),
+  );
+
   return (
     <SidebarProvider defaultOpen>
       <div className="flex min-h-svh w-full bg-background lg:[--resource-preview-left:var(--sidebar-width)] lg:[&:has([data-state=collapsed])]:[--resource-preview-left:var(--sidebar-width-icon)]">
@@ -54,7 +58,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           {/* Pages with their own header already show bell + profile; others get them top-right. */}
-          {user && !usesPageHeader(location.pathname) && (
+          {user && !usesPageHeader(location.pathname) && !hidesFloatingActions && (
             <ShellHeaderActions className="hidden lg:flex fixed top-3 right-4 z-40 rounded-full border border-border bg-background/90 px-2 py-1 shadow-sm backdrop-blur" />
           )}
           <main className="flex-1 min-w-0">{children}</main>

@@ -172,9 +172,9 @@ export const AppSidebar = () => {
       <SidebarHeader className={cn("py-1.5", collapsed ? "items-center gap-1 px-1" : "flex-row items-center justify-between gap-1 px-3")}>
         <button
           onClick={() => navigate("/")}
-          className={cn("flex min-w-0 items-center gap-2 rounded-lg py-1 hover:bg-sidebar-accent transition-colors", collapsed ? "px-1" : "px-2")}
+          className={cn("flex min-w-0 items-center gap-2 rounded-lg py-1 hover:bg-sidebar-accent transition-colors", collapsed ? "px-1" : "px-1")}
         >
-          <img src={somaLogo} alt="SOMA KONNECT" className="h-7 w-7 rounded-md object-contain" />
+          <img src={somaLogo} alt="SOMA KONNECT" className={cn("shrink-0 rounded-md object-contain", collapsed ? "h-8 w-8" : "h-9 w-9")} />
           {!collapsed && (
             <div className="flex flex-col items-start leading-tight">
               <span className="text-sm font-bold text-sidebar-foreground">SOMA KONNECT</span>

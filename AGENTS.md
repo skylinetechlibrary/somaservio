@@ -1,7 +1,7 @@
 
 - Media processing state lives in `media_processing_jobs` (one active/completed job per media) plus server-only columns on `videos`; only service_role may write them — keeps processing server-controlled.
 - Cloudflare media infra lives in `infra/cloudflare/soma-media/` (Worker + Container), deployed manually with Wrangler and excluded from the app build; all calls are HMAC-signed and gated by PROCESSING_ENABLED.
-- AppShell has no top bar: the sidebar holds its toggle, plus bell/profile off page-header routes; previews take their desktop left offset from live sidebar state (zero outside the shell).
+- AppShell has no top bar: its fallback actions omit content-conflicting routes; Studio Notifications reuse the existing notification list in page mode. Previews take their desktop left offset from live sidebar state (zero outside the shell).
 - Related-resource grids reuse ResourceCard and the Library download handler, keeping cards and access flows consistent.
 - Profile content tabs share a non-mutating sort helper and selector, sorting authorized rows before pagination; private downloads and saved activity remain on the personal profile only.
 - BookshelfSelector renders one ordered book collection; container width determines row capacity and shared CSS sizing scales books and wooden decorations together, avoiding duplicated layouts and viewport-only sizing.

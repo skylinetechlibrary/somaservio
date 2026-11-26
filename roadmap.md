@@ -101,3 +101,7 @@
 - [x] School dashboard forms: one-at-a-time streams, unique class teacher, subject dropdown, no class description, learner subjects from class, per-class teacher assignments (invite + edit), remove teacher Title/Role
 - [x] Show the app bottom tabs in the learner portal, teacher portal and Independent Creator dashboard on phones and tablets (hidden during full-screen teacher chat and live hosting); build OK. Signed-in portal check unavailable (external unmanaged Supabase).
 - [x] Restore production video playback: private-file check now recognises visible video records; all 15 published uploaded videos load on somakonnect.com (desktop + phone playback verified), hidden/deleted videos and private documents stay blocked; 4 tests pass.
+- [x] Remove floating bell/profile on Videos, Schools and Studio; add Studio sidebar Notifications and Profile entries.
+- [x] Hide Home's username on phones and slightly enlarge the main sidebar logo.
+- [x] Verify public desktop/phone layout: 36px logo, working sidebar toggle, no floating actions on Videos/Schools, avatar-only phone Home and no horizontal overflow; build OK.
+- [ ] Verify signed-in Studio Notifications/Profile and Home photo with a real account — blocked by external unmanaged Supabase session access.

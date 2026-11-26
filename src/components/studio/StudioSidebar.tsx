@@ -2,7 +2,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Video, FileText, Radio, BarChart3,
   Users, MessageSquare, DollarSign, Shield, Settings, ArrowLeft,
-  GraduationCap, BookOpen, Megaphone, ShoppingBag,
+  GraduationCap, BookOpen, Megaphone, ShoppingBag, Bell, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ const tailItems = [
   { to: "/studio/monetization", icon: DollarSign, label: "Monetization", locked: true },
   { to: "/studio/copyright", icon: Shield, label: "Copyright" },
   { to: "/studio/settings", icon: Settings, label: "Settings" },
+  { to: "/studio/notifications", icon: Bell, label: "Notifications" },
+  { to: "/profile", icon: UserRound, label: "Profile" },
 ];
 
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {

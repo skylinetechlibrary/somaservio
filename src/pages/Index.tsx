@@ -138,12 +138,12 @@ const Index = () => {
         {/* Right: bell + avatar */}
         <div className="flex items-center gap-2">
           {user && <NotificationBell className="lg:hidden" />}
-          <Link to={user ? "/profile" : "/auth"} className="flex items-center gap-1.5">
+          <Link to={user ? "/profile" : "/auth"} aria-label={user ? "Profile" : "Sign in"} className="flex items-center gap-1.5">
             <Avatar className="h-9 w-9 border-2 border-border shadow-sm">
               <AvatarImage src={profile?.avatar_url || ""} />
               <AvatarFallback className="text-xs font-semibold bg-muted">{initials}</AvatarFallback>
             </Avatar>
-            <span className="inline-block max-w-[80px] truncate text-xs font-semibold min-[400px]:max-w-[120px] sm:max-w-[160px] sm:text-sm">
+            <span className="hidden sm:inline-block sm:max-w-[160px] truncate text-sm font-semibold">
               {profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() || "Profile" : "Sign in"}
             </span>
           </Link>
@@ -158,7 +158,8 @@ const Index = () => {
       {/* ── HERO SECTION ── */}
       <section className="relative z-10 px-5 pt-10 pb-6 text-center lg:pt-16 lg:pb-10">
         <h1 className="text-2xl lg:text-4xl font-bold tracking-tight mb-1">
-          Welcome back, {firstName} 👋
+          <span className="sm:hidden">Welcome back 👋</span>
+          <span className="hidden sm:inline">Welcome back, {firstName} 👋</span>
         </h1>
         <p className="text-sm lg:text-base text-muted-foreground mb-6 lg:mb-8">
           Continue your learning journey.
