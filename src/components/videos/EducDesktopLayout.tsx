@@ -46,6 +46,7 @@ import {
 import type { VideoTab } from "./VideoTabs";
 import { useVideoSound } from "@/hooks/useVideoSound";
 import { openVideoComments, useVideoCommentCounts } from "@/hooks/useVideoCommentCounts";
+import { ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 
 interface Props {
   videos: any[];
@@ -434,6 +435,11 @@ const EducDesktopLayout = ({
           )}
         </div>
       </ScrollArea>
+      {currentUser && (
+        <div className="video-surface-theme shrink-0 border-t border-border p-2 text-foreground">
+          <ShellHeaderActions className="justify-center" />
+        </div>
+      )}
     </aside>
   );
 

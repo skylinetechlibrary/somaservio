@@ -105,3 +105,7 @@
 - [x] Hide Home's username on phones and slightly enlarge the main sidebar logo.
 - [x] Verify public desktop/phone layout: 36px logo, working sidebar toggle, no floating actions on Videos/Schools, avatar-only phone Home and no horizontal overflow; build OK.
 - [ ] Verify signed-in Studio Notifications/Profile and Home photo with a real account — blocked by external unmanaged Supabase session access.
+- [x] Place notification/profile controls inside the Videos and educational-video sidebars, including collapsed video navigation.
+- [x] Make shared desktop and mobile video comments black with readable text and fields; preserve comment actions.
+- [x] Verify black comments, readable text/fields and no horizontal overflow at 390/834/1206px; desktop video sidebar collapses to 56px; three existing comment tests pass, build OK.
+- [ ] Verify signed-in video-sidebar bell/profile actions — blocked by external unmanaged Supabase session access.

@@ -21,7 +21,7 @@
 - PDF pages render through the shared `pdfRenderPlan` at live device pixel ratio × settled zoom (capped to browser canvas limits) and swap in off-screen renders; CSS upscaling a smaller bitmap is what makes previews blurry.
 - Video likes use one page mutation owner and an idempotent RLS-scoped RPC; serialized triggers derive counts from unique records and block counter overwrites to prevent refresh/concurrency drift.
 - Video players share account-keyed sound preferences and a cancellable autoplay fallback; temporary browser muting never persists as a user preference.
-- All video comment surfaces reuse one thread panel; database triggers own persisted counts and unique comment likes, while shared count notifications synchronize visible feed controls without touching playback.
+- All video comment surfaces reuse one thread panel with scoped video contrast tokens (including the mobile sheet); video rails reuse ShellHeaderActions to avoid duplicate account controls. Database triggers own persisted counts and unique comment likes, while shared count notifications synchronize visible feed controls without touching playback.
 - Private messaging reuses existing records with UUID-idempotent sends, timestamp/ID cursor RPCs and virtualized history; recipient/active-conversation subscriptions avoid global message channels.
 - Message attachments use owner/conversation-scoped R2 keys with membership-checked signing; generic brokers never authorize message buckets. Chats use in-memory copies, not raw links.
 - All generic R2 brokers, incl. the r2-public proxy, authorize private keys via `_shared/r2-object-access.ts` (server-only `r2_object_owners`, namespace control, RLS-visible references).

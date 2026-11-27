@@ -44,6 +44,7 @@ import { dedupeById } from "@/lib/stability";
 import VideoCommentThreadPanel from "./VideoCommentThreadPanel";
 import VideoComments from "./VideoComments";
 import { openVideoComments, useVideoCommentCounts } from "@/hooks/useVideoCommentCounts";
+import { ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 
 const desktopViewedVideos = new Set<string>();
 
@@ -464,6 +465,7 @@ export const VerticalActions = ({
 
 // ---- Sidebar ----
 const Sidebar = ({
+  currentUser,
   collapsed,
   onToggleCollapsed,
   activeTab,
@@ -472,6 +474,7 @@ const Sidebar = ({
   onSearchChange,
   liveCounts,
 }: {
+  currentUser: any;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   activeTab: VideoTab;
@@ -553,6 +556,11 @@ const Sidebar = ({
           })}
         </div>
       </ScrollArea>
+      {currentUser && (
+        <div className="video-surface-theme shrink-0 border-t border-border p-2 text-foreground">
+          <ShellHeaderActions className={cn("justify-center", collapsed && "flex-col gap-1")} />
+        </div>
+      )}
       <div className="p-2 border-t border-white/10">
         <button
           onClick={() => onTabChange("live")}
@@ -935,6 +943,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     return (
       <div className="flex h-dvh bg-black overflow-hidden">
         <Sidebar
+          currentUser={currentUser}
           collapsed={sidebarCollapsed}
           onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
           activeTab={activeTab}
@@ -955,6 +964,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     return (
       <div className="flex-1 flex bg-black">
         <Sidebar
+          currentUser={currentUser}
           collapsed={sidebarCollapsed}
           onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
           activeTab={activeTab}
@@ -1003,6 +1013,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   return (
     <div ref={stageRef} className="flex h-dvh bg-black overflow-hidden">
       <Sidebar
+        currentUser={currentUser}
         collapsed={sidebarCollapsed}
         onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
         activeTab={activeTab}

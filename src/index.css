@@ -178,6 +178,18 @@ All colors MUST be HSL.
 }
 
 @layer base {
+  /* Video-only contrast; the rest of the app stays light. */
+  .video-surface-theme {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 96%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 68%;
+    --border: 0 0% 20%;
+    --input: 0 0% 24%;
+    --accent-foreground: 0 0% 100%;
+    color-scheme: dark;
+  }
+
   * {
     @apply border-border;
   }

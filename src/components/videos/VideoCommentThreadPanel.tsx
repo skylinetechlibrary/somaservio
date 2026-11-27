@@ -135,7 +135,7 @@ export default function VideoCommentThreadPanel({ videoId, currentUser, onCountC
       <Button variant="ghost" size="sm" aria-label={`Like comment by ${name}`} aria-pressed={liked.has(comment.id)} onClick={() => void toggleLike(comment)} className={cn("h-12 w-9 shrink-0 flex-col gap-0.5 px-0 text-xs text-muted-foreground", liked.has(comment.id) && "text-destructive")}><Heart className={cn("h-4 w-4", liked.has(comment.id) && "fill-current")} />{comment.likes_count || 0}</Button>
     </div>;
   };
-  return <section aria-label="Video comments" data-scrollable className="flex h-full min-h-0 flex-col bg-background text-foreground">
+  return <section aria-label="Video comments" data-scrollable className="video-surface-theme flex h-full min-h-0 flex-col bg-background text-foreground">
     {showHeading && <h2 className="shrink-0 border-b px-4 py-3 text-center text-sm font-semibold" aria-live="polite">{rows.length} Comments</h2>}
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
       {loading ? <div role="status" className="py-8 text-center text-sm text-muted-foreground">Loading comments…</div> : failed ? <div className="py-6 text-center"><p className="text-sm text-muted-foreground">Could not load comments</p><Button variant="ghost" onClick={() => void load()}>Try again</Button></div> : !threads.length ? <p className="py-8 text-center text-sm text-muted-foreground">No comments yet. Be the first!</p> : <div className="space-y-4">{threads.slice().reverse().map(({ comment, replies }) => <div key={comment.id}>
