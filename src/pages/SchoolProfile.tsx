@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, GraduationCap } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import { UserMenu } from '@/components/UserMenu';
+import { ShellHeaderActions } from '@/components/layout/ShellNavSlots';
 import { useSchool } from '@/hooks/useSchools';
 import SchoolHomeTab from '@/components/schools/tabs/SchoolHomeTab';
 import SchoolAcademicsTab from '@/components/schools/tabs/SchoolAcademicsTab';
@@ -126,9 +127,7 @@ const SchoolProfile = () => {
             </Link>
             <h1 className="text-lg font-bold line-clamp-1">{school.name}</h1>
           </div>
-          <div className="lg:hidden">
-            <UserMenu />
-          </div>
+          <ShellHeaderActions />
         </div>
       </header>
 

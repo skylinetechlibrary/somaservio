@@ -491,7 +491,12 @@ const Sidebar = ({
         collapsed ? "w-14" : "w-56"
       )}
     >
-      <div className="p-2 flex items-center justify-end border-b border-white/10">
+      <div className={cn("p-2 flex items-center border-b border-white/10", collapsed ? "flex-col gap-1" : "justify-between gap-2")}>
+        {currentUser && (
+          <div className="video-surface-theme text-foreground">
+            <ShellHeaderActions className={cn(collapsed && "flex-col gap-1")} />
+          </div>
+        )}
         <button
           onClick={onToggleCollapsed}
           className="p-2 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition"
@@ -556,11 +561,6 @@ const Sidebar = ({
           })}
         </div>
       </ScrollArea>
-      {currentUser && (
-        <div className="video-surface-theme shrink-0 border-t border-border p-2 text-foreground">
-          <ShellHeaderActions className={cn("justify-center", collapsed && "flex-col gap-1")} />
-        </div>
-      )}
       <div className="p-2 border-t border-white/10">
         <button
           onClick={() => onTabChange("live")}

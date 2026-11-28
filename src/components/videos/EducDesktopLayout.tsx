@@ -270,6 +270,11 @@ const EducDesktopLayout = ({
           <Plus className="h-4 w-4 mr-1" />
           Upload
         </Button>
+        {currentUser && (
+          <div className="video-surface-theme text-foreground">
+            <ShellHeaderActions />
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-2 px-3 pb-2 overflow-x-auto">
         <Select value={selectedClass} onValueChange={(v) => {
@@ -435,11 +440,6 @@ const EducDesktopLayout = ({
           )}
         </div>
       </ScrollArea>
-      {currentUser && (
-        <div className="video-surface-theme shrink-0 border-t border-border p-2 text-foreground">
-          <ShellHeaderActions className="justify-center" />
-        </div>
-      )}
     </aside>
   );
 

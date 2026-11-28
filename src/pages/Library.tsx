@@ -338,9 +338,6 @@ const LibraryPage = () => {
               </h1>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="lg:hidden">
-                <ShellHeaderActions />
-              </div>
               <Button
                 onClick={() => { if (requireApproval()) setShowUpload(true); }}
                 variant="secondary"
@@ -351,6 +348,7 @@ const LibraryPage = () => {
                 <span className="hidden sm:inline">Upload Resource</span>
                 <span className="sm:hidden">Upload</span>
               </Button>
+              <ShellHeaderActions />
             </div>
           </div>
         </div>
