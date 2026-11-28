@@ -43,7 +43,7 @@ const AppShell = ({ children }: AppShellProps) => {
 
   if (isBare) return <>{children}</>;
 
-  const hidesFloatingActions = ["/videos", "/schools", "/studio", "/anthems"].some(
+  const hidesFloatingActions = ["/videos", "/schools", "/studio", "/anthems", "/library"].some(
     (path) => location.pathname === path || location.pathname.startsWith(`${path}/`),
   );
 

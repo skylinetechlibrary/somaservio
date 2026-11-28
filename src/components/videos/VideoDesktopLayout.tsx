@@ -494,7 +494,7 @@ const Sidebar = ({
       <div className={cn("p-2 flex items-center border-b border-white/10", collapsed ? "flex-col gap-1" : "justify-between gap-2")}>
         {currentUser && (
           <div className="video-surface-theme text-foreground">
-            <ShellHeaderActions className={cn(collapsed && "flex-col gap-1")} />
+            <ShellHeaderActions className={cn(collapsed ? "flex-col-reverse gap-1" : "flex-row-reverse")} />
           </div>
         )}
         <button
