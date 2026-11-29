@@ -109,3 +109,10 @@
 - [x] Make shared desktop and mobile video comments black with readable text and fields; preserve comment actions.
 - [x] Verify black comments, readable text/fields and no horizontal overflow at 390/834/1206px; desktop video sidebar collapses to 56px; three existing comment tests pass, build OK.
 - [ ] Verify signed-in video-sidebar bell/profile actions — blocked by external unmanaged Supabase session access.
+
+## Global navigation
+- [ ] Audit and correct route restoration, redirects and Back fallbacks.
+- [ ] Restore per-history-entry listing controls and scroll across modules.
+- [ ] Make resource previews participate in Back/Forward without changing access.
+- [ ] Run page-level requirements and desktop/mobile browser journeys.
+- [ ] Verify real authenticated school/teacher/learner/login journeys (requires an available account session).
