@@ -56,11 +56,8 @@ const Index = () => {
           .abortSignal(signal)
           .single();
         setProfile(data);
-        // Independent creators land on the Creator Dashboard once per session
-        if ((data as any)?.account_type === "creator" && !sessionStorage.getItem("soma_creator_redirected")) {
-          sessionStorage.setItem("soma_creator_redirected", "1");
-          navigate("/creator", { replace: true });
-        }
+        // Role landing is handled after login. Home and its history entries
+        // must remain reachable for every account type.
       }
     }, { key: "home:user", cancelPrevious: true });
   }, [run, navigate]);

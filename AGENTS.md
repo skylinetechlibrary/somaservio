@@ -40,3 +40,4 @@
 - Edge functions get Supabase keys only via `_shared/supabase-keys.ts` (sb_ keys first); web code uses client.ts's exported publishable key, so legacy JWT keys can retire.
 - Auth storage (`clockSkewSafeStorage`) re-bases new session expiry on device time; wrong clocks otherwise loop refreshes.
 - School invitation eligibility lives in `private.school_invitation_block_reason`, reused by invite/accept RPCs, staff/invitee check RPCs and triggers on invitations and membership tables; one rule set prevents API or direct-write bypass.
+- NavigationLifecycle wraps the existing BrowserRouter navigator: URLs stay authoritative, repeated destinations do not push duplicates, and entry-keyed presentation state/scroll restore without retaining private records. Use useNavigationState only for listing controls and positions, never authorization, fetched records or form drafts.

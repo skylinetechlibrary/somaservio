@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import FeatureGate from "@/components/features/FeatureGate";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
+import NavigationLifecycle from '@/components/NavigationLifecycle';
 import SessionExpiryWatcher from "@/components/auth/SessionExpiryWatcher";
 import ProfileSetupGate from "@/components/auth/ProfileSetupGate";
 import CountryAccessGate from "@/components/auth/CountryAccessGate";
@@ -187,6 +188,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <NavigationLifecycle>
           <RouteTracker />
           <SessionExpiryWatcher />
           <ProfileSetupGate />
@@ -324,6 +326,7 @@ const App = () => (
             </Routes>
           </Suspense>
           </AppShell>
+          </NavigationLifecycle>
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>

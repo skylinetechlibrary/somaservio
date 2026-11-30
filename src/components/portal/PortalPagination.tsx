@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { paginate } from "@/lib/paginate";
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useNavigationReset } from '@/hooks/useNavigationReset';
 
 /** Paged slice of a list; returns to page 1 whenever `resetKey` changes. */
-export function usePagedItems<T>(items: T[], pageSize: number, resetKey: unknown = null) {
-  const [page, setPage] = useState(1);
+export function usePagedItems<T>(items: T[], pageSize: number, resetKey: unknown = null, stateKey = 'portal.page') {
+  const [page, setPage] = useNavigationState(stateKey, 1);
   const anchorRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => setPage(1), [resetKey]);
+  useNavigationReset(() => setPage(1), [typeof resetKey === 'number' ? 'list' : resetKey]);
   const result = useMemo(() => paginate(items, page, pageSize), [items, page, pageSize]);
   const goTo = (next: number) => {
     setPage(next);

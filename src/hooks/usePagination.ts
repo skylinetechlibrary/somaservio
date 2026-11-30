@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { useNavigationState } from './useNavigationState';
+import { useNavigationReset } from './useNavigationReset';
 
 export const PUBLIC_PAGE_SIZE = 20;
 export const ADMIN_PAGE_SIZE = 25;
 export const MANAGEMENT_PAGE_SIZE = 25;
 
 interface UsePaginationOptions {
+  stateKey?: string;
   pageSize?: number;
   /**
    * When this value changes (e.g. filters or search query), page resets to 1.
@@ -20,14 +23,14 @@ export function usePagination<T = unknown>(
   options: UsePaginationOptions = {}
 ) {
   const { pageSize = PUBLIC_PAGE_SIZE, resetKey, scrollToTop = true } = options;
-  const [page, setPageInternal] = useState(1);
+  const [page, setPageInternal] = useNavigationState(options.stateKey ?? 'pagination.page', 1);
 
   const key = useMemo(() => {
-    try { return JSON.stringify(resetKey ?? null); } catch { return String(resetKey); }
+    try { return typeof resetKey === 'number' ? 'list' : JSON.stringify(resetKey ?? null).replace(/:\d+("?)$/, '$1'); } catch { return String(resetKey); }
   }, [resetKey]);
 
   // Reset to page 1 when filters/search change
-  useEffect(() => {
+  useNavigationReset(() => {
     setPageInternal(1);
   }, [key]);
 
@@ -37,8 +40,8 @@ export function usePagination<T = unknown>(
 
   // Clamp page if list shrinks
   useEffect(() => {
-    if (page > totalPages) setPageInternal(1);
-  }, [page, totalPages]);
+    if (total > 0 && page > totalPages) setPageInternal(totalPages);
+  }, [page, totalPages, total]);
 
   const setPage = useCallback((p: number) => {
     setPageInternal(Math.min(Math.max(1, p), totalPages));
@@ -59,18 +62,18 @@ export function usePagination<T = unknown>(
  */
 export function useServerPagination(options: UsePaginationOptions & { total: number }) {
   const { pageSize = PUBLIC_PAGE_SIZE, resetKey, total, scrollToTop = true } = options;
-  const [page, setPageInternal] = useState(1);
+  const [page, setPageInternal] = useNavigationState(options.stateKey ?? 'server-pagination.page', 1);
 
   const key = useMemo(() => {
-    try { return JSON.stringify(resetKey ?? null); } catch { return String(resetKey); }
+    try { return typeof resetKey === 'number' ? 'list' : JSON.stringify(resetKey ?? null).replace(/:\d+("?)$/, '$1'); } catch { return String(resetKey); }
   }, [resetKey]);
 
-  useEffect(() => { setPageInternal(1); }, [key]);
+  useNavigationReset(() => { setPageInternal(1); }, [key]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   useEffect(() => {
-    if (page > totalPages) setPageInternal(1);
-  }, [page, totalPages]);
+    if (total > 0 && page > totalPages) setPageInternal(totalPages);
+  }, [page, totalPages, total]);
 
   const setPage = useCallback((p: number) => {
     setPageInternal(Math.min(Math.max(1, p), totalPages));

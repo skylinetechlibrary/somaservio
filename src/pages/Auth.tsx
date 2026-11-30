@@ -187,7 +187,7 @@ const Auth = () => {
         ? "No account was created. You can try again whenever you're ready."
         : `Google sign-in could not be completed${desc ? `: ${desc.replace(/\+/g, " ")}` : ""}. No account was created. Please try again.`,
     );
-    window.history.replaceState(null, "", window.location.pathname + "?tab=signup");
+    setSearchParams({ tab: 'signup' }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
