@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useParams, Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ import { breadcrumbJsonLd, schoolJsonLd } from '@/lib/seo';
 
 const SchoolProfile = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useNavigationState("pages/SchoolProfile.tsx.activeTab", 'home');
   
   const {
     school,

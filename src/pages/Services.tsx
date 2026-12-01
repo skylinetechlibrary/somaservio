@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect } from "react";
@@ -106,14 +107,14 @@ const Services = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
-  const [selectedDistrict, setSelectedDistrict] = useState<string>("");
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [minRating, setMinRating] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState("products");
-  const [productTypeFilter, setProductTypeFilter] = useState<"all" | "product" | "service">("all");
+  const [searchQuery, setSearchQuery] = useNavigationState("pages/Services.tsx.searchQuery", "");
+  const [selectedCategory, setSelectedCategory] = useNavigationState<string | null>("pages/Services.tsx.selectedCategory", null);
+  const [selectedSubcategory, setSelectedSubcategory] = useNavigationState<string | null>("pages/Services.tsx.selectedSubcategory", null);
+  const [selectedDistrict, setSelectedDistrict] = useNavigationState<string>("pages/Services.tsx.selectedDistrict", "");
+  const [verifiedOnly, setVerifiedOnly] = useNavigationState("pages/Services.tsx.verifiedOnly", false);
+  const [minRating, setMinRating] = useNavigationState<number>("pages/Services.tsx.minRating", 0);
+  const [activeTab, setActiveTab] = useNavigationState("pages/Services.tsx.activeTab", "products");
+  const [productTypeFilter, setProductTypeFilter] = useNavigationState<"all" | "product" | "service">("pages/Services.tsx.productTypeFilter", "all");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [isProvider, setIsProvider] = useState(false);

@@ -1,3 +1,5 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,10 +70,10 @@ const ResourceList = ({ classLevel, resourceType, subject, term, topic, paperCat
   const [attachmentsByResource, setAttachmentsByResource] = useState<Record<string, DownloadChoiceAttachment[]>>({});
   const [loading, setLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [selectedResource, setSelectedResource] = useResourceHistoryState<Resource>("components/library/ResourceList.tsx", "resources");
   const [shareResource, setShareResource] = useState<Resource | null>(null);
   const [user, setUser] = useState<any>(null);
-  const [filters, setFilters] = useState<FilterOptions>({});
+  const [filters, setFilters] = useNavigationState<FilterOptions>("components/library/ResourceList.tsx.filters", {});
   const [examBoards, setExamBoards] = useState<{id: string;board_name: string;}[]>([]);
   const [downloadDialogFor, setDownloadDialogFor] = useState<Resource | null>(null);
   const { toast } = useToast();

@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useSearchParams, Link, useLocation } from "react-router-dom";
 import { Menu, Search, MessageCircle, School, Check, ChevronsUpDown, UserRound, ArrowLeft } from "lucide-react";
@@ -80,7 +81,7 @@ const TeacherShell = () => {
   // Full-screen chat and live hosting own the bottom edge (composer, live controls).
   const showBottomNav = !fullBleed && !pathname.startsWith("/teacher-dashboard/live/");
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useNavigationState("pages/teacher/TeacherLayout.tsx.search", "");
   const navigate = useNavigate();
   const unread = useUnreadMessagesCount(true);
 

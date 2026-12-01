@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState } from "react";
 import { PlayCircle, Search } from "lucide-react";
 import PortalVideoCard from "@/components/portal/PortalVideoCard";
@@ -48,7 +49,8 @@ const VideoGrid = ({ items, onOpen }: { items: LearnerVideoItem[]; onOpen: (v: L
 
 const LearnerVideoLessons = () => {
   const { loading, schoolVideos, libraryVideos } = useLearnerContent();
-  const [q, setQ] = useState("");
+  const [tab, setTab] = useNavigationState("learner.videos.tab", "school");
+  const [q, setQ] = useNavigationState("pages/learner/LearnerVideoLessons.tsx.q", "");
   const [active, setActive] = useState<LearnerVideoItem | null>(null);
 
   const filter = useMemo(
@@ -70,7 +72,7 @@ const LearnerVideoLessons = () => {
           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-video animate-pulse rounded-2xl bg-muted" />)}
         </div>
       ) : (
-        <Tabs defaultValue="school">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-4 rounded-xl">
             <TabsTrigger value="school">My school</TabsTrigger>
             <TabsTrigger value="library">Recommended</TabsTrigger>

@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -108,11 +109,11 @@ export const SchoolLearnersTab = ({ schoolId, schoolCode, schoolCategory, school
   const [learners, setLearners] = useState<Learner[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filterClass, setFilterClass] = useState('all');
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [search, setSearch] = useNavigationState("components/school-owner/SchoolLearnersTab.tsx.search", '');
+  const [filterClass, setFilterClass] = useNavigationState("components/school-owner/SchoolLearnersTab.tsx.filterClass", 'all');
+  const [view, setView] = useNavigationState<'grid' | 'list'>("components/school-owner/SchoolLearnersTab.tsx.view", 'grid');
   const [revealedCodes, setRevealedCodes] = useState<Set<string>>(new Set());
-  const [tab, setTab] = useState<ListTab>('physical');
+  const [tab, setTab] = useNavigationState<ListTab>("components/school-owner/SchoolLearnersTab.tsx.tab", 'physical');
   const [stats, setStats] = useState<EnrollmentStats | null>(null);
   const [inviteSignal, setInviteSignal] = useState(0);
 

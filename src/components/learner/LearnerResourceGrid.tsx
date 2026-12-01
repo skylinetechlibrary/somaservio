@@ -1,3 +1,4 @@
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import { useEffect, useState } from "react";
 import { FileText, Download, Bookmark, BookOpen, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +34,7 @@ export const LearnerResourceGrid = ({
   savedIds?: Set<string>;
   onToggleSave?: (item: LearnerResourceItem) => void;
 }) => {
-  const [preview, setPreview] = useState<LearnerResourceItem | null>(null);
+  const [preview, setPreview] = useResourceHistoryState<LearnerResourceItem>("components/learner/LearnerResourceGrid.tsx", "school_resources");
   const [view, setView] = useResourceViewMode();
   const [userId, setUserId] = useState<string | undefined>();
   const profiles = useUploaderProfiles(items.map((i) => i.uploader_id), view === "grid");

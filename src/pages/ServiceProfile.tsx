@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -135,7 +136,7 @@ const ServiceProfile = () => {
   const [quoteEmail, setQuoteEmail] = useState("");
   const [quoteSchool, setQuoteSchool] = useState("");
   const [submittingQuote, setSubmittingQuote] = useState(false);
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useNavigationState("pages/ServiceProfile.tsx.activeTab", "home");
   const [hasReviewed, setHasReviewed] = useState(false);
 
   useEffect(() => {

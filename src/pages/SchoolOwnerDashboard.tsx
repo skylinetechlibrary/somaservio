@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -55,10 +56,10 @@ const DASHBOARD_TABS = [
 const SchoolOwnerDashboard = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const [activeTab, setActiveTab] = useState<string | null>(isMobile ? null : 'overview');
+  const [activeTab, setActiveTab] = useNavigationState<string | null>("pages/SchoolOwnerDashboard.tsx.activeTab", isMobile ? null : 'overview');
   const [autoOpenAddResource, setAutoOpenAddResource] = useState(false);
   const [activityFocus, setActivityFocus] = useState<{ userId: string; name: string } | null>(null);
-  const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
+  const [selectedSchoolId, setSelectedSchoolId] = useNavigationState<string | null>("pages/SchoolOwnerDashboard.tsx.selectedSchoolId", null);
   
   
   const { schools: allSchools, loading: schoolsLoading, refetch } = useMySchools();

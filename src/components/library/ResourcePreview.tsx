@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX, ZoomIn, ZoomOut, Maximize, Minimize, BookOpen, File, Scan } from "lucide-react";
@@ -68,7 +69,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useNavigationState(`components/library/ResourcePreview.tsx.currentPage:${bucket}:${resource.id}`, 1);
   const [totalPages, setTotalPages] = useState(1);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [flipping, setFlipping] = useState(false);
@@ -76,8 +77,8 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   const isMobile = useIsMobile();
   const playFlipSound = usePageFlipSound();
   const [panelOpen, setPanelOpen] = useState(false);
-  const [pageMode, setPageMode] = useState<"single" | "spread">("spread");
-  const [zoom, setZoom] = useState(1);
+  const [pageMode, setPageMode] = useNavigationState<"single" | "spread">(`components/library/ResourcePreview.tsx.pageMode:${bucket}:${resource.id}`, "spread");
+  const [zoom, setZoom] = useNavigationState(`components/library/ResourcePreview.tsx.zoom:${bucket}:${resource.id}`, 1);
   const [actualZoom, setActualZoom] = useState(1);
   const [zoomRevision, setZoomRevision] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -189,7 +190,7 @@ const ResourcePreview = ({ resource, onClose, onDownload, onSelectRelated, onDow
   };
 
   useEffect(() => {
-    setCurrentPage(1);
+    // Page number restores per document and history entry.
     setTotalPages(1);
     changeZoom(1);
     loadPreview();

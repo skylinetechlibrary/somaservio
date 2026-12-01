@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState } from "react";
 import { BookOpen, Pencil, Plus, Sparkles, Users } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -16,7 +17,7 @@ export default function TeacherCourses() {
   const { userId, activeSchoolId, workspace } = useTeacherContext();
   const { data: courses = [], isLoading, refetch } = useMyCourses("all", activeSchoolId);
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"all" | "mine" | "school" | "recommended">("all");
+  const [tab, setTab] = useNavigationState<"all" | "mine" | "school" | "recommended">("pages/teacher/TeacherCourses.tsx.tab", "all");
   const recommended = useRecommendedCourses(24, tab === "recommended");
   const [editing, setEditing] = useState<Course | null>(null);
   const [open, setOpen] = useState(false);

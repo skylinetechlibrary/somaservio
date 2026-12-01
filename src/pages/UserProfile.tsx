@@ -1,3 +1,5 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
 import { useProfileTabOrder } from "@/hooks/useProfileTabOrder";
@@ -58,10 +60,10 @@ const UserProfile = () => {
   const [followingCount, setFollowingCount] = useState(0);
   const [uploads, setUploads] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [resourcesSort, setResourcesSort] = useState<ProfileContentSort>("latest");
-  const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
-  const [selectedResource, setSelectedResource] = useState<any | null>(null);
+  const [searchQuery, setSearchQuery] = useNavigationState("pages/UserProfile.tsx.searchQuery", "");
+  const [resourcesSort, setResourcesSort] = useNavigationState<ProfileContentSort>("pages/UserProfile.tsx.resourcesSort", "latest");
+  const [videosSort, setVideosSort] = useNavigationState<ProfileContentSort>("pages/UserProfile.tsx.videosSort", "latest");
+  const [selectedResource, setSelectedResource] = useResourceHistoryState<any>("pages/UserProfile.tsx", "resources");
 
   useEffect(() => {
     checkUser();

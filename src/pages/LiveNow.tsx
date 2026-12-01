@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import Seo from "@/components/seo/Seo";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -17,8 +18,8 @@ const LiveNow = () => {
   const navigate = useNavigate();
   const { liveSessions, scheduledSessions, loading } = useLiveSessions();
   const { role } = useUserRole();
-  const [selectedClass, setSelectedClass] = useState("all");
-  const [selectedSubject, setSelectedSubject] = useState("all");
+  const [selectedClass, setSelectedClass] = useNavigationState("pages/LiveNow.tsx.selectedClass", "all");
+  const [selectedSubject, setSelectedSubject] = useNavigationState("pages/LiveNow.tsx.selectedSubject", "all");
 
   const filteredSessions = liveSessions.filter((session) => {
     if (selectedClass !== "all" && session.class_level !== selectedClass) return false;

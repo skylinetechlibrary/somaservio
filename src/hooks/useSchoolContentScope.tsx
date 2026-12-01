@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,8 +16,8 @@ export type ContentScope = "mine" | "schools";
  */
 export function useSchoolContentScope() {
   const { targets, hasSchoolTargets, loading } = usePublishTargets();
-  const [scope, setScope] = useState<ContentScope>("mine");
-  const [schoolFilter, setSchoolFilter] = useState<string>("all");
+  const [scope, setScope] = useNavigationState<ContentScope>("hooks/useSchoolContentScope.tsx.scope", "mine");
+  const [schoolFilter, setSchoolFilter] = useNavigationState<string>("hooks/useSchoolContentScope.tsx.schoolFilter", "all");
 
   const schools = useMemo(
     () => targets.filter((t) => !!t.schoolId) as Array<{ schoolId: string; name: string }>,

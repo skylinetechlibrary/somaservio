@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +35,7 @@ const ProviderDashboard = () => {
   const [showPostDialog, setShowPostDialog] = useState(false);
   const [editingItem, setEditingItem] = useState<ProviderListingRecord | null>(null);
   const [avgRating, setAvgRating] = useState(0);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useNavigationState("pages/ProviderDashboard.tsx.activeTab", "overview");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   useEffect(() => { init(); }, []);

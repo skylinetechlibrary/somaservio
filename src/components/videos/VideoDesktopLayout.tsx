@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -872,9 +873,9 @@ const VideoDesktopLayout = (props: DesktopProps) => {
     loading = false,
   } = props;
 
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useNavigationState("components/videos/VideoDesktopLayout.tsx.index", 0);
   const { isMuted, setIsMuted } = useVideoSound();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useNavigationState("components/videos/VideoDesktopLayout.tsx.sidebarCollapsed", false);
   const commentCounts = useVideoCommentCounts();
   const stableVideos = useMemo(() => dedupeById(videos).map(video => ({ ...video, comments_count: commentCounts[video.id] ?? video.comments_count })), [videos, commentCounts]);
   const current = stableVideos[index];
@@ -882,7 +883,7 @@ const VideoDesktopLayout = (props: DesktopProps) => {
   const wheelLockRef = useRef(0);
 
   useEffect(() => {
-    setIndex((currentIndex) => (currentIndex >= stableVideos.length ? 0 : currentIndex));
+    if (stableVideos.length > 0) setIndex((currentIndex) => (currentIndex >= stableVideos.length ? 0 : currentIndex));
   }, [activeTab, stableVideos.length]);
 
   const orientation = useOrientation(current?.video_url || "", current?.thumbnail_url);

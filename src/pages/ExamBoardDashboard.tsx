@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,7 @@ const ExamBoardDashboard = () => {
   const [exams, setExams] = useState<any[]>([]);
   const [prices, setPrices] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useNavigationState("pages/ExamBoardDashboard.tsx.activeTab", "overview");
 
   useEffect(() => {
     checkAccess();

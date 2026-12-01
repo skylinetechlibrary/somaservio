@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -81,7 +82,7 @@ const VideoFeed = ({
   const [localVideos, setLocalVideos] = useState(() => dedupeById(videos));
   const [localLiked, setLocalLiked] = useState(likedVideos);
   const [localSaved, setLocalSaved] = useState(savedVideos);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useNavigationState("components/videos/VideoFeed.tsx.currentIndex", 0);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -92,7 +93,7 @@ const VideoFeed = ({
   // Sync with props
   useEffect(() => {
     setLocalVideos(dedupeById(videos));
-    setCurrentIndex((index) => Math.min(index, Math.max(0, videos.length - 1)));
+    if (videos.length > 0) setCurrentIndex((index) => Math.min(index, videos.length - 1));
   }, [videos]);
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState } from "react";
 import { Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,8 @@ export interface FilterOptions {
 }
 
 const AdvancedFilters = ({ onFiltersChange, examBoards = [] }: AdvancedFiltersProps) => {
-  const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<FilterOptions>({});
+  const [showFilters, setShowFilters] = useNavigationState("components/library/AdvancedFilters.tsx.showFilters", false);
+  const [filters, setFilters] = useNavigationState<FilterOptions>("components/library/AdvancedFilters.tsx.filters", {});
 
   const updateFilter = (key: keyof FilterOptions, value: string | undefined) => {
     const newFilters = { ...filters };

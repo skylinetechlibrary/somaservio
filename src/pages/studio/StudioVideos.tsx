@@ -1,3 +1,5 @@
+import { useNavigationReset } from '@/hooks/useNavigationReset';
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,12 +85,12 @@ export default function StudioVideos() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState<StatusKey>("all");
-  const [visibility, setVisibility] = useState<VisibilityKey>("all");
-  const [sort, setSort] = useState<"created_desc" | "created_asc" | "views_desc" | "likes_desc">("created_desc");
+  const [q, setQ] = useNavigationState("pages/studio/StudioVideos.tsx.q", "");
+  const [status, setStatus] = useNavigationState<StatusKey>("pages/studio/StudioVideos.tsx.status", "all");
+  const [visibility, setVisibility] = useNavigationState<VisibilityKey>("pages/studio/StudioVideos.tsx.visibility", "all");
+  const [sort, setSort] = useNavigationState<"created_desc" | "created_asc" | "views_desc" | "likes_desc">("pages/studio/StudioVideos.tsx.sort", "created_desc");
   const [selected, setSelected] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useNavigationState("pages/studio/StudioVideos.tsx.page", 1);
   const [now, setNow] = useState(Date.now());
   const [editVideoId, setEditVideoId] = useState<string | null>(null);
   const [shareVideo, setShareVideo] = useState<any>(null);
@@ -105,12 +107,12 @@ export default function StudioVideos() {
   // Teacher channels are pinned to one school, but teachers still need access
   // to their own personal (My Profile) uploads from the Studio.
   const isTeacherChannel = channel?.type === "teacher";
-  const [teacherScope, setTeacherScope] = useState<"mine" | "schools">("mine");
+  const [teacherScope, setTeacherScope] = useNavigationState<"mine" | "schools">("pages/studio/StudioVideos.tsx.teacherScope", "mine");
   const effScope = isTeacherChannel ? teacherScope : scope;
   const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
   const showScopeTabs = isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets);
   const isSchoolChannel = channel?.type === "school";
-  const [schoolTab, setSchoolTab] = useState<"admin" | "teachers">("admin");
+  const [schoolTab, setSchoolTab] = useNavigationState<"admin" | "teachers">("pages/studio/StudioVideos.tsx.schoolTab", "admin");
 
   const { data: schoolAdminIds = [] } = useQuery({
     queryKey: ["studio-school-admin-ids", channel?.refId],
@@ -198,7 +200,7 @@ export default function StudioVideos() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const clampedPage = Math.min(page, pageCount);
   const rows = filtered.slice((clampedPage - 1) * PAGE_SIZE, clampedPage * PAGE_SIZE);
-  useEffect(() => { setPage(1); }, [q, status, visibility, sort]);
+  useNavigationReset(() => { setPage(1); }, [q, status, visibility, sort]);
 
   const allSelected = rows.length > 0 && rows.every((r: any) => selected.includes(r.id));
   const toggleAll = () => {

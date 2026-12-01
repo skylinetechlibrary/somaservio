@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useMemo } from "react";
 import { Search, Heart, Eye, Bookmark, Share2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -84,12 +85,12 @@ const EducVideoFeed = ({
   onVideoClick,
 }: EducVideoFeedProps) => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useNavigationState("components/videos/EducVideoFeed.tsx.searchQuery", "");
   const [userEducationLevel, setUserEducationLevel] = useState<EducationLevel | null>(null);
-  const [selectedClass, setSelectedClass] = useState("all");
-  const [selectedSubject, setSelectedSubject] = useState("all");
-  const [selectedTerm, setSelectedTerm] = useState("all");
-  const [selectedTopic, setSelectedTopic] = useState("all");
+  const [selectedClass, setSelectedClass] = useNavigationState("components/videos/EducVideoFeed.tsx.selectedClass", "all");
+  const [selectedSubject, setSelectedSubject] = useNavigationState("components/videos/EducVideoFeed.tsx.selectedSubject", "all");
+  const [selectedTerm, setSelectedTerm] = useNavigationState("components/videos/EducVideoFeed.tsx.selectedTerm", "all");
+  const [selectedTopic, setSelectedTopic] = useNavigationState("components/videos/EducVideoFeed.tsx.selectedTopic", "all");
 
   // Load user's education level
   useEffect(() => {

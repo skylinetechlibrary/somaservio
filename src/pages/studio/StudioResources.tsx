@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,13 +31,13 @@ export default function StudioResources() {
   // Teacher channels are pinned to one school, but teachers still need to reach
   // their own personal (My Profile) uploads from the Studio.
   const isTeacherChannel = channel?.type === "teacher";
-  const [teacherScope, setTeacherScope] = useState<ContentScope>("mine");
+  const [teacherScope, setTeacherScope] = useNavigationState<ContentScope>("pages/studio/StudioResources.tsx.teacherScope", "mine");
   const effScope: ContentScope = isTeacherChannel ? teacherScope : scope;
   const setEffScope = isTeacherChannel ? setTeacherScope : setScope;
   const showScopeTabs = !inCreator && (isTeacherChannel || (channel?.type === "personal" && hasSchoolTargets));
   const isSchoolChannel = !inCreator && channel?.type === "school";
   /** School channel: "admin" = uploads by the school's own admins, "teachers" = everything else. */
-  const [schoolTab, setSchoolTab] = useState<"admin" | "teachers">("admin");
+  const [schoolTab, setSchoolTab] = useNavigationState<"admin" | "teachers">("pages/studio/StudioResources.tsx.schoolTab", "admin");
 
   const { data: schoolAdminIds = [] } = useQuery({
     queryKey: ["studio-school-admin-ids", channel?.refId],

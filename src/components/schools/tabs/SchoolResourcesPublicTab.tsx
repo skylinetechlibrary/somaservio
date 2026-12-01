@@ -1,3 +1,5 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { FileText } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -51,15 +53,15 @@ const SchoolResourcesPublicTab = ({ schoolId }: Props) => {
   const [schoolSubjects, setSchoolSubjects] = useState<string[]>([]);
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const [loading, setLoading] = useState(true);
-  const [previewResource, setPreviewResource] = useState<SchoolResource | null>(null);
+  const [previewResource, setPreviewResource] = useResourceHistoryState<SchoolResource>("components/schools/tabs/SchoolResourcesPublicTab.tsx", "school_resources");
 
-  const [selectedClass, setSelectedClass] = useState<string>('all');
-  const [selectedResourceType, setSelectedResourceType] = useState<string>('all');
-  const [selectedSubject, setSelectedSubject] = useState<string>('all');
-  const [selectedTerm, setSelectedTerm] = useState<string>('all');
-  const [selectedPaperCategory, setSelectedPaperCategory] = useState<string>('all');
-  const [selectedTheme, setSelectedTheme] = useState<string>('all');
-  const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [selectedClass, setSelectedClass] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedClass", 'all');
+  const [selectedResourceType, setSelectedResourceType] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedResourceType", 'all');
+  const [selectedSubject, setSelectedSubject] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedSubject", 'all');
+  const [selectedTerm, setSelectedTerm] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedTerm", 'all');
+  const [selectedPaperCategory, setSelectedPaperCategory] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedPaperCategory", 'all');
+  const [selectedTheme, setSelectedTheme] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedTheme", 'all');
+  const [selectedTopic, setSelectedTopic] = useNavigationState<string>("components/schools/tabs/SchoolResourcesPublicTab.tsx.selectedTopic", 'all');
 
   const { toast } = useToast();
 

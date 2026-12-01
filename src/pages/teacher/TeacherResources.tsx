@@ -1,3 +1,5 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import { useMemo, useState } from "react";
 import { BookOpen, FileText, Sparkles, Upload } from "lucide-react";
 import { PageHeading, SectionCard, EmptyState } from "@/components/learner/shared";
@@ -68,14 +70,14 @@ const TeacherResources = () => {
   const { userId, workspace, fullName, subjects: taught, myClasses } = useTeacherContext();
   const [view, setView] = useResourceViewMode();
   const { resources } = useTeacherDashboard();
-  const [tab, setTab] = useState<"all" | "mine" | "school" | "recommended">("all");
-  const [recoMode, setRecoMode] = useState<ResourceRecoMode>("for_you");
+  const [tab, setTab] = useNavigationState<"all" | "mine" | "school" | "recommended">("pages/teacher/TeacherResources.tsx.tab", "all");
+  const [recoMode, setRecoMode] = useNavigationState<ResourceRecoMode>("pages/teacher/TeacherResources.tsx.recoMode", "for_you");
   const reco = useTeacherResourceRecommendations(recoMode, tab === "recommended");
-  const [search, setSearch] = useState("");
-  const [cls, setCls] = useState("all");
-  const [subject, setSubject] = useState("all");
-  const [type, setType] = useState("all");
-  const [preview, setPreview] = useState<Previewable | null>(null);
+  const [search, setSearch] = useNavigationState("pages/teacher/TeacherResources.tsx.search", "");
+  const [cls, setCls] = useNavigationState("pages/teacher/TeacherResources.tsx.cls", "all");
+  const [subject, setSubject] = useNavigationState("pages/teacher/TeacherResources.tsx.subject", "all");
+  const [type, setType] = useNavigationState("pages/teacher/TeacherResources.tsx.type", "all");
+  const [preview, setPreview] = useResourceHistoryState<Previewable>("pages/teacher/TeacherResources.tsx", "resources");
 
   const data = resources.data || [];
   const classOpts = useMemo(() => classOptions([...myClasses.map((c) => c.name), ...data.map((r) => r.class_name)]), [data, myClasses]);

@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import JobsSubNav from "@/components/jobs/JobsSubNav";
 import Seo from "@/components/seo/Seo";
@@ -35,10 +36,10 @@ const Jobs = () => {
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [selectedJobType, setSelectedJobType] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("newest");
+  const [searchQuery, setSearchQuery] = useNavigationState("pages/Jobs.tsx.searchQuery", "");
+  const [selectedCategory, setSelectedCategory] = useNavigationState<string>("pages/Jobs.tsx.selectedCategory", "all");
+  const [selectedJobType, setSelectedJobType] = useNavigationState<string>("pages/Jobs.tsx.selectedJobType", "all");
+  const [sortBy, setSortBy] = useNavigationState<string>("pages/Jobs.tsx.sortBy", "newest");
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [contactJob, setContactJob] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

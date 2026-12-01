@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -40,12 +41,12 @@ type SortMode = 'newest' | 'oldest' | 'title';
 type ViewMode = 'grid' | 'list';
 
 const SchoolMemoTab = ({ media }: SchoolMemoTabProps) => {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [mediaType, setMediaType] = useState<MediaTypeFilter>('all');
-  const [mediaTypeSelect, setMediaTypeSelect] = useState<'all' | 'photo' | 'video'>('all');
-  const [sortMode, setSortMode] = useState<SortMode>('newest');
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useNavigationState<string>("components/schools/tabs/SchoolMemoTab.tsx.selectedCategory", 'all');
+  const [mediaType, setMediaType] = useNavigationState<MediaTypeFilter>("components/schools/tabs/SchoolMemoTab.tsx.mediaType", 'all');
+  const [mediaTypeSelect, setMediaTypeSelect] = useNavigationState<'all' | 'photo' | 'video'>("components/schools/tabs/SchoolMemoTab.tsx.mediaTypeSelect", 'all');
+  const [sortMode, setSortMode] = useNavigationState<SortMode>("components/schools/tabs/SchoolMemoTab.tsx.sortMode", 'newest');
+  const [viewMode, setViewMode] = useNavigationState<ViewMode>("components/schools/tabs/SchoolMemoTab.tsx.viewMode", 'grid');
+  const [search, setSearch] = useNavigationState("components/schools/tabs/SchoolMemoTab.tsx.search", '');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);

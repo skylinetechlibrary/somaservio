@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import Seo from "@/components/seo/Seo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAnthems, useUserAnthemFlags, toggleAnthemLike, toggleAnthemSave, ANTHEM_CATEGORIES, type Anthem } from "@/hooks/useAnthems";
@@ -48,8 +49,8 @@ const Waves = ({ active, className }: { active: boolean; className?: string }) =
 );
 
 export default function AnthemsPage() {
-  const [category, setCategory] = useState("all");
-  const [search, setSearch] = useState("");
+  const [category, setCategory] = useNavigationState("pages/Anthems.tsx.category", "all");
+  const [search, setSearch] = useNavigationState("pages/Anthems.tsx.search", "");
   const { anthems, loading } = useAnthems(category, search);
   const { isAdmin } = useUserRole();
   const isMobile = useIsMobile();
@@ -65,7 +66,7 @@ export default function AnthemsPage() {
 
   // Offline library
   const [offline, setOffline] = useState<Set<string>>(() => offlineAnthemIds());
-  const [showDownloads, setShowDownloads] = useState(false);
+  const [showDownloads, setShowDownloads] = useNavigationState("pages/Anthems.tsx.showDownloads", false);
   const [downloading, setDownloading] = useState<string | null>(null);
 
   const listSource = useMemo(

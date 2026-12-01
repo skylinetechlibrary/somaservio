@@ -16,3 +16,22 @@ describe('Back, Forward and refresh keep the actual page instead of redirecting 
     expect(screen.getByRole('heading').textContent).toBe('/');
   });
 });
+describe('Returning Back restores the previous listing state', () => {
+  it('A learner who searched a list, opened a detail page and pressed Back sees the same search', async () => {
+    window.history.replaceState(null, '', '/list');
+    const { default: NavigationLifecycle } = await import('./NavigationLifecycle');
+    const { useNavigationState } = await import('@/hooks/useNavigationState');
+    const { Routes, Route, Link } = await import('react-router-dom');
+    const { fireEvent, waitFor } = await import('@testing-library/react');
+    const List = () => {
+      const [q, setQ] = useNavigationState('test.search', '');
+      return <><input aria-label="Search" value={q} onChange={e => setQ(e.target.value)} /><Link to="/detail">Open</Link></>;
+    };
+    render(<BrowserRouter><NavigationLifecycle><Routes><Route path="/list" element={<List />} /><Route path="/detail" element={<h1>Detail</h1>} /></Routes></NavigationLifecycle></BrowserRouter>);
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'fractions' } });
+    fireEvent.click(screen.getByText('Open'));
+    await screen.findByRole('heading', { name: 'Detail' });
+    window.history.back();
+    await waitFor(() => expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('fractions'));
+  });
+});

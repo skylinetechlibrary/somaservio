@@ -111,8 +111,8 @@
 - [ ] Verify signed-in video-sidebar bell/profile actions — blocked by external unmanaged Supabase session access.
 
 ## Global navigation
-- [ ] Audit and correct route restoration, redirects and Back fallbacks.
-- [ ] Restore per-history-entry listing controls and scroll across modules.
-- [ ] Make resource previews participate in Back/Forward without changing access.
-- [ ] Run page-level requirements and desktop/mobile browser journeys.
+- [x] Audit and correct route restoration, redirects and Back fallbacks.
+- [x] Restore per-history-entry listing controls and scroll across modules.
+- [x] Make resource previews participate in Back/Forward without changing access.
+- [x] Run page-level requirements and desktop/mobile browser journeys.
 - [ ] Verify real authenticated school/teacher/learner/login journeys (requires an available account session).

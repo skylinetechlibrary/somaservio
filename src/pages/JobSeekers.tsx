@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import JobsSubNav from "@/components/jobs/JobsSubNav";
 import Seo from "@/components/seo/Seo";
@@ -34,10 +35,10 @@ const JobSeekers = () => {
   const navigate = useNavigate();
   const [jobSeekers, setJobSeekers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState<string>("all");
-  const [selectedExperience, setSelectedExperience] = useState<string>("all");
-  const [selectedSkill, setSelectedSkill] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useNavigationState("pages/JobSeekers.tsx.searchQuery", "");
+  const [selectedLocation, setSelectedLocation] = useNavigationState<string>("pages/JobSeekers.tsx.selectedLocation", "all");
+  const [selectedExperience, setSelectedExperience] = useNavigationState<string>("pages/JobSeekers.tsx.selectedExperience", "all");
+  const [selectedSkill, setSelectedSkill] = useNavigationState<string>("pages/JobSeekers.tsx.selectedSkill", "all");
   const [selectedJobSeeker, setSelectedJobSeeker] = useState<any>(null);
   const [allSkills, setAllSkills] = useState<string[]>([]);
   const { run } = useStableAsync();

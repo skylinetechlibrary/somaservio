@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Pencil, Plus, Users } from "lucide-react";
@@ -15,7 +16,7 @@ import { usePublishTargets } from "@/hooks/usePublishTargets";
 /** Creator / teacher / school workspace for building and managing courses. */
 const CourseManager = () => {
   const { targets } = usePublishTargets();
-  const [scope, setScope] = useState<string>("personal");
+  const [scope, setScope] = useNavigationState<string>("pages/courses/CourseManager.tsx.scope", "personal");
   const schoolId = scope === "personal" ? null : scope;
   const { data: courses = [], isLoading, refetch } = useMyCourses(schoolId ? "school" : "personal", schoolId);
   const [editing, setEditing] = useState<Course | null>(null);

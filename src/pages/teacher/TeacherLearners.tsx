@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Info, Users } from "lucide-react";
@@ -39,9 +40,9 @@ const TeacherLearners = () => {
   const [params] = useSearchParams();
   const { workspace, activeSchoolId, myClasses, userId } = useTeacherContext();
   const { learners } = useTeacherDashboard();
-  const [search, setSearch] = useState("");
-  const [group, setGroup] = useState<"physical" | "online">(params.get("group") === "online" ? "online" : "physical");
-  const [cls, setCls] = useState(() => {
+  const [search, setSearch] = useNavigationState("pages/teacher/TeacherLearners.tsx.search", "");
+  const [group, setGroup] = useNavigationState<"physical" | "online">("pages/teacher/TeacherLearners.tsx.group", params.get("group") === "online" ? "online" : "physical");
+  const [cls, setCls] = useNavigationState("pages/teacher/TeacherLearners.tsx.cls", () => {
     const c = params.get("class");
     return c ? normalizeClassLabel(c) : "all";
   });

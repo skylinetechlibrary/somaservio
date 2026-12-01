@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -13,9 +14,10 @@ import LearnerResourceGrid from "@/components/learner/LearnerResourceGrid";
 const LearnerResources = () => {
   const { mySubjects, userId } = useLearnerContext();
   const { loading, schoolResources, teacherResources, recommended } = useLearnerContent();
-  const [q, setQ] = useState("");
-  const [subject, setSubject] = useState("all");
-  const [type, setType] = useState("all");
+  const [tab, setTab] = useNavigationState("learner.resources.tab", "teachers");
+  const [q, setQ] = useNavigationState("pages/learner/LearnerResources.tsx.q", "");
+  const [subject, setSubject] = useNavigationState("pages/learner/LearnerResources.tsx.subject", "all");
+  const [type, setType] = useNavigationState("pages/learner/LearnerResources.tsx.type", "all");
   const [saved, setSaved] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -79,7 +81,7 @@ const LearnerResources = () => {
         </Select>
       </div>
 
-      <Tabs defaultValue="teachers">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4 flex w-full rounded-xl sm:inline-flex sm:w-auto">
           <TabsTrigger value="teachers" className="flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm">Teachers</TabsTrigger>
           <TabsTrigger value="school" className="flex-1 px-2 text-xs sm:flex-none sm:px-3 sm:text-sm">School</TabsTrigger>

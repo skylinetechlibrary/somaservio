@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useState, useRef } from 'react';
 import { TeacherInvitations } from '@/components/school-owner/TeacherInvitations';
 import { Button } from '@/components/ui/button';
@@ -103,11 +104,11 @@ export const SchoolTeachersTab = ({ schoolId, schoolCategory, onViewActivity }: 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [appeals, setAppeals] = useState<Appeal[]>([]);
   const [appealNames, setAppealNames] = useState<Record<string, string>>({});
-  const [showAppeals, setShowAppeals] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended' | 'ended'>('all');
-  const [view, setView] = useState<'grid' | 'list'>('list');
+  const [showAppeals, setShowAppeals] = useNavigationState("components/school-owner/SchoolTeachersTab.tsx.showAppeals", false);
+  const [statusFilter, setStatusFilter] = useNavigationState<'all' | 'active' | 'suspended' | 'ended'>("components/school-owner/SchoolTeachersTab.tsx.statusFilter", 'all');
+  const [view, setView] = useNavigationState<'grid' | 'list'>("components/school-owner/SchoolTeachersTab.tsx.view", 'list');
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useNavigationState("components/school-owner/SchoolTeachersTab.tsx.search", '');
   const [showAdd, setShowAdd] = useState(false);
   const [schoolCode, setSchoolCode] = useState('');
 

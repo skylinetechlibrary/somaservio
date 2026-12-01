@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { ShellSidebarToggle, ShellHeaderActions } from "@/components/layout/ShellNavSlots";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -20,9 +21,9 @@ import { cn } from "@/lib/utils";
 
 /** Public courses marketplace: curriculum-aware discovery for every SOMA audience. */
 const Courses = () => {
-  const [filters, setFilters] = useState<CourseFilters>({ courseType: "all", pricing: "all", sort: "new" });
-  const [showFilters, setShowFilters] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [filters, setFilters] = useNavigationState<CourseFilters>("pages/Courses.tsx.filters", { courseType: "all", pricing: "all", sort: "new" });
+  const [showFilters, setShowFilters] = useNavigationState("pages/Courses.tsx.showFilters", false);
+  const [viewMode, setViewMode] = useNavigationState<"grid" | "list">("pages/Courses.tsx.viewMode", "grid");
   const patch = (p: Partial<CourseFilters>) => setFilters((f) => ({ ...f, ...p }));
 
   const { countries } = useCountries();

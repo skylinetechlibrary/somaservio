@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft, Upload } from "lucide-react";
@@ -35,17 +36,17 @@ const LibraryPage = () => {
   const [educationLevel, setEducationLevel] = useState<EducationLevel | null>(null);
   const { countryId: myCountryId, curriculumId: myCurriculumId } = useMyCurriculumContext();
   const { curricula, defaultCurriculumId } = useCurricula(myCountryId, educationLevel);
-  const [selectedCurriculum, setSelectedCurriculum] = useState<string | null>(null);
+  const [selectedCurriculum, setSelectedCurriculum] = useNavigationState<string | null>("pages/Library.tsx.selectedCurriculum", null);
   const [levelLoading, setLevelLoading] = useState(true);
-  const [selectedClass, setSelectedClass] = useState<ClassLevel | null>(null);
-  const [selectedResourceType, setSelectedResourceType] = useState<ResourceType | null>(null);
-  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
-  const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
-  const [selectedPaperCategory, setSelectedPaperCategory] = useState<string | null>(null);
+  const [selectedClass, setSelectedClass] = useNavigationState<ClassLevel | null>("pages/Library.tsx.selectedClass", null);
+  const [selectedResourceType, setSelectedResourceType] = useNavigationState<ResourceType | null>("pages/Library.tsx.selectedResourceType", null);
+  const [selectedSubject, setSelectedSubject] = useNavigationState<string | null>("pages/Library.tsx.selectedSubject", null);
+  const [selectedTerm, setSelectedTerm] = useNavigationState<string | null>("pages/Library.tsx.selectedTerm", null);
+  const [selectedTopic, setSelectedTopic] = useNavigationState<string | null>("pages/Library.tsx.selectedTopic", null);
+  const [selectedPaperCategory, setSelectedPaperCategory] = useNavigationState<string | null>("pages/Library.tsx.selectedPaperCategory", null);
   const [showUpload, setShowUpload] = useState(false);
   const [resourceCount, setResourceCount] = useState(0);
-  const [phase, setPhase] = useState<LibraryPhase>("door");
+  const [phase, setPhase] = useNavigationState<LibraryPhase>("pages/Library.tsx.phase", "door");
   const isMobile = useIsMobile();
   const { requireApproval, dialog: approvalDialog } = useSchoolApprovalGate();
 

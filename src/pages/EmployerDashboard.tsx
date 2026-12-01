@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getR2OrSignedUrl } from "@/lib/r2";
@@ -27,10 +28,10 @@ import { useEmployerApplications } from "@/hooks/useEmployerApplications";
 const EmployerDashboard = () => {
   const navigate = useNavigate();
   const { jobs, applications: allApplications, loading, error: loadError, userId, ready, refresh } = useEmployerApplications();
-  const [selectedJob, setSelectedJob] = useState("all");
+  const [selectedJob, setSelectedJob] = useNavigationState("pages/EmployerDashboard.tsx.selectedJob", "all");
   const applications = selectedJob === "all" ? allApplications : allApplications.filter(app => app.job_id === selectedJob);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useNavigationState("pages/EmployerDashboard.tsx.search", "");
+  const [statusFilter, setStatusFilter] = useNavigationState("pages/EmployerDashboard.tsx.statusFilter", "all");
   const visibleApplications = applications.filter(app =>
     (statusFilter === "all" || app.status === statusFilter) &&
     [app.full_name, app.email, app.skills].some(value => String(value ?? "").toLowerCase().includes(search.trim().toLowerCase()))
@@ -59,7 +60,7 @@ const EmployerDashboard = () => {
     setViewDetailsOpen(false);
     setViewCoverLetterOpen(false);
     setReplyDialogOpen(false);
-    setSelectedJob("all");
+    if (ready && !userId) setSelectedJob("all");
   }, [ready, userId, navigate]);
 
   const updateApplicationStatus = async (applicationId: string, newStatus: string, reply?: string) => {

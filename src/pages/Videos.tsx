@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,14 +34,14 @@ const VideosPage = () => {
   const [liveSessions, setLiveSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<VideoTab>("fy");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useNavigationState<VideoTab>("pages/Videos.tsx.activeTab", "fy");
+  const [searchQuery, setSearchQuery] = useNavigationState("pages/Videos.tsx.searchQuery", "");
+  const [selectedCategory, setSelectedCategory] = useNavigationState<string | null>("pages/Videos.tsx.selectedCategory", null);
   const [likedVideos, setLikedVideos] = useState<Set<string>>(new Set());
   const [savedVideos, setSavedVideos] = useState<Set<string>>(new Set());
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
   const [shareVideo, setShareVideo] = useState<any>(null);
-  const [educFilters, setEducFilters] = useState<EducFilters>({
+  const [educFilters, setEducFilters] = useNavigationState<EducFilters>("pages/Videos.tsx.educFilters", {
     search: "",
     level: null,
     class: "all",

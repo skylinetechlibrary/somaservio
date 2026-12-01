@@ -1,3 +1,5 @@
+import { useNavigationReset } from '@/hooks/useNavigationReset';
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,13 +78,13 @@ const EducDesktopLayout = ({
   onTabChange,
 }: Props) => {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useNavigationState("components/videos/EducDesktopLayout.tsx.search", "");
   const [userLevel, setUserLevel] = useState<EducationLevel | null>(null);
-  const [selectedClass, setSelectedClass] = useState("all");
-  const [selectedSubject, setSelectedSubject] = useState("all");
-  const [selectedTerm, setSelectedTerm] = useState("all");
-  const [selectedTopic, setSelectedTopic] = useState("all");
-  const [index, setIndex] = useState(0);
+  const [selectedClass, setSelectedClass] = useNavigationState("components/videos/EducDesktopLayout.tsx.selectedClass", "all");
+  const [selectedSubject, setSelectedSubject] = useNavigationState("components/videos/EducDesktopLayout.tsx.selectedSubject", "all");
+  const [selectedTerm, setSelectedTerm] = useNavigationState("components/videos/EducDesktopLayout.tsx.selectedTerm", "all");
+  const [selectedTopic, setSelectedTopic] = useNavigationState("components/videos/EducDesktopLayout.tsx.selectedTopic", "all");
+  const [index, setIndex] = useNavigationState("components/videos/EducDesktopLayout.tsx.index", 0);
   const { isMuted, setIsMuted } = useVideoSound();
 
   // Load user education level
@@ -165,7 +167,7 @@ const EducDesktopLayout = ({
     search,
   ]);
 
-  useEffect(() => {
+  useNavigationReset(() => {
     setIndex(0);
   }, [
     selectedClass,
@@ -173,7 +175,6 @@ const EducDesktopLayout = ({
     selectedTerm,
     selectedTopic,
     search,
-    userLevel,
   ]);
 
   const commentCounts = useVideoCommentCounts();

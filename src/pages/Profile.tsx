@@ -1,3 +1,5 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import ProfileContentToolbar from "@/components/profile/ProfileContentToolbar";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import ProfileContentTabs from "@/components/profile/ProfileContentTabs";
@@ -108,17 +110,17 @@ const Profile = () => {
   
   // Temp form data for editing
   const [tempProfile, setTempProfile] = useState<any>(null);
-  const [uploadsSearch, setUploadsSearch] = useState("");
-  const [downloadsSearch, setDownloadsSearch] = useState("");
-  const [videosSearch, setVideosSearch] = useState("");
-  const [uploadsSort, setUploadsSort] = useState<ProfileContentSort>("latest");
-  const [downloadsSort, setDownloadsSort] = useState<ProfileContentSort>("latest");
-  const [videosSort, setVideosSort] = useState<ProfileContentSort>("latest");
-  const [savedSort, setSavedSort] = useState<ProfileContentSort>("latest");
+  const [uploadsSearch, setUploadsSearch] = useNavigationState("pages/Profile.tsx.uploadsSearch", "");
+  const [downloadsSearch, setDownloadsSearch] = useNavigationState("pages/Profile.tsx.downloadsSearch", "");
+  const [videosSearch, setVideosSearch] = useNavigationState("pages/Profile.tsx.videosSearch", "");
+  const [uploadsSort, setUploadsSort] = useNavigationState<ProfileContentSort>("pages/Profile.tsx.uploadsSort", "latest");
+  const [downloadsSort, setDownloadsSort] = useNavigationState<ProfileContentSort>("pages/Profile.tsx.downloadsSort", "latest");
+  const [videosSort, setVideosSort] = useNavigationState<ProfileContentSort>("pages/Profile.tsx.videosSort", "latest");
+  const [savedSort, setSavedSort] = useNavigationState<ProfileContentSort>("pages/Profile.tsx.savedSort", "latest");
   const [showCoverEdit, setShowCoverEdit] = useState(false);
   const [showAvatarEdit, setShowAvatarEdit] = useState(false);
   const isMobile = useIsMobile();
-  const [previewResource, setPreviewResource] = useState<any | null>(null);
+  const [previewResource, setPreviewResource] = useResourceHistoryState<any>("pages/Profile.tsx", "resources");
 
   useEffect(() => {
     checkUser();

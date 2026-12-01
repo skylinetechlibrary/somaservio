@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clapperboard, Video } from "lucide-react";
@@ -32,8 +33,8 @@ const TeacherVideos = () => {
   const upload = useCreatorUpload();
   const { workspace, fullName, profile, activeSchoolId, userId } = useTeacherContext();
   const { videos } = useTeacherDashboard();
-  const [tab, setTab] = useState<"all" | "personal" | "school" | "recommended">("all");
-  const [reco, setReco] = useState<RecoSurface>("for_you");
+  const [tab, setTab] = useNavigationState<"all" | "personal" | "school" | "recommended">("pages/teacher/TeacherVideos.tsx.tab", "all");
+  const [reco, setReco] = useNavigationState<RecoSurface>("pages/teacher/TeacherVideos.tsx.reco", "for_you");
   const [playing, setPlaying] = useState<any | null>(null);
 
   const rows = useMemo(

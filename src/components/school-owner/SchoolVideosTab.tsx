@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,13 +32,13 @@ interface VideoRow {
  */
 export const SchoolVideosTab = ({ schoolId }: Props) => {
   const navigate = useNavigate();
-  const [view, setView] = useState<'grid' | 'list'>('list');
+  const [view, setView] = useNavigationState<'grid' | 'list'>("components/school-owner/SchoolVideosTab.tsx.view", 'list');
   const [videos, setVideos] = useState<VideoRow[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [adminIds, setAdminIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'admin' | 'teachers'>('all');
+  const [search, setSearch] = useNavigationState("components/school-owner/SchoolVideosTab.tsx.search", '');
+  const [filter, setFilter] = useNavigationState<'all' | 'admin' | 'teachers'>("components/school-owner/SchoolVideosTab.tsx.filter", 'all');
 
   useEffect(() => {
     let active = true;

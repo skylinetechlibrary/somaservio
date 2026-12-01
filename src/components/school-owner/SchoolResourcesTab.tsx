@@ -1,3 +1,5 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
+import { useResourceHistoryState } from '@/hooks/useResourceHistoryState';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,15 +65,15 @@ const FALLBACK_RESOURCE_TYPES: ResourceTypeOption[] = [
 
 export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => {
   const navigate = useNavigate();
-  const [view, setView] = useState<'grid' | 'list'>('list');
+  const [view, setView] = useNavigationState<'grid' | 'list'>("components/school-owner/SchoolResourcesTab.tsx.view", 'list');
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploaderNames, setUploaderNames] = useState<Record<string, string>>({});
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [subjects, setSubjects] = useState<SchoolSubject[]>([]);
   const [resourceTypes, setResourceTypes] = useState<ResourceTypeOption[]>(FALLBACK_RESOURCE_TYPES);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filterType, setFilterType] = useState('all');
+  const [search, setSearch] = useNavigationState("components/school-owner/SchoolResourcesTab.tsx.search", '');
+  const [filterType, setFilterType] = useNavigationState("components/school-owner/SchoolResourcesTab.tsx.filterType", 'all');
   const [showAdd, setShowAdd] = useState(autoOpenAdd);
   const [uploading, setUploading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -89,10 +91,10 @@ export const SchoolResourcesTab = ({ schoolId, autoOpenAdd = false }: Props) => 
   const [libClasses, setLibClasses] = useState<string[]>([]);
   const [libSubjects, setLibSubjects] = useState<string[]>([]);
   const [adminIds, setAdminIds] = useState<string[]>([]);
-  const [uploaderFilter, setUploaderFilter] = useState<'all' | 'admin' | 'teacher'>('all');
+  const [uploaderFilter, setUploaderFilter] = useNavigationState<'all' | 'admin' | 'teacher'>("components/school-owner/SchoolResourcesTab.tsx.uploaderFilter", 'all');
   // System-admin managed syllabus subjects, keyed by library class_level id.
   const [syllabusSubjects, setSyllabusSubjects] = useState<Record<string, string[]>>({});
-  const [previewResource, setPreviewResource] = useState<Resource | null>(null);
+  const [previewResource, setPreviewResource] = useResourceHistoryState<Resource>("components/school-owner/SchoolResourcesTab.tsx", "school_resources");
 
   useEffect(() => { fetchData(); }, [schoolId]);
 

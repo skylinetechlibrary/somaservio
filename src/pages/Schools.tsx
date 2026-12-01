@@ -1,3 +1,4 @@
+import { useNavigationState } from '@/hooks/useNavigationState';
 import Seo from "@/components/seo/Seo";
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -35,7 +36,7 @@ const Schools = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [hasSchool, setHasSchool] = useState(false);
   const [mySchoolIds, setMySchoolIds] = useState<string[]>([]);
-  const [filters, setFilters] = useState<SchoolFilters>({
+  const [filters, setFilters] = useNavigationState<SchoolFilters>("pages/Schools.tsx.filters", {
     search: '',
     category: 'all',
     district: 'all',
@@ -44,7 +45,7 @@ const Schools = () => {
 
   // Default the curriculum filter to the user's own curriculum (set at signup)
   const { defaultValue: myCurriculum } = useCountryCurriculumOptions();
-  const [curriculumDefaulted, setCurriculumDefaulted] = useState(false);
+  const [curriculumDefaulted, setCurriculumDefaulted] = useNavigationState("pages/Schools.tsx.curriculumDefaulted", false);
   useEffect(() => {
     if (curriculumDefaulted || !myCurriculum) return;
     setCurriculumDefaulted(true);
