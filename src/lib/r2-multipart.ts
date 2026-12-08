@@ -84,7 +84,7 @@ export function startResumableUpload(opts: {
     let state = loadPersisted(fingerprint);
     if (!state) {
       const { uploadId } = await invoke<{ uploadId: string }>({
-        op: "create", bucket: opts.bucket, path: opts.path, contentType,
+        op: "create", bucket: opts.bucket, path: opts.path, contentType, size: opts.file.size,
       });
       state = {
         bucket: opts.bucket, path: opts.path, uploadId, fingerprint,
