@@ -118,7 +118,8 @@
 - [ ] Verify real authenticated school/teacher/learner/login journeys (requires an available account session).
 
 ## Home, AI Tutor and recent chats
-- [ ] Remove the waving hand from the Home welcome text.
-- [ ] Show only one bell/profile pair in the AI Tutor header on phones and tablets.
-- [ ] Order chats by their newest message and repair the live activity timestamp trigger.
-- [ ] Run the recent-chat requirement and relevant messaging tests; check the preview and build.
+- [x] Remove the waving hand from the Home welcome text.
+- [x] Show only one bell/profile pair in the AI Tutor header on phones and tablets.
+- [x] Order chats by their newest message and repair the live activity timestamp trigger.
+- [x] Run the recent-chat requirement and 20 other navigation/messaging tests; live activity dates reconciled and Home phone layout checked.
+- [ ] Verify AI Tutor and live chat reordering with a real signed-in account — blocked by external unmanaged Supabase authentication.

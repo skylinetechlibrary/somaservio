@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { decryptMessage } from '@/lib/encryption';
-import { mergeMessages, MESSAGE_PAGE_SIZE, sendFailureReason, sortConversationsByRecent } from '@/lib/messaging-rules';
+import { mergeMessages, MESSAGE_PAGE_SIZE, sendFailureReason } from '@/lib/messaging-rules';
 import { toast } from 'sonner';
 export interface ChatIdentity { first_name: string; last_name: string; avatar_url?: string; email?: string; username?: string; is_verified?: boolean }
 export interface Message {
@@ -25,7 +25,7 @@ export const useMessaging = () => {
   const {data,error}=await supabase.rpc('messaging_conversations',{p_before:last?.updated_at,p_before_id:last?.id,p_limit:30,p_id:id});
   if(error) {toast.error('Unable to load chats');return;}
   const rows=await Promise.all((data as unknown as Conversation[]).map(async c=>({...c,last_message:c.last_message?(await decode([c.last_message]))[0]:undefined})));
-  setConversations(prev=>sortConversationsByRecent(older || id ? [...new Map([...prev,...rows].map(c=>[c.id,c])).values()] : rows));
+  setConversations(prev=> older || id ? [...new Map([...prev,...rows].map(c=>[c.id,c])).values()].sort((a,b)=>b.updated_at.localeCompare(a.updated_at)):rows);
   if(!id)setHasMoreConversations(rows.length===30);
  },[]);
  const fetchMessages=useCallback(async (id:string,older=false,search?:string) => {
