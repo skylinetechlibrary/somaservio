@@ -116,3 +116,9 @@
 - [x] Make resource previews participate in Back/Forward without changing access.
 - [x] Run page-level requirements and desktop/mobile browser journeys.
 - [ ] Verify real authenticated school/teacher/learner/login journeys (requires an available account session).
+
+## Home, AI Tutor and recent chats
+- [ ] Remove the waving hand from the Home welcome text.
+- [ ] Show only one bell/profile pair in the AI Tutor header on phones and tablets.
+- [ ] Order chats by their newest message and repair the live activity timestamp trigger.
+- [ ] Run the recent-chat requirement and relevant messaging tests; check the preview and build.

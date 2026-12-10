@@ -33,6 +33,10 @@ export function mergeMessages<T extends { id: string; created_at: string }>(exis
   incoming.forEach(message => byId.set(message.id, message));
   return [...byId.values()].sort((a,b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 }
+export function sortConversationsByRecent<T extends { id: string; created_at: string; updated_at: string; last_message?: { created_at: string } }>(conversations: T[]): T[] {
+  const activity = (conversation: T) => conversation.last_message?.created_at || conversation.updated_at || conversation.created_at;
+  return [...conversations].sort((a, b) => activity(b).localeCompare(activity(a)) || b.id.localeCompare(a.id));
+}
 export function recordingMime(supported: (type: string) => boolean): string | undefined {
   return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(supported);
 }

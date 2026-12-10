@@ -155,8 +155,8 @@ const Index = () => {
       {/* ── HERO SECTION ── */}
       <section className="relative z-10 px-5 pt-10 pb-6 text-center lg:pt-16 lg:pb-10">
         <h1 className="text-2xl lg:text-4xl font-bold tracking-tight mb-1">
-          <span className="sm:hidden">Welcome back 👋</span>
-          <span className="hidden sm:inline">Welcome back, {firstName} 👋</span>
+          <span className="sm:hidden">Welcome back</span>
+          <span className="hidden sm:inline">Welcome back, {firstName}</span>
         </h1>
         <p className="text-sm lg:text-base text-muted-foreground mb-6 lg:mb-8">
           Continue your learning journey.

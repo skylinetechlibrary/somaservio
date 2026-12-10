@@ -231,7 +231,7 @@ const AITutor = () => {
             <NotificationBell />
             <UserMenu />
           </div>
-          <ShellHeaderActions />
+          <ShellHeaderActions className="hidden lg:flex" />
         </div>
       </header>
 
