@@ -1488,6 +1488,7 @@ export type Database = {
           is_active: boolean
           legacy_class_level: string | null
           name: string
+          short_name: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1501,6 +1502,7 @@ export type Database = {
           is_active?: boolean
           legacy_class_level?: string | null
           name: string
+          short_name?: string | null
           updated_at?: string
         }
         Update: {
@@ -1513,6 +1515,7 @@ export type Database = {
           is_active?: boolean
           legacy_class_level?: string | null
           name?: string
+          short_name?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -7960,6 +7963,10 @@ export type Database = {
           _stream?: string
         }
         Returns: string
+      }
+      check_signup_availability: {
+        Args: { p_email?: string; p_phone?: string }
+        Returns: Json
       }
       claim_school_admin_role: {
         Args: Record<PropertyKey, never>

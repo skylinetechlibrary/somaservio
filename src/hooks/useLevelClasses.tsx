@@ -5,6 +5,8 @@ import { CLASS_LEVELS, CLASS_LEVELS_BY_EDUCATION } from "@/lib/constants";
 export interface LevelClass {
   id: string;
   name: string;
+  /** Admin-edited abbreviation, e.g. P.1 — shown on phones. */
+  shortName?: string | null;
 }
 
 /** Class ids that exist in the legacy `class_level` Postgres enum. */
@@ -31,7 +33,7 @@ export const useLevelClasses = (
     void (async () => {
       const { data } = await (supabase as any)
         .from("curriculum_classes")
-        .select("code, name, legacy_class_level, display_order")
+        .select("code, name, short_name, legacy_class_level, display_order")
         .eq("curriculum_id", curriculumId)
         .eq("education_level", educationLevel)
         .eq("is_active", true)
@@ -40,6 +42,7 @@ export const useLevelClasses = (
       const mapped: LevelClass[] = ((data as any[]) || []).map((r) => ({
         id: (r.legacy_class_level || r.code) as string,
         name: r.name as string,
+        shortName: (r.short_name as string | null) || null,
       }));
       setRows(mapped.length ? mapped : null);
       setLoading(false);

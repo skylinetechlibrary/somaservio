@@ -69,13 +69,13 @@ const CurriculumManager = () => {
   const [newCountryCode, setNewCountryCode] = useState("");
   const [countryDialogOpen, setCountryDialogOpen] = useState(false);
   const [newCurriculum, setNewCurriculum] = useState({ code: "", name: "", description: "" });
-  const [newClass, setNewClass] = useState({ code: "", name: "" });
+  const [newClass, setNewClass] = useState({ code: "", name: "", short_name: "" });
   const [newSubject, setNewSubject] = useState("");
   const [levelDialogOpen, setLevelDialogOpen] = useState(false);
   const [newLevel, setNewLevel] = useState({ id: "", name: "" });
   const [editLevel, setEditLevel] = useState<{ id: string; name: string } | null>(null);
   const [editCurriculum, setEditCurriculum] = useState<{ id: string; code: string; name: string; description: string } | null>(null);
-  const [editClass, setEditClass] = useState<{ id: string; code: string; name: string } | null>(null);
+  const [editClass, setEditClass] = useState<{ id: string; code: string; name: string; short_name: string } | null>(null);
   const [editSubject, setEditSubject] = useState<{ id: string; name: string } | null>(null);
 
   const selectedCountry = countries.find((c) => c.id === countryId) ?? null;
@@ -296,10 +296,11 @@ const CurriculumManager = () => {
       education_level: educationLevel,
       code: newClass.code.toLowerCase().replace(/\s+/g, "_"),
       name: newClass.name,
+      short_name: newClass.short_name.trim() || null,
       display_order: classes.length + 1,
     });
     if (error) return fail(error);
-    setNewClass({ code: "", name: "" });
+    setNewClass({ code: "", name: "", short_name: "" });
     await refreshClasses();
   };
 
@@ -307,7 +308,7 @@ const CurriculumManager = () => {
     if (!editClass?.name.trim()) return;
     const { error } = await db
       .from("curriculum_classes")
-      .update({ name: editClass.name.trim(), code: editClass.code.toLowerCase().replace(/\s+/g, "_") })
+      .update({ name: editClass.name.trim(), short_name: editClass.short_name?.trim() || null, code: editClass.code.toLowerCase().replace(/\s+/g, "_") })
       .eq("id", editClass.id);
     if (error) return fail(error);
     setEditClass(null);
@@ -491,6 +492,7 @@ const CurriculumManager = () => {
                   <div className="space-y-3">
                     <Input value={editCurriculum?.code ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), code: e.target.value })} placeholder="Code" />
                     <Input value={editCurriculum?.name ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), name: e.target.value })} placeholder="Name" />
+                  <Input value={editClass?.short_name ?? ""} onChange={(e) => setEditClass({ ...(editClass as any), short_name: e.target.value })} placeholder="Short form shown on phones (e.g. P.1)" aria-label="Short form" />
                     <Input value={editCurriculum?.description ?? ""} onChange={(e) => setEditCurriculum({ ...(editCurriculum as any), description: e.target.value })} placeholder="Description" />
                     <Button onClick={saveCurriculum} className="w-full">Save</Button>
                   </div>
@@ -624,11 +626,11 @@ const CurriculumManager = () => {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{c.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{c.code}</p>
+                    <p className="text-[11px] text-muted-foreground">{c.code}{c.short_name ? ` · Short: ${c.short_name}` : ""}</p>
                   </div>
                   <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" className="h-7 w-7"
-                      onClick={(e) => { e.stopPropagation(); setEditClass({ id: c.id, code: c.code, name: c.name }); }}>
+                      onClick={(e) => { e.stopPropagation(); setEditClass({ id: c.id, code: c.code, name: c.name, short_name: c.short_name ?? "" }); }}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7"
@@ -646,7 +648,9 @@ const CurriculumManager = () => {
             {curriculumId && educationLevel && (
               <div className="space-y-2 rounded-md border border-dashed p-2">
                 <Input className="h-8 text-xs" placeholder="Class name (e.g. Year 10)" value={newClass.name}
-                  onChange={(e) => setNewClass({ name: e.target.value, code: newClass.code || e.target.value })} />
+                  onChange={(e) => setNewClass({ ...newClass, name: e.target.value, code: newClass.code || e.target.value })} />
+                <Input className="h-8 text-xs" placeholder="Short form shown on phones (e.g. P.1)" value={newClass.short_name}
+                  onChange={(e) => setNewClass({ ...newClass, short_name: e.target.value })} />
                 <Input className="h-8 text-xs" placeholder="Code (e.g. year_10)" value={newClass.code}
                   onChange={(e) => setNewClass({ ...newClass, code: e.target.value })} />
                 <Button size="sm" className="w-full" onClick={addClass}><Plus className="mr-1 h-4 w-4" /> Add Class</Button>

@@ -299,6 +299,9 @@ const LibraryPage = () => {
   const selectedResourceTypeName = selectedResourceType
     ? RESOURCE_TYPES.find(r => r.id === selectedResourceType)?.name
     : null;
+  const selectedClassShort = selectedClass
+    ? allClasses.find(c => c.id === selectedClass)?.shortName || null
+    : null;
   const selectedClassName = selectedClass
     ? allClasses.find(c => c.id === selectedClass)?.name || selectedClass
     : (selectedResourceTypeName || "Library");
@@ -335,7 +338,7 @@ const LibraryPage = () => {
               </Button>
               <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-card rounded-full border border-border shadow-sm" />
               <h1 className={`font-bold truncate text-foreground ${isMobile ? 'text-sm' : 'text-xl'}`}>
-                {selectedClassName}
+                {selectedClassShort ? (<><span className="sm:hidden">{selectedClassShort}</span><span className="hidden sm:inline">{selectedClassName}</span></>) : selectedClassName}
               </h1>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -369,7 +372,7 @@ const LibraryPage = () => {
                   <SelectItem value="all" className="text-xs">All Classes</SelectItem>
                   {allClasses.map((c: any) => (
                     <SelectItem key={c.id} value={c.id} className="text-xs">
-                      {c.name}
+                      {c.shortName ? (<><span className="sm:hidden">{c.shortName}</span><span className="hidden sm:inline">{c.name}</span></>) : c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

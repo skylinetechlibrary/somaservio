@@ -40,6 +40,7 @@ export interface CurriculumClass {
   education_level: string;
   code: string;
   name: string;
+  short_name?: string | null;
   legacy_class_level: string | null;
   display_order: number;
   is_active: boolean;

@@ -133,7 +133,7 @@ const Index = () => {
         </div>
 
         {/* Right: bell + avatar */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           {user && <NotificationBell className="lg:hidden" />}
           <Link to={user ? "/profile" : "/auth"} aria-label={user ? "Profile" : "Sign in"} className="flex items-center gap-1.5">
             <Avatar className="h-9 w-9 border-2 border-border shadow-sm">

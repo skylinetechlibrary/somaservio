@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { ReactNode, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -59,7 +60,7 @@ const AppShell = ({ children }: AppShellProps) => {
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           {/* Pages with their own header already show bell + profile; others get them top-right. */}
           {user && !usesPageHeader(location.pathname) && !hidesFloatingActions && (
-            <ShellHeaderActions className="hidden lg:flex fixed top-3 right-4 z-40 rounded-full border border-border bg-background/90 px-2 py-1 shadow-sm backdrop-blur" />
+            <ShellHeaderActions className={cn("hidden lg:flex fixed top-3 right-4 z-40 rounded-full border border-border bg-background/90 px-2 py-1 shadow-sm backdrop-blur", location.pathname === "/" && "gap-5")} />
           )}
           <main className="flex-1 min-w-0">{children}</main>
         </SidebarInset>

@@ -41,3 +41,6 @@
 - Auth storage (`clockSkewSafeStorage`) re-bases new session expiry on device time; wrong clocks otherwise loop refreshes.
 - School invitation eligibility lives in `private.school_invitation_block_reason`, reused by invite/accept RPCs, staff/invitee check RPCs and triggers on invitations and membership tables; one rule set prevents API or direct-write bypass.
 - NavigationLifecycle wraps the existing BrowserRouter navigator: URLs stay authoritative, repeated destinations do not push duplicates, and entry-keyed presentation state/scroll restore without retaining private records. Use useNavigationState only for listing controls and positions, never authorization, fetched records or form drafts.
+
+- Signup uniqueness: profiles phone is unique by digits (partial unique index); the Auth page checks email/phone live via `check_signup_availability` (booleans only) — catches duplicates before submit.
+- Class abbreviations live in `curriculum_classes.short_name` (admin-edited, per curriculum/level); phones show it in Library, larger screens the full name.

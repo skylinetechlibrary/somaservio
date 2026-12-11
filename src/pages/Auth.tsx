@@ -118,6 +118,9 @@ const Auth = () => {
   const [signupCountryId, setSignupCountryId] = useState<string | null>(null);
   const [signupCurriculumId, setSignupCurriculumId] = useState<string | null>(null);
   const [signupPhone, setSignupPhone] = useState("");
+  const [emailTakenError, setEmailTakenError] = useState("");
+  const [phoneTakenError, setPhoneTakenError] = useState("");
+  const [loginEmailError, setLoginEmailError] = useState("");
   const { countries } = useCountries();
   const selectedCountry = countries.find((c) => c.id === signupCountryId) ?? null;
   const { levels: countryLevels } = useCurriculumEducationLevels(signupCountryId, signupCurriculumId);
@@ -659,6 +662,11 @@ const Auth = () => {
       toast.error("Please select what you are registering as");
       return;
     }
+    {
+      const { data: avail } = await (supabase as any).rpc("check_signup_availability", { p_email: signupEmail.trim().toLowerCase(), p_phone: fullSignupPhone });
+      if (avail?.email_taken) { setEmailTakenError("This email is already registered. Please sign in or use another email."); return; }
+      if (avail?.phone_taken) { setPhoneTakenError("This phone number is already registered to another account."); return; }
+    }
     setLoading(true);
     try {
       const email = await validateEmail(signupEmail, { checkDuplicate: true });
@@ -740,6 +748,38 @@ const Auth = () => {
 
 
 
+  // Live checks: tell people straight away when an email or phone is already used.
+  const fullSignupPhone = selectedCountry?.dial_code ? `${selectedCountry.dial_code}${signupPhone}` : signupPhone;
+  useEffect(() => {
+    const email = signupEmail.trim().toLowerCase();
+    setEmailTakenError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const t = setTimeout(async () => {
+      const { data } = await (supabase as any).rpc("check_signup_availability", { p_email: email, p_phone: null });
+      if (data?.email_taken) setEmailTakenError("This email is already registered. Please sign in or use another email.");
+    }, 500);
+    return () => clearTimeout(t);
+  }, [signupEmail]);
+  useEffect(() => {
+    setPhoneTakenError("");
+    if (signupPhone.length < 7) return;
+    const t = setTimeout(async () => {
+      const { data } = await (supabase as any).rpc("check_signup_availability", { p_email: null, p_phone: fullSignupPhone });
+      if (data?.phone_taken) setPhoneTakenError("This phone number is already registered to another account.");
+    }, 500);
+    return () => clearTimeout(t);
+  }, [fullSignupPhone, signupPhone.length]);
+  useEffect(() => {
+    const email = loginEmail.trim().toLowerCase();
+    setLoginEmailError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const t = setTimeout(async () => {
+      const { data } = await (supabase as any).rpc("check_signup_availability", { p_email: email, p_phone: null });
+      if (data && data.email_taken === false) setLoginEmailError("No account uses this email. Check it or create an account.");
+    }, 600);
+    return () => clearTimeout(t);
+  }, [loginEmail]);
+
   if (redirecting) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -810,8 +850,10 @@ const Auth = () => {
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
                         required
+                        aria-invalid={!!loginEmailError}
                       />
                     </div>
+                    {loginEmailError && <p role="alert" className="text-xs font-medium text-destructive">{loginEmailError}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="login-password">Password <span className="text-destructive">*</span></Label>
@@ -917,8 +959,10 @@ const Auth = () => {
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
                         required
+                        aria-invalid={!!emailTakenError}
                       />
                     </div>
+                    {emailTakenError && <p role="alert" className="text-xs font-medium text-destructive">{emailTakenError}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -964,8 +1008,10 @@ const Auth = () => {
                         onChange={(e) => setSignupPhone(e.target.value.replace(/[^\d]/g, ""))}
                         disabled={!signupCountryId}
                         required
+                        aria-invalid={!!phoneTakenError}
                       />
                     </div>
+                    {phoneTakenError && <p role="alert" className="text-xs font-medium text-destructive">{phoneTakenError}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signup-role">I am registering as <span className="text-destructive">*</span></Label>
