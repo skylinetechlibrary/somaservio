@@ -1,7 +1,7 @@
 import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX, ZoomIn, ZoomOut, Maximize, Minimize, BookOpen, File, Scan } from "lucide-react";
+import { X, FileText, RefreshCw, ChevronLeft, ChevronRight, Download, Forward as Share2, Copy, Check, Linkedin, Facebook, Volume2, VolumeX, ZoomIn, ZoomOut, Maximize, Minimize, BookOpen, File, Scan } from "lucide-react";
 import { nextPdfPage } from "@/lib/pdf-preview-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

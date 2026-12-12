@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Copy, Facebook, Info, Instagram, Linkedin, MessageCircle, MessageSquare, MoreVertical, Music, Share2, Twitter, UserMinus, UserPlus, Youtube } from "lucide-react";
+import { ChevronRight, Copy, Facebook, Info, Instagram, Linkedin, MessageCircle, MessageSquare, MoreVertical, Music, Forward as Share2, Twitter, UserMinus, UserPlus, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

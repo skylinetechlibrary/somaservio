@@ -45,6 +45,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
   // Container width, not viewport width, determines row capacity.
   const shelfRef = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(3);
+  const [isDesktop, setIsDesktop] = useState(false);
   useEffect(() => {
     const shelf = shelfRef.current;
     if (!shelf) return;
@@ -55,9 +56,18 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
     return () => observer.disconnect();
   }, []);
 
-  // Keep every existing tile once and in its original reading order.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(desktop.matches);
+    update();
+    desktop.addEventListener("change", update);
+    return () => desktop.removeEventListener("change", update);
+  }, []);
+
+  // Desktop Primary uses seven classes + Video Lessons; smaller screens
+  // retain Work Books. Keep class IDs and reading order unchanged.
   const tiles: Tile[] = isPrimary && classes.length >= 7
-    ? [...classes, ...PRIMARY_EXTRAS]
+    ? [...classes, ...PRIMARY_EXTRAS.filter((tile) => !isDesktop || tile.id !== "__type_work_books__")]
     : [...classes];
   const rows = groupShelfBooks(tiles, columns);
 
@@ -185,7 +195,7 @@ const BookshelfSelector = ({ educationLevel, classes: classesProp, onSelectClass
 
         <div
           ref={shelfRef}
-          className="bookshelf-stage"
+          className={`bookshelf-stage ${isPrimary && isDesktop ? "bookshelf-primary-desktop" : ""}`}
           style={{ "--shelf-columns": columns, "--shelf-visible-rows": Math.min(3, Math.max(1, rows.length)) } as CSSProperties}
         >
           <div className={`bookshelf-rows ${shelfNeedsScroll(rows.length) ? "bookshelf-scroll" : ""}`}>

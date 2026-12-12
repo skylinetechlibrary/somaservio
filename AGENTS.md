@@ -44,3 +44,5 @@
 
 - Signup uniqueness: profiles phone is unique by digits (partial unique index); the Auth page checks email/phone live via `check_signup_availability` (booleans only) — catches duplicates before submit.
 - Class abbreviations live in `curriculum_classes.short_name` (admin-edited, per curriculum/level); phones show it in Library, larger screens the full name.
+- Global focus/active/selected indicators use inset rings and negative-offset outlines in src/index.css, preserving existing radii and clipping safeguards without changing dimensions.
+- Use Lucide Forward for sharing artwork (aliases may retain existing Share2 call sites), so every share surface shows the same curved arrow without changing its action.

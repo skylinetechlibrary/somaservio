@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Share2 } from "lucide-react";
+import { Forward as Share2 } from "lucide-react";
 import ShareDialog from "./ShareDialog";
 import { buildShareMetadata } from "@/lib/share/shareContent";
 import type { ShareContentType } from "@/lib/share/types";
@@ -35,6 +35,7 @@ const ShareButton = ({
         variant={variant}
         size={size}
         className={className}
+        aria-label={label || `Share ${meta?.typeLabel?.toLowerCase() || type}`}
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();

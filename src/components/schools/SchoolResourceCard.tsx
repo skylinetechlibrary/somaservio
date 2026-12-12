@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, Share2, FileText, FileSpreadsheet, FileImage, File as FileIco, Presentation, Copy, Check } from "lucide-react";
+import { Eye, Forward as Share2, FileText, FileSpreadsheet, FileImage, File as FileIco, Presentation, Copy, Check } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";

@@ -19,7 +19,7 @@ import {
   MapPin,
   Phone,
   MessageCircle,
-  Share2,
+  Forward as Share2,
   UserPlus,
   UserMinus,
   Package,

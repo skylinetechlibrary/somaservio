@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Share2, Download } from 'lucide-react';
+import { Heart, Forward as Share2, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { SchoolMedia } from './types';

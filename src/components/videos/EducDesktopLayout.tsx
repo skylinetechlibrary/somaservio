@@ -21,7 +21,7 @@ import {
   Heart,
   MessageCircle,
   Bookmark,
-  Share2,
+  Forward as Share2,
   Plus,
   ChevronUp,
   PanelLeftClose,

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Star, MapPin, Eye, Share2, Users, Heart } from 'lucide-react';
+import { Star, MapPin, Eye, Forward as Share2, Users, Heart } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';

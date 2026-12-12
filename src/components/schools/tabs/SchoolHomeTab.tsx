@@ -15,7 +15,7 @@ import {
   MapPin,
   Heart,
   Bookmark,
-  Share2,
+  Forward as Share2,
   Users,
   Phone,
   Mail,

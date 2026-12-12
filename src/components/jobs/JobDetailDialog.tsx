@@ -3,7 +3,7 @@ import { setRedirectAfterLogin } from "@/hooks/useRoutepersistence";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, DollarSign, Clock, Bookmark, BookmarkCheck, Share2, Phone, Send, Lock, CalendarDays, Briefcase } from "lucide-react";
+import { MapPin, DollarSign, Clock, Bookmark, BookmarkCheck, Forward as Share2, Phone, Send, Lock, CalendarDays, Briefcase } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";

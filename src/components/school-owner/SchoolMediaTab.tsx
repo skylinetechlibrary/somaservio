@@ -10,7 +10,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Trash2, ImageIcon, Video, Upload, Link as LinkIcon, Pencil, Star, Heart, Share2, Eye, Download } from 'lucide-react';
+import { Plus, Trash2, ImageIcon, Video, Upload, Link as LinkIcon, Pencil, Star, Heart, Forward as Share2, Eye, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { startR2Upload } from '@/lib/r2-upload';

@@ -5,7 +5,7 @@ import { useAnthems, useUserAnthemFlags, toggleAnthemLike, toggleAnthemSave, ANT
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Heart, Bookmark, Share2, Download,
+  Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Heart, Bookmark, Forward as Share2, Download,
   Search, Music, Volume2, VolumeX, Loader2, ArrowLeft, Check, ChevronDown,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";

@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Camera, Share2, QrCode, Calendar, Globe, Users, FileText, School, Zap, Upload } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Download, Eye, Plus, Moon, Sun, Palette, Youtube, Facebook, Linkedin, Instagram, Twitter, MessageCircle, X, Check, Briefcase, GraduationCap, MapPin, BookOpen, Bookmark, Camera, Forward as Share2, QrCode, Calendar, Globe, Users, FileText, School, Zap, Upload } from "lucide-react";
 import QRCode from "qrcode";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";

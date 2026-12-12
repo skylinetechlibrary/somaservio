@@ -123,3 +123,8 @@
 - [x] Order chats by their newest message and repair the live activity timestamp trigger.
 - [x] Run the recent-chat requirement and 20 other navigation/messaging tests; live activity dates reconciled and Home phone layout checked.
 - [ ] Verify AI Tutor and live chat reordering with a real signed-in account — blocked by external unmanaged Supabase authentication.
+
+## Shelf, sharing and global focus styling
+- [x] Center and enlarge the desktop Primary shelf with Work Books omitted; preserve phone/tablet tiles (real shelf component checked at 1280/834/394px with sample classes).
+- [x] Replace connected-dot sharing icons across all 23 platform surfaces with curved forward arrows; existing share actions unchanged.
+- [x] Standardize shared focus/active/selected indicators inside component bounds; clipped cards, avatars, fields, tabs, menus, dialog/popover and shelf controls checked at 1280/834/394px. Real Courses and sign-in controls checked; three regression checks pass. Signed-in-only pages not exercised.

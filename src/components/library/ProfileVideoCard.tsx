@@ -1,4 +1,4 @@
-import { BarChart3, Bookmark, CheckCircle2, Copy, Download, Eye, MessageCircle, MoreVertical, Pencil, Play, Share2, ThumbsDown, ThumbsUp, Trash2, UserRound } from "lucide-react";
+import { BarChart3, Bookmark, CheckCircle2, Copy, Download, Eye, MessageCircle, MoreVertical, Pencil, Play, Forward as Share2, ThumbsDown, ThumbsUp, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";

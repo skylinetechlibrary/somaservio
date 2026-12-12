@@ -82,7 +82,7 @@ import {
   Eye,
   Phone,
   MoreHorizontal,
-  Share2,
+  Forward as Share2,
   Link2,
   Flag,
   Building2,

@@ -30,7 +30,7 @@ import {
   Star,
   Bookmark,
   BookmarkCheck,
-  Share2,
+  Forward as Share2,
   Flag,
   Image as ImageIcon,
   Video,

@@ -1,6 +1,6 @@
 import { useNavigationState } from '@/hooks/useNavigationState';
 import { useState, useEffect, useMemo } from "react";
-import { Search, Heart, Eye, Bookmark, Share2, X } from "lucide-react";
+import { Search, Heart, Eye, Bookmark, Forward as Share2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

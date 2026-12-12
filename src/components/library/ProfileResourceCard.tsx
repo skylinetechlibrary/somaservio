@@ -1,4 +1,4 @@
-import { Eye, Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Calendar, Edit, Trash2 } from "lucide-react";
+import { Eye, Forward as Share2, Heart, FileText, FileSpreadsheet, FileImage, File, Presentation, Calendar, Edit, Trash2 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
