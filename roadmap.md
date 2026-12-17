@@ -128,3 +128,9 @@
 - [x] Center and enlarge the desktop Primary shelf with Work Books omitted; preserve phone/tablet tiles (real shelf component checked at 1280/834/394px with sample classes).
 - [x] Replace connected-dot sharing icons across all 23 platform surfaces with curved forward arrows; existing share actions unchanged.
 - [x] Standardize shared focus/active/selected indicators inside component bounds; clipped cards, avatars, fields, tabs, menus, dialog/popover and shelf controls checked at 1280/834/394px. Real Courses and sign-in controls checked; three regression checks pass. Signed-in-only pages not exercised.
+
+## Library and school dashboard headers
+- [x] Remove the small logo from the selected-class Library header; desktop/tablet/phone browser checks passed with staged presentation state.
+- [x] Put the selected school name/switcher beside School Dashboard on desktop, keeping the phone/tablet selector below.
+- [x] Remove the extra tablet/phone profile control from all school dashboard header variants.
+- [ ] Verify school-name placement and profile with a real signed-in school administrator — blocked by external unmanaged authentication.

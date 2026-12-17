@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, LayoutDashboard, School, Users, FileText, ImageIcon, BookOpen, Plus, ClipboardList, GraduationCap, UserCog, Layers, FolderOpen, FileQuestion, Settings, ChevronLeft, ShieldCheck, Activity, Shield, Video } from 'lucide-react';
 import Navigation from '@/components/Navigation';
-import { UserMenu } from '@/components/UserMenu';
 import { ShellSidebarToggle, ShellHeaderActions } from '@/components/layout/ShellNavSlots';
 import { useMySchools } from '@/hooks/useMySchools';
 import { useSchoolOwnerStatus } from '@/hooks/useSchoolOwnerStatus';
@@ -140,7 +139,6 @@ const SchoolOwnerDashboard = () => {
               <Skeleton className="h-6 w-40" />
             </div>
             <div className="flex items-center gap-2">
-              <span className="lg:hidden"><UserMenu /></span>
               <ShellHeaderActions />
             </div>
           </div>
@@ -171,7 +169,6 @@ const SchoolOwnerDashboard = () => {
                 <h1 className="text-lg font-bold">My School</h1>
               </div>
               <div className="flex items-center gap-2">
-                <span className="lg:hidden"><UserMenu /></span>
                 <ShellHeaderActions />
               </div>
             </div>
@@ -221,7 +218,6 @@ const SchoolOwnerDashboard = () => {
               <h1 className="text-lg font-bold">My School</h1>
             </div>
             <div className="flex items-center gap-2">
-              <span className="lg:hidden"><UserMenu /></span>
               <ShellHeaderActions />
             </div>
           </div>
@@ -295,7 +291,7 @@ const SchoolOwnerDashboard = () => {
       {/* Header */}
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <ShellSidebarToggle />
             <Button variant="ghost" size="icon" onClick={() => {
               if (isMobile && activeTab) {
@@ -306,16 +302,31 @@ const SchoolOwnerDashboard = () => {
             }}>
               {isMobile && activeTab ? <ChevronLeft className="h-5 w-5" /> : <ArrowLeft className="h-5 w-5" />}
             </Button>
-            <h1 className="text-lg font-bold">
+            <h1 className="text-lg font-bold truncate">
               {isMobile && activeTab ? activeTabLabel : 'School Dashboard'}
             </h1>
+            {schools.length > 1 ? (
+              <select
+                aria-label="Select school"
+                value={selectedSchool?.id || ''}
+                onChange={(e) => setSelectedSchoolId(e.target.value)}
+                className="hidden lg:block min-w-0 max-w-xs flex-1 bg-background border border-border rounded-md px-3 py-1.5 text-sm"
+              >
+                {schools.map(school => (
+                  <option key={school.id} value={school.id}>{school.name}</option>
+                ))}
+              </select>
+            ) : (
+              <span className="hidden lg:block min-w-0 truncate text-lg font-semibold" title={selectedSchool?.name}>
+                {selectedSchool?.name}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0 ml-3">
             <Button size="sm" variant="outline" onClick={() => navigate(`/studio/videos/upload?returnTo=${encodeURIComponent('/school-dashboard')}`)}>
               <Plus className="h-4 w-4 mr-1" />
               Upload Video
             </Button>
-            <span className="lg:hidden"><UserMenu /></span>
             <ShellHeaderActions />
           </div>
         </div>
@@ -323,9 +334,10 @@ const SchoolOwnerDashboard = () => {
 
       {/* School Selector if multiple schools */}
       {schools.length > 1 && (!isMobile || !activeTab) && (
-        <div className="border-b border-border bg-muted/30">
+        <div className="lg:hidden border-b border-border bg-muted/30">
           <div className="container mx-auto px-4 py-2">
             <select
+              aria-label="Select school"
               value={selectedSchool?.id || ''}
               onChange={(e) => setSelectedSchoolId(e.target.value)}
               className="bg-background border border-border rounded-md px-3 py-1.5 text-sm w-full max-w-xs"

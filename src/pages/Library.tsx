@@ -336,7 +336,6 @@ const LibraryPage = () => {
                 <ArrowLeft className="h-4 w-4 mr-1" />
                 {!isMobile && 'Shelf'}
               </Button>
-              <img src={somaLogo} alt="SOMA" className="h-6 w-6 flex-shrink-0 bg-card rounded-full border border-border shadow-sm" />
               <h1 className={`font-bold truncate text-foreground ${isMobile ? 'text-sm' : 'text-xl'}`}>
                 {selectedClassShort ? (<><span className="sm:hidden">{selectedClassShort}</span><span className="hidden sm:inline">{selectedClassName}</span></>) : selectedClassName}
               </h1>
