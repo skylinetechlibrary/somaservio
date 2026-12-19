@@ -3247,6 +3247,7 @@ export type Database = {
       platform_features: {
         Row: {
           created_at: string
+          depends_on: string[]
           description: string | null
           enabled: boolean
           key: string
@@ -3257,6 +3258,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          depends_on?: string[]
           description?: string | null
           enabled?: boolean
           key: string
@@ -3266,6 +3268,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          depends_on?: string[]
           description?: string | null
           enabled?: boolean
           key?: string
@@ -7927,6 +7930,7 @@ export type Database = {
         Returns: string
       }
       apply_invitation_identity: { Args: { _token: string }; Returns: Json }
+      assert_features_enabled: { Args: { _keys: string[] }; Returns: undefined }
       auto_publish_scheduled_videos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -8006,6 +8010,7 @@ export type Database = {
       }
       decline_invitation_by_token: { Args: { _token: string }; Returns: string }
       feature_enabled: { Args: { _key: string }; Returns: boolean }
+      features_enabled: { Args: { _keys: string[] }; Returns: boolean }
       generate_learner_uid: {
         Args: { school_code_param: string }
         Returns: string
@@ -8469,6 +8474,10 @@ export type Database = {
         Args: { _assignments: Json; _lenient?: boolean; _school_id: string }
         Returns: Json
       }
+      notification_feature_keys: {
+        Args: { _related_type: string; _type: string }
+        Returns: string[]
+      }
       recommend_live_sessions: {
         Args: { _limit?: number; _school_id?: string }
         Returns: {
@@ -8617,10 +8626,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      school_media_availability: {
+        Args: { _media_id: string }
+        Returns: boolean
+      }
       school_member_role: {
         Args: { _school_id: string; _user_id: string }
         Returns: string
       }
+      school_quiz_availability: { Args: { _quiz_id: string }; Returns: boolean }
       school_stream_matches: {
         Args: { _stream: string; _streams: string[] }
         Returns: boolean
