@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { useStudioChannel } from "@/hooks/useStudioChannel";
+import { useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
 
 const baseItems = [
   { to: "/studio", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -30,6 +31,7 @@ const tailItems = [
 export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const { channel } = useStudioChannel();
+  const allowsPath = useFeatureAllowsPath();
 
   const items = [...baseItems];
   if (channel?.type === "school") {
@@ -44,7 +46,7 @@ export function StudioSidebar({ onNavigate }: { onNavigate?: () => void }) {
   } else if (channel?.type === "teacher") {
     items.push({ to: "/studio/announcements", icon: Megaphone, label: "Announcements" });
   }
-  const all = [...items, ...tailItems];
+  const all = [...items, ...tailItems].filter((item) => allowsPath(item.to));
 
   return (
     <aside className="flex h-full w-60 flex-col border-r bg-card/40 backdrop-blur">

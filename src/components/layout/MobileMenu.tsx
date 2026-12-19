@@ -15,7 +15,7 @@ import { useSchoolMembership } from "@/hooks/useSchoolMembership";
 import { useSchoolApprovalGate } from "@/components/schools/SchoolApprovalGate";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useLearnerAccount } from "@/hooks/useLearnerAccount";
-import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
+import { useCoursesEnabled, useFeatureAllowsPath, useFeatureEnabled } from "@/hooks/usePlatformFeatures";
 import NotificationBell from "@/components/NotificationBell";
 import somaLogo from "@/assets/soma-logo-new.png";
 
@@ -28,7 +28,8 @@ type Item = { to: string; label: string; icon: React.ComponentType<{ className?:
 const MobileMenu = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const unreadCount = useUnreadMessagesCount(open);
+  const { enabled: messagesEnabled } = useFeatureEnabled("messages");
+  const unreadCount = useUnreadMessagesCount(open && messagesEnabled);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
   const { enabled: coursesEnabled } = useCoursesEnabled();

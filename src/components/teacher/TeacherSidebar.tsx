@@ -5,7 +5,7 @@ import {
   School, ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
+import { useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
 import somaLogo from "@/assets/soma-logo-new.png";
 
 const MAIN = [
@@ -38,8 +38,9 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
   );
 
 export const TeacherSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
-  const { enabled: coursesEnabled } = useCoursesEnabled();
-  const main = MAIN.filter((i) => coursesEnabled || i.to !== "/courses/manage");
+  const allowsPath = useFeatureAllowsPath();
+  const main = MAIN.filter((item) => allowsPath(item.to));
+  const workspaces = WORKSPACES.filter((item) => allowsPath(item.to));
   return (
   <aside className="flex h-full w-60 flex-col border-r border-border/60 bg-card">
     <div className="flex items-center gap-2 px-4 py-4">
@@ -60,7 +61,7 @@ export const TeacherSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
       ))}
 
       <p className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Workspaces</p>
-      {WORKSPACES.map((item) => (
+      {workspaces.map((item) => (
         <NavLink key={item.to} to={item.to} onClick={onNavigate} className={itemClass}>
           <item.icon className="h-4 w-4 shrink-0" />
           <span className="truncate">{item.label}</span>

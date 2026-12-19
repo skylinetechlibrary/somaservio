@@ -9,6 +9,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import FeatureGate from "@/components/features/FeatureGate";
+import { PlatformFeaturesProvider } from "@/hooks/usePlatformFeatures";
 import { supabase } from "@/integrations/supabase/client";
 import RouteTracker from "@/components/RouteTracker";
 import NavigationLifecycle from '@/components/NavigationLifecycle';
@@ -183,6 +184,7 @@ const App = () => (
       buster: 'v1',
     }}
   >
+    <PlatformFeaturesProvider>
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} forcedTheme="light">
       <TooltipProvider>
         <Toaster />
@@ -330,6 +332,7 @@ const App = () => (
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>
+    </PlatformFeaturesProvider>
   </PersistQueryClientProvider>
 );
 

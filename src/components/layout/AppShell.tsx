@@ -5,6 +5,9 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/AppSidebar";
 import { ShellHeaderActions, usesPageHeader } from "@/components/layout/ShellNavSlots";
 import { supabase } from "@/integrations/supabase/client";
+import FeatureGate from "@/components/features/FeatureGate";
+import { featuresForPath } from "@/lib/platform-features";
+import { usePlatformFeatures } from "@/hooks/usePlatformFeatures";
 
 interface AppShellProps {
   children: ReactNode;
@@ -23,6 +26,12 @@ interface AppShellProps {
  */
 const AppShell = ({ children }: AppShellProps) => {
   const location = useLocation();
+  const { data: features = [] } = usePlatformFeatures();
+  const routeFeatures = featuresForPath(location.pathname);
+  const routeName = features.find((feature) => feature.key === routeFeatures.at(-1))?.label || "This feature";
+  const availableChildren = routeFeatures.length > 0
+    ? <FeatureGate feature={routeFeatures} name={routeName}>{children}</FeatureGate>
+    : children;
   const [user, setUser] = useState(false);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUser(!!data.session));
@@ -42,7 +51,7 @@ const AppShell = ({ children }: AppShellProps) => {
     location.pathname.startsWith("/join-live");
 
 
-  if (isBare) return <>{children}</>;
+  if (isBare) return <>{availableChildren}</>;
 
   const hidesFloatingActions = ["/videos", "/schools", "/studio", "/anthems", "/library"].some(
     (path) => location.pathname === path || location.pathname.startsWith(`${path}/`),
@@ -62,7 +71,7 @@ const AppShell = ({ children }: AppShellProps) => {
           {user && !usesPageHeader(location.pathname) && !hidesFloatingActions && (
             <ShellHeaderActions className={cn("hidden lg:flex fixed top-3 right-4 z-40 rounded-full border border-border bg-background/90 px-2 py-1 shadow-sm backdrop-blur", location.pathname === "/" && "gap-5")} />
           )}
-          <main className="flex-1 min-w-0">{children}</main>
+          <main className="flex-1 min-w-0">{availableChildren}</main>
         </SidebarInset>
         
       </div>

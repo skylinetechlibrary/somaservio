@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
 import { usePlatformFeatures, useSetPlatformFeature } from "@/hooks/usePlatformFeatures";
+import { isFeatureEnabled } from "@/lib/platform-features";
 
 /**
  * SOMA Admin → Platform Features.
@@ -48,16 +49,21 @@ export const PlatformFeaturesManager = () => {
         ) : features.length === 0 ? (
           <p className="text-sm text-muted-foreground">No platform features configured.</p>
         ) : (
-          features.map((f) => (
+          features.map((f) => {
+            const effectivelyEnabled = isFeatureEnabled(features, f.key);
+            const pausedBy = f.depends_on?.find((key) => !isFeatureEnabled(features, key));
+            const parentLabel = features.find((feature) => feature.key === pausedBy)?.label || pausedBy;
+            return (
             <div key={f.key} className="flex items-center justify-between gap-4 rounded-xl border p-4">
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold">{f.label || f.key}</p>
-                  <Badge variant={f.enabled ? "default" : "secondary"} className="text-[10px]">
-                    {f.enabled ? "ON" : "OFF"}
+                  <Badge variant={effectivelyEnabled ? "default" : "secondary"} className="text-[10px]">
+                    {effectivelyEnabled ? "ON" : f.enabled ? "PAUSED" : "OFF"}
                   </Badge>
                 </div>
                 {f.description && <p className="mt-0.5 text-xs text-muted-foreground">{f.description}</p>}
+                {pausedBy && <p className="mt-1 text-xs text-muted-foreground">Unavailable while {parentLabel} is off. Its own ON setting is preserved.</p>}
               </div>
               <Switch
                 checked={f.enabled}
@@ -66,7 +72,8 @@ export const PlatformFeaturesManager = () => {
                 aria-label={`Toggle ${f.label || f.key}`}
               />
             </div>
-          ))
+            );
+          })
         )}
       </CardContent>
     </Card>

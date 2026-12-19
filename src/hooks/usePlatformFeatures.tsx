@@ -1,5 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { isFeatureEnabled, pathAllowedByFeatures } from "@/lib/platform-features";
 
 const db = supabase as any;
 
@@ -8,18 +10,19 @@ export interface PlatformFeature {
   enabled: boolean;
   label: string | null;
   description: string | null;
+  depends_on: string[];
   updated_at: string;
 }
 
-/**
- * Centralised platform feature switches (single source of truth).
- * Backed by `public.platform_features`; defaults to enabled when a key is missing
- * so a network hiccup never hides a working module.
- */
-export const usePlatformFeatures = () =>
-  useQuery({
+type PlatformFeaturesResult = UseQueryResult<PlatformFeature[], Error>;
+const PlatformFeaturesContext = createContext<PlatformFeaturesResult | null>(null);
+
+/** One query and one realtime subscription for every feature consumer. */
+export const PlatformFeaturesProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ["platform-features"],
-    staleTime: 60_000,
+    staleTime: 30_000,
     queryFn: async () => {
       const { data, error } = await db.from("platform_features").select("*").order("key");
       if (error) throw error;
@@ -27,61 +30,55 @@ export const usePlatformFeatures = () =>
     },
   });
 
-/** Returns `{ enabled, loading }` for a single feature key. */
+  useEffect(() => {
+    const channel = supabase
+      .channel(`platform-features-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "platform_features" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["platform-features"] });
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "platform_features" }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["platform-features"] });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  return <PlatformFeaturesContext.Provider value={query}>{children}</PlatformFeaturesContext.Provider>;
+};
+
+/** The existing platform_features table remains the single source of truth. */
+export const usePlatformFeatures = () => {
+  const context = useContext(PlatformFeaturesContext);
+  if (!context) throw new Error("usePlatformFeatures must be used within PlatformFeaturesProvider");
+  return context;
+};
+
 export const useFeatureEnabled = (key: string) => {
   const { data, isLoading } = usePlatformFeatures();
-  const row = data?.find((f) => f.key === key);
-  return { enabled: row ? row.enabled : true, loading: isLoading };
+  return { enabled: isFeatureEnabled(data ?? [], key), loading: isLoading };
+};
+
+export const useFeaturesEnabled = (keys: string[]) => {
+  const { data, isLoading } = usePlatformFeatures();
+  return {
+    enabled: keys.every((key) => isFeatureEnabled(data ?? [], key)),
+    loading: isLoading,
+  };
 };
 
 export const useCoursesEnabled = () => useFeatureEnabled("courses");
 
-/** Maps a route prefix to the platform feature that controls it. */
-export const FEATURE_BY_PATH: Record<string, string> = {
-  "/library": "library",
-  "/courses": "courses",
-  "/my-learning": "courses",
-  "/schools": "schools",
-  "/my-schools": "schools",
-  "/school-dashboard": "schools",
-  "/register-school": "schools",
-  "/videos": "videos",
-  "/anthems": "anthems",
-  "/ai-tutor": "ai_tutor",
-  "/messages": "messages",
-  "/exams": "exams",
-  "/exam-board": "exams",
-  "/services": "services",
-  "/provider-dashboard": "services",
-  "/jobs": "jobs",
-  "/saved-jobs": "jobs",
-  "/my-applications": "jobs",
-  "/job-seekers": "job_seekers",
-  "/job-seeker-profile": "job_seekers",
-  "/live-now": "live",
-  "/go-live": "live",
-  "/studio": "studio",
-  "/creator": "studio",
-};
-
-/**
- * Returns a predicate that tells whether a navigation path is currently
- * allowed by the SOMA Admin platform feature switches.
- */
+/** Navigation and shared shortcuts use the same dependency-aware route map. */
 export const useFeatureAllowsPath = () => {
   const { data } = usePlatformFeatures();
-  return (path: string) => {
-    const key = FEATURE_BY_PATH[path];
-    if (!key) return true;
-    const row = data?.find((f) => f.key === key);
-    return row ? row.enabled : true;
-  };
+  return (path: string) => pathAllowedByFeatures(data ?? [], path);
 };
 
-
-/** Admin-only: flip a platform feature on or off. Never touches feature data. */
+/** Admin-only: flip a switch. Dependency choices and feature data stay intact. */
 export const useSetPlatformFeature = () => {
-  const qc = useQueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ key, enabled }: { key: string; enabled: boolean }) => {
       const { data: auth } = await supabase.auth.getUser();
@@ -91,9 +88,9 @@ export const useSetPlatformFeature = () => {
         .eq("key", key);
       if (error) throw error;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["platform-features"] });
-      qc.invalidateQueries({ queryKey: ["courses"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["platform-features"] });
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
   });
 };

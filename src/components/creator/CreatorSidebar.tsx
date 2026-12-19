@@ -9,7 +9,7 @@ import somaLogo from "@/assets/soma-logo-new.png";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCreatorProfile } from "@/hooks/useCreatorDashboard";
-import { useCoursesEnabled } from "@/hooks/usePlatformFeatures";
+import { useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
 
 const allContentChildren = [
   { to: "/creator/videos", label: "Videos", icon: Video },
@@ -43,8 +43,10 @@ const linkClass = (active: boolean) =>
 const CreatorSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { pathname } = useLocation();
   const { data: profile } = useCreatorProfile();
-  const { enabled: coursesEnabled } = useCoursesEnabled();
-  const contentChildren = allContentChildren.filter((c) => coursesEnabled || c.to !== "/creator/courses");
+  const allowsPath = useFeatureAllowsPath();
+  const contentChildren = allContentChildren.filter((item) => allowsPath(item.to));
+  const visibleCreatorItems = creatorItems.filter((item) => allowsPath(item.to));
+  const visibleWorkspaceItems = workspaceItems.filter((item) => allowsPath(item.to));
   const [contentOpen, setContentOpen] = useState(
     allContentChildren.some((c) => pathname.startsWith(c.to)),
   );
@@ -88,14 +90,14 @@ const CreatorSidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
           </div>
         )}
 
-        {creatorItems.map(({ to, label, icon: Icon }) => (
+        {visibleCreatorItems.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} onClick={onNavigate} className={linkClass(pathname.startsWith(to))}>
             <Icon className="h-4 w-4" /> {label}
           </NavLink>
         ))}
 
         <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Workspace</p>
-        {workspaceItems.map(({ to, label, icon: Icon }) => (
+        {visibleWorkspaceItems.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end onClick={onNavigate} className={linkClass(pathname === to)}>
             <Icon className="h-4 w-4" /> {label}
           </NavLink>

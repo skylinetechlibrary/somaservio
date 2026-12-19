@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUnreadMessagesCount } from "@/components/MessagesNotificationBadge";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSchoolMembership } from "@/hooks/useSchoolMembership";
-import { useCoursesEnabled, useFeatureAllowsPath } from "@/hooks/usePlatformFeatures";
+import { useCoursesEnabled, useFeatureAllowsPath, useFeatureEnabled } from "@/hooks/usePlatformFeatures";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import CommunicationBanner from "@/components/CommunicationBanner";
 
@@ -22,7 +22,8 @@ const Navigation = ({ showBanner = true }: NavigationProps = {}) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   
-  const unreadCount = useUnreadMessagesCount(menuOpen);
+  const { enabled: messagesEnabled } = useFeatureEnabled("messages");
+  const unreadCount = useUnreadMessagesCount(menuOpen && messagesEnabled);
   const { isAdmin, isExamBoard } = useUserRole();
   const { isLearner, isTeacher, hasOwnedSchool, dashboardPath, canAccessMySchools, accountType } = useSchoolMembership();
   const { enabled: coursesEnabled } = useCoursesEnabled();
